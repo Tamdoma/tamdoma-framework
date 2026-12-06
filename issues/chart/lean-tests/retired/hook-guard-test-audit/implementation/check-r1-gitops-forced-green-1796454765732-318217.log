@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/git-ops.test.ts:
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.20ms]
+
+ 1 pass
+ 10 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [25.00ms]

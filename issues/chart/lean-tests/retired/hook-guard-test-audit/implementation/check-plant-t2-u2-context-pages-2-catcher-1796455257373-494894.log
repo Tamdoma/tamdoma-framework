@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/context-pages.test.ts:
+84 |     if (m === null) throw new Error(`page ${i + 1} fingerprint missing sha256`);
+85 |     shas.add(m[1]);
+86 |   });
+87 |   expect(shas.size === 1, `sha256 differs across pages: ${[...shas].join(', ')}`).toBeTruthy();
+88 |   const joined = pages.map(pageBody).join('');
+89 |   expect(joined === build, 'page bodies do not join back to the input').toBeTruthy();
+                                                                             ^
+error: page bodies do not join back to the input
+
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/context-pages.test.ts:89:73)
+(fail) pages join byte-exact, stay under PAGE_SIZE, carry a shared fingerprint [1.45ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 43 expect() calls
+Ran 1 test across 1 file. [14.00ms]

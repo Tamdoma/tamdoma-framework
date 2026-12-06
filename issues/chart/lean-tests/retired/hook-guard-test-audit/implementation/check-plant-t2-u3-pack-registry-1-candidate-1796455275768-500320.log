@@ -1,0 +1,65 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+129 | });
+130 | 
+131 | test('op entry with loop: fails (DSL escape blocked)', () => {
+132 |   const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, loop: 3 }] };
+133 |   const result = validateManifest(data as unknown, 'test:fixture');
+134 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:134:45)
+(fail) op entry with loop: fails (DSL escape blocked) [1.04ms]
+136 | });
+137 | 
+138 | test('op entry with retry: fails', () => {
+139 |   const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, retry: true }] };
+140 |   const result = validateManifest(data as unknown, 'test:fixture');
+141 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:141:45)
+(fail) op entry with retry: fails [0.13ms]
+143 | });
+144 | 
+145 | test('op entry with wait: fails', () => {
+146 |   const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, wait: 1000 }] };
+147 |   const result = validateManifest(data as unknown, 'test:fixture');
+148 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:148:45)
+(fail) op entry with wait: fails [0.04ms]
+149 | });
+150 | 
+151 | test('op entry with assert: fails', () => {
+152 |   const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, assert: 'ok' }] };
+153 |   const result = validateManifest(data as unknown, 'test:fixture');
+154 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:154:45)
+(fail) op entry with assert: fails [0.04ms]
+
+ 0 pass
+ 52 filtered out
+ 4 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [13.00ms]

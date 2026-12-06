@@ -1,0 +1,15 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/run-manifest-validator.test.ts:
+(pass) valid run manifest passes [0.79ms]
+(pass) missing workspace fails [0.08ms]
+(pass) missing phase fails [0.03ms]
+(pass) both pack_id and recipe_id set fails [0.05ms]
+(pass) malformed timestamp fails [0.03ms]
+(pass) DSL key in ops fails [0.03ms]
+(pass) reserved interception op in a run manifest rejects deterministically while allowlist is empty [0.04ms]
+
+ 7 pass
+ 0 fail
+ 14 expect() calls
+Ran 7 tests across 1 file. [12.00ms]

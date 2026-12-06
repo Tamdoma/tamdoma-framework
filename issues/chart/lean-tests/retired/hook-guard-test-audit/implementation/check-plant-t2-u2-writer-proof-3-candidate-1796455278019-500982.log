@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/writer-proof.test.ts:
+122 |     expect(meta.launch.prompt).toContain('write-batch');
+123 |   });
+124 | 
+125 |   test('worker log reports both units done', () => {
+126 |     const log = fs.readFileSync(path.join(WREC, 'output', 'log.md'), 'utf8');
+127 |     const fm = extractFrontmatter(log) as { units?: Array<{ unit_id?: string; result?: string }> };
+                                           ^
+TypeError: null is not an object (evaluating 'extractFrontmatter(log).units')
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/writer-proof.test.ts:127:38)
+(fail) writer recording > worker log reports both units done [0.29ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+Ran 1 test across 1 file. [89.00ms]

@@ -1,0 +1,2606 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/git-ops.test.ts: (run #1)
+(pass) sanitizeCommitMessage: strips control chars [0.12ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.91ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.72ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.93ms]
+(pass) gitStageFiles: stages listed files [1.65ms]
+(pass) gitStageFiles: empty list is a no-op [0.03ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.67ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.32ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.48ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.73ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #2)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.81ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.64ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.85ms]
+(pass) gitStageFiles: stages listed files [3.65ms]
+(pass) gitStageFiles: empty list is a no-op [0.04ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.63ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.27ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.86ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.59ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #3)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.32ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.48ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.18ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.00ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.98ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #4)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.79ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.22ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.48ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.19ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #5)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.86ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.67ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.39ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.31ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.43ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #6)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.81ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.90ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.23ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.51ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.26ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.43ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [1.22ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #7)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.84ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.71ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.36ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op [0.01ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.75ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.99ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.86ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.58ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #8)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.27ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.90ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.53ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.40ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.20ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.88ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #9)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.97ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.82ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.36ms]
+(pass) gitStageFiles: stages listed files [1.86ms]
+(pass) gitStageFiles: empty list is a no-op [0.03ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.73ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.39ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.82ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #10)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.93ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.06ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.21ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.95ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.82ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.99ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #11)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.31ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.64ms]
+(pass) gitStageFiles: stages listed files [1.36ms]
+(pass) gitStageFiles: empty list is a no-op [0.02ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.48ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.06ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #12)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.61ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.32ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.94ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.00ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #13)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.99ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.61ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.69ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.04ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.30ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #14)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.97ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.47ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.95ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.73ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.29ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.77ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #15)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.59ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.80ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.75ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [8.11ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #16)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.78ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.63ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.44ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.83ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.48ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #17)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.02ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.65ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.87ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.13ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.63ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.51ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.05ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #18)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.67ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.38ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.66ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.36ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.41ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #19)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.33ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.96ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.81ms]
+(pass) gitStageFiles: stages listed files [1.27ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.66ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.56ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.53ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #20)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.76ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.36ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.73ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.27ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.74ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #21)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.34ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.14ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.32ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.46ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #22)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.55ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.60ms]
+(pass) gitStageFiles: stages listed files [1.36ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.68ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.23ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.25ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #23)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.23ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.93ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.19ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.29ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.79ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.62ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #24)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.00ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.08ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.44ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.78ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.62ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #25)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.00ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.61ms]
+(pass) gitStageFiles: stages listed files [1.13ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.09ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.51ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #26)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.53ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.67ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.65ms]
+(pass) gitStageFiles: stages listed files [1.17ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.26ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.44ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #27)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.97ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.91ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.90ms]
+(pass) gitStageFiles: stages listed files [1.42ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.92ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.54ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #28)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.39ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.88ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.60ms]
+(pass) gitStageFiles: empty list is a no-op [0.02ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.14ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.05ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #29)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [1.96ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.31ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.67ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.97ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.18ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.50ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #30)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.71ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.14ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.73ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.02ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.74ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #31)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.73ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.71ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.21ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.50ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.41ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.12ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #32)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.19ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.94ms]
+(pass) gitStageFiles: stages listed files [1.28ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.48ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.82ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.72ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #33)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.05ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.60ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.06ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.43ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.66ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.56ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #34)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.12ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.35ms]
+(pass) gitStageFiles: empty list is a no-op [0.01ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.58ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.59ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #35)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.50ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.47ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.11ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.94ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #36)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.30ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.89ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.85ms]
+(pass) gitStageFiles: stages listed files [1.24ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.66ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.63ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.95ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.74ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #37)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.53ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.88ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.19ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.72ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.84ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.76ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #38)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.08ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.33ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.22ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.76ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.20ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #39)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.59ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.33ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.64ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.31ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.57ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.79ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #40)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.62ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.89ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.69ms]
+(pass) gitStageFiles: stages listed files [1.26ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.63ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.33ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.35ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #41)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.18ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.70ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.34ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.57ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.49ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.24ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #42)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.34ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.00ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.19ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.93ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.66ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.42ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #43)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.73ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.87ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.69ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.64ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.11ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.27ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #44)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.43ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.12ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.69ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.47ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #45)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.48ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.89ms]
+(pass) gitStageFiles: stages listed files [1.37ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.39ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.96ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.81ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #46)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.74ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.16ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.50ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #47)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.40ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.88ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.59ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.66ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.32ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #48)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.55ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.92ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.21ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.35ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.20ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #49)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.36ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.83ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.29ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.36ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.35ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #50)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.53ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.72ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.54ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.89ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.94ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.76ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #51)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.67ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.71ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.13ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.26ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.67ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #52)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.02ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.69ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.63ms]
+(pass) gitStageFiles: stages listed files [1.08ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.29ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.91ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #53)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.11ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.82ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.44ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.53ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #54)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.63ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.65ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.55ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.44ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.09ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #55)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.53ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.84ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.49ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.92ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.03ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.62ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #56)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.05ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.10ms]
+(pass) gitStageFiles: stages listed files [1.50ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.02ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.32ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #57)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.85ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.32ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.34ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #58)
+(pass) sanitizeCommitMessage: strips control chars [0.04ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.29ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.29ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.85ms]
+(pass) gitStageFiles: stages listed files [1.29ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [1.13ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.39ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.47ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.75ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #59)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.54ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.88ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.17ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.68ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.80ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #60)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.87ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.80ms]
+(pass) gitStageFiles: stages listed files [1.30ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.28ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.09ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.98ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #61)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.73ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.91ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.86ms]
+(pass) gitStageFiles: stages listed files [1.24ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.67ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.52ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.66ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #62)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.62ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [2.24ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.69ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.01ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #63)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.71ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.13ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.23ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.34ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.72ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #64)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.66ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.89ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.25ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.02ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.30ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #65)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.76ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.07ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.34ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.15ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #66)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.73ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.63ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.55ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.76ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.51ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.73ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #67)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.45ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.13ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.05ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.08ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #68)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.63ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.22ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.38ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.17ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.78ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #69)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.70ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.85ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.60ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.75ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #70)
+(pass) sanitizeCommitMessage: strips control chars [0.60ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.02ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.62ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.62ms]
+(pass) gitStageFiles: stages listed files [1.37ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.29ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.18ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.73ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #71)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.38ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.21ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.96ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.24ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #72)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.64ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.57ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.61ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.51ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #73)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.51ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.70ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.52ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.20ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.18ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #74)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.43ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.37ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.29ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #75)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.64ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.45ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.99ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.95ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #76)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.46ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.91ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.69ms]
+(pass) gitStageFiles: stages listed files [1.28ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.26ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.27ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.55ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #77)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.74ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.60ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.53ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.45ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.56ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #78)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.63ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.12ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.97ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.87ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.78ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #79)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.65ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.94ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.40ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.21ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.37ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.76ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #80)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.73ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.10ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.63ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.55ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.65ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #81)
+(pass) sanitizeCommitMessage: strips control chars [0.04ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.27ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.60ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.93ms]
+(pass) gitStageFiles: stages listed files [1.26ms]
+(pass) gitStageFiles: empty list is a no-op [0.02ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.55ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.31ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.30ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #82)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.10ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.64ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.60ms]
+(pass) gitStageFiles: stages listed files [1.95ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.64ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.88ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.30ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #83)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.40ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.89ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.94ms]
+(pass) gitStageFiles: stages listed files [1.32ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.54ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.83ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.36ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #84)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.39ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.46ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.10ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.77ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #85)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.83ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.71ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.40ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.01ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.17ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #86)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.45ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.26ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.48ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.49ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #87)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.12ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.65ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.62ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [10.31ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.37ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #88)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.09ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.60ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.54ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.83ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #89)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.09ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.87ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.88ms]
+(pass) gitStageFiles: stages listed files [1.27ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.64ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.50ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.64ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #90)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.35ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.61ms]
+(pass) gitStageFiles: stages listed files [1.33ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.50ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.84ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #91)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.61ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.44ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.38ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.02ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #92)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.34ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.74ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.12ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.38ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #93)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.67ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.82ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.39ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.55ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.10ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.90ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.60ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #94)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.60ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.39ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.54ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.32ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.26ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #95)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.57ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.60ms]
+(pass) gitStageFiles: stages listed files [1.22ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.03ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.37ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.82ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #96)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.50ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.37ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.90ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.33ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.77ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #97)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.10ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.91ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.88ms]
+(pass) gitStageFiles: stages listed files [1.45ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.24ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.32ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.79ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #98)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.65ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.29ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.04ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.05ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #99)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.70ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.63ms]
+(pass) gitStageFiles: stages listed files [1.51ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.86ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.58ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.37ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #100)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.19ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.86ms]
+(pass) gitStageFiles: stages listed files [1.30ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.10ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.78ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #101)
+(pass) sanitizeCommitMessage: strips control chars [0.04ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.84ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.06ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.44ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.17ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.49ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.81ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #102)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.46ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.17ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.55ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.08ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.50ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #103)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.42ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.63ms]
+(pass) gitStageFiles: stages listed files [1.32ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.79ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.39ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.92ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.51ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #104)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.11ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.56ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.58ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.59ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #105)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.55ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.98ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.23ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.50ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.41ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.45ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.55ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #106)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.86ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.62ms]
+(pass) gitStageFiles: stages listed files [1.06ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.87ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.12ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.64ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #107)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.17ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.56ms]
+(pass) gitStageFiles: stages listed files [1.39ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.43ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.05ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.68ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #108)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.80ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.89ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.50ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #109)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.66ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.68ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.45ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.62ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.87ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #110)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.29ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.87ms]
+(pass) gitStageFiles: stages listed files [1.56ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.72ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.01ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.25ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #111)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.15ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.84ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.25ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.10ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.14ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #112)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.44ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.94ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.14ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.69ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.25ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.17ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.80ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #113)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.42ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.37ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.40ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.18ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.64ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #114)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.45ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.82ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.14ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.07ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.21ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #115)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.68ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.26ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.47ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.83ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.74ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #116)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.40ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.81ms]
+(pass) gitStageFiles: stages listed files [1.41ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.50ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.74ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #117)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.52ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.86ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.23ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.63ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.45ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.26ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #118)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.49ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.86ms]
+(pass) gitStageFiles: stages listed files [1.27ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.63ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.32ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.48ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #119)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.51ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.10ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.16ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #120)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.52ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.72ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.84ms]
+(pass) gitStageFiles: stages listed files [1.51ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.04ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.06ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.51ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #121)
+(pass) sanitizeCommitMessage: strips control chars [0.03ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.71ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.24ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.55ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.79ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.31ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #122)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.11ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.16ms]
+(pass) gitStageFiles: stages listed files [1.68ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.80ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.25ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.46ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.62ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #123)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.68ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.81ms]
+(pass) gitStageFiles: stages listed files [1.67ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.14ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.00ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.60ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #124)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.42ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.64ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.55ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.79ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #125)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.67ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.87ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.58ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.64ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.46ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #126)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.74ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.38ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.50ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.65ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.60ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #127)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.14ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.34ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.88ms]
+(pass) gitStageFiles: stages listed files [1.62ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.52ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [9.05ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.12ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #128)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.77ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.95ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.69ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op [0.01ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.50ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.24ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.99ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.51ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #129)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.48ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.07ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.44ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.75ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.70ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.73ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #130)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.38ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.88ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.49ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.34ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.15ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #131)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.13ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.65ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.77ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.55ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #132)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.88ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.90ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.99ms]
+(pass) gitStageFiles: stages listed files [1.31ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.88ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.89ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.05ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.75ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #133)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.69ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.02ms]
+(pass) gitStageFiles: stages listed files [1.42ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.59ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.98ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.50ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #134)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.59ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.69ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.24ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.80ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.55ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #135)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.11ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.57ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.05ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.09ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.80ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #136)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.14ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.63ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.92ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.10ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.60ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #137)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.01ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.02ms]
+(pass) gitStageFiles: empty list is a no-op [0.02ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.43ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.83ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.26ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.62ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #138)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.09ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.64ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.80ms]
+(pass) gitStageFiles: stages listed files [1.35ms]
+(pass) gitStageFiles: empty list is a no-op [0.02ms]
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.66ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.34ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.99ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #139)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.48ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.61ms]
+(pass) gitStageFiles: stages listed files [1.05ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.49ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.07ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #140)
+(pass) sanitizeCommitMessage: strips control chars [0.03ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.12ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.08ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.19ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.46ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.61ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #141)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.02ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.59ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.54ms]
+(pass) gitStageFiles: stages listed files [1.05ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.39ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.03ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #142)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.49ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.82ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.42ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.51ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.61ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.32ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #143)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.51ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.60ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.76ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.47ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.51ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #144)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.50ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.71ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.56ms]
+(pass) gitStageFiles: stages listed files [1.31ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.12ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.21ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #145)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [4.60ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.05ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.43ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.40ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.73ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #146)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.32ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.90ms]
+(pass) gitStageFiles: stages listed files [1.23ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.61ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.51ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.96ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #147)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.79ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [1.46ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.84ms]
+(pass) gitStageFiles: stages listed files [1.30ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [1.38ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.16ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.35ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.61ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #148)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.38ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.32ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.47ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.46ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #149)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.77ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.49ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.07ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.67ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #150)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.95ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.63ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.70ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.17ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #151)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.72ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.82ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.90ms]
+(pass) gitStageFiles: stages listed files [1.25ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.52ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.87ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.15ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #152)
+(pass) sanitizeCommitMessage: strips control chars [0.04ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.64ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.85ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.72ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.61ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.59ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #153)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.72ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.81ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.33ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.56ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.23ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.05ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.74ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #154)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.58ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.71ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.43ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.40ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.45ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.63ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #155)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.52ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.65ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.49ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.44ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.71ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.08ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.57ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #156)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.18ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.81ms]
+(pass) gitStageFiles: stages listed files [1.27ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.41ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.60ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.80ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #157)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.24ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.81ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.33ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.54ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.19ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.78ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #158)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.80ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.57ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.48ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.24ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.56ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #159)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.48ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.75ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.28ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.18ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.21ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.74ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #160)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.62ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.15ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.34ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #161)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.59ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.70ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.57ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.13ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.32ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.67ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #162)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.89ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.82ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.19ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.66ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.26ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.29ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #163)
+(pass) sanitizeCommitMessage: strips control chars [0.03ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.60ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.62ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.33ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.73ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #164)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.26ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.89ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.02ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.21ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #165)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.45ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.83ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.44ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.40ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #166)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.08ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.92ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.72ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.86ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.30ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.79ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #167)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.65ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.06ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.51ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.85ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.89ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #168)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.01ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.60ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.69ms]
+(pass) gitStageFiles: stages listed files [1.20ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.49ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.24ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.38ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.81ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #169)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.53ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.86ms]
+(pass) gitStageFiles: stages listed files [1.23ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.77ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.75ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.35ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.93ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #170)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.74ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.80ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.88ms]
+(pass) gitStageFiles: stages listed files [1.24ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.64ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.17ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.05ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.82ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #171)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.54ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.64ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.14ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.69ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.41ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #172)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.26ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.60ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.43ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.09ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.48ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #173)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.29ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.84ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.34ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.69ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.27ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.52ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #174)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.69ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.58ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.63ms]
+(pass) gitStageFiles: stages listed files [1.55ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.75ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.10ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.56ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.55ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #175)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.11ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.57ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.56ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.50ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.98ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.75ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #176)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.74ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.72ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.64ms]
+(pass) gitStageFiles: stages listed files [1.67ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.69ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.13ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.52ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #177)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.69ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.70ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.75ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.42ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [5.87ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #178)
+(pass) sanitizeCommitMessage: strips control chars [0.02ms]
+(pass) sanitizeCommitMessage: length limited to 4096 [0.01ms]
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.89ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.99ms]
+(pass) gitStageFiles: stages listed files [1.44ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.32ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.12ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #179)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.70ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.72ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.43ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.50ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.96ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.40ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.74ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #180)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.73ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.81ms]
+(pass) gitStageFiles: stages listed files [1.35ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.53ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.37ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.77ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #181)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.05ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.60ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.56ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.61ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.38ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #182)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.27ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.83ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.33ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.60ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.18ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.02ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.80ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #183)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.50ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.79ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.74ms]
+(pass) gitStageFiles: stages listed files [1.13ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.48ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.91ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.23ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #184)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.64ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.59ms]
+(pass) gitStageFiles: stages listed files [1.29ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.59ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.19ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.28ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.86ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #185)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.70ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.62ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.54ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.03ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.29ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.54ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #186)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.70ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.72ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.73ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.05ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.17ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.70ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #187)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.79ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.69ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.77ms]
+(pass) gitStageFiles: stages listed files [1.26ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.65ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.35ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.69ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #188)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.65ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.78ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.61ms]
+(pass) gitStageFiles: stages listed files [1.31ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.74ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.15ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.29ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #189)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.64ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.76ms]
+(pass) gitStageFiles: stages listed files [1.40ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.66ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.26ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #190)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.75ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.74ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.21ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.17ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.24ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.53ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #191)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.48ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.91ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [1.07ms]
+(pass) gitStageFiles: stages listed files [1.36ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.99ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [8.37ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.43ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.68ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #192)
+(pass) sanitizeCommitMessage: strips control chars [0.01ms]
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.59ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.65ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.57ms]
+(pass) gitStageFiles: stages listed files [1.10ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.79ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.07ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.24ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.69ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #193)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [3.61ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.61ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.79ms]
+(pass) gitStageFiles: stages listed files [1.16ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.58ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.82ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.51ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #194)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.63ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.73ms]
+(pass) gitStageFiles: stages listed files [1.19ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.51ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.13ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.23ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.65ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #195)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.70ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.89ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.71ms]
+(pass) gitStageFiles: stages listed files [1.18ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.47ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.01ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [7.22ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #196)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.64ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.75ms]
+(pass) gitStageFiles: stages listed files [1.15ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.45ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.77ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.98ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.77ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #197)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.71ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.70ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.81ms]
+(pass) gitStageFiles: stages listed files [1.33ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.57ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.87ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.44ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.72ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #198)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.68ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.76ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.78ms]
+(pass) gitStageFiles: stages listed files [1.11ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.57ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.17ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.33ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.66ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #199)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.56ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.77ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.70ms]
+(pass) gitStageFiles: stages listed files [1.23ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.62ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [7.56ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.26ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.71ms]
+
+.claude/hooks/tests/git-ops.test.ts: (run #200)
+(pass) sanitizeCommitMessage: strips control chars
+(pass) sanitizeCommitMessage: length limited to 4096
+(pass) gitStatusPorcelain: lists changed paths scoped to pathspec [2.62ms]
+(pass) gitStatusPorcelain: directory pathspec reports every untracked file [0.73ms]
+(pass) gitStatusPorcelain: clean pathspec returns empty list [0.58ms]
+(pass) gitStageFiles: stages listed files [1.09ms]
+(pass) gitStageFiles: empty list is a no-op
+(pass) gitStageFiles: nonexistent path fails with exitCode, never throws [0.46ms]
+(pass) gitStageFiles: timeoutMs is honored and failures never throw [6.91ms]
+(pass) gitCommitOnly: commits only the listed files, returns sha [6.70ms]
+(pass) gitCommitOnly: missing files fail with exitCode, never throws [0.82ms]
+
+ 2200 pass
+ 0 fail
+ 5600 expect() calls
+Ran 2200 tests across 1 file. [4.98s]

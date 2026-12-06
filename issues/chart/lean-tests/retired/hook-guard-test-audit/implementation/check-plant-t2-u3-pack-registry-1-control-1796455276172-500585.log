@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+(pass) op entry with loop: fails (DSL escape blocked) [0.31ms]
+(pass) op entry with retry: fails [0.04ms]
+(pass) op entry with wait: fails [0.01ms]
+(pass) op entry with assert: fails [0.01ms]
+
+ 4 pass
+ 52 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 4 tests across 1 file. [12.00ms]

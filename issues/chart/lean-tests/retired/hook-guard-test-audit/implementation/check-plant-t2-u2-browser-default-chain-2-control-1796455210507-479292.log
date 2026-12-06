@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+
+Browser Default Chain Tests
+==================================================
+
+.claude/hooks/tests/browser-default-chain.test.ts:
+(pass) both resolved flows share the same adapter path [0.30ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.00ms]

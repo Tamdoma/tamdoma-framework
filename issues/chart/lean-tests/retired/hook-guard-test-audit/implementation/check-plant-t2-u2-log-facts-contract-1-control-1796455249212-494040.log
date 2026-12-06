@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/log-facts-contract.test.ts:
+(pass) committed log-facts-contract.md equals renderLogFactsContract() output [0.07ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [48.00ms]

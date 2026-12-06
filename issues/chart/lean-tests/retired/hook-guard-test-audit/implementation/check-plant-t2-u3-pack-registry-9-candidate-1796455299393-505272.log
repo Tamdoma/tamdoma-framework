@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+360 | test('valid secret_env string form is recognized by the shared guard', () => {
+361 |   expect(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected valid secret_env reference').toBe(true);
+362 | });
+363 | 
+364 | test('invalid secret_env string form fails the shared guard pattern check', () => {
+365 |   expect(!isPackSecretEnvReference({ secret_env: 'site_password' }), 'expected lowercase secret_env name to fail').toBe(true);
+                                                                                                                         ^
+error: expected lowercase secret_env name to fail
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:365:116)
+(fail) invalid secret_env string form fails the shared guard pattern check [0.27ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

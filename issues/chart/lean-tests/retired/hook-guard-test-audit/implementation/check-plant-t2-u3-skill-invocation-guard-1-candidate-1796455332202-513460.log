@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/skill-invocation-guard.test.ts:
+82 | });
+83 | 
+84 | test('skill-invocation-non-canonical is absent from the rules directory and engine registry', () => {
+85 |   const rulesDir = path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'enforcement', 'rules');
+86 |   const ruleFiles = fs.readdirSync(rulesDir).filter((entry) => entry.endsWith('.ts'));
+87 |   expect(ruleFiles.includes('skill-invocation-non-canonical.ts'), 'skill-invocation-non-canonical rule file must be deleted').toBe(false);
+                                                                                                                                   ^
+error: skill-invocation-non-canonical rule file must be deleted
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/skill-invocation-guard.test.ts:87:127)
+(fail) skill-invocation-non-canonical is absent from the rules directory and engine registry [0.28ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [61.00ms]

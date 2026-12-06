@@ -1,0 +1,16 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/frontmatter-fence-closure.test.ts:
+(pass) frontmatter utilities normalize supported byte shapes and preserve body boundaries [1.33ms]
+(pass) frontmatter utilities preserve null and parse-error contracts [0.81ms]
+(pass) frontmatter warning helper has a stable code and delivery format [0.13ms]
+(pass) lexical skill readers preserve field extraction across newline variants [0.19ms]
+(pass) CRLF config profile resolves and malformed existing config warns once per resolution [0.35ms]
+(pass) production frontmatter parsing has one fence-pattern owner [3.06ms]
+(pass) closure detector catches legacy fence declarations without flagging unrelated delimiters [0.10ms]
+(pass) posttool progression derives state context from the effective snapshot [0.08ms]
+
+ 8 pass
+ 0 fail
+ 121 expect() calls
+Ran 8 tests across 1 file. [17.00ms]

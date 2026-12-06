@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/effort-guard.test.ts:
+174 |       ...overrides,
+175 |     };
+176 |   }
+177 | 
+178 |   test('complete matching evidence verifies', () => {
+179 |     expect(classifyEvidence(expected, observed())).toBe('verified');
+                                                         ^
+error: expect(received).toBe(expected)
+
+Expected: "verified"
+Received: "mismatch"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/effort-guard.test.ts:179:52)
+(fail) classifyEvidence > complete matching evidence verifies [0.34ms]
+
+ 0 pass
+ 35 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

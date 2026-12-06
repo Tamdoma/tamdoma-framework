@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/writer-proof.test.ts:
+125 |   test('worker log reports both units done', () => {
+126 |     const log = fs.readFileSync(path.join(WREC, 'output', 'log.md'), 'utf8');
+127 |     const fm = extractFrontmatter(log) as { units?: Array<{ unit_id?: string; result?: string }> };
+128 |     const units = fm.units ?? [];
+129 |     for (const slug of UNITS) {
+130 |       expect(units.some((u) => u.unit_id === slug && u.result === 'done')).toBe(true);
+                                                                                 ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/writer-proof.test.ts:130:76)
+(fail) writer recording > worker log reports both units done [1.41ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [95.00ms]

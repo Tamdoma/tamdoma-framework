@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-partner-identity.test.ts:
+(pass) non-map document blocks naming the field [0.91ms]
+
+ 1 pass
+ 10 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [10.00ms]

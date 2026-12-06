@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+252 |     ...minimalValid(),
+253 |     inputs: [{ name: 'query', type: 'string', required: true }],
+254 |     ops: [{ op: 'type', with: { text: { input: 'query' } } }],
+255 |   };
+256 |   const result = validateManifest(data, 'test:fixture');
+257 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].with.text","message":"unknown input reference \"query\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:257:80)
+(fail) declared input reference inside with passes [0.49ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+Context Embed Top-Level Subroutine Tests
+========================================
+
+
+.claude/hooks/tests/context-embed.test.ts:
+[tamdoma][NOTICE][context-embed-validated] Context "brand_voice_path" properly embedded at "inputs.voice" skill=write-content contextKey=brand_voice_path embedPath=inputs.voice
+(pass) unit target in the task prompt triggers unit execution context checks [10.48ms]
+[tamdoma][NOTICE][context-embed-validated] Context "brand_voice_path" properly embedded at "inputs.voice" skill=write-content contextKey=brand_voice_path embedPath=inputs.voice
+(pass) rooted non-marker unit spec paths retain the repo-root convention [0.18ms]
+[tamdoma][BLOCK][context-embed-spec-unreadable] Could not read unit spec at .spec/_test-context-embed/unit-spec.yaml for context embed validation. Fix the spec path or file before proceeding. skill=write-content unitSpecPath=.spec/_test-context-embed/unit-spe…
+(pass) malformed YAML unit spec blocks as unreadable [0.38ms]
+[tamdoma][BLOCK][context-embed-spec-unreadable] Could not read unit spec at .spec/_test-context-embed/missing-unit-spec.yaml for context embed validation. Fix the spec path or file before proceeding. skill=write-content unitSpecPath=.spec/_test-context-embed/…
+(pass) missing unit spec file blocks as unreadable [0.07ms]
+[tamdoma][BLOCK][context-not-embedded] Context input "brand_voice_path" was provided in handoff but not embedded at "inputs.voice" in unit spec.
+Fix prep phase to embed context before unit execution.
+Unit spec: .spec/_test-context-embed/unit-spec.yaml skill=w…
+(pass) null embedded voice still blocks as context-not-embedded [0.07ms]
+
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [31.00ms]

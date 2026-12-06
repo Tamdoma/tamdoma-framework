@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+[hook] Auto-created root .spec/ from template
+[hook] Seeded workspace runtime state from template
+[hook] Ensured workspace artifact root exists
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+(pass) workspace-pathing-migration > ensureSpecExists seeds workspace execution surfaces without copying root-only files [2.84ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [13.00ms]

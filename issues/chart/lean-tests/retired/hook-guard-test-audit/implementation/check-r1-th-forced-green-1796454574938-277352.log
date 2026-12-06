@@ -1,0 +1,14 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/unit-verdict-blocks.test.ts:
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+[tamdoma][INFO][deliverable-verification-passed] Deliverable verification passed (7 checks)
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+(pass) criterion 2 gateExcused arm: an excused gate finding cannot clear a unit outcome block > T-H: an excused gate arm passes without a unit defect; the same completion with a unit defect blocks UNIT_OUTCOMES [511.21ms]
+
+ 1 pass
+ 8 filtered out
+ 0 fail
+ 15 expect() calls
+Ran 1 test across 1 file. [622.00ms]

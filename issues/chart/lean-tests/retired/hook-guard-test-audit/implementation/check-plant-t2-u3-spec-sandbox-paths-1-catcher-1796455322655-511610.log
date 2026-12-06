@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/spec-sandbox-paths.test.ts:
+ 99 |   const relativeRoot = path.relative(process.cwd(), tempRoot);
+100 |   const restoreSpecRoot = setTestSpecRoot(relativeRoot);
+101 |   try {
+102 |     expect(rootSpecDir(), 'setter must normalize to an absolute root').toBe(path.resolve(relativeRoot));
+103 |     restoreSpecRoot();
+104 |     expect(process.env[TEST_SPEC_ROOT_ENV], 'reset must restore the preload spec root').toBe(sandboxRoot);
+                                                                                              ^
+error: reset must restore the preload spec root
+
+Expected: "/tmp/akr-run/run-hVMVTC/tamdoma-hooks-spec-XE4JZn"
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/spec-sandbox-paths.test.ts:104:89)
+(fail) setter normalizes and restore restores the prior spec override [0.29ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [11.00ms]

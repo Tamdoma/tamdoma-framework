@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/admission-skill-catalog.test.ts:
+(pass) catalog discovery (criterion 2) > skips _template and follows symlinked skill dirs [11.79ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [22.00ms]

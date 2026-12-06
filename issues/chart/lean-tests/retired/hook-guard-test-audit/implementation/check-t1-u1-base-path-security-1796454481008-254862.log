@@ -1,0 +1,48 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/path-security.test.ts:
+(pass) non-string path is rejected naming the key and the string requirement [0.20ms]
+(pass) empty path is rejected naming the key and the emptiness [0.02ms]
+(pass) traversal path is rejected naming the key and traversal [0.09ms]
+(pass) absolute Windows path is rejected naming the key and the absolute-path ban
+(pass) UNC path is rejected naming the key and the UNC ban
+(pass) sensitive path is rejected naming the key and the sensitive-path ban
+(pass) foreign absolute path is rejected naming the key and repo-relative policy [0.19ms]
+(pass) output path outside .spec/.temp is rejected naming the key and the output policy [0.05ms]
+(pass) relative path website/src/pages/[...home].astro passes without substring rejection [0.03ms]
+(pass) relative path website/a..b passes without substring rejection
+(pass) relative path website/src/pages/credentials.astro passes without substring rejection
+(pass) relative path website/.env.production passes without substring rejection [0.03ms]
+(pass) relative path website/.env.development passes without substring rejection
+(pass) relative path website/.env.example passes without substring rejection
+(pass) relative path assets/secrets passes without substring rejection [0.02ms]
+(pass) leading-slash /website/src/pages/[...home].astro passes under an active website workspace [1.60ms]
+(pass) leading-slash /website/a..b passes under an active website workspace [0.26ms]
+(pass) leading-slash /website/src/pages/credentials.astro passes under an active website workspace [0.12ms]
+(pass) traversal segment in ../secret.md is rejected naming traversal [0.06ms]
+(pass) traversal segment in a/../b is rejected naming traversal
+(pass) traversal segment in a\..\b is rejected naming traversal
+(pass) traversal segment in a/.. is rejected naming traversal
+(pass) edge-decorated traversal "x/.. " is rejected naming traversal [0.01ms]
+(pass) edge-decorated traversal "x/..\"" is rejected naming traversal
+(pass) edge-decorated traversal "x/..'" is rejected naming traversal
+(pass) repeated-normalization traversal "x/..  \"" is refused before the consumer joins the parent [0.24ms]
+(pass) repeated-normalization traversal "x/.. \"  " is refused before the consumer joins the parent [0.03ms]
+(pass) literal '.. ' segment "x/.. /y" stays allowed [0.03ms]
+(pass) sensitive segment in website/.env is rejected naming the sensitive-path ban [0.01ms]
+(pass) sensitive segment in website/.ENV is rejected naming the sensitive-path ban
+(pass) sensitive segment in website/.env.local is rejected naming the sensitive-path ban
+(pass) sensitive segment in website/.env.staging.local is rejected naming the sensitive-path ban
+(pass) sensitive segment in x/.env/y is rejected naming the sensitive-path ban
+(pass) sensitive segment in .envrc is rejected naming the sensitive-path ban [0.13ms]
+(pass) sensitive segment in x/.envrc is rejected naming the sensitive-path ban [0.02ms]
+(pass) sensitive segment in .git/config is rejected naming the sensitive-path ban
+(pass) sensitive segment in x/.git is rejected naming the sensitive-path ban [0.03ms]
+(pass) sensitive segment in x/secrets/y is rejected naming the sensitive-path ban [0.01ms]
+(pass) sensitive segment in x/secret/y is rejected naming the sensitive-path ban
+(pass) sensitive segment in x/SECRETS/y is rejected naming the sensitive-path ban
+
+ 40 pass
+ 0 fail
+ 101 expect() calls
+Ran 40 tests across 1 file. [16.00ms]

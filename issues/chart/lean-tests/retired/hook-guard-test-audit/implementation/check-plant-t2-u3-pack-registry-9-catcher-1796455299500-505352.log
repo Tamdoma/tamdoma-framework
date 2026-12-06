@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Secret Env Redactor Tests
+==================================================
+
+.claude/hooks/tests/pack-manifest-shared.test.ts:
+13 |   expect(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected string-form secret env reference').toBe(true);
+14 |   expect(isPackSecretEnvReference({ secret_env: { input: 'env_name' } }), 'expected input-form secret env reference').toBe(true);
+15 | });
+16 | 
+17 | test('secret env guard rejects lowercase and extra-key forms', () => {
+18 |   expect(!isPackSecretEnvReference({ secret_env: 'site_password' }), 'expected lowercase env name to fail').toBe(true);
+                                                                                                                 ^
+error: expected lowercase env name to fail
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-manifest-shared.test.ts:18:109)
+(fail) secret env guard rejects lowercase and extra-key forms [0.17ms]
+
+ 0 pass
+ 7 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [10.00ms]

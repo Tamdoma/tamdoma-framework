@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/spec-sandbox-paths.test.ts:
+(pass) preload installs an absolute spec sandbox root [0.08ms]
+(pass) paths exports no API that removes the spec override [0.01ms]
+(pass) unset override preserves production root and shared-business resolution [8.84ms]
+(pass) failed production-default assertion cannot expose following state seeding to live spec [7.91ms]
+(pass) override redirects root, workspace, business, and handoff path-field resolution [1.20ms]
+(pass) setter normalizes and restore restores the prior spec override [0.11ms]
+(pass) restore removes the spec override when no prior override existed [0.04ms]
+(pass) restore returns the previous spec root when one was set [0.03ms]
+(pass) restore removes the spec root only when it was absent [0.03ms]
+(pass) runCliHook child inherits the parent spec sandbox [8.33ms]
+(pass) logical handoff paths resolve inside the spec sandbox [0.31ms]
+
+ 11 pass
+ 0 fail
+ 28 expect() calls
+Ran 11 tests across 1 file. [37.00ms]

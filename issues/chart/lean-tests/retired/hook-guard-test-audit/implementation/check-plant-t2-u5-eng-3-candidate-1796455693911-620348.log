@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+60 | });
+61 | 
+62 | test('no duplicate rule IDs', () => {
+63 |   const ids = rules.map(r => r.id);
+64 |   const unique = new Set(ids);
+65 |   expect(ids.length, 'Duplicate rule IDs detected').toBe(unique.size);
+                                                         ^
+error: Duplicate rule IDs detected
+
+Expected: 9
+Received: 10
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:65:53)
+(fail) no duplicate rule IDs [0.56ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [114.00ms]

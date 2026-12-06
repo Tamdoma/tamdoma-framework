@@ -1,0 +1,57 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+167 |     const dir = makeRegisteredRulesDir(variant.file);
+168 |     for (const pattern of variant.patterns) {
+169 |       expect(() => loadRules(dir)).toThrow(pattern);
+170 |     }
+171 |     const result = runPretoolSkill(dir);
+172 |     expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+                                                                                                          ^
+error: expected exit 2, got 0 stderr=[pretool-skill] Enforcement error, blocking: Failed to load rule checkpoint-gate.ts: boom-import
+
+
+Expected: 2
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:172:101)
+(fail) throws naming the file and id when a registered rule throws on load [40.76ms]
+167 |     const dir = makeRegisteredRulesDir(variant.file);
+168 |     for (const pattern of variant.patterns) {
+169 |       expect(() => loadRules(dir)).toThrow(pattern);
+170 |     }
+171 |     const result = runPretoolSkill(dir);
+172 |     expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+                                                                                                          ^
+error: expected exit 2, got 0 stderr=[pretool-skill] Enforcement error, blocking: Rule file checkpoint-gate.ts exports different id 'different-id'
+
+
+Expected: 2
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:172:101)
+(fail) throws naming the file and id when a registered rule exports a different id [36.49ms]
+167 |     const dir = makeRegisteredRulesDir(variant.file);
+168 |     for (const pattern of variant.patterns) {
+169 |       expect(() => loadRules(dir)).toThrow(pattern);
+170 |     }
+171 |     const result = runPretoolSkill(dir);
+172 |     expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+                                                                                                          ^
+error: expected exit 2, got 0 stderr=[pretool-skill] Enforcement error, blocking: Rule file checkpoint-gate.ts exports rule 'checkpoint-gate' without a run function
+
+
+Expected: 2
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:172:101)
+(fail) throws naming the file and id when a registered rule has no run function [42.23ms]
+
+ 0 pass
+ 11 filtered out
+ 3 fail
+ 9 expect() calls
+Ran 3 tests across 1 file. [234.00ms]

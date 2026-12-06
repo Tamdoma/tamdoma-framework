@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+Content Path Matching Tests
+==================================================
+
+.claude/hooks/tests/content-path-matching.test.ts:
+(pass) matches root writing pages path [0.16ms]
+(pass) matches workspace writing pages path [0.01ms]
+(pass) matches root wireframe path
+(pass) matches workspace wireframe path
+(pass) rejects non-content root path
+(pass) rejects non-content workspace path
+(pass) rejects partial path without content segment
+(pass) generateExpectedPaths uses root .spec when no workspace is active [0.97ms]
+(pass) generateExpectedPaths uses workspace .spec when a workspace is active [0.08ms]
+(pass) body block validator accepts root and workspace writing page paths [0.95ms]
+(pass) batch validator accepts root and workspace writing page paths [0.04ms]
+(pass) section contract validator accepts root and workspace wireframe paths [0.06ms]
+
+ 12 pass
+ 0 fail
+ 17 expect() calls
+Ran 12 tests across 1 file. [13.00ms]

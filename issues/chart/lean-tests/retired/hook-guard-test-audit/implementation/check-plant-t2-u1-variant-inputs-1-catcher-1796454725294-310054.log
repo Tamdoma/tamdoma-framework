@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:
+73 | test('variant_count: 0 is refused naming the bound', () => {
+74 |   const result = validateHandoffSchema(
+75 |     makePlannerHandoff({ ...BASE_INPUTS, variant_count: 0 }),
+76 |     SKILL
+77 |   );
+78 |   expect(result.valid).toBe(false);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:78:24)
+(fail) variant_count: 0 is refused naming the bound [11.49ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [105.00ms]

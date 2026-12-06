@@ -1,0 +1,8 @@
+slug: slow-case-cut-landed
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by:
+  - "rejects-swap-landed"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

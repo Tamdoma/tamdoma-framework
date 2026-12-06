@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/spec-sandbox-paths.test.ts:
+130 |   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-restore-'));
+131 |   const restore = setTestSpecRoot(tempRoot);
+132 |   try {
+133 |     expect(process.env[TEST_SPEC_ROOT_ENV], 'setter must install the temp root').toBe(path.resolve(tempRoot));
+134 |     restore();
+135 |     expect(process.env[TEST_SPEC_ROOT_ENV], 'restore must bring back the preload root').toBe(sandboxRoot);
+                                                                                              ^
+error: restore must bring back the preload root
+
+Expected: "/tmp/akr-run/run-JMPBpl/tamdoma-hooks-spec-mCvhPz"
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/spec-sandbox-paths.test.ts:135:89)
+(fail) restore returns the previous spec root when one was set [0.27ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [10.00ms]

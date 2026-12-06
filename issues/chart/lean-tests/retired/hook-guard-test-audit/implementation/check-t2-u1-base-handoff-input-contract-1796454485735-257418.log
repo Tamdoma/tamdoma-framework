@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/handoff-input-contract.test.ts:
+(pass) contracts checker refuses a subroutine declaring handoff as an input key [3.20ms]
+(pass) contracts checker refuses handoff declared under inputs.optional [0.76ms]
+(pass) contracts checker accepts subroutines without a handoff input declaration [0.50ms]
+
+ 3 pass
+ 0 fail
+ 7 expect() calls
+Ran 3 tests across 1 file. [25.00ms]

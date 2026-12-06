@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/admission-skill-catalog.test.ts:
+118 |       .toContain('.claude/skills/_shared/libraries/dev-nested-lib/SKILL.md');
+119 |     const fixturePaths = walked
+120 |       .filter((p) => p.split('/').length === 4) // catalog depth only: .claude/skills/<dir>/SKILL.md
+121 |       .sort();
+122 |     expect(fixturePaths.length, 'fixture must contain catalog skills').toBeGreaterThanOrEqual(3);
+123 |     expect(registryPaths(fixtureRoot)).toEqual(fixturePaths);
+                                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    ".claude/skills/dev-gamma/SKILL.md",
+    ".claude/skills/test-alpha/SKILL.md",
+    ".claude/skills/test-beta/SKILL.md",
+-   ".claude/skills/test-symlinked/SKILL.md",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u4/.claude/hooks/tests/admission-skill-catalog.test.ts:123:40)
+(fail) catalog discovery (criterion 2) > finds the same SKILL.md set the base walk finds on the fixture tree [12.89ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [23.00ms]

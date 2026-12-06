@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/rule-path.test.ts:
+(pass) absolute path outside repo follows verbatim policy per platform [1.18ms]
+
+ 1 pass
+ 4 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

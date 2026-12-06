@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/admission-skill-catalog.test.ts:
+162 |   });
+163 | 
+164 |   test('skips _template and follows symlinked skill dirs', () => {
+165 |     const paths = registryPaths(fixtureRoot);
+166 |     expect(paths.some((p) => p.includes('_template')), '_template must not be registered').toBe(false);
+167 |     expect(paths, 'symlinked skill dir must be registered at its catalog path').toContain('.claude/skills/test-symlinked/SKILL.md');
+                                                                                      ^
+error: symlinked skill dir must be registered at its catalog path
+
+Expected to contain: ".claude/skills/test-symlinked/SKILL.md"
+Received: [ ".claude/skills/dev-gamma/SKILL.md", ".claude/skills/test-alpha/SKILL.md", ".claude/skills/test-beta/SKILL.md" ]
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u4/.claude/hooks/tests/admission-skill-catalog.test.ts:167:81)
+(fail) catalog discovery (criterion 2) > skips _template and follows symlinked skill dirs [12.14ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [23.00ms]

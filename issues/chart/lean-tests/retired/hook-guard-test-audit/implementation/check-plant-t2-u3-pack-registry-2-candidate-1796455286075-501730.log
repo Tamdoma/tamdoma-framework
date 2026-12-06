@@ -1,0 +1,37 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+196 |   const data = {
+197 |     ...minimalValid(),
+198 |     outputs: [{ name: 'result', format: 'file', template: '{{x}}' }],
+199 |   };
+200 |   const result = validateManifest(data as unknown, 'test:fixture');
+201 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:201:45)
+(fail) output with template: key fails [0.47ms]
+206 |   const data = {
+207 |     ...minimalValid(),
+208 |     outputs: [{ name: 'result', format: 'file', resolver: 'jq' }],
+209 |   };
+210 |   const result = validateManifest(data as unknown, 'test:fixture');
+211 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:211:45)
+(fail) output with resolver: key fails [0.08ms]
+
+ 0 pass
+ 54 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [12.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+Blueprint Extension Points Tests
+==================================================
+
+.claude/hooks/tests/validate-yaml-frontmatter.test.ts:
+10 | import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
+11 | import { test, expect } from 'bun:test';
+12 | 
+13 | function assertEqual(actual: unknown, expected: unknown, msg: string): void {
+14 |   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+15 |     throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                                                                                                      ^
+error: Real blueprint value should validate: BLOCKED: Frontmatter validation failed:
+- blueprint: required when mode is "blueprint", got undefined: expected true, got false
+      at assertEqual (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/validate-yaml-frontmatter.test.ts:15:98)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/validate-yaml-frontmatter.test.ts:270:3)
+(fail) config mode blueprint with real blueprint value is allowed [2.24ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+Ran 1 test across 1 file. [13.00ms]

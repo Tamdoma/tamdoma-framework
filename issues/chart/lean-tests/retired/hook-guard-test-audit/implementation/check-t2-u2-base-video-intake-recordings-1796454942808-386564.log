@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/video-intake-recordings.test.ts:
+(pass) video-intake recordings > fixture skill proof-video-role pins the required child tier [1.18ms]
+(pass) video-intake recordings > fixture skill proof-video-judge pins the required child tier [0.24ms]
+(pass) video-intake recordings > role-run recording > carries the expected artifacts and one proof-video-role dispatch [0.08ms]
+(pass) video-intake recordings > role-run recording > meta binds the capture command, model, tier and expected outcome [0.10ms]
+(pass) video-intake recordings > role-run recording > child transcript has assistant entries and matches the tier pin [0.72ms]
+(pass) video-intake recordings > quality-acceptable recording > carries the expected artifacts and one proof-video-judge dispatch [0.02ms]
+(pass) video-intake recordings > quality-acceptable recording > meta binds the capture command, model, tier and expected outcome [0.03ms]
+(pass) video-intake recordings > quality-acceptable recording > child transcript has assistant entries and matches the tier pin [0.97ms]
+(pass) video-intake recordings > quality-degraded recording > carries the expected artifacts and one proof-video-judge dispatch [0.02ms]
+(pass) video-intake recordings > quality-degraded recording > meta binds the capture command, model, tier and expected outcome [0.02ms]
+(pass) video-intake recordings > quality-degraded recording > child transcript has assistant entries and matches the tier pin [0.93ms]
+(pass) video-intake recordings > role-run recording > role-record maps the declared uses; the uncertain use keeps audio eligibility [0.10ms]
+(pass) video-intake recordings > role-run recording > handoff names the fixture brief and role record paths [0.03ms]
+(pass) video-intake recordings > quality-acceptable recording > recorded verdict is acceptable [0.02ms]
+(pass) video-intake recordings > quality-acceptable recording > judgment record binds source and output sha256 and echoes the verdict [0.09ms]
+(pass) video-intake recordings > quality-degraded recording > recorded verdict is unacceptable
+(pass) video-intake recordings > quality-degraded recording > judgment record binds source and output sha256 and echoes the verdict [0.02ms]
+(pass) video-intake recordings > judge seam replays the recorded verdicts > quality-acceptable verdict produces a map entry carrying the recording [119.79ms]
+(pass) video-intake recordings > judge seam replays the recorded verdicts > quality-degraded verdict holds the use and no output remains [63.56ms]
+
+ 19 pass
+ 0 fail
+ 119 expect() calls
+Ran 19 tests across 1 file. [229.00ms]

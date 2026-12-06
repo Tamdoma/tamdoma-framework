@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+(pass) literal WebFetch declarations and prescriptions are allowed [2.96ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [15.00ms]

@@ -14,6 +14,10 @@
 - [satellite-render-trim-area](satellite-render-trim-area/brief.md): satellite-render tests (80 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [emdash-trim-area](emdash-trim-area/brief.md): emdash tests (97 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [n1-released-trim-area](n1-released-trim-area/brief.md): n1-released tests (12 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
+- [hook-guard-trim-area](hook-guard-trim-area/brief.md): hook-guard tests (69 files), one leaf by function under the 2026-12-05 keep rule, carrying the retired hook-guard-test-audit's two commits; eight files left to lean-check-classes.
+- [slow-case-cut-landed](slow-case-cut-landed/brief.md): delete every test case and runner of 5 s or more in the merged site-build, shared-workflow, deploy, hook-cli and satellite-content areas (forks/slow-tests.md).
+- [slow-case-cut-emdash](slow-case-cut-emdash/brief.md): the same cut for emdash and hook-lane, after their trim leaves.
+- [slow-case-cut-satellite](slow-case-cut-satellite/brief.md): the same cut for satellite-chain, -plan and -render, after their trim leaves.
 - [verify-area-lanes](verify-area-lanes/brief.md): Split the emdash and satellite-network verify scripts into area lanes and the heavy chain, timed before and after (supersedes verify-lane-split).
 - [verify-area-collapse](verify-area-collapse/brief.md): The final verify collapse into area lanes, consuming the trim leaves and the area lanes (supersedes verify-collapse).
 

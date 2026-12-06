@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-body-blocks.test.ts:
+15 | const PAGE = '.spec/deliverables/writing/pages/home.md';
+16 | const TRAILING = '\n\n## Next\n\nBody text.\n';
+17 | 
+18 | describe('validate-body-blocks blank rule', () => {
+19 |   test('image-only section is allowed', () => {
+20 |     expect(bodyBlocksModule.validateBodyBlocks(PAGE, '## Hero\n\n![chart](c.png)' + TRAILING).allowed).toBe(true);
+                                                                                                            ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-body-blocks.test.ts:20:104)
+(fail) validate-body-blocks blank rule > image-only section is allowed [0.55ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

@@ -12,4 +12,6 @@ blocked-by:
   - "satellite-render-trim-area"
   - "shared-workflow-trim-area"
   - "emdash-shared-setup"
+  - "slow-case-cut-emdash"
+  - "slow-case-cut-satellite"
 sources: []

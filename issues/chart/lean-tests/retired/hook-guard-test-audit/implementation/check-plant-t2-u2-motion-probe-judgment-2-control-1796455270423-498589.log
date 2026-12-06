@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/motion-probe-judgment.test.ts:
+(pass) motion-probe-judgment recordings > fixture skill pins the required child tier [1.16ms]
+
+ 1 pass
+ 16 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

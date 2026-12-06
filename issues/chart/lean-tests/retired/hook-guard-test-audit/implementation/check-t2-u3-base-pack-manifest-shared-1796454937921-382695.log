@@ -1,0 +1,19 @@
+bun test v1.4.5 (a7733435c)
+
+Secret Env Redactor Tests
+==================================================
+
+.claude/hooks/tests/pack-manifest-shared.test.ts:
+(pass) secret env guard accepts string and input forms [0.15ms]
+(pass) secret env guard rejects lowercase and extra-key forms [0.01ms]
+(pass) redactSecretBindings returns undefined unchanged [0.03ms]
+(pass) redactSecretBindings replaces string-form secret env bindings [0.04ms]
+(pass) redactSecretBindings replaces input-form secret env bindings shallowly [0.02ms]
+(pass) redactInterceptedRequest returns undefined unchanged [0.01ms]
+(pass) redactInterceptedRequest redacts sensitive headers and preserves safe headers [0.03ms]
+(pass) redactInterceptedRequest delegates secret_env-shaped nested records to redactSecretBindings [0.02ms]
+
+ 8 pass
+ 0 fail
+ 18 expect() calls
+Ran 8 tests across 1 file. [11.00ms]

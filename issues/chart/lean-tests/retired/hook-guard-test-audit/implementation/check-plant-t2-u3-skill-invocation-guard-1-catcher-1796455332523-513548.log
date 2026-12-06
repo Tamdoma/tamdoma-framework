@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/skill-invocation-guard.test.ts:
+[tamdoma][BLOCK][skill-invocation-non-canonical] Native Skill invocation is non-canonical for framework skill "test-verify". See .claude/workflow/orchestrator/invoke-contract.md and rule skill-invocation-non-canonical. Framework skills must spawn through the …
+109 |   const handoff = writeValidHandoff(handoffPath);
+110 |   const result = await runEnforcement(
+111 |     makeInvocation({ handoffPath, handoff }),
+112 |     { phase: 'pre', sessionId: null }
+113 |   );
+114 |   expect(result.allowed, `Expected valid handoff to be allowed: ${JSON.stringify(result.blocks)}`).toBe(true);
+                                                                                                         ^
+error: Expected valid handoff to be allowed: [{"code":"skill-invocation-non-canonical","message":"Native Skill invocation is non-canonical for framework skill \"test-verify\". See .claude/workflow/orchestrator/invoke-contract.md and rule skill-invocation-non-canonical. Framework skills must spawn through the Agent tool until Skill-tool injection and authority parity is proven.","meta":{"skill":"test-verify"}}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/skill-invocation-guard.test.ts:114:100)
+(fail) Skill invocation with a valid test-verify handoff is allowed [115.82ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [178.00ms]

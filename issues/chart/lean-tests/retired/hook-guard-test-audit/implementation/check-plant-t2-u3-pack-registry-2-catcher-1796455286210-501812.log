@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+186 |   const data = {
+187 |     ...minimalValid(),
+188 |     outputs: [{ name: 'result', format: 'file', path: '{{out_dir}}/r.png' }],
+189 |   };
+190 |   const result = validateManifest(data as unknown, 'test:fixture');
+191 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:191:45)
+(fail) output with unknown key fails (template DSL escape blocked) [0.63ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

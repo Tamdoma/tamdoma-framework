@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/git-ops.test.ts:
+93 | });
+94 | 
+95 | test('gitStatusPorcelain: clean pathspec returns empty list', () => {
+96 |   const clean = gitStatusPorcelain(['st-clean-none']);
+97 |   expect(clean.ok, 'status failed: ' + clean.error).toBe(true);
+98 |   expect(clean.value, 'no changes expected').toEqual([]);
+                                                  ^
+error: no changes expected
+
+- []
++ [
++   "",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-r1/.claude/hooks/tests/git-ops.test.ts:98:46)
+(fail) gitStatusPorcelain: clean pathspec returns empty list [2.46ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [19.00ms]

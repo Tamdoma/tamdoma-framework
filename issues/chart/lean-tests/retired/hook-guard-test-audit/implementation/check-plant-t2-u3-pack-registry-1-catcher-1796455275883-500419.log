@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+122 | });
+123 | 
+124 | test('op entry with if: conditional fails (DSL escape blocked)', () => {
+125 |   const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, if: 'x' }] };
+126 |   const result = validateManifest(data as unknown, 'test:fixture');
+127 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:127:45)
+(fail) op entry with if: conditional fails (DSL escape blocked) [0.39ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

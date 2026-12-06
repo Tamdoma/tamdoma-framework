@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/git-ops.test.ts:
+75 |   fs.writeFileSync(path.join(tmpDir, 'st-a', 'one.txt'), '1\n');
+76 |   fs.writeFileSync(path.join(tmpDir, 'st-b', 'two.txt'), '2\n');
+77 | 
+78 |   const scoped = gitStatusPorcelain(['st-a/one.txt']);
+79 |   expect(scoped.ok, 'status failed: ' + scoped.error).toBe(true);
+80 |   expect(scoped.value, 'scoped result must not include st-b').toEqual(['st-a/one.txt']);
+                                                                   ^
+error: scoped result must not include st-b
+
+  [
+    "st-a/one.txt",
++   "",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-r1/.claude/hooks/tests/git-ops.test.ts:80:63)
+(fail) gitStatusPorcelain: lists changed paths scoped to pathspec [4.31ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [22.00ms]

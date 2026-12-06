@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/handoff-inputs-checked.test.ts:
+(pass) handoff-inputs-checked docs > Verify-Phase Handoffs names the phase_handoff_path rule for test-audit-design-impeccable [0.17ms]
+(pass) handoff-inputs-checked docs > every fenced yaml block in the folded planner SKILL.md holds no angle-bracket template value [0.70ms]
+(pass) handoff-inputs-checked docs > published phase-plan examples declare the route the dispatch validator requires [16.72ms]
+(pass) handoff-inputs-checked docs > no .claude file holds the token outside the validator and proof fixtures [891.93ms]
+
+ 4 pass
+ 0 fail
+ 29 expect() calls
+Ran 4 tests across 1 file. [1032.00ms]

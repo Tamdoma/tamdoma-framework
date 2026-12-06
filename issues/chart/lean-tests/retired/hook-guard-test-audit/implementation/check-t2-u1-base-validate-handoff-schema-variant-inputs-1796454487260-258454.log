@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:
+(pass) variant-planner manifest declares variant_count and supplied_briefs rules [0.74ms]
+(pass) variant_count: 1 with one supplied brief is valid [12.83ms]
+(pass) variant_count: 0 is refused naming the bound [2.21ms]
+(pass) variant_count: -2 is refused [0.36ms]
+(pass) supplied briefs within an explicit count are valid [0.35ms]
+(pass) three supplied briefs with no variant_count are valid against the default 3 [0.30ms]
+(pass) four supplied briefs with no variant_count are refused against the default 3 [0.32ms]
+(pass) more supplied briefs than an explicit variant_count are refused [0.35ms]
+(pass) a nonexistent supplied brief is admitted without an existence check [0.27ms]
+(pass) an empty supplied brief file is admitted without a nonempty check [0.26ms]
+(pass) a directory supplied as a brief is admitted without a stat check [0.25ms]
+(pass) an unreadable supplied brief is admitted without an access check [0.44ms]
+(pass) targeted apply-change handoff with a missing mockup_path is admitted [0.22ms]
+(pass) targeted apply-change handoff with no reference is valid [0.23ms]
+
+ 14 pass
+ 0 fail
+ 25 expect() calls
+Ran 14 tests across 1 file. [121.00ms]

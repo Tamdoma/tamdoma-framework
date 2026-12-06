@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-body-blocks.test.ts:
+31 |   test('bold-lead line is allowed', () => {
+32 |     expect(bodyBlocksModule.validateBodyBlocks(PAGE, '## Lead\n\n**Headline** follows the mark.' + TRAILING).allowed).toBe(true);
+33 |   });
+34 | 
+35 |   test('number-start line is allowed', () => {
+36 |     expect(bodyBlocksModule.validateBodyBlocks(PAGE, '## Year\n\n2026 saw the trend shift.' + TRAILING).allowed).toBe(true);
+                                                                                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-body-blocks.test.ts:36:114)
+(fail) validate-body-blocks blank rule > number-start line is allowed [0.44ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [10.00ms]

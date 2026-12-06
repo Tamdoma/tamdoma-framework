@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/motion-probe-judgment.test.ts:
+67 |   return { model: fm?.model ?? '', effort: fm?.effort ?? '' };
+68 | }
+69 | 
+70 | describe('motion-probe-judgment recordings', () => {
+71 |   test('fixture skill pins the required child tier', () => {
+72 |     expect(skillPin()).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+                            ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "effort": "medium",
+-   "model": "claude-sonnet-5-5",
++   "effort": "",
++   "model": "",
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/motion-probe-judgment.test.ts:72:24)
+(fail) motion-probe-judgment recordings > fixture skill pins the required child tier [1.56ms]
+
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

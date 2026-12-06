@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+(pass) output with template: key fails [0.37ms]
+(pass) output with resolver: key fails [0.05ms]
+
+ 2 pass
+ 54 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [11.00ms]

@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-partner-identity.test.ts:
+2 | import { validatePartnerIdentity } from '../validation/validate-partner-identity';
+3 | 
+4 | const REGISTRY_PATH = '.spec/shared/infrastructure/partner.yaml';
+5 | 
+6 | function blocked(result: { allowed: boolean; message: string }): void {
+7 |   expect(result.allowed).toBe(false);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at blocked (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-partner-identity.test.ts:7:26)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-partner-identity.test.ts:33:3)
+(fail) non-map document blocks naming the field [1.16ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

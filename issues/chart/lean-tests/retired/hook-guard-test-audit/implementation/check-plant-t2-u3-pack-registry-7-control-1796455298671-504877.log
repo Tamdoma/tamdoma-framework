@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+(pass) interception-capable packs cannot self-declare deprecated status either [0.42ms]
+
+ 1 pass
+ 55 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [11.00ms]

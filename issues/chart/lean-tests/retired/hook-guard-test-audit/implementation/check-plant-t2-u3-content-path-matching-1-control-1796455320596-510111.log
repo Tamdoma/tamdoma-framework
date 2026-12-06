@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+
+Content Path Matching Tests
+==================================================
+
+.claude/hooks/tests/content-path-matching.test.ts:
+(pass) matches root writing pages path [0.24ms]
+
+ 1 pass
+ 11 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.00ms]

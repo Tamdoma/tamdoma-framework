@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+241 | 
+242 | test('all canonical ops are accepted', () => {
+243 |   for (const op of CANONICAL_BROWSER_OPS) {
+244 |     const data = { ...minimalValid(), ops: [{ op, with: {} }] };
+245 |     const result = validateManifest(data, 'test:fixture');
+246 |     expect(result.valid, `op "${op}" should be valid; errors: ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                                       ^
+error: op "set_geolocation" should be valid; errors: [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"set_geolocation\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:246:98)
+(fail) all canonical ops are accepted [0.61ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [13.00ms]

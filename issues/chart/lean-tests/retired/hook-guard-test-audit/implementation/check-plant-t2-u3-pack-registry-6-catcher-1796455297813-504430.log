@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+115 | });
+116 | 
+117 | test('unknown op name fails', () => {
+118 |   const data = { ...minimalValid(), ops: [{ op: 'teleport', with: {} }] };
+119 |   const result = validateManifest(data, 'test:fixture');
+120 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:120:45)
+(fail) unknown op name fails [0.42ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

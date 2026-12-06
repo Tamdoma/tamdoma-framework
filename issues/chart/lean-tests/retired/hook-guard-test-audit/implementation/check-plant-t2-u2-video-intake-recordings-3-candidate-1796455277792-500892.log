@@ -1,0 +1,51 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/video-intake-recordings.test.ts:
+127 | }
+128 | 
+129 | describe('video-intake recordings', () => {
+130 |   for (const skill of ['proof-video-role', 'proof-video-judge']) {
+131 |     test('fixture skill ' + skill + ' pins the required child tier', () => {
+132 |       expect(skillPin(skill)).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+                                    ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "effort": "medium",
+-   "model": "claude-sonnet-5-5",
++   "effort": "",
++   "model": "",
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/video-intake-recordings.test.ts:132:31)
+(fail) video-intake recordings > fixture skill proof-video-role pins the required child tier [0.36ms]
+127 | }
+128 | 
+129 | describe('video-intake recordings', () => {
+130 |   for (const skill of ['proof-video-role', 'proof-video-judge']) {
+131 |     test('fixture skill ' + skill + ' pins the required child tier', () => {
+132 |       expect(skillPin(skill)).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+                                    ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "effort": "medium",
+-   "model": "claude-sonnet-5-5",
++   "effort": "",
++   "model": "",
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/video-intake-recordings.test.ts:132:31)
+(fail) video-intake recordings > fixture skill proof-video-judge pins the required child tier [0.09ms]
+
+ 0 pass
+ 17 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [30.00ms]

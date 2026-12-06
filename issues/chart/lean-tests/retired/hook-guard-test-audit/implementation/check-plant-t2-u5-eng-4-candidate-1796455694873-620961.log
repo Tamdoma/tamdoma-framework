@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+175 | }
+176 | 
+177 | test('pretool-skill exits 2 naming the missing registered rule file on stderr', () => {
+178 |   const rulesDir = makeRegisteredRulesDir({ 'checkpoint-gate.ts': null });
+179 |   const result = runPretoolSkill(rulesDir);
+180 |   expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+                                                                                                        ^
+error: expected exit 2, got 0 stderr=[pretool-skill] Enforcement error, blocking: Registered rule file missing: /tmp/akr-run/run-3YcT2F/engine-rules-oMYVvf/checkpoint-gate.ts
+
+
+Expected: 2
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:180:99)
+(fail) pretool-skill exits 2 naming the missing registered rule file on stderr [42.03ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [152.00ms]

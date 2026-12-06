@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/block-ledger.test.ts:
+323 |     });
+324 |     expect(result.status, result.stderr).toBe(0);
+325 |     const tagged = fs.existsSync(ledger)
+326 |       ? fs.readFileSync(ledger, 'utf8').split('\n').filter((line) => line.includes(`"${label}"`))
+327 |       : [];
+328 |     expect(tagged).toEqual([]);
+                         ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "{"ts":"2026-12-05T07:28:27.139Z","source":"contracts-verify","kind":"run-summary","file":null,"sha":"0d9ad9caa370549b079b02db95686ae5a891d450","test_run":"clean-624131-1796455706219"}",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/block-ledger.test.ts:328:20)
+(fail) contracts-verify findings append to the common-dir ledger > C3: a clean run appends nothing [926.93ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [945.00ms]

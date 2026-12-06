@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Content Path Matching Tests
+==================================================
+
+.claude/hooks/tests/content-path-matching.test.ts:
+89 | 
+90 |   test('matches root wireframe path', () => {
+91 |     expect(pathsModule.matchesContentPath(
+92 |         '.spec/architecture/deliverables/wireframes/project/home.md',
+93 |         pathsModule.CONTENT_PATHS.ARCHITECTURE_WIREFRAMES
+94 |       ), 'Root wireframe path should match').toBe(true);
+                                                  ^
+error: Root wireframe path should match
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/content-path-matching.test.ts:94:46)
+(fail) matches root wireframe path [0.28ms]
+
+ 0 pass
+ 11 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

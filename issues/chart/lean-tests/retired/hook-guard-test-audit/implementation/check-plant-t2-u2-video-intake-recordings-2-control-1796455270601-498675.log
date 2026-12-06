@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/video-intake-recordings.test.ts:
+(pass) video-intake recordings > fixture skill proof-video-role pins the required child tier [1.24ms]
+(pass) video-intake recordings > fixture skill proof-video-judge pins the required child tier [0.25ms]
+
+ 2 pass
+ 17 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [33.00ms]

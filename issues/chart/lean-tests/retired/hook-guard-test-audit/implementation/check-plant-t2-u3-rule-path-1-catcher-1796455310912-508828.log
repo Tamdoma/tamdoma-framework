@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/rule-path.test.ts:
+18 |     path.join(rootSpecDir(), 'orchestrator', 'state.md')
+19 |   );
+20 | });
+21 | 
+22 | test('leading-slash path resolves under repo root', () => {
+23 |   expect(resolveRulePath('/.temp/x.yaml')).toBe(
+                                                ^
+error: expect(received).toBe(expected)
+
+Expected: "/tmp/akr-run/run-QYu1hk/rule-path-sFxzrw/.temp/x.yaml"
+Received: "/.temp/x.yaml"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/rule-path.test.ts:23:44)
+(fail) leading-slash path resolves under repo root [1.60ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [10.00ms]

@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/unit-verdict-blocks.test.ts:
+[tamdoma][WARN][verification-gate-fail] Gate "always-fail" FAILED for test-uvb-gated. Fix issues before proceeding. gateId=always-fail skill=test-uvb-gated output=uvb gate failed
+[tamdoma][INFO][returned-no-log] Skill returned without writing its log resolvedPath=/.spec/testing/logs/test-uvb-gated/2026-11-25-uvb-th-1.md declaredPath=/.spec/testing/logs/test-uvb-gated/2026-11-25-uvb-th-1.md
+405 |     writeFactsLog(fixture.logRel, GATED_SKILL, [
+406 |       { unit_id: 'u1', result: 'done', outputs: [fixture.out1] },
+407 |       { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
+408 |     ]);
+409 |     completeOnce();
+410 |     expect(recordOf(fixture).failure_evidence ?? '', 'control: the unexcused gate failure blocks first').toContain('verification gate failed: always-fail');
+                                                                                                               ^
+error: control: the unexcused gate failure blocks first
+
+Expected to contain: "verification gate failed: always-fail"
+Received: "NO_LOG: log at /.spec/testing/logs/test-uvb-gated/2026-11-25-uvb-th-1.md predates this run"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-guard-test-audit-u1/.claude/hooks/tests/unit-verdict-blocks.test.ts:410:106)
+(fail) criterion 2 gateExcused arm: an excused gate finding cannot clear a unit outcome block > T-H: an excused gate arm passes without a unit defect; the same completion with a unit defect blocks UNIT_OUTCOMES [174.72ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [288.00ms]

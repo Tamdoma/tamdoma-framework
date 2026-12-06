@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/writer-proof.test.ts:
+108 |     const tier = checkChildTier(
+109 |       session.dispatches[0],
+110 |       { path: session.dispatches[0].child_transcript_path, entries },
+111 |       pin,
+112 |     );
+113 |     expect(tier.pass).toBe(true);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/writer-proof.test.ts:113:23)
+(fail) writer recording > child transcript matches the pin it was recorded at [0.26ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [102.00ms]

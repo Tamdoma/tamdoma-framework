@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+(pass) all RULE_PRIORITIES entries are present in loaded rules [0.09ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+Ran 1 test across 1 file. [112.00ms]

@@ -1,0 +1,17 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/writer-proof.test.ts:
+(pass) writer recording > records exactly one write-batch dispatch [0.11ms]
+(pass) writer recording > parent launch used the recorded model/effort with Skill allowlist [0.09ms]
+(pass) writer recording > child transcript matches the pin it was recorded at [0.10ms]
+(pass) writer recording > recording carries source, revision, date and capture command [0.04ms]
+(pass) writer recording > worker log reports both units done [1.14ms]
+(pass) writer output structures > repair page carries price, spec, feature, gallery and link structures [0.95ms]
+(pass) writer output structures > plans page carries tiers, matrix, lists and links [0.29ms]
+(pass) writer output structures > deliverable contract holds: frontmatter, markers, metadata boundary [0.07ms]
+(pass) page-map writer unit_id contract > writer refuses a binding missing unit_id and copies a present one [17.88ms]
+
+ 9 pass
+ 0 fail
+ 48 expect() calls
+Ran 9 tests across 1 file. [122.00ms]

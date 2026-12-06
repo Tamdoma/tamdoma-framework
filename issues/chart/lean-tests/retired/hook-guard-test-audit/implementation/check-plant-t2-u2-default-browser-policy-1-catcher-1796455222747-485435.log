@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+22 |   }
+23 | }
+24 | 
+25 | test('repo tree has zero default-browser-policy violations', () => {
+26 |   const result = scanDefaultBrowserPolicy(process.cwd(), { identity: detectScanIdentity(process.cwd()) });
+27 |   expect(result.violations.length === 0, `expected zero violations; got ${JSON.stringify(result.violations)}`).toBe(true);
+                                                                                                                    ^
+error: expected zero violations; got [{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts","lineNumber":2,"lineContent":"import { chromium } from 'playwright';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts","lineNumber":2,"lineContent":"import { defineConfig } from '@playwright/test';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/browser-packs/red-team/pack.md","lineNumber":3,"lineContent":"import { webkit } from 'playwright';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/docs/red-team.md","lineNumber":3,"lineContent":"import { chromium } from 'playwright';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/scripts/red-team.ts","lineNumber":2,"lineContent":"import { firefox } from 'playwright';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/workspaces/site/blueprints/red-team.md","lineNumber":3,"lineContent":"import { chromium } from 'playwright';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/workspaces/site/scripts/red-team.ts","lineNumber":2,"lineContent":"const browser = require('puppeteer');","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/hooks/tests/fixtures/bypass-case.md","lineNumber":6,"lineContent":"Run `node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs`","expectedReplacement":"Run `blepsis <op>` via connectors/browser-automation instead of invoking a browser-core or blepsis.mjs script path."}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:27:112)
+(fail) repo tree has zero default-browser-policy violations [889.10ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [904.00ms]

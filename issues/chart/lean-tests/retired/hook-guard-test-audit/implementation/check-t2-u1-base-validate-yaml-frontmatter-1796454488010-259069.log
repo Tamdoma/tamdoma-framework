@@ -1,0 +1,33 @@
+bun test v1.4.5 (a7733435c)
+
+Blueprint Extension Points Tests
+==================================================
+
+.claude/hooks/tests/validate-yaml-frontmatter.test.ts:
+(pass) backlink review rejects a misspelled approval requirement without a current schema pin [5.77ms]
+(pass) blueprint without extension_points validates [0.37ms]
+(pass) blueprint with well-formed extension_points validates [0.35ms]
+(pass) extension_points item missing after_phase is rejected [0.32ms]
+(pass) extension_points item missing extension_ids is rejected [0.27ms]
+(pass) project_binding naming an undeclared binding is rejected [0.23ms]
+(pass) project_binding without bindings is rejected [0.33ms]
+(pass) config mode blueprint without blueprint is blocked naming blueprint [0.24ms]
+(pass) config mode blueprint with bracket token blueprint is blocked naming blueprint [0.09ms]
+(pass) config required field holding a bracket token is blocked naming the field [0.08ms]
+(pass) config started holding an empty string is blocked naming started [0.06ms]
+(pass) config started null pre-start template state is allowed [0.06ms]
+(pass) config mode blueprint with real blueprint value is allowed [0.09ms]
+(pass) config mode direct without blueprint is allowed [0.07ms]
+(pass) config body containing quoted wording is still allowed [0.07ms]
+(pass) bound advertising-landing-page frontmatter validates [0.69ms]
+(pass) non-string approval_skill is refused with a unpinned _schema_version [0.21ms]
+(pass) non-string approval_skill is refused with a legacy pin _schema_version [0.22ms]
+(pass) non-string approval_skill is refused with a current pin _schema_version [0.23ms]
+(pass) string approval_skill validates at the current schema version [0.21ms]
+(pass) satellite-network-v2 validates with reviews_with and reviews_route on content-verify [0.34ms]
+(pass) a misspelled reviews_with key is rejected as an unknown phase field [0.26ms]
+
+ 22 pass
+ 0 fail
+ 33 expect() calls
+Ran 22 tests across 1 file. [23.00ms]

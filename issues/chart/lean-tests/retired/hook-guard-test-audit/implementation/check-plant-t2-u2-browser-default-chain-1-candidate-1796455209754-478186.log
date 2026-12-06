@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+Browser Default Chain Tests
+==================================================
+
+.claude/hooks/tests/browser-default-chain.test.ts:
+23 |   return fs.readFileSync(path.join(rootDir, repoRelativePath), 'utf8').replace(/\r\n/g, '\n');
+24 | }
+25 | 
+26 | function assertContains(content: string, expected: string, filePath: string): void {
+27 |   if (!content.includes(expected)) {
+28 |     throw new Error(`${filePath} does not contain expected chain evidence: ${expected}`);
+                                                                                            ^
+error: .claude/skills/_shared/subroutines/validation/page-speed.md does not contain expected chain evidence: Invoke subroutine: `connectors/browser-automation`
+      at assertContains (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/infrastructure/browser-default-chain.ts:28:88)
+      at resolvePageSpeedConnectorChain (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/infrastructure/browser-default-chain.ts:42:3)
+      at resolveBrowserDefaultChains (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/infrastructure/browser-default-chain.ts:86:11)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/browser-default-chain.test.ts:20:17)
+(fail) development-check flow resolves to the canonical browser entrypoint [0.39ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+Ran 1 test across 1 file. [11.00ms]

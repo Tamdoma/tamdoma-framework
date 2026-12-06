@@ -1,0 +1,29 @@
+bun test v1.4.5 (a7733435c)
+
+Workspace Path Helper Tests
+==================================================
+
+Shared Deliverable Resolution Tests
+==================================================
+
+.claude/hooks/tests/paths.test.ts:
+182 |     writeState(`---
+183 | mode: direct
+184 | last_updated: null
+185 | workspace: website
+186 | ---`);
+187 |     expect(pathsModule.specPath('orchestrator', 'state.md'), 'Workspace-aware .spec path').toBe(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'));
+                                                                                                 ^
+error: Workspace-aware .spec path
+
+Expected: "/tmp/akr-run/run-erxDES/paths-HDae9x/.spec/workspaces/website/orchestrator/state.md"
+Received: "/tmp/akr-run/run-erxDES/paths-HDae9x/website/.spec/orchestrator/state.md"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/paths.test.ts:187:92)
+(fail) workspace-paths > specPath resolves inside the active workspace runtime directory [2.15ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

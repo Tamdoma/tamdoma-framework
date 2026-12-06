@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+101 | });
+102 | 
+103 | test('non-executable docs context and evidenced carve-outs remain clean', () => {
+104 |   withScannerFixture('scanner-negative', rootDir => {
+105 |     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
+106 |     expect(result.violations.length === 0, `expected clean negative fixture; got ${JSON.stringify(result.violations)}`).toBe(true);
+                                                                                                                              ^
+error: expected clean negative fixture; got [{"filePath":".claude/docs/browser-policy.md","lineNumber":3,"lineContent":"Forbidden: node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate ABC https://example.com","expectedReplacement":"Run `blepsis <op>` via connectors/browser-automation instead of invoking a browser-core or blepsis.mjs script path."},{"filePath":".claude/docs/browser-policy.md","lineNumber":5,"lineContent":"Allowed command: node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs","expectedReplacement":"Run `blepsis <op>` via connectors/browser-automation instead of invoking a browser-core or blepsis.mjs script path."},{"filePath":".claude/docs/browser-policy.md","lineNumber":7,"lineContent":"Forbidden: import { chromium } from 'playwright';","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/docs/browser-policy.md","lineNumber":9,"lineContent":"Never use .claude/services/browser-automation for framework work.","expectedReplacement":"Use connectors/browser-automation instead of the relay-era .claude/services/browser-automation path."}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:106:121)
+      at withScannerFixture (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:19:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:104:3)
+(fail) non-executable docs context and evidenced carve-outs remain clean [2.54ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [16.00ms]

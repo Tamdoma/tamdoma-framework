@@ -1,0 +1,16 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/scan-section-shape-alignment.test.ts:
+(pass) T01 live section scanner exits 0 [2.30ms]
+(pass) T01b live vocabulary includes hero required heading [0.04ms]
+(pass) T01c live vocabulary declares required_fields on every entry [0.01ms]
+(pass) T02 fixture expectation mismatch fails [0.21ms]
+(pass) T03 report mode catches undeclared content component [0.13ms]
+(pass) T04 report mode emits legacy flat-consumer findings from Astro templates [0.17ms]
+(pass) T06 writer markdown mismatching its declared role is refused when the fixture does not expect it [0.14ms]
+(pass) T05 CLI emits JSON [11.55ms]
+
+ 8 pass
+ 0 fail
+ 17 expect() calls
+Ran 8 tests across 1 file. [27.00ms]

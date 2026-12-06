@@ -1,0 +1,11 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/motion-probe-judgment.test.ts:
+(pass) motion-probe-judgment recordings > acceptable recording > child transcript has assistant entries and matches the tier pin [2.51ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > child transcript has assistant entries and matches the tier pin [0.71ms]
+
+ 2 pass
+ 15 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [15.00ms]

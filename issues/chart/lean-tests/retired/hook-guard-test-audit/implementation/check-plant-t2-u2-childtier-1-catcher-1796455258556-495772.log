@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/media-intake-spine.test.ts:
+329 |         const result = checkChildTier(
+330 |           { ...dispatch, child_transcript_path: transcriptPath },
+331 |           { path: transcriptPath, entries },
+332 |           { model: meta.tier_checks[i]!.model, effort: meta.tier_checks[i]!.effort },
+333 |         );
+334 |         expect(result, name + ' tier check').toEqual({ pass: true, failure: null });
+                                                   ^
+error: audit tier check
+
+  {
+-   "failure": null,
+-   "pass": true,
++   "failure": "effort-mismatch",
++   "pass": false,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/media-intake-spine.test.ts:334:46)
+(fail) media intake spine > stage 3a provenance: recordings carry model/date/revision/command and child tier replays [1.17ms]
+
+ 0 pass
+ 17 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [135.00ms]

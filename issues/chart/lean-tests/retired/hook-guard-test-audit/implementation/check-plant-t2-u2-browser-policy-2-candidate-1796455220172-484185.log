@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/browser-policy.test.ts:
+26 | const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as ClassifierCases;
+27 | const FIXTURE_ROOT = '/fixture-checkout';
+28 | 
+29 | test('skill classifier preserves canonical and user-tool carve-outs', () => {
+30 |   for (const fixture of cases.skillCases) {
+31 |     expect(classifyBrowserSkillName(fixture.skillName).status, fixture.skillName).toBe(fixture.status);
+                                                                                       ^
+error: playwright-runner
+
+Expected: "blocked"
+Received: "unrelated"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/browser-policy.test.ts:31:83)
+(fail) skill classifier preserves canonical and user-tool carve-outs [0.35ms]
+
+ 0 pass
+ 1 filtered out
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [12.00ms]

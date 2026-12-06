@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+Canonical Hash Tests
+
+
+.claude/hooks/tests/hash-canonical.test.ts:
+(pass) JSON key ordering and CRLF normalize to same hash [0.58ms]
+(pass) JSON meaningful value changes alter hash [0.03ms]
+(pass) YAML key ordering normalizes to same hash [1.45ms]
+(pass) YAML CRLF and LF normalize to same hash [0.23ms]
+(pass) YAML meaningful value changes alter hash [0.07ms]
+(pass) Markdown trailing whitespace and CRLF normalize to same hash [0.07ms]
+(pass) Markdown paragraph changes alter hash [0.02ms]
+(pass) BOM strips before semantic hashing [0.04ms]
+(pass) Binary fallback hashes raw bytes [0.09ms]
+(pass) Path hashing dispatches by extension [0.40ms]
+(pass) Directory hashing is stable by relative path and file hash [0.49ms]
+
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [17.00ms]

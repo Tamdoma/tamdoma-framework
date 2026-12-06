@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Content Path Matching Tests
+==================================================
+
+.claude/hooks/tests/content-path-matching.test.ts:
+82 | 
+83 |   test('matches workspace writing pages path', () => {
+84 |     expect(pathsModule.matchesContentPath(
+85 |         '.spec/workspaces/website/deliverables/writing/pages/project/home.md',
+86 |         pathsModule.CONTENT_PATHS.WRITING_PAGES
+87 |       ), 'Workspace writing pages path should match').toBe(true);
+                                                           ^
+error: Workspace writing pages path should match
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/content-path-matching.test.ts:87:55)
+(fail) matches workspace writing pages path [0.31ms]
+
+ 0 pass
+ 11 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

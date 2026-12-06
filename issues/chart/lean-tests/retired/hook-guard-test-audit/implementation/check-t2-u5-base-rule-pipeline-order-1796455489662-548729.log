@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/rule-pipeline-order.test.ts:
+(pass) engine keeps the existing rule order and inserts browser policy before handoff-schema [104.01ms]
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .spec/testing/logs/test-rule-pipeline-skill skill=test-rule-pipeline-skill
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: .spec/writing/deliverables skill=test-rule-pipeline-skill
+[tamdoma][NOTICE][manifest-validated] Unit 'home' validated as pending in manifest skill=test-rule-pipeline-skill unitId=home manifestPath=.spec/_test-rule-pipeline/manifest.yaml
+[tamdoma][NOTICE][context-embed-validated] Context "brand_voice_path" properly embedded at "inputs.voice" skill=test-rule-pipeline-skill contextKey=brand_voice_path embedPath=inputs.voice
+(pass) engine exposes schema/contract rule order as 22 -> 23 -> 24 [5.08ms]
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - Invalid or missing $schema (expected: handoff-v1, got: undefined)
+  - Missing outputs.log_path (required for log enforcement)
+  - Missing outputs.deliverable_dir (required unless the skil…
+[tamdoma][WARN][handoff-warning] objective field is present but empty — consider providing a meaningful objective or omitting it skill=test-rule-pipeline-skill
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=test-rule-pipeline-skill
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - Invalid or missing $schema (expected: handoff-v1, got: undefined)
+  - Missing outputs.log_path (required for log enforcement)
+  - Missing outputs.deliverable_dir (required unless the skil…
+[tamdoma][WARN][handoff-warning] objective field is present but empty — consider providing a meaningful objective or omitting it skill=test-rule-pipeline-skill
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=test-rule-pipeline-skill
+(pass) engine omits advisory output from the fail-fast blocking rule [0.70ms]
+
+ 3 pass
+ 0 fail
+ 7 expect() calls
+Ran 3 tests across 1 file. [135.00ms]

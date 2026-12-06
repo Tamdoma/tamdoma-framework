@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:
+85 | test('variant_count: -2 is refused', () => {
+86 |   const result = validateHandoffSchema(
+87 |     makePlannerHandoff({ ...BASE_INPUTS, variant_count: -2 }),
+88 |     SKILL
+89 |   );
+90 |   expect(result.valid).toBe(false);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:90:24)
+(fail) variant_count: -2 is refused [11.21ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [110.00ms]

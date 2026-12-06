@@ -1,0 +1,32 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/log-facts-contract.test.ts:
+83 |     expect(render.text.includes(EXPECTED_SECTION)).toBe(true);
+84 |   }
+85 | });
+86 | 
+87 | test('committed log-facts-contract.md equals renderLogFactsContract() output', () => {
+88 |   expect(fs.readFileSync(CONTRACT_DOC, 'utf8')).toBe(renderLogFactsContract());
+                                                     ^
+error: expect(received).toBe(expected)
+
+@@ -21,6 +21,7 @@
+  Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.
+  
+  ## Script-written logs
+  
+  A log written by a script carries its machine facts in a sidecar the script alone writes. Agent notes for such a log go in the free body and must not add facts frontmatter.
++ stale line
+  "
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/log-facts-contract.test.ts:88:49)
+(fail) committed log-facts-contract.md equals renderLogFactsContract() output [0.18ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [49.00ms]

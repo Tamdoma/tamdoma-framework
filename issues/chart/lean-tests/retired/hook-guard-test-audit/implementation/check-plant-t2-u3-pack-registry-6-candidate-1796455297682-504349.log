@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+534 | });
+535 | 
+536 | test('future non-canonical ops still fail', () => {
+537 |   const data = { ...minimalValid(), ops: [{ op: 'hover', with: {} }] };
+538 |   const result = validateManifest(data, 'test:fixture');
+539 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:539:45)
+(fail) future non-canonical ops still fail [0.52ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

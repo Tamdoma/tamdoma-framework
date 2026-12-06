@@ -1,0 +1,22 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/context-pages.test.ts:
+209 | test('dropping one char across a page boundary breaks the join', () => {
+210 |   const build = mkMultiPageBuild();
+211 |   const bodies = mustPaginate(build).map(pageBody);
+212 |   const corrupted = [bodies[0], bodies[1].slice(1), ...bodies.slice(2)].join('');
+213 |   expect(corrupted === build, 'off-by-one join should differ from the input').toBeFalsy();
+214 |   expect(bodies.join('') === build, 'unmodified join should equal the input').toBeTruthy();
+                                                                                    ^
+error: unmodified join should equal the input
+
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/context-pages.test.ts:214:79)
+(fail) dropping one char across a page boundary breaks the join [1.61ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [18.00ms]

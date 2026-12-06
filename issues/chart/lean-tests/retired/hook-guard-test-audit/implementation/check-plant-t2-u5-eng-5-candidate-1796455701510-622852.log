@@ -1,0 +1,31 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+202 | 
+203 | test('the shipped-folder check fails on a planted rules/stray.ts in a copy', () => {
+204 |   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-shipped-copy-'));
+205 |   fs.cpSync(SHIPPED_RULES_DIR, copy, { recursive: true });
+206 |   fs.writeFileSync(path.join(copy, 'stray.ts'), "module.exports = { id: 'stray', appliesTo: {}, run: () => null };\n");
+207 |   expect(unregisteredRuleFiles(copy)).toEqual(['stray.ts']);
+                                            ^
+error: expect(received).toEqual(expected)
+
+  [
+    "stray.ts",
++   "legacy-helper.ts",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:207:39)
+(fail) the shipped-folder check fails on a planted rules/stray.ts in a copy [2.30ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [113.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/log-facts-contract.test.ts:
+93 |   fs.writeFileSync(tampered, renderLogFactsContract() + 'tampered line\n');
+94 |   const report = checkLogFactsContractFreshness(tampered);
+95 |   expect(report.stale).toBe(true);
+96 |   expect(report.firstDiffLine).not.toBeNull();
+97 |   const clean = checkLogFactsContractFreshness(CONTRACT_DOC);
+98 |   expect(clean.stale).toBe(false);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/log-facts-contract.test.ts:98:23)
+(fail) contracts-verify freshness seam reports stale on a tampered doc [0.42ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [55.00ms]

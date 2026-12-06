@@ -1,0 +1,32 @@
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+[hook] Auto-created root .spec/ from template
+[hook] Seeded workspace runtime state from template
+[hook] Ensured workspace artifact root exists
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+215 |     writeRootState(`last_updated: null
+216 | workspace: website`);
+217 |     const workspaceSeed = ensureSpecExists();
+218 |     expect(workspaceSeed.created || rootOnly.created, 'scaffolding should report created work').toBe(true);
+219 |     expect(fs.existsSync(workspaceStatePath()), 'workspace state should be seeded').toBe(true);
+220 |     expect(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs')), 'workspace handoffs dir should exist').toBe(true);
+                                                                                                                                                          ^
+error: workspace handoffs dir should exist
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/ensure-spec-exists.test.ts:220:149)
+(fail) workspace-state-scoping > ensureSpecExists seeds root template first, then active workspace execution surfaces [3.15ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [14.00ms]

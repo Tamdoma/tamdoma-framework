@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/browser-policy.test.ts:
+(pass) skill classifier preserves canonical and user-tool carve-outs [0.18ms]
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [10.00ms]

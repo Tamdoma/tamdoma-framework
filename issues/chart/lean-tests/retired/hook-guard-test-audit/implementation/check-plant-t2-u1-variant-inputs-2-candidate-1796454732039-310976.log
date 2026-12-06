@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:
+94 | test('supplied briefs within an explicit count are valid', () => {
+95 |   const result = validateHandoffSchema(
+96 |     makePlannerHandoff({ ...BASE_INPUTS, variant_count: 2, supplied_briefs: [EXISTING_FILE, OTHER_EXISTING] }, ['supplied_briefs']),
+97 |     SKILL
+98 |   );
+99 |   expect(validResult(result), `expected valid, got: ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                            ^
+error: expected valid, got: ["Invalid value for input supplied_briefs: 2 items exceeds variant_count bound 2"]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts:99:88)
+(fail) supplied briefs within an explicit count are valid [10.77ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [109.00ms]

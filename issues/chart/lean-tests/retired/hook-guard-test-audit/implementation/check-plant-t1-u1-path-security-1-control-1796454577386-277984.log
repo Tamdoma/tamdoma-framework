@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/path-security.test.ts:
+(pass) traversal path is rejected naming the key and traversal [0.19ms]
+
+ 1 pass
+ 39 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [9.00ms]

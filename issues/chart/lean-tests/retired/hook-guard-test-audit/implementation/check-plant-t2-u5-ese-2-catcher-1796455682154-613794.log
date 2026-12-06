@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+368 | 
+369 |     expect(result.migrated, 'legacy archive should migrate').toBe(true);
+370 |     expect(result.archivedFiles, 'every archive file should be counted').toBe(2);
+371 |     expect(fs.readFileSync(archivePath('root.patch'), 'utf8'), 'root patch bytes should survive').toBe('root bytes\n');
+372 |     expect(fs.readFileSync(archivePath('nested', 'extra.bin'), 'utf8'), 'nested archive bytes should survive').toBe('nested bytes\n');
+373 |     expect(fs.existsSync(legacyPath()), 'legacy tree should be removed after verification').toBe(false);
+                                                                                                  ^
+error: legacy tree should be removed after verification
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/ensure-spec-exists.test.ts:373:93)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/ensure-spec-exists.test.ts:233:5)
+(fail) ensure-spec-exists-migrations > migrate-patch-archive > copies nested patch content before removing the legacy tree [0.82ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [13.00ms]

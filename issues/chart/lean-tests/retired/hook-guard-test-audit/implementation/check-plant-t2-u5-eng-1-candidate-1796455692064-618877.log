@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+29 | const expectedOrder = Object.keys(RULE_PRIORITIES);
+30 | const rules = loadRules();
+31 | const listed = listRules();
+32 | 
+33 | test(`loads all ${expectedCount} registered rules`, () => {
+34 |   expect(rules.length, `Rule count mismatch — ${expectedCount - rules.length} rule(s) failed to load`).toBe(expectedCount);
+                                                                                                            ^
+error: Rule count mismatch — 1 rule(s) failed to load
+
+Expected: 9
+Received: 8
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:34:104)
+(fail) loads all 9 registered rules [0.19ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [123.00ms]

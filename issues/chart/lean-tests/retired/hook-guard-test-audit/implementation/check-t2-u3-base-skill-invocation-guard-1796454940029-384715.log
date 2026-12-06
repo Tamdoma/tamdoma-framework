@@ -1,0 +1,20 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/skill-invocation-guard.test.ts:
+(pass) skill-invocation-non-canonical is absent from the rules directory and engine registry [131.50ms]
+[tamdoma][BLOCK][handoff-missing] Skill test-verify requires handoff JSON path as argument. skill=test-verify
+(pass) Skill invocation without a handoff path blocks with handoff-missing [10.79ms]
+[tamdoma][BLOCK][handoff-invalid] Handoff at .spec/orchestrator/handoffs/nonexistent.json not found or invalid JSON. skill=test-verify path=.spec/orchestrator/handoffs/nonexistent.json
+(pass) Skill invocation with an unreadable handoff path blocks with handoff-invalid [0.20ms]
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: /.spec/testing/logs/test-verify skill=test-verify
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=test-verify
+(pass) Skill invocation with a valid test-verify handoff is allowed [3.35ms]
+(pass) Positional skill invocation without args is allowed [0.18ms]
+[tamdoma][BLOCK][argument-kind-invalid] Skill test-kind-missing has missing or invalid argument-kind frontmatter. skill=test-kind-missing
+[tamdoma][BLOCK][argument-kind-invalid] Skill test-kind-invalid has missing or invalid argument-kind frontmatter. skill=test-kind-invalid
+(pass) Skill with missing or invalid argument-kind blocks with argument-kind-invalid [8.82ms]
+
+ 6 pass
+ 0 fail
+ 13 expect() calls
+Ran 6 tests across 1 file. [218.00ms]

@@ -1,0 +1,36 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+177 |       } finally {
+178 |         spy.mockRestore();
+179 |       }
+180 |       const expected = snapshot[fixtureName];
+181 |       expect(scannedFiles).toEqual(expected.scannedFiles);
+182 |       expect(scanResult!.violations.map(violationSignature)).toEqual(expected.violations.map(violationSignature));
+                                                                   ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   ".claude/docs/browser-policy.md:3 -> Run `blepsis <op>` via connectors/browser-automation instead of invoking a browser-core or blepsis.mjs script path.",
++   ".claude/docs/browser-policy.md:5 -> Run `blepsis <op>` via connectors/browser-automation instead of invoking a browser-core or blepsis.mjs script path.",
++   ".claude/docs/browser-policy.md:7 -> Route browser-engine work through `blepsis <op>` via connectors/browser-automation.",
++   ".claude/docs/browser-policy.md:9 -> Use connectors/browser-automation instead of the relay-era .claude/services/browser-automation path.",
++ ]
+
+- Expected  - 1
++ Received  + 6
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:182:62)
+      at withScannerFixture (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:19:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:164:5)
+(fail) fixture scans match the captured file set and violation signatures [3.49ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [16.00ms]

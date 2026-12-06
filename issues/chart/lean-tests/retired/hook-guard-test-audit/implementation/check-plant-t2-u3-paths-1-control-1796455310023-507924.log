@@ -1,0 +1,16 @@
+bun test v1.4.5 (a7733435c)
+
+Workspace Path Helper Tests
+==================================================
+
+Shared Deliverable Resolution Tests
+==================================================
+
+.claude/hooks/tests/paths.test.ts:
+(pass) workspace-paths > workspaceSpecDir resolves to the active workspace runtime directory [1.16ms]
+
+ 1 pass
+ 21 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [11.00ms]

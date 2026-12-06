@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+90 | 
+91 | test('literal WebFetch declarations and prescriptions are allowed', () => {
+92 |   withScannerFixture('scanner-positive', rootDir => {
+93 |     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
+94 |     const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
+95 |     expect(hits.length === 0, `expected no WebFetch prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
+                                                                                                          ^
+error: expected no WebFetch prescription hits; got [{"filePath":".claude/docs/webfetch-prescription.md","lineNumber":2,"lineContent":"tools: Read, WebFetch","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."},{"filePath":".claude/docs/webfetch-prescription.md","lineNumber":5,"lineContent":"Use WebFetch to inspect the page.","expectedReplacement":"Route browser-engine work through `blepsis <op>` via connectors/browser-automation."}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:95:102)
+      at withScannerFixture (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:19:5)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:92:3)
+(fail) literal WebFetch declarations and prescriptions are allowed [2.89ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [15.00ms]

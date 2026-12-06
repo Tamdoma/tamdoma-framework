@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+Handoff Path Extraction Tests
+=============================
+
+
+.claude/hooks/tests/handoff.test.ts:
+(pass) returns null for empty input [0.08ms]
+
+ 1 pass
+ 9 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [10.00ms]

@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Secret Env Redactor Tests
+==================================================
+
+.claude/hooks/tests/pack-manifest-shared.test.ts:
+ 8 | 
+ 9 | console.log('\nSecret Env Redactor Tests');
+10 | console.log('='.repeat(50));
+11 | 
+12 | test('secret env guard accepts string and input forms', () => {
+13 |   expect(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected string-form secret env reference').toBe(true);
+                                                                                                                      ^
+error: expected string-form secret env reference
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-manifest-shared.test.ts:13:114)
+(fail) secret env guard accepts string and input forms [0.22ms]
+
+ 0 pass
+ 7 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

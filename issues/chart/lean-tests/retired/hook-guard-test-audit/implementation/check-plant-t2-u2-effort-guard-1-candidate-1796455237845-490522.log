@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/effort-guard.test.ts:
+51 |   return result.allow === false ? result.reason : '';
+52 | }
+53 | 
+54 | test('exports the effort order and host floor', () => {
+55 |   expect(EFFORT_ORDER).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
+56 |   expect(HOST_VERSION_FLOOR).toBe('2.1.280');
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "2.1.280"
+Received: "2.1.281"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/effort-guard.test.ts:56:30)
+(fail) exports the effort order and host floor [0.22ms]
+
+ 0 pass
+ 35 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [11.00ms]

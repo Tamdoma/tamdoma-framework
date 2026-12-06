@@ -1,0 +1,29 @@
+bun test v1.4.5 (a7733435c)
+
+Workspace Path Helper Tests
+==================================================
+
+Shared Deliverable Resolution Tests
+==================================================
+
+.claude/hooks/tests/paths.test.ts:
+249 |       '/.claude/workflow/orchestrator.md',
+250 |       '.temp/sample-tool',
+251 |       'relative/input.md'
+252 |     ];
+253 |     for (const value of values) {
+254 |       expect(pathsModule.resolveRepoPathField(value), `Validator parity for ${value}`).toBe(pathsModule.resolveInRepo(value.replace(/^\//, '')));
+                                                                                             ^
+error: Validator parity for /.spec/workspaces/website/orchestrator/handoff.json
+
+Expected: "/tmp/akr-run/run-kxjHwx/paths-KpJjEu/.spec/workspaces/website/orchestrator/handoff.json"
+Received: "/.spec/workspaces/website/orchestrator/handoff.json"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/paths.test.ts:254:88)
+(fail) workspace-paths > resolveRepoPathField matches post-gate legacy validator resolution for real handoff values [1.66ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

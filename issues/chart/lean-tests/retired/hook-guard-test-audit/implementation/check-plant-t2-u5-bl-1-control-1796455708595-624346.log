@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/block-ledger.test.ts:
+(pass) contracts-verify findings append to the common-dir ledger > C3: a clean run appends nothing [923.27ms]
+
+ 1 pass
+ 8 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [944.00ms]

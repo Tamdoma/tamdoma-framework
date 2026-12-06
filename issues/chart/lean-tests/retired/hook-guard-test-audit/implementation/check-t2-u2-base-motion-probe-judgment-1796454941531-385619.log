@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/motion-probe-judgment.test.ts:
+(pass) motion-probe-judgment recordings > fixture skill pins the required child tier [1.18ms]
+(pass) motion-probe-judgment recordings > acceptable recording > carries the expected artifacts and one proof-motion-judge dispatch [0.06ms]
+(pass) motion-probe-judgment recordings > acceptable recording > judged verdict is acceptable [0.02ms]
+(pass) motion-probe-judgment recordings > acceptable recording > meta binds the capture command, model and source revision [0.04ms]
+(pass) motion-probe-judgment recordings > acceptable recording > child transcript has assistant entries and matches the tier pin [0.79ms]
+(pass) motion-probe-judgment recordings > acceptable recording > prompt record names the judged page, map, record and verdict paths [0.06ms]
+(pass) motion-probe-judgment recordings > acceptable recording > committed map binds the committed page bytes [0.10ms]
+(pass) motion-probe-judgment recordings > acceptable recording > generated probe record binds the same artifact and covers the map [0.08ms]
+(pass) motion-probe-judgment recordings > acceptable recording > transcript shows the shipped instructions read and the product probe run [0.13ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > carries the expected artifacts and one proof-motion-judge dispatch [0.02ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > judged verdict is unacceptable
+(pass) motion-probe-judgment recordings > unacceptable recording > meta binds the capture command, model and source revision [0.01ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > child transcript has assistant entries and matches the tier pin [0.41ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > prompt record names the judged page, map, record and verdict paths [0.02ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > committed map binds the committed page bytes [0.02ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > generated probe record binds the same artifact and covers the map [0.02ms]
+(pass) motion-probe-judgment recordings > unacceptable recording > transcript shows the shipped instructions read and the product probe run [0.11ms]
+
+ 17 pass
+ 0 fail
+ 89 expect() calls
+Ran 17 tests across 1 file. [14.00ms]

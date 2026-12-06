@@ -1,0 +1,10 @@
+slug: slow-case-cut-emdash
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by:
+  - "verify-area-lanes"
+  - "emdash-trim-area"
+  - "hook-lane-trim-area"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

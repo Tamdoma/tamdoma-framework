@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/rule-path.test.ts:
+37 |     expect(resolveRulePath(abs)).toBe(abs);
+38 |   } else {
+39 |     // On POSIX every absolute path starts with '/', so the verbatim policy
+40 |     // routes it through the leading-slash branch. The final passthrough
+41 |     // return is only reachable on Windows (drive-absolute).
+42 |     expect(resolveRulePath(abs)).toBe(path.join(repoRoot(), abs.slice(1)));
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: "/tmp/akr-run/run-fM2s2V/rule-path-aSPvHg/tmp/akr-run/run-fM2s2V/rule-path-abs/f.md"
+Received: "/tmp/akr-run/run-fM2s2V/rule-path-abs/f.md"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/rule-path.test.ts:42:34)
+(fail) absolute path outside repo follows verbatim policy per platform [1.39ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

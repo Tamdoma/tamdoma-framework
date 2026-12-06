@@ -1,0 +1,51 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/video-intake-recordings.test.ts:
+169 |         const tier = checkChildTier(
+170 |           dispatch,
+171 |           { path: dispatch.child_transcript_path, entries },
+172 |           skillPin(c.skill),
+173 |         );
+174 |         expect(tier.pass, tier.failure ?? '').toBe(true);
+                                                    ^
+error: effort-mismatch
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/video-intake-recordings.test.ts:174:47)
+(fail) video-intake recordings > role-run recording > child transcript has assistant entries and matches the tier pin [1.94ms]
+169 |         const tier = checkChildTier(
+170 |           dispatch,
+171 |           { path: dispatch.child_transcript_path, entries },
+172 |           skillPin(c.skill),
+173 |         );
+174 |         expect(tier.pass, tier.failure ?? '').toBe(true);
+                                                    ^
+error: effort-mismatch
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/video-intake-recordings.test.ts:174:47)
+(fail) video-intake recordings > quality-acceptable recording > child transcript has assistant entries and matches the tier pin [1.40ms]
+169 |         const tier = checkChildTier(
+170 |           dispatch,
+171 |           { path: dispatch.child_transcript_path, entries },
+172 |           skillPin(c.skill),
+173 |         );
+174 |         expect(tier.pass, tier.failure ?? '').toBe(true);
+                                                    ^
+error: effort-mismatch
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/video-intake-recordings.test.ts:174:47)
+(fail) video-intake recordings > quality-degraded recording > child transcript has assistant entries and matches the tier pin [1.16ms]
+
+ 0 pass
+ 16 filtered out
+ 3 fail
+ 6 expect() calls
+Ran 3 tests across 1 file. [37.00ms]

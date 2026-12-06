@@ -1,0 +1,21 @@
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+44 | 
+45 | test('all RULE_PRIORITIES entries are present in loaded rules', () => {
+46 |   const loadedIds = new Set(rules.map(r => r.id));
+47 |   const missing = Object.keys(RULE_PRIORITIES).filter(id => !loadedIds.has(id));
+48 |   if (missing.length > 0) {
+49 |     throw new Error(`Missing rules: ${missing.join(', ')}`);
+                                                               ^
+error: Missing rules: parallel-execution
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/engine.test.ts:49:59)
+(fail) all RULE_PRIORITIES entries are present in loaded rules [0.20ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+Ran 1 test across 1 file. [113.00ms]

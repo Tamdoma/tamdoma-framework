@@ -1,0 +1,7 @@
+slug: hook-guard-trim-area
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

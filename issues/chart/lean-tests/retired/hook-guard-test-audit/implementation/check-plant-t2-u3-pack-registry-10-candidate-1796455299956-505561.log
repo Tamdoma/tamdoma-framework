@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+356 |   expect(!result.valid, 'expected invalid').toBe(true);
+357 |   expect(result.errors.some((error) => error.field.endsWith(':status') && error.message.includes('must remain at status "candidate"')), `expected interception candidate-only status guard; got ${JSON.stringify(result.errors)}`).toBe(true);
+358 | });
+359 | 
+360 | test('valid secret_env string form is recognized by the shared guard', () => {
+361 |   expect(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected valid secret_env reference').toBe(true);
+                                                                                                                 ^
+error: expected valid secret_env reference
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:361:108)
+(fail) valid secret_env string form is recognized by the shared guard [0.21ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

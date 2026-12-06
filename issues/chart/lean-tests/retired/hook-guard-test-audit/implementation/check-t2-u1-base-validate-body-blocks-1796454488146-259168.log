@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-body-blocks.test.ts:
+(pass) validate-body-blocks blank rule > image-only section is allowed [0.35ms]
+(pass) validate-body-blocks blank rule > HTML-only section is allowed [0.02ms]
+(pass) validate-body-blocks blank rule > subsection-only section is allowed [0.01ms]
+(pass) validate-body-blocks blank rule > bold-lead line is allowed [0.01ms]
+(pass) validate-body-blocks blank rule > number-start line is allowed
+(pass) validate-body-blocks blank rule > horizontal rule is allowed
+(pass) validate-body-blocks blank rule > heading with nothing before the next same-level heading is blocked [0.03ms]
+(pass) validate-body-blocks blank rule > heading with nothing before a higher-level heading is blocked [0.02ms]
+(pass) validate-body-blocks blank rule > whitespace-only section is blocked [0.01ms]
+(pass) validate-body-blocks blank rule > empty section is blocked regardless of its title words [0.02ms]
+
+ 10 pass
+ 0 fail
+ 14 expect() calls
+Ran 10 tests across 1 file. [11.00ms]

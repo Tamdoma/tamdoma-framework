@@ -1,0 +1,121 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+454 |         accuracy: 100,
+455 |       },
+456 |     }],
+457 |   };
+458 |   const result = validateManifest(data, 'test:fixture');
+459 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"set_geolocation\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:459:80)
+(fail) set_geolocation is accepted as a canonical op [0.53ms]
+463 |   const data = {
+464 |     ...minimalValid(),
+465 |     ops: [{ op: 'press_key', with: { key: 'Enter', modifiers: ['ctrl', 'shift'] } }],
+466 |   };
+467 |   const result = validateManifest(data, 'test:fixture');
+468 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"press_key\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:468:80)
+(fail) press_key is accepted as a canonical op [0.14ms]
+472 |   const data = {
+473 |     ...minimalValid(),
+474 |     ops: [{ op: 'scroll', with: { selector: '#results' } }],
+475 |   };
+476 |   const result = validateManifest(data, 'test:fixture');
+477 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"scroll\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:477:80)
+(fail) scroll is accepted as a canonical op [0.06ms]
+481 |   const data = {
+482 |     ...minimalValid(),
+483 |     ops: [{ op: 'select_option', with: { selector: 'select[name="city"]', value: 'zagreb' } }],
+484 |   };
+485 |   const result = validateManifest(data, 'test:fixture');
+486 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"select_option\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:486:80)
+(fail) select_option is accepted as a canonical op [0.08ms]
+490 |   const data = {
+491 |     ...minimalValid(),
+492 |     ops: [{ op: 'wait_for_selector', with: { selector: '#results', state: 'present', timeout_ms: 5000 } }],
+493 |   };
+494 |   const result = validateManifest(data, 'test:fixture');
+495 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"wait_for_selector\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:495:80)
+(fail) wait_for_selector is accepted as a canonical op [0.07ms]
+499 |   const data = {
+500 |     ...minimalValid(),
+501 |     ops: [{ op: 'upload_file', with: { selector: 'input[type="file"]', path: 'fixtures/report.pdf' } }],
+502 |   };
+503 |   const result = validateManifest(data, 'test:fixture');
+504 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"upload_file\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:504:80)
+(fail) upload_file is accepted as a canonical op [0.04ms]
+508 |   const data = {
+509 |     ...minimalValid(),
+510 |     ops: [{ op: 'back', with: { steps: 2 } }],
+511 |   };
+512 |   const result = validateManifest(data, 'test:fixture');
+513 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"back\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:513:80)
+(fail) back is accepted as a canonical op [0.04ms]
+517 |   const data = {
+518 |     ...minimalValid(),
+519 |     ops: [{ op: 'reload', with: { ignore_cache: true } }],
+520 |   };
+521 |   const result = validateManifest(data, 'test:fixture');
+522 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].op","message":"must be one of [launch, list_tabs, open_tab, navigate, click, click_xy, type, eval, snapshot, screenshot, html, network, stop, set_locale, set_timezone, set_viewport, set_user_agent, emulate_device, emulate_media, set_script_enabled, wheel, render_html, extract_text_style_evidence, capture_creative, render_pdf, block_request, intercept_request], got \"reload\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:522:80)
+(fail) reload is accepted as a canonical op [0.06ms]
+
+ 0 pass
+ 48 filtered out
+ 8 fail
+ 8 expect() calls
+Ran 8 tests across 1 file. [12.00ms]

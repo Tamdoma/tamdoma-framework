@@ -1,0 +1,10 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/context-pages.test.ts:
+(pass) dropping one char across a page boundary breaks the join [1.50ms]
+
+ 1 pass
+ 9 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [14.00ms]

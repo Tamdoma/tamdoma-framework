@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Blueprint Extension Points Tests
+==================================================
+
+.claude/hooks/tests/validate-yaml-frontmatter.test.ts:
+190 | 
+191 | # Config
+192 | `);
+193 | 
+194 |   assertEqual(result.allowed, false, 'Blueprint mode without blueprint should be blocked');
+195 |   expect(result.message, 'Error should name blueprint').toContain('blueprint');
+                                                              ^
+error: Error should name blueprint
+
+Expected to contain: "blueprint"
+Received: "BLOCKED: config.md requires YAML frontmatter between --- markers"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/validate-yaml-frontmatter.test.ts:195:57)
+(fail) config mode blueprint without blueprint is blocked naming blueprint [1.64ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

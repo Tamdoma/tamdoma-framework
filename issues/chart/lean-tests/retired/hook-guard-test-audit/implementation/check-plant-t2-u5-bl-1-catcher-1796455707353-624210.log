@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/block-ledger.test.ts:
+281 |     const sha = git(repo.main, ['rev-parse', 'HEAD']);
+282 | 
+283 |     const result = spawnSync('bun', [CONTRACTS_VERIFY, '--root', repo.main], { cwd: repo.main, encoding: 'utf8', timeout: 60000 });
+284 |     expect(result.status, result.stderr).toBe(1);
+285 |     const lines = readLedger(repo).filter((line) => line.source === 'contracts-verify');
+286 |     expect(lines.length).toBe(expected);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 39
+Received: 40
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/block-ledger.test.ts:286:26)
+(fail) contracts-verify findings append to the common-dir ledger > C3: one line per finding with kind, file and sha [30.62ms]
+
+ 0 pass
+ 8 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [50.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+391 |     ...minimalValid(),
+392 |     ops: [{ op: 'type', with: { text: { secret_env: 'SITE_PASSWORD', extra: true } } }],
+393 |   };
+394 |   const result = validateManifest(data as unknown, 'test:fixture');
+395 |   expect(!result.valid, 'expected invalid').toBe(true);
+396 |   expect(result.errors.some(e => e.message.includes('{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" }')), `expected invalid-shape rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                                                                                                                                        ^
+error: expected invalid-shape rejection; got [{"field":"test:fixture:ops[0].with.text","message":"{ secret_env } binding is not permitted on op field \"type.text\"; allowlisted fields: none"}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:396:195)
+(fail) secret_env string binding rejects extra keys instead of passing through as a literal [0.55ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [14.00ms]

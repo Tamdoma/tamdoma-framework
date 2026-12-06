@@ -1,5 +1,5 @@
 slug: satellite-content-test-audit
-phase: merge
+phase: merged
 created: 2026-12-04
 repo: framework
 blocked-by:
@@ -24,7 +24,6 @@ done: []
 fix_rounds: 0
 verdict: {}
 tab: ak242cd08f66c3d0d4e138dcae389b8a
-worktree: /home/ivan/.akrogon/worktrees/framework/satellite-content-test-audit
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
@@ -42,19 +41,5 @@ prompted: {}
 prompted_at: {}
 delivery_error: {}
 merge_stamp: 2026-12-05T07:41:58.321Z
-batch:
-  attempt: 9f130608-a432-4c26-8039-a5bffc2f7111
-  started: 2026-12-05T20:50:35.970Z
-  pressure_start:
-    cpu: 4719497384
-    memory: 415697519
-    io: 192184621
-    boot_id: 6a8427af-a02b-416b-878e-cbb3a3189720
-  built_on: 35a9e08195552347567af0df9c9570af04fa9247
-  holder:
-    base: 731cdf04a876a6430e3aa5c07cfd8aaea2fb4932
-    head: 256726030956d81500d7d6ec6182945a081c1904
-  applied: true
-  top: 119729a78f2955cf5495bf84d6fdcc978e5ab8de
 frozen: {}
 frozen_cited: []

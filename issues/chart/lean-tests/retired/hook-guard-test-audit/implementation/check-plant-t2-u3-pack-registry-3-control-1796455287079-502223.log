@@ -1,0 +1,17 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+(pass) set_geolocation is accepted as a canonical op [0.37ms]
+(pass) press_key is accepted as a canonical op [0.04ms]
+(pass) scroll is accepted as a canonical op [0.02ms]
+(pass) select_option is accepted as a canonical op [0.03ms]
+(pass) wait_for_selector is accepted as a canonical op [0.02ms]
+(pass) upload_file is accepted as a canonical op [0.01ms]
+(pass) back is accepted as a canonical op [0.01ms]
+(pass) reload is accepted as a canonical op [0.01ms]
+
+ 8 pass
+ 48 filtered out
+ 0 fail
+ 8 expect() calls
+Ran 8 tests across 1 file. [11.00ms]

@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/git-ops.test.ts:
+135 |       const rel = 'timeout-dir/t' + i + '.txt';
+136 |       fs.writeFileSync(path.join(timeoutDir, rel), 't\n');
+137 |       files.push(rel);
+138 |     }
+139 |     const r = gitStageFiles(files, 1);
+140 |     expect(r.ok, 'a 1ms timeout must surface as failure').toBe(false);
+                                                                ^
+error: a 1ms timeout must surface as failure
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-guard-test-audit-u1/.claude/hooks/tests/git-ops.test.ts:140:59)
+(fail) gitStageFiles: timeoutMs is honored and failures never throw [5.87ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [20.00ms]

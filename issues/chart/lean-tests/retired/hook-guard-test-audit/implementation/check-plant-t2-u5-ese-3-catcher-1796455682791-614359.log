@@ -1,0 +1,28 @@
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+[hook] Auto-created root .spec/ from template
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+108 |     this.name = 'PatchArchiveResidueError';
+109 |   }
+110 | }
+111 | 
+112 | function listFilesRecursively(directoryPath: string): string[] {
+113 |   return fs.readdirSync(directoryPath, { withFileTypes: true })
+                  ^
+error: ENOENT: no such file or directory, scandir '/tmp/akr-run/run-yW7DEg/ensure-spec-exists-rCnnPn/.spec/learnings'
+      at listFilesRecursively (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/infrastructure/ensure-spec-exists.ts:113:13)
+      at migratePatchArchive (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/infrastructure/ensure-spec-exists.ts:142:23)
+      at ensureSpecExists (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/infrastructure/ensure-spec-exists.ts:223:3)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/ensure-spec-exists.test.ts:210:22)
+(fail) workspace-state-scoping > ensureSpecExists seeds root template first, then active workspace execution surfaces [1.80ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+Ran 1 test across 1 file. [13.00ms]

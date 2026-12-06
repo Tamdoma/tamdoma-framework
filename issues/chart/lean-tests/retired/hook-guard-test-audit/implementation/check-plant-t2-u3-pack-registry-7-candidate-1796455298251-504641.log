@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+351 |     network_mutation: true,
+352 |     mutation_modes: ['block'],
+353 |     scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+354 |   };
+355 |   const result = validateManifest(data as unknown, 'test:fixture');
+356 |   expect(!result.valid, 'expected invalid').toBe(true);
+                                                  ^
+error: expected invalid
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:356:45)
+(fail) interception-capable packs cannot self-declare deprecated status either [0.51ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

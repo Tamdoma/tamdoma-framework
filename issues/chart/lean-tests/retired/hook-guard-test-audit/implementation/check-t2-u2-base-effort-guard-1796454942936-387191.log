@@ -1,0 +1,44 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/effort-guard.test.ts:
+(pass) exports the effort order and host floor [0.09ms]
+(pass) compareVersions > equal versions compare 0 [0.12ms]
+(pass) compareVersions > numeric tuple compare, not string suffix [0.02ms]
+(pass) compareVersions > shorter tuple pads with zero
+(pass) evaluateDispatch > missing pin blocks as effort-pin-missing [0.07ms]
+(pass) evaluateDispatch > missing pin on an inline skill allows with no effort checks [0.01ms]
+(pass) evaluateDispatch > slot pin differing from worker pin blocks as slot-worker-pin-mismatch [0.01ms]
+(pass) evaluateDispatch > equal slot pin allows [0.03ms]
+(pass) evaluateDispatch > env override differing from pin blocks as effort-override-mismatch
+(pass) evaluateDispatch > env override matching pin allows
+(pass) evaluateDispatch > cap below pin blocks as effort-cap-below-pin [0.02ms]
+(pass) evaluateDispatch > cap equal to pin allows
+(pass) evaluateDispatch > cap above pin allows
+(pass) evaluateDispatch > lowest of several caps applies [0.02ms]
+(pass) evaluateDispatch > model excluded by user list blocks as model-not-available [0.06ms]
+(pass) evaluateDispatch > model included by exact id allows [0.01ms]
+(pass) evaluateDispatch > model included by family alias allows [0.02ms]
+(pass) evaluateDispatch > managed list applies alone and allows
+(pass) evaluateDispatch > managed list applies alone and blocks despite user list [0.02ms]
+(pass) evaluateDispatch > no readable list allows [0.02ms]
+(pass) classifyEvidence > complete matching evidence verifies [0.06ms]
+(pass) classifyEvidence > model disagreement on complete evidence is mismatch [0.01ms]
+(pass) classifyEvidence > effort disagreement is mismatch
+(pass) classifyEvidence > below-floor host version is mismatch
+(pass) classifyEvidence > incomplete evidence is unverified
+(pass) classifyEvidence > closed interval with zero assistant entries is no-model-request
+(pass) classifyEvidence > assistant entry missing a model is mismatch, not verified
+(pass) classifyEvidence > assistant entry missing an effort is mismatch, not verified
+(pass) classifyEvidence > assistant entry missing a host version is mismatch, not verified
+(pass) readEffortSettings > reads caps and models from user, project and local settings [0.30ms]
+(pass) readEffortSettings > reads managed file and managed-settings.d entries [0.11ms]
+(pass) readEffortSettings > missing files are skipped, not errors [0.05ms]
+(pass) readEffortSettings > unreadable sources are always listed and never block [0.04ms]
+(pass) readEffortSettings > unparseable settings file is listed unreadable, not thrown [0.06ms]
+(pass) readEffortSettings > env override comes from CLAUDE_CODE_EFFORT_LEVEL [0.04ms]
+(pass) readEffortSettings > reader never writes into the project directory [0.04ms]
+
+ 36 pass
+ 0 fail
+ 56 expect() calls
+Ran 36 tests across 1 file. [13.00ms]

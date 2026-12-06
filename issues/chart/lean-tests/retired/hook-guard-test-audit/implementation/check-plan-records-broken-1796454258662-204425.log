@@ -1,0 +1,2 @@
+RECORDS INCOMPLETE 1
+  .claude/hooks/tests/unit-verdict-blocks.test.ts: cases without verdict: T-I1: corrected log recheck prints completed, step commit holds the outputs, advance-phase closes the phase

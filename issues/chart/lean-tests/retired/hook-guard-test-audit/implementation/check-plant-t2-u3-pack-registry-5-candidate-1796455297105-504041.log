@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+401 |     ...minimalValid(),
+402 |     inputs: [{ name: 'x', type: 'string', required: true }],
+403 |     ops: [{ op: 'type', with: { text: { input: 'x' } } }],
+404 |   };
+405 |   const result = validateManifest(data, 'test:fixture');
+406 |   expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                     ^
+error: expected valid; got [{"field":"test:fixture:ops[0].with.text","message":"unknown input reference \"x\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:406:80)
+(fail) { input: "x" } binding remains accepted for non-secret fields [0.45ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

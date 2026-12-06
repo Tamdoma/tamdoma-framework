@@ -1,0 +1,24 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/context-delivery.test.ts:
+ 95 |   return checkContextDelivery({ transcriptPath, agentId: opts.agentId === undefined ? AGENT : opts.agentId });
+ 96 | }
+ 97 | 
+ 98 | function expectFail(verdict: { status: string; evidence?: string }, reason: string, detail: string): void {
+ 99 |   expect(verdict.status).toBe('fail');
+100 |   expect(verdict.evidence ?? '').toContain(`context-delivery ${reason}`);
+                                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "context-delivery persisted"
+Received: "context-delivery incomplete (expected 10, found 0)"
+
+      at expectFail (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/context-delivery.test.ts:100:34)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/context-delivery.test.ts:232:3)
+(fail) classifyDelivery is exported for direct prompt checks [0.29ms]
+
+ 0 pass
+ 30 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [14.00ms]

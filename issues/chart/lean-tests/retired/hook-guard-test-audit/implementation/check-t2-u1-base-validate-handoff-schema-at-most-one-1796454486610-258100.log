@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-at-most-one.test.ts:
+(pass) handoff-schema-at-most-one > both keys present -> rejected by at_most_one [0.29ms]
+(pass) handoff-schema-at-most-one > one key present -> accepted [0.03ms]
+(pass) handoff-schema-at-most-one > no keys present -> accepted [0.01ms]
+(pass) handoff-schema-at-most-one > manifest structure accepts mode at_most_one [0.22ms]
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [108.00ms]

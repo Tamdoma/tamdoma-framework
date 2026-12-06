@@ -32,7 +32,7 @@ none
 
 ## Pending steps
 
-- At handoff: the deleted-file and reserved-case list goes to the lean-tests successor of hook-guard-test-audit, which lean-tests cut-rule 2026-12-05 item 2 supersedes; the old leaf is not started and its two commits are salvaged first (classes 4a mechanism, split After rebuttals).
+- At handoff (corrected 2026-12-06, lean-tests forks/hook-guard-successor.md): `hook-guard-trim-area` no longer waits. It leaves eight hook test files byte-unchanged (`validate-handoff-fixtures`, `context-embed`, `validate-body-blocks`, `validate-yaml-frontmatter`, `frontmatter-fence-closure`, `content-path-matching`, `scan-skill-shape`, `rule-pipeline-order`); this chart's leaves own those tests with their checks. The classes 4a hold is released (operator via t1xw, 2026-12-06: "hook guard test audit needs to pass, it's been too long").
 - Handoff no longer waits: the operator gave the merge word on 2026-12-05 (relayed by the watch t1xw); leaves are cut by function, no size cap (operator 2026-12-05, akrogon merge-speed chart); the classes 2a member table is built before the handoff review.
 
 ## Mode record

@@ -1,0 +1,32 @@
+bun test v1.4.5 (a7733435c)
+
+Browser Path Policy Rule Tests
+==================================================
+
+.claude/hooks/tests/browser-path-policy.test.ts:
+[tamdoma][BLOCK][browser-path-policy] Framework browser work must use `blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).; browser-skill is not an approved fram…
+[tamdoma][BLOCK][browser-path-policy] Framework browser work must use `blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).; browser-skill is not an approved fram…
+[tamdoma][BLOCK][browser-path-policy] Framework browser work must use `blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).; browser-skill is not an approved fram…
+[tamdoma][BLOCK][browser-path-policy] Framework browser work must use `blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).; browser-skill is not an approved fram…
+[tamdoma][BLOCK][browser-path-policy] Framework browser work must use `blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).; browser-skill is not an approved fram…
+[tamdoma][BLOCK][browser-path-policy] Framework browser work must use `blepsis <op>` — Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).; browser-skill is not an approved fram…
+46 |       taskInvocation(fixture.skillName),
+47 |     ]) {
+48 |       const result = rule.run(invocation, { phase: 'pre', sessionId: null });
+49 |       expect(!(result instanceof Promise) && result !== null, 'rule should return synchronously').toBe(true);
+50 |       if (result === null || result instanceof Promise) throw new Error('rule should return synchronously');
+51 |       expect(result.blocks.length, `${invocation.tool}:${fixture.skillName}`).toBe(fixture.status === 'blocked' ? 1 : 0);
+                                                                                   ^
+error: Skill:playwright-runner
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/browser-path-policy.test.ts:51:79)
+(fail) Skill and Agent block browser capability names while preserving carve-outs [11.78ms]
+
+ 0 pass
+ 1 filtered out
+ 1 fail
+ 22 expect() calls
+Ran 1 test across 1 file. [32.00ms]

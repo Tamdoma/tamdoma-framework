@@ -1,0 +1,9 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/effort-preflight.test.ts:
+(pass) preflight exits 0 and prints the installed-only report shape [19.18ms]
+
+ 1 pass
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [29.00ms]

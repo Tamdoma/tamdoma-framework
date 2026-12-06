@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/path-security.test.ts:
+12 | // no consumer parses the message text (verified by grep of all callers).
+13 | 
+14 | function expectRejection(result: string | null, key: string, reason: string): void {
+15 |   expect(typeof result, 'expected a rejection message, got null').toBe('string');
+16 |   expect(result, 'rejection must name the input key').toContain(key);
+17 |   expect(result!.toLowerCase(), 'rejection must name the violated policy').toContain(reason);
+                                                                                ^
+error: rejection must name the violated policy
+
+Expected to contain: "traversal"
+Received: "invalid path for input input_path: must be repo-relative (start with /.spec/, .spec/, /.claude/, .claude/, /.temp/, .temp/, or relative path)"
+
+      at expectRejection (/home/ivan/.akrogon/scratch-hgta-t1-u1/.claude/hooks/tests/path-security.test.ts:17:76)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t1-u1/.claude/hooks/tests/path-security.test.ts:105:5)
+(fail) traversal segment in ../secret.md is rejected naming traversal [0.39ms]
+(pass) traversal segment in a/../b is rejected naming traversal [0.02ms]
+(pass) traversal segment in a\..\b is rejected naming traversal
+(pass) traversal segment in a/.. is rejected naming traversal
+
+ 3 pass
+ 36 filtered out
+ 1 fail
+ 12 expect() calls
+Ran 4 tests across 1 file. [11.00ms]

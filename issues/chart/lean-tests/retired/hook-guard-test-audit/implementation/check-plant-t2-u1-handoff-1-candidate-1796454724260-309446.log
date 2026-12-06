@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+Handoff Path Extraction Tests
+=============================
+
+
+.claude/hooks/tests/handoff.test.ts:
+39 | test('returns null for null input', () => {
+40 |   expect(extractHandoffPathFromText(null), 'Null input should return null').toBe(null);
+41 | });
+42 | 
+43 | test('returns null for empty input', () => {
+44 |   expect(extractHandoffPathFromText(''), 'Empty input should return null').toBe(null);
+                                                                                ^
+error: Empty input should return null
+
+Expected: null
+Received: ""
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u1/.claude/hooks/tests/handoff.test.ts:44:76)
+(fail) returns null for empty input [0.15ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [10.00ms]

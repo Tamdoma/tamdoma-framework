@@ -1,0 +1,37 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/motion-probe-judgment.test.ts:
+118 |         const tier = checkChildTier(
+119 |           dispatch,
+120 |           { path: dispatch.child_transcript_path, entries },
+121 |           skillPin(),
+122 |         );
+123 |         expect(tier.pass, tier.failure ?? '').toBe(true);
+                                                    ^
+error: effort-mismatch
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/motion-probe-judgment.test.ts:123:47)
+(fail) motion-probe-judgment recordings > acceptable recording > child transcript has assistant entries and matches the tier pin [1.93ms]
+118 |         const tier = checkChildTier(
+119 |           dispatch,
+120 |           { path: dispatch.child_transcript_path, entries },
+121 |           skillPin(),
+122 |         );
+123 |         expect(tier.pass, tier.failure ?? '').toBe(true);
+                                                    ^
+error: effort-mismatch
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/motion-probe-judgment.test.ts:123:47)
+(fail) motion-probe-judgment recordings > unacceptable recording > child transcript has assistant entries and matches the tier pin [0.69ms]
+
+ 0 pass
+ 15 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [17.00ms]

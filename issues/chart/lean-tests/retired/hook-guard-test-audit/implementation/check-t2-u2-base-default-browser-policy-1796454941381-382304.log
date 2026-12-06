@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+    default-browser-policy: 0 violations across 3779 files scanned, 0 migration findings; 3 sanctioned exceptions (.claude/skills/dev-build-astro/scripts/verify-first-paint.js, .claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js, .claude/workflow/scripts/capture-chain-evidence.ts), see .claude/docs/browser-default.md#documented-exceptions
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+(pass) repo tree has zero default-browser-policy violations [809.80ms]
+(pass) fixture path stays excluded during the normal scan [809.96ms]
+(pass) fixture is flagged when its allowlist entry is force-disabled for the selftest [828.93ms]
+(pass) synthetic root discovers every added scanner surface and both MCP schemas [1.85ms]
+(pass) hero-first-paint gate is allowlisted and reported as a sanctioned exception [843.73ms]
+(pass) playwright control code outside the documented exception still violates [1.07ms]
+(pass) literal WebFetch declarations and prescriptions are allowed [1.00ms]
+(pass) non-executable docs context and evidenced carve-outs remain clean [0.34ms]
+(pass) MCP boundary failures name the source registry path [0.22ms]
+(pass) each scan root is walked exactly once on the live repo and at most once on fixtures [881.89ms]
+(pass) fixture scans match the captured file set and violation signatures [1.37ms]
+(pass) consumer scan routes consumer-only relay docs to migration findings and keeps shipped-file hits blocking [15.65ms]
+(pass) consumer scan without a readable installed-release marker throws ReleaseIdentityMissing [13.22ms]
+(pass) consumer scan with an unreadable marker throws ReleaseIdentityMissing [3.09ms]
+
+ 14 pass
+ 0 fail
+ 49 expect() calls
+Ran 14 tests across 1 file. [4.22s]

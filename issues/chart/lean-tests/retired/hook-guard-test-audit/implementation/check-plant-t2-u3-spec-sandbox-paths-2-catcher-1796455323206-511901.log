@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/spec-sandbox-paths.test.ts:
+143 |   delete process.env[TEST_SPEC_ROOT_ENV];
+144 |   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-absent-'));
+145 |   try {
+146 |     const restore = setTestSpecRoot(tempRoot);
+147 |     restore();
+148 |     expect(process.env[TEST_SPEC_ROOT_ENV] === undefined, 'restore must delete a root that was absent').toBe(true);
+                                                                                                              ^
+error: restore must delete a root that was absent
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/spec-sandbox-paths.test.ts:148:105)
+(fail) restore removes the spec root only when it was absent [0.28ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [11.00ms]

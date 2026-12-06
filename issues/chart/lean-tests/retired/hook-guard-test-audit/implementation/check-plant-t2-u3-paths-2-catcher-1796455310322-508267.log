@@ -1,0 +1,29 @@
+bun test v1.4.5 (a7733435c)
+
+Workspace Path Helper Tests
+==================================================
+
+Shared Deliverable Resolution Tests
+==================================================
+
+.claude/hooks/tests/paths.test.ts:
+218 | ---`);
+219 |     expect(pathsModule.activeWorkspace(), 'Root sentinel workspace value').toBe('website');
+220 |   });
+221 | 
+222 |   test('resolveRepoPathField resolves marker-root canonical paths under repo root', () => {
+223 |     expect(pathsModule.resolveRepoPathField('/.spec/workspaces/website/orchestrator/handoff.json'), 'Canonical .spec handoff path').toBe(path.join(pathsModule.repoRoot(), '.spec', 'workspaces', 'website', 'orchestrator', 'handoff.json'));
+                                                                                                                                          ^
+error: Canonical .spec handoff path
+
+Expected: "/tmp/akr-run/run-RZN8Sj/paths-6Hkrcc/.spec/workspaces/website/orchestrator/handoff.json"
+Received: "/.spec/workspaces/website/orchestrator/handoff.json"
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/paths.test.ts:223:133)
+(fail) workspace-paths > resolveRepoPathField resolves marker-root canonical paths under repo root [1.54ms]
+
+ 0 pass
+ 21 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

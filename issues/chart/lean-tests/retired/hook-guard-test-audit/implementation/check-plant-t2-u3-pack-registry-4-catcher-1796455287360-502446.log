@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/pack-registry.test.ts:
+177 |   const data = {
+178 |     ...minimalValid(),
+179 |     outputs: [{ name: 'result', format: 'file', description: 'screenshot path' }],
+180 |   };
+181 |   const result = validateManifest(data, 'test:fixture');
+182 |   expect(result.valid, `expected valid; got: ${JSON.stringify(result.errors)}`).toBe(true);
+                                                                                      ^
+error: expected valid; got: [{"field":"test:fixture:outputs[0].format","message":"must be one of [string, json], got \"file\""}]
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/pack-registry.test.ts:182:81)
+(fail) output with optional description passes [0.51ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.00ms]

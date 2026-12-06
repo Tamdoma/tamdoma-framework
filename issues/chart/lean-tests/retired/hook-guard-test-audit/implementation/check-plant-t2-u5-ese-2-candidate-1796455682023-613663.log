@@ -1,0 +1,30 @@
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+396 | 
+397 |     const firstResult = migrationModule.migratePatchArchive();
+398 |     const secondResult = migrationModule.migratePatchArchive();
+399 | 
+400 |     expect(firstResult.migrated, 'first migration should run').toBe(true);
+401 |     expect(secondResult.migrated, 'completed migration should not rerun').toBe(false);
+                                                                                ^
+error: completed migration should not rerun
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/ensure-spec-exists.test.ts:401:75)
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u5/.claude/hooks/tests/ensure-spec-exists.test.ts:233:5)
+(fail) ensure-spec-exists-migrations > migrate-patch-archive > is idempotent after a completed migration [0.54ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [12.00ms]

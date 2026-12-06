@@ -1,0 +1,26 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+28 |   console.log(`    ${result.summary}`);
+29 | });
+30 | 
+31 | test('fixture path stays excluded during the normal scan', () => {
+32 |   const result = scanDefaultBrowserPolicy(process.cwd(), { identity: 'source' });
+33 |   expect(!result.violations.some(hit => hit.filePath === '.claude/hooks/tests/fixtures/bypass-case.md'), 'fixture should stay excluded by the default allowlist').toBe(true);
+                                                                                                                                                                       ^
+error: fixture should stay excluded by the default allowlist
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u2/.claude/hooks/tests/default-browser-policy.test.ts:33:163)
+(fail) fixture path stays excluded during the normal scan [917.34ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [933.00ms]

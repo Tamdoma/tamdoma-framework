@@ -1,0 +1,13 @@
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+(pass) non-executable docs context and evidenced carve-outs remain clean [1.99ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [14.00ms]

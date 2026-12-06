@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/video-intake-recordings.test.ts:
+(pass) video-intake recordings > role-run recording > child transcript has assistant entries and matches the tier pin [1.67ms]
+(pass) video-intake recordings > quality-acceptable recording > child transcript has assistant entries and matches the tier pin [1.15ms]
+(pass) video-intake recordings > quality-degraded recording > child transcript has assistant entries and matches the tier pin [1.13ms]
+
+ 3 pass
+ 16 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 3 tests across 1 file. [33.00ms]

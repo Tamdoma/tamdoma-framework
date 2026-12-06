@@ -1,0 +1,23 @@
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/spec-sandbox-paths.test.ts:
+115 |   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-'));
+116 |   const relativeRoot = path.relative(process.cwd(), tempRoot);
+117 |   try {
+118 |     const restoreSpecRoot = setTestSpecRoot(relativeRoot);
+119 |     restoreSpecRoot();
+120 |     expect(process.env[TEST_SPEC_ROOT_ENV] === undefined, 'reset must delete the override it introduced').toBe(true);
+                                                                                                                ^
+error: reset must delete the override it introduced
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/scratch-hgta-t2-u3/.claude/hooks/tests/spec-sandbox-paths.test.ts:120:107)
+(fail) restore removes the spec override when no prior override existed [0.27ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [10.00ms]
