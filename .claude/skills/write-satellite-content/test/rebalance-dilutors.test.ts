@@ -48,11 +48,7 @@ const NEW_C = 'https://new.example/c';
 const NEW_X = 'https://new.example/x';
 const V = 'https://old.example/shared-v';
 const NEW_P = 'https://new.example/p';
-const NEW_Q = 'https://new.example/q';
-const NEW_T = 'https://new.example/t';
-const U_PEND = 'https://new.example/pending-candidate';
-
-const tmpRoots: string[] = [];
+const NEW_Q = 'https://new.example/q';const tmpRoots: string[] = [];
 afterEach(() => {
   while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
 });
@@ -266,10 +262,7 @@ function runPredeploy(repo: RepoFixture, url: string): Promise<{ code: number; s
   });
 }
 
-const CARRIER_ENTRY = { url: U, title: 'Shared' };
-const CARRIER_ENTRY_2 = { url: U2, title: 'Shared 2' };
-
-// Five never-deployed sites, every one with one article 'page-a' whose body
+const CARRIER_ENTRY = { url: U, title: 'Shared' };// Five never-deployed sites, every one with one article 'page-a' whose body
 // links nothing (bodies carry no outbound links, so the not-linked filter
 // never fires). writeDilutorsJson decides who carries which URL.
 function seedSites(repo: RepoFixture, siteIds: string[]): void {
