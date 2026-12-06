@@ -966,6 +966,95 @@ test("cf-rest account read methods hit their exact paths and map results", async
   ]);
 });
 
+test("cf-rest paginated lists return a target on a later page", async () => {
+  const pageOne = Array.from({ length: 50 }, (_, index) => ({ filler: index }));
+  const cases: Array<{
+    call: (client: CfRestClient) => Promise<Array<Record<string, unknown>>>;
+    base: string;
+    target: Record<string, unknown>;
+  }> = [
+    {
+      call: (client) => client.listD1Databases() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database",
+      target: { uuid: "d1-page-two", name: "emdash-fixture-emdash" },
+    },
+    {
+      call: (client) => client.listKvNamespaces() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces",
+      target: { id: "kv-page-two", title: "emdash-fixture-emdash-session" },
+    },
+    {
+      call: (client) => client.listAccessApps() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/apps",
+      target: { id: "app-page-two" },
+    },
+    {
+      call: (client) => client.listAccessServiceTokens() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/access/service_tokens",
+      target: { id: "token-page-two" },
+    },
+    {
+      call: (client) => client.accountSubscriptions() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions",
+      target: { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+    },
+  ];
+  for (const entry of cases) {
+    const calls: FetchCall[] = [];
+    installFetchStub(calls, (call) => {
+      expect(call.url.startsWith(entry.base + "?")).toBe(true);
+      const params = new URL(call.url).searchParams;
+      expect(params.get("per_page")).toBe("50");
+      const page = Number(params.get("page"));
+      return page === 1 ? pageOne : page === 2 ? [entry.target] : [];
+    });
+    const result = await entry.call(restClient());
+    expect(calls).toHaveLength(2);
+    expect(calls.map((call) => new URL(call.url).searchParams.get("page"))).toEqual(["1", "2"]);
+    expect(result).toHaveLength(51);
+    expect(result[result.length - 1]).toEqual(entry.target);
+  }
+});
+
+test("cf-rest paginated lists return a target past the fiftieth page", async () => {
+  const fullPage = Array.from({ length: 50 }, (_, index) => ({ filler: index }));
+  const cases: Array<{
+    call: (client: CfRestClient) => Promise<Array<Record<string, unknown>>>;
+    base: string;
+    target: Record<string, unknown>;
+  }> = [
+    {
+      call: (client) => client.listD1Databases() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/d1/database",
+      target: { uuid: "d1-page-51", name: "emdash-fixture-emdash" },
+    },
+    {
+      call: (client) => client.listKvNamespaces() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/storage/kv/namespaces",
+      target: { id: "kv-page-51", title: "emdash-fixture-emdash-session" },
+    },
+    {
+      call: (client) => client.accountSubscriptions() as Promise<Array<Record<string, unknown>>>,
+      base: "https://api.cloudflare.com/client/v4/accounts/acct-1/subscriptions",
+      target: { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+    },
+  ];
+  for (const entry of cases) {
+    const calls: FetchCall[] = [];
+    installFetchStub(calls, (call) => {
+      expect(call.url.startsWith(entry.base + "?")).toBe(true);
+      const params = new URL(call.url).searchParams;
+      expect(params.get("per_page")).toBe("50");
+      const page = Number(params.get("page"));
+      return page <= 50 ? fullPage : page === 51 ? [entry.target] : [];
+    });
+    const result = await entry.call(restClient());
+    expect(calls).toHaveLength(51);
+    expect(result).toHaveLength(2501);
+    expect(result[result.length - 1]).toEqual(entry.target);
+  }
+});
+
 test("cf-rest listR2Buckets follows result_info.cursor across pages and stops on the cursorless last page", async () => {
   const cursorValue = "cursor-2/plus+slash";
   const calls: FetchCall[] = [];
