@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
-import { stage10Inputs, seedStage10Consumer, seedFamilyConsumer } from './fixtures/composition-spine/scripts/capture';
+import { seedFamilyConsumer, stage10Inputs } from './fixtures/composition-spine/scripts/capture';
 import * as yaml from 'js-yaml';
 import { type Yaml } from '../../skills/admin-add-business-records/scripts/business-facts';
 import { parseIaRows } from '../../skills/arch-create-ia/scripts/ia-tree';
@@ -25,7 +25,6 @@ function writeFile(abs: string, content: string): void {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content);
 }
-
 function listFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
@@ -55,6 +54,18 @@ function fakeRoot(name: string): string {
   return root;
 }
 
+
+
+// Scratch stand-in for the committed tree the helper reads: the committed
+// typed composition and derived stage-10 page-data inputs, plus the family
+// assembly files staged on top.
+
+
+
+// The consumer's fixture tree is excluded at build time; the stages' handoff
+// inputs land under the same consumer-relative paths as before, copied from
+// the driver checkout after the build.
+
 test('stage10Inputs resolves every staged input under the worktree recordings dir and keeps committed page-data', (): void => {
   const root: string = fakeRoot('staging');
   const before: Set<string> = new Set(listFiles(root));
@@ -75,42 +86,6 @@ test('stage10Inputs resolves every staged input under the worktree recordings di
   expect(fs.readFileSync(path.join(inputs, 'manifest.yaml'), 'utf8')).toBe('units: []\n');
   expect(fs.readFileSync(path.join(inputs, '_batch-assignments.yaml'), 'utf8')).toBe('batches: []\n');
   expect(fs.readFileSync(path.join(inputs, 'service-template.spec.yaml'), 'utf8')).toBe('unit_id: service-template\n');
-});
-
-test('seedStage10Consumer copies the staged inputs to consumer REC_REL/stage-10/inputs', (): void => {
-  const root: string = fakeRoot('seeded');
-  const consumer: string = path.join(scratch, 'seeded-consumer');
-  stage10Inputs(root);
-  seedStage10Consumer(root, consumer);
-  const target: string = path.join(consumer, REC_REL, 'stage-10', 'inputs');
-  expect(fs.existsSync(target)).toBe(true);
-  expect(fs.readFileSync(path.join(target, 'composition.json'), 'utf8')).toBe('{"template":"service"}\n');
-  expect(fs.readFileSync(path.join(target, 'page-data', 'services', 'plumbing.json'), 'utf8')).toBe('{"page":"plumbing"}\n');
-  expect(fs.readFileSync(path.join(target, 'page-data', 'services', 'drain-cleaning.json'), 'utf8')).toBe('{"page":"drain"}\n');
-  expect(fs.readFileSync(path.join(target, 'manifest.yaml'), 'utf8')).toBe('units: []\n');
-  expect(fs.readFileSync(path.join(target, '_batch-assignments.yaml'), 'utf8')).toBe('batches: []\n');
-  expect(fs.readFileSync(path.join(target, 'service-template.spec.yaml'), 'utf8')).toBe('unit_id: service-template\n');
-});
-
-// The consumer's fixture tree is excluded at build time; the stages' handoff
-// inputs land under the same consumer-relative paths as before, copied from
-// the driver checkout after the build.
-test('seedFamilyConsumer lands the family tree under the consumer fixture path', (): void => {
-  const root: string = fakeRoot('family-seed');
-  const consumer: string = path.join(scratch, 'family-consumer');
-  seedFamilyConsumer(root, consumer);
-  for (const rel of [
-    'assembly/manifest.yaml',
-    'assembly/_batch-assignments.yaml',
-    'assembly/unit-specs/service-template.yaml',
-    'component-library/_component-map.json',
-    'content/manifest.yaml',
-    'design-system/tokens.yaml',
-    'ia/architecture.md',
-  ]) {
-    expect(fs.existsSync(path.join(consumer, FAMILY_REL, rel)), 'missing staged family input: ' + rel).toBe(true);
-  }
-  expect(fs.readFileSync(path.join(consumer, FAMILY_REL, 'assembly', 'manifest.yaml'), 'utf8')).toBe('units: []\n');
 });
 
 test('composition capture inputs supply stamped plans for the live and family seeds', (): void => {

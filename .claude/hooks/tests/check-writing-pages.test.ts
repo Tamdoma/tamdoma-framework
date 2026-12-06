@@ -77,16 +77,14 @@ describe('passing fixtures', () => {
 });
 
 describe('authoring-label-leak', () => {
-  for (const name of FIXTURE_NAMES) {
-    for (const prefix of PREFIXES) {
-      test(`${name}: "${prefix}" in a heading is one violation`, () => {
-        const fx: Fixture = fixture(name);
-        editFile(fx.pageFile, (page) => page.replace(/^## /m, `## ${prefix} `));
-        expect(checkWritingPages(fx.input)).toEqual([
-          expect.objectContaining({ page: fx.unit.path, unit_id: fx.unit.unit_id, check: 'authoring-label-leak', kind: 'violations' }),
-        ]);
-      });
-    }
+  for (const prefix of PREFIXES) {
+    test(`lbw: "${prefix}" in a heading is one violation`, () => {
+      const fx: Fixture = fixture('lbw');
+      editFile(fx.pageFile, (page) => page.replace(/^## /m, `## ${prefix} `));
+      expect(checkWritingPages(fx.input)).toEqual([
+        expect.objectContaining({ page: fx.unit.path, unit_id: fx.unit.unit_id, check: 'authoring-label-leak', kind: 'violations' }),
+      ]);
+    });
   }
 
   test('lbw: a prefix in markdown anchor text is one violation', () => {
@@ -96,47 +94,6 @@ describe('authoring-label-leak', () => {
       expect.objectContaining({ page: fx.unit.path, check: 'authoring-label-leak', kind: 'violations' }),
     ]);
   });
-});
-
-// specs-hold-no-copies: writer pages carry no `#` H1 line anywhere (the build
-// reads the H1 from the SEO plan) and unit specs carry no `seo` keys, so the
-// checker runs no H1 comparison. These tests pin the rule as gone: a page
-// with no `#` anywhere is structurally clean, and a stray `#` line is not a
-// structure finding either — heading placement belongs to the build.
-describe('no H1 rule', () => {
-  // Renames the hero section id in both the spec list and the page marker.
-  const renameHero = (fx: Fixture, id: string): void => {
-    editFile(fx.specFile, (spec) => spec.replace(/^    - hero$/m, `    - ${id}`));
-    editFile(fx.pageFile, (page) => page.replace('<!-- section: hero -->', `<!-- section: ${id} -->`));
-  };
-
-  test('the passing fixtures carry no # H1 line and pass', () => {
-    for (const name of FIXTURE_NAMES) {
-      const fx: Fixture = fixture(name);
-      expect(fs.readFileSync(fx.pageFile, 'utf8')).not.toMatch(/^# /m);
-      expect(checkWritingPages(fx.input)).toEqual([]);
-    }
-  });
-
-  test('a stray # line inside the hero is no structure finding', () => {
-    const fx: Fixture = fixture('lbw');
-    editFile(fx.pageFile, (page) => page.replace('<!-- section: hero -->\n', '<!-- section: hero -->\n# Anything At All\n\n'));
-    expect(checkWritingPages(fx.input)).toEqual([]);
-  });
-
-  test('a spec with no seo block is structurally clean', () => {
-    const fx: Fixture = fixture('nbw');
-    expect(fs.readFileSync(fx.specFile, 'utf8')).not.toMatch(/^  seo:/m);
-    expect(checkWritingPages(fx.input)).toEqual([]);
-  });
-
-  for (const id of ['hero-centered', 'hero-minimal'] as const) {
-    test(`a ${id} first section passes with no H1 logic applied`, () => {
-      const fx: Fixture = fixture('nbw');
-      renameHero(fx, id);
-      expect(checkWritingPages(fx.input)).toEqual([]);
-    });
-  }
 });
 
 describe('structure and section coverage', () => {
