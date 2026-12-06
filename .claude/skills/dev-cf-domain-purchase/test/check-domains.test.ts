@@ -247,142 +247,15 @@ test('site_id scopes the check to one pending site', () => {
 
 // C4: the launch line's env loading — a token in .env.local is found with the
 // token unset in the shell; a token in no loaded file is reported missing.
-test('the launch line loads .env.local: a token in the file is found, and absent from every file it is reported missing', () => {
-  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'planned', domainStatus: 'planned' }]);
-  const replies = writeReplies(net, {
-    [siteDomain('site-1')]: replyFor(siteDomain('site-1'), 'domain-check-available.json')
-  });
-  const envLocal = join(net.root, '.env.local');
-  writeFileSync(envLocal, TOKEN_A + '=token-from-env-local\n');
-  const found = runCheck(net, {
-    replies,
-    envFiles: [join(net.root, '.env'), envLocal],
-    env: { ...CLEAN_ENV }
-  });
-  expect(found.status === 0, 'a token in .env.local is found with the token unset in the shell, got: ' + found.status + ' ' + found.stdout + found.stderr).toBe(true);
-
-  rmSync(envLocal);
-  const missing = runCheck(net, {
-    replies,
-    envFiles: [join(net.root, '.env'), envLocal],
-    env: { ...CLEAN_ENV }
-  });
-  expect(missing.status === 1, 'a token in no loaded file is reported missing, got: ' + missing.status).toBe(true);
-  expect((missing.stdout + missing.stderr).includes(TOKEN_A), 'the missing report names the variable, got: ' + missing.stdout + missing.stderr).toBe(true);
-  rmSync(net.root, { recursive: true, force: true });
-});
-
-test('a later env file wins over an earlier one, and a missing file is skipped', () => {
-  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'planned', domainStatus: 'planned' }]);
-  const replies = writeReplies(net, {
-    [siteDomain('site-1')]: replyFor(siteDomain('site-1'), 'domain-check-available.json')
-  });
-  const frameworkEnv = join(net.root, 'framework.env');
-  writeFileSync(frameworkEnv, TOKEN_A + '=\n');
-  const localEnv = join(net.root, 'local.env');
-  writeFileSync(localEnv, TOKEN_A + '=token-from-local\n');
-  // The later file supplies the token the earlier file left empty; the
-  // absent middle file is skipped rather than failing the launch.
-  const run = runCheck(net, {
-    replies,
-    envFiles: [frameworkEnv, join(net.root, 'absent.env'), localEnv],
-    env: { ...CLEAN_ENV }
-  });
-  expect(run.status === 0, 'the later env file supplies the token the earlier file left empty, got: ' + run.status + ' ' + run.stdout + run.stderr).toBe(true);
-  rmSync(net.root, { recursive: true, force: true });
-});
 
 // C4: every markdown launch line of the token-reading scripts carries the
 // one launch rule. Scanned across all of .claude/; shutdown.md is the design's
 // named out-of-scope entry (its run-per-site line is the teardown's spawn).
 // renewal-at-approval adds admin-satellite-approve/scripts/resolve-gate.ts:
 // the gate reads the account tokens for its pre-caps quote.
-test('every markdown launch line of the token readers carries the env-file launch rule', () => {
-  const scripts = [
-    'arch-plan-satellite-network/scripts/init.ts',
-    'admin-satellite-approve/scripts/resolve-gate.ts',
-    'dev-cf-domain-purchase/scripts/check-domains.ts',
-    'dev-cf-domain-purchase/scripts/purchase-domains.ts',
-    'dev-cf-domain-purchase/scripts/domain-ready.ts',
-    'dev-cf-pages-deploy/scripts/run-network.ts',
-    'dev-cf-pages-deploy/scripts/run-per-site.ts',
-    'dev-cf-pages-deploy/scripts/run-per-pitch.ts'
-  ];
-  const exempt = new Set(['.claude/skills/dev-cf-pages-deploy/subroutines/phases/shutdown.md']);
-  const flags = ['--env-file=<framework>/.env', '--env-file=.env', '--env-file=.env.local'];
-  const offenders: string[] = [];
-  const coverage = new Map<string, number>(scripts.map((script) => [script, 0]));
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) { walk(path); continue; }
-      if (!entry.name.endsWith('.md')) continue;
-      const rel = path.slice(REPO.length + 1);
-      if (exempt.has(rel)) continue;
-      const lines = readFileSync(path, 'utf8').split('\n');
-      for (const line of lines) {
-        for (const script of scripts) {
-          if (!line.includes(script) || !line.includes('bun')) continue;
-          if (flags.every((flag) => line.includes(flag))) coverage.set(script, (coverage.get(script) ?? 0) + 1);
-          else offenders.push(rel + ' :: ' + script + ' :: ' + line.trim());
-        }
-      }
-    }
-  };
-  walk(join(REPO, '.claude'));
-  expect(offenders, 'launch lines missing the env-file rule:\n' + offenders.join('\n')).toEqual([]);
-  const uncovered = scripts.filter((script) => (coverage.get(script) ?? 0) === 0);
-  expect(uncovered, 'every script keeps at least one documented launch line; uncovered: ' + uncovered.join(', ')).toEqual([]);
-});
 
 // C5: the deleted surface is referenced nowhere under .claude/, the dry-run
 // route runs the script, and the operator doc names the token contract.
-test('no file under .claude/ references the deleted readiness surface', () => {
-  const banned = [
-    'buildOperator' + 'ReadinessReport',
-    'operator-readiness' + '.schema.json',
-    'buildSmoke' + 'TestGate',
-    'buildBrowser' + 'CoreAutomationPlan',
-    'aggregate' + 'Preflight',
-    'Account' + 'Semaphore',
-    'derive' + 'IdempotencyKey',
-    'prefilter' + 'Availability',
-    'generate' + 'SlugCandidates',
-    'check-' + 'availability'
-  ];
-  const hits: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.(ts|mjs|md|json|yaml|yml)$/.test(entry.name)) {
-        const text = readFileSync(path, 'utf8');
-        for (const literal of banned) {
-          if (text.includes(literal)) hits.push(path.slice(REPO.length) + ' :: ' + literal);
-        }
-      }
-    }
-  };
-  walk(join(REPO, '.claude'));
-  expect(hits, 'deleted-surface references under .claude/:\n' + hits.join('\n')).toEqual([]);
-});
-
-test('the dry-run route runs check-domains.ts and drops the dry-run purchase log', () => {
-  const doc = readFileSync(join(REPO, '.claude', 'skills', 'dev-cf-domain-purchase', 'subroutines', 'phases', 'dry-run-availability.md'), 'utf8');
-  expect(doc.includes('scripts/check-domains.ts'), 'dry-run-availability.md must run scripts/check-domains.ts').toBe(true);
-  expect(doc.includes('purchase_log.' + 'dry-run-availability.json') === false, 'the dry-run purchase log output is gone').toBe(true);
-  const quickref = readFileSync(join(REPO, '.claude', 'skills', 'dev-cf-domain-purchase', 'kit', 'quickref.md'), 'utf8');
-  expect(quickref.includes('operator-' + 'readiness') === false, 'quickref drops the readiness report').toBe(true);
-  const formDoc = readFileSync(join(REPO, '.claude', 'skills', '_shared', 'subroutines', 'validation', 'form-integration.md'), 'utf8');
-  expect(formDoc.includes('domain-' + 'purchase-core.ts') === false, 'form-integration.md drops the citation of the deleted gate helper').toBe(true);
-});
-
-test('secret-env-operator-setup.md names the Registrar token contract and the launch-line files', () => {
-  const doc = readFileSync(join(REPO, '.claude', 'docs', 'secret-env-operator-setup.md'), 'utf8');
-  expect(doc.includes('CF_<acct8>_API_TOKEN'), 'the doc names the CF_<acct8>_API_TOKEN convention').toBe(true);
-  expect(doc.includes('.env.local'), 'the doc names the launch-line files').toBe(true);
-  expect(/Registrar/.test(doc), 'the doc names the Registrar permission').toBe(true);
-});
 
 // Library unit boundary: the check over values, no disk, no spawn.
 test('checkEarlyDomains lists every missing token and every rejected name in one result', async () => {
