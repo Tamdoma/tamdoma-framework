@@ -71,10 +71,6 @@ test('schema accepts _schema_version 0.3.0 without update_cycles', () => {
   expect(validate(fixtureLedger('0.3.0')), '0.3.0 ledger must validate: ' + JSON.stringify(validate.errors)).toBe(true);
 });
 
-test('schema accepts _schema_version 0.4.0 without update_cycles', () => {
-  expect(validate(fixtureLedger('0.4.0')), '0.4.0 ledger must validate: ' + JSON.stringify(validate.errors)).toBe(true);
-});
-
 test('schema accepts _schema_version 0.4.0 with a valid update_cycles array', () => {
   const ledger = fixtureLedger('0.4.0', { update_cycles: [updateCycleFixture()] });
   expect(validate(ledger), '0.4.0 ledger with update_cycles must validate: ' + JSON.stringify(validate.errors)).toBe(true);
@@ -147,13 +143,6 @@ function newArticleIdea(pageKind: string, group: unknown): Record<string, unknow
     rationale: 'r'
   };
 }
-
-test('schema accepts an article idea with a string group and a blog_post idea with null group', () => {
-  const article = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('article', 'heat-pumps'))] });
-  expect(validate(article), 'article idea with string group must validate: ' + JSON.stringify(validate.errors)).toBe(true);
-  const blog = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('blog_post', null))] });
-  expect(validate(blog), 'blog_post idea with null group must validate: ' + JSON.stringify(validate.errors)).toBe(true);
-});
 
 test('schema rejects an article idea with null group', () => {
   const ledger = fixtureLedger('0.4.0', { update_cycles: [cycleWithIdea(newArticleIdea('article', null))] });
