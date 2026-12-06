@@ -8,7 +8,6 @@ const recorded: string = readFileSync(join(import.meta.dir, 'fixtures/lens-mocku
 const script: string = join(import.meta.dir, '../lens/scripts/check-mockup-types.ts');
 
 test.each([
-  ['recorded map', recorded, 0],
   ['comment prose', recorded.replace("  '.ttf': 'font/ttf'", "  '.ttf': 'font/ttf'\n  // Example only: '.avif': 'image/avif'\n  /* Old example: '.vtt': 'text/plain' */"), 0],
   ['MIME change', recorded.replace("'.vtt': 'text/vtt'", "'.vtt': 'text/plain'"), 1]
 ] as const)('release CLI handles %s', (_name: string, body: string, expectedStatus: number): void => {

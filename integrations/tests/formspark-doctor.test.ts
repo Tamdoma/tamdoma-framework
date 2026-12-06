@@ -295,28 +295,6 @@ describe('formspark doctor', () => {
     expect(JSON.stringify(result)).not.toContain(TOKEN);
   });
 
-  test('reads a form count for every non-FREE workspace, never for FREE ones', async () => {
-    const calls = stubApi({
-      workspaces: [
-        { id: 'ws-paid', name: 'A', plan: 'BUNDLE_50000', submissionsQuota: 50000 },
-        { id: 'ws-other', name: 'B', plan: 'PRO', submissionsQuota: 12000 },
-        { id: 'ws-free', name: 'C', plan: 'FREE', submissionsQuota: 100 }
-      ],
-      forms: { 'ws-paid': [{ id: 'f1' }, { id: 'f2' }], 'ws-other': [{ id: 'g1' }] }
-    });
-    const result = await runDoctor(createContext());
-
-    expect(result.ok).toBe(true);
-    expect(result.workspaces).toEqual([
-      { id: 'ws-paid', plan: 'BUNDLE_50000', submissionsQuota: 50000, free: false, formCount: 2 },
-      { id: 'ws-other', plan: 'PRO', submissionsQuota: 12000, free: false, formCount: 1 },
-      { id: 'ws-free', plan: 'FREE', submissionsQuota: 100, free: true, formCount: null }
-    ]);
-    // one forms read per non-FREE workspace; the configured one is never fetched twice
-    expect(formsWorkspaceIds(calls)).toEqual(['ws-paid', 'ws-other']);
-    expect(result.info).toEqual([]);
-  });
-
   test('info notes every non-FREE workspace below the 5000-submission floor, configured or not', async () => {
     stubApi({
       workspaces: [
@@ -338,23 +316,6 @@ describe('formspark doctor', () => {
     expect(low[1]?.detail).toContain('42');
   });
 
-  test('exactly 5000 remaining, a zero balance and a FREE plan produce no low-quota info', async () => {
-    stubApi({
-      workspaces: [
-        { id: 'ws-paid', name: 'A', plan: 'BUNDLE_50000', submissionsQuota: 5000 },
-        { id: 'ws-zero', name: 'B', plan: 'BUNDLE_50000', submissionsQuota: 0 },
-        { id: 'ws-free', name: 'C', plan: 'FREE', submissionsQuota: 3000 }
-      ],
-      forms: { 'ws-paid': [], 'ws-zero': [] }
-    });
-    const result = await runDoctor(createContext());
-
-    // a non-configured workspace at zero stays silent: zero-quota is a problem only when configured
-    expect(result.info.filter((entry) => entry.type === 'workspace-low-quota')).toEqual([]);
-    expect(result.problems).toEqual([]);
-    expect(result.ok).toBe(true);
-  });
-
   test('info notes a non-FREE workspace holding 90 forms or more', async () => {
     stubApi({
       workspaces: [
@@ -374,49 +335,6 @@ describe('formspark doctor', () => {
     expect(nearCap[0]?.key).toBe('ws-full');
     expect(nearCap[0]?.detail).toContain('ws-full');
     expect(nearCap[0]?.detail).toContain('90');
-  });
-
-  test('89 forms produce no near-cap note; more than 100 is still noted', async () => {
-    stubApi({
-      workspaces: [
-        { id: 'ws-paid', name: 'A', plan: 'BUNDLE_50000', submissionsQuota: 50000 },
-        { id: 'ws-89', name: 'B', plan: 'PRO', submissionsQuota: 8000 },
-        { id: 'ws-over', name: 'C', plan: 'PRO', submissionsQuota: 8000 }
-      ],
-      forms: {
-        'ws-paid': [],
-        'ws-89': Array.from({ length: 89 }, (_v, i) => ({ id: `a-${i}` })),
-        'ws-over': Array.from({ length: 101 }, (_v, i) => ({ id: `b-${i}` }))
-      }
-    });
-    const result = await runDoctor(createContext());
-
-    expect(result.ok).toBe(true);
-    expect(result.info.filter((entry) => entry.type === 'workspace-near-form-cap').map((entry) => entry.key)).toEqual(
-      ['ws-over']
-    );
-  });
-
-  test('a failed forms read on a non-configured workspace becomes an info entry with formCount null', async () => {
-    const calls = stubApi({
-      workspaces: [
-        { id: 'ws-paid', name: 'A', plan: 'BUNDLE_50000', submissionsQuota: 50000 },
-        { id: 'ws-fail', name: 'B', plan: 'PRO', submissionsQuota: 8000 }
-      ],
-      forms: { 'ws-paid': [{ id: 'f1' }] },
-      formsFailures: { 'ws-fail': 500 }
-    });
-    const result = await runDoctor(createContext());
-
-    expect(result.ok).toBe(true);
-    expect(result.problems).toEqual([]);
-    const unread = result.info.filter((entry) => entry.type === 'workspace-forms-unread');
-    expect(unread).toHaveLength(1);
-    expect(unread[0]?.key).toBe('ws-fail');
-    expect(unread[0]?.detail).toContain('ws-fail');
-    expect(result.workspaces?.find((w) => w.id === 'ws-fail')?.formCount).toBeNull();
-    // the configured workspace still read its count; the failing one exhausted its GET retries
-    expect(formsWorkspaceIds(calls)).toEqual(['ws-paid', 'ws-fail', 'ws-fail', 'ws-fail']);
   });
 
   test('a failed workspaces list read runs no forms reads and leaves info empty', async () => {

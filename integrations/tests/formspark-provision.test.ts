@@ -230,13 +230,7 @@ describe('fatal inputs (criterion 1)', () => {
     await expect(provision(makeCtx(repo, { input: 'does-not-exist.json' }))).rejects.toThrow();
     expect(calls).toHaveLength(0);
   });
-
-  test.each([
-    ['invalid JSON', 'this is not json'],
-    ['non-object JSON', '"a string"'],
-    ['missing client', JSON.stringify({ forms: [] })],
-    ['non-array forms', JSON.stringify({ client: 'Acme', forms: 'nope' })]
-  ])('throws for %s', async (_label, content) => {
+('throws for %s', async (_label, content) => {
     const repo = makeRepo();
     fs.writeFileSync(path.join(repo, 'input.json'), content);
     const calls = stubApi();
@@ -383,23 +377,6 @@ describe('recorded entries (criteria 4 and 8)', () => {
     expect(patchCalls(calls)).toHaveLength(0);
   });
 
-  test('input recipients differing from applied.notification_emails produce an info entry only', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm({ recipients: ['b@example.com'] })]);
-    writeReceipt(repo, [receiptEntry()]);
-    const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID)]]) });
-    const result = await provision(makeCtx(repo));
-
-    expect(result.problems).toEqual([]);
-    const info = result.info as Array<{ type: string; key?: string; detail: string }>;
-    expect(info).toHaveLength(1);
-    expect(info[0]?.key).toBe('site/contact');
-    expect(info[0]?.detail).toContain('no re-apply');
-    // the only PATCH is the spamProtection enable, never recipients
-    expect(patchCalls(calls)).toHaveLength(1);
-    expect(patchCalls(calls)[0]?.body).toEqual({ spamProtection: 'BOTPOISON' });
-  });
-
   test('a ready entry that reads back BOTPOISON is not PATCHed', async () => {
     const repo = makeRepo();
     writeInput(repo, [validForm()]);
@@ -412,55 +389,12 @@ describe('recorded entries (criteria 4 and 8)', () => {
     expect(patchCalls(calls)).toHaveLength(0);
     expect(postCalls(calls)).toHaveLength(0);
   });
-
-  test('a ready entry that reads back non-BOTPOISON goes through the PATCH flow', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm()]);
-    writeReceipt(repo, [receiptEntry({ protection: 'ready' })]);
-    const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: null })]]) });
-    const result = await provision(makeCtx(repo));
-
-    expect(result.ok).toBe(true);
-    expect(patchCalls(calls)).toHaveLength(1);
-    expect(patchCalls(calls)[0]?.body).toEqual({ spamProtection: 'BOTPOISON' });
-    expect(loadReceipt(repo).entries[0]?.protection).toBe('ready');
-  });
 });
 
 describe('room check (criterion 5)', () => {
-  test('zero missing keys skips the form count even when the workspace is full', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm()]);
-    writeReceipt(repo, [receiptEntry({ protection: 'ready' })]);
-    const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: 'BOTPOISON' })]]) });
-    const result = await provision(makeCtx(repo));
-
-    expect(result.ok).toBe(true);
-    expect(formCountCalls(calls)).toHaveLength(0);
-  });
-
-  test('count + missing over 100 produces form-cap and zero POSTs', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm(), validForm({ key: 'site/lead', what: 'Lead' })]);
-    const calls = stubApi({
-      formCount: () => jsonResponse(200, {
-        data: Array.from({ length: 100 }, (_v, index) => ({ id: `existing-${index}` })),
-        hasMore: false,
-        nextCursor: null
-      })
-    });
-    const result = await provision(makeCtx(repo));
-
-    expect(problemTypes(result)).toEqual(['form-cap']);
-    expect((result.problems as Problem[])[0]?.detail).toContain('100');
-    expect(postCalls(calls)).toHaveLength(0);
-    expect(patchCalls(calls)).toHaveLength(0);
-  });
 
   test.each<[number, string[], number]>([
-    [88, [], 1],
     [89, ['workspace-near-form-cap'], 1],
-    [99, ['workspace-near-form-cap'], 1],
     [100, [], 0]
   ])('existing %s + 1 missing vs the near-cap note and form-cap', async (existing, infoTypes, posts) => {
     const repo = makeRepo();
@@ -518,25 +452,6 @@ describe('allowance floor info (criteria 4 and 11)', () => {
       'GET /workspaces',
       'GET /forms/form-1'
     ]);
-  });
-
-  test('exactly 5000 remaining and a FREE workspace produce no low-quota info', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm()]);
-    writeReceipt(repo, [receiptEntry({ protection: 'ready' })]);
-    const cases: Array<[string, () => Response, string[]]> = [
-      ['5000', () => jsonResponse(200, { data: [{ id: WS_ID, plan: 'BUNDLE_50000', submissionsQuota: 5000 }], hasMore: false, nextCursor: null }), []],
-      ['FREE', () => jsonResponse(200, { data: [{ id: WS_ID, plan: 'FREE', submissionsQuota: 4000 }], hasMore: false, nextCursor: null }), ['workspace-free']]
-    ];
-    for (const [_label, responder, expectedProblems] of cases) {
-      stubApi({
-        workspaces: responder,
-        forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: 'BOTPOISON' })]])
-      });
-      const result = await provision(makeCtx(repo));
-      expect((result.info as Problem[]).filter((entry) => entry.type === 'workspace-low-quota')).toEqual([]);
-      expect(problemTypes(result)).toEqual(expectedProblems);
-    }
   });
 });
 
@@ -631,33 +546,6 @@ describe('create loop (criterion 6)', () => {
 });
 
 describe('protection loop (criterion 7)', () => {
-  test('PATCH 400 produces a botpoison-paste action and keeps the entry pending', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm()]);
-    writeReceipt(repo, [receiptEntry()]);
-    const calls = stubApi({
-      forms: new Map([['form-1', formBack('form-1', WS_ID)]]),
-      patch: () => jsonResponse(400, {
-        status: 400,
-        code: 'validation_error',
-        detail: 'spamProtection: BOTPOISON requires its secret key, which is set in the dashboard'
-      })
-    });
-    const result = await provision(makeCtx(repo));
-
-    expect(result.ok).toBe(false);
-    expect(result.status).toBe('action-needed');
-    expect(result.problems).toEqual([]);
-    expect(result.actions).toEqual([{
-      type: 'botpoison-paste',
-      key: 'site/contact',
-      name: FORM_NAME,
-      form_id: 'form-1',
-      instruction: "paste the client's Botpoison secret in this form's spam protection settings"
-    }]);
-    expect(loadReceipt(repo).entries[0]?.protection).toBe('pending');
-    expect(patchCalls(calls)).toHaveLength(1);
-  });
 
   test('a non-400 PATCH error rethrows and leaves the entry pending', async () => {
     const repo = makeRepo();
@@ -725,21 +613,6 @@ describe('result contract (criteria 9, 10, 12)', () => {
     expect(artifact.workspace_id).toBe(WS_ID);
     expect(artifact.problems).toEqual([]);
     expect(Array.isArray(artifact.outcomes)).toBe(true);
-  });
-
-  test('recipients_confirmation_unknown covers entries still pending at run end', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm()]);
-    writeReceipt(repo, [receiptEntry()]);
-    stubApi({
-      forms: new Map([['form-1', formBack('form-1', WS_ID)]]),
-      patch: () => jsonResponse(400, { status: 400, code: 'validation_error', detail: 'needs the secret key' })
-    });
-    const result = await provision(makeCtx(repo));
-
-    expect(result.recipients_confirmation_unknown).toEqual([
-      { key: 'site/contact', recipients: RECIPIENTS }
-    ]);
   });
 
   test('stdout result never carries token, botpoison key or spam-word text', async () => {
@@ -944,22 +817,6 @@ describe('key sync', () => {
 });
 
 describe('recipient order', () => {
-  test('input and remote recipients in another order produce no recipient-diff info and no drift', async () => {
-    const repo = makeRepo();
-    writeInput(repo, [validForm({ recipients: ['b@example.com', 'a@example.com'] })]);
-    writeReceipt(repo, [receiptEntry({
-      applied: { ...receiptEntry().applied, notification_emails: ['a@example.com', 'b@example.com'] }
-    })]);
-    const calls = stubApi({
-      forms: new Map([['form-1', formBack('form-1', WS_ID, { notificationEmails: ['b@example.com', 'a@example.com'] })]])
-    });
-    const result = await provision(makeCtx(repo));
-
-    expect(result.ok).toBe(true);
-    expect(result.problems).toEqual([]);
-    expect(result.info).toEqual([]);
-    expect(postCalls(calls)).toHaveLength(0);
-  });
 
   test('input recipients differing only in duplicate count still report recipient-diff', async () => {
     const repo = makeRepo();

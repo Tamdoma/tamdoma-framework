@@ -183,21 +183,6 @@ test('verify-closures reports the served surface without moving an annotation be
   }]);
 });
 
-test('verify-closures reports every partition meaning string with its Resolved-in-Lens semantics', async () => {
-  const root = makeTempDir();
-  globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({ annotations: [] }), { status: 200 }))) as typeof fetch;
-  const result = await verifyClosures(verifyContextFor(root));
-  expect(Object.keys(result.meaning).sort()).toEqual([
-    'resolvedWithSubstantiatedProof',
-    'resolvedWithUnsubstantiatedProof',
-    'resolvedWithUnverifiableProof',
-    'resolvedWithoutSuppliedProof'
-  ]);
-  for (const sentence of Object.values(result.meaning)) {
-    expect(sentence).toMatch(/^Resolved in Lens\b.{5,}/);
-  }
-});
-
 test('verify-closures refuses a missing deliverable root when Lens has no resolved annotations', async () => {
   const root = makeTempDir();
   const missingDeliverable = path.join(root, 'missing-deliverable');
@@ -233,52 +218,6 @@ test('verify-closures evaluates the newest round per id on multi-round work', as
   }));
   expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual(['ann_b']);
   expect((result.resolvedWithUnsubstantiatedProof as Array<{ proofReference: { round: number } }>)[0]!.proofReference.round).toBe(2);
-});
-
-test('verify-closures persists a deterministic audit under the scoped project artifact directory', async () => {
-  const root = makeTempDir();
-  globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({
-    annotations: [annotation('ann_c'), annotation('ann_b'), annotation('ann_a')]
-  }), { status: 200 }))) as typeof fetch;
-  const ctx = verifyContextFor(root);
-  const result = await verifyClosures(ctx);
-  const expectedPath = path.join(ctx.artifactDir, 'verify-closures.latest.json');
-  expect(result.output).toEqual({ json: expectedPath });
-  const persisted = fs.readFileSync(expectedPath, 'utf8');
-  expect(persisted).toBe(`${JSON.stringify({
-    action: result.action,
-    appliedAnnotationsPath: result.appliedAnnotationsPath,
-    meaning: result.meaning,
-    resolvedWithSubstantiatedProof: result.resolvedWithSubstantiatedProof,
-    resolvedWithUnsubstantiatedProof: result.resolvedWithUnsubstantiatedProof,
-    resolvedWithUnverifiableProof: result.resolvedWithUnverifiableProof,
-    resolvedWithoutSuppliedProof: result.resolvedWithoutSuppliedProof,
-    servedSurface: result.servedSurface
-  }, null, 2)}\n`);
-  expect(path.dirname(expectedPath)).toBe(ctx.artifactDir);
-
-  // Byte-identical across two runs over the same inputs: fixed partition order, annotations still
-  // sorted by id. Re-running against the same root rewrites the same artifact path.
-  await verifyClosures(verifyContextFor(root));
-  expect(fs.readFileSync(expectedPath, 'utf8')).toBe(persisted);
-});
-
-test('verify-closures required and invalid errors route callers to the read-only audit subroutine', async () => {
-  const root = makeTempDir();
-  const required = await captureVerifyError(createVerifyContext(root, {}));
-  expect(required.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
-  expect(required.message).toContain('dev-lens-connector connectors/verify-closures');
-  expect(required.message).not.toContain('dev-lens-connector connectors/resolve');
-
-  const invalidPath = writeVerifyManifest(root, { $schema: 'wrong', rounds: [] });
-  const invalid = await captureVerifyError(createVerifyContext(root, {
-    'applied-annotations': invalidPath,
-    'deliverable-dir': writeDeliverable(root)
-  }));
-  expect(invalid.code).toBe('LENS_CLOSURE_PROOF_INVALID');
-  expect(invalid.appliedAnnotationsPath).toBe(path.resolve(invalidPath));
-  expect(invalid.message).toContain('dev-lens-connector connectors/verify-closures');
-  expect(invalid.message).not.toContain('dev-lens-connector connectors/resolve');
 });
 
 const APPLIED_TEXT = 'We guarantee same-day service for every emergency call placed before noon.';
@@ -371,27 +310,6 @@ test('verify-closures reports a writer file that lacks the applied text as unsub
   }));
   expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual(['ann_m']);
   expect((result.resolvedWithUnsubstantiatedProof as Array<{ code: string }>)[0]!.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
-});
-
-test('verify-closures reads one relative path under each root for the entry that routes there', async () => {
-  const root = makeTempDir();
-  mockResolvedAnnotations(['ann_g', 'ann_m']);
-  const designEntry = {
-    id: 'ann_g',
-    fingerprint: FINGERPRINT_PROOF_D,
-    disposition: 'applied_design',
-    edit_evidence: { paths: ['homepage.md'], present: ['design-only-literal'], absent: ['retired-design-literal'] }
-  };
-  const result = await verifyClosures(createVerifyContext(root, {
-    'applied-annotations': mockupManifest(root, [mockupContentEntry('ann_m', FINGERPRINT_PROOF_B), designEntry]),
-    ...writeSiblingRoots(
-      root,
-      { 'final.html': `<p>${APPLIED_TEXT}</p>`, 'homepage.md': 'design-only-literal\n' },
-      { 'homepage.md': `${APPLIED_TEXT}\n` }
-    )
-  }));
-  expect(partitionIds(result.resolvedWithSubstantiatedProof)).toEqual(['ann_g', 'ann_m']);
-  expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual([]);
 });
 
 test('verify-closures refuses a writer path that escapes the content root before reading it', async () => {

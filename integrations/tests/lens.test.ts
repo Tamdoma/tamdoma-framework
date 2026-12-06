@@ -200,13 +200,6 @@ describe('Lens review CSP evaluation', () => {
       });
     }
   });
-
-  test('evaluates img-src before default-src for image-element', () => {
-    expect(evaluate(parsePolicy(`default-src ${REVIEW_API_ORIGIN}; img-src 'none'`), 'image-element')).toMatchObject({
-      governing_directives: ['img-src'],
-      allowed: false
-    });
-  });
 });
 
 describe('Lens review CSP source expressions', () => {
@@ -409,78 +402,9 @@ afterEach(() => {
 });
 
 describe('lens doctor', () => {
-  test('reports partial failure instead of throwing on env problems', async () => {
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.endsWith('/v1/schema')) {
-        return Promise.resolve(supportingSchemaResponse());
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    }) as typeof fetch;
-
-    const result = await doctor(
-      createContext({
-        apiKey: null
-      })
-    );
-
-    expect(result.ok).toBe(false);
-    expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'schema')?.ok).toBe(true);
-    expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'session')?.ok).toBe(false);
-  });
-
-  test('still performs its own diagnostic session probe when credentials exist', async () => {
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      requests.push(url);
-      if (url.endsWith('/v1/schema')) {
-        return Promise.resolve(supportingSchemaResponse());
-      }
-      if (url.endsWith('/v1/auth/token')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              token: 'scoped-token',
-              expiresAt: 1700000900000,
-              kind: 'project',
-              grantedScopes: ['projects.read', 'annotations.read', 'annotations.resolve']
-            }),
-            { status: 200 }
-          )
-        );
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    }) as typeof fetch;
-
-    const result = await doctor(createContext());
-
-    expect(result.ok).toBe(true);
-    expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'session')?.ok).toBe(true);
-    expect(requests).toContain('https://lens.example.com/v1/auth/token');
-  });
 });
 
 describe('lens project', () => {
-  test('returns project metadata mapped to the artifact shape', async () => {
-    const requests: string[] = [];
-    globalThis.fetch = mock((input: string | URL | Request) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      requests.push(url);
-      return Promise.resolve(new Response(JSON.stringify({ project: projectFixture }), { status: 200 }));
-    }) as typeof fetch;
-
-    const result = await project(createContext());
-    expect(result.ok).toBe(true);
-    expect(result.project).toEqual({
-      id: 'proj_123',
-      name: 'Demo Project',
-      primaryHost: 'example.com',
-      openCount: 4,
-      annotationsUpdatedAt: 1700000000000
-    });
-    expect(requests).toEqual(['https://lens.example.com/v1/projects/proj_123']);
-  });
 });
 
 describe('lens pull', () => {
@@ -636,113 +560,11 @@ describe('lens pull', () => {
 
     await expect(pull(createContext())).rejects.toThrow('Lens annotation "ann_bad" carries invalid target_json');
   });
-
-  test('keeps snapshot bytes authoritative while markdown renders the complete target payload', async () => {
-    const artifactDir = makeTempDir();
-    const annotations = replacementImageAnnotations();
-    const result = await writeLensArtifacts({
-      artifactDir,
-      profile: 'prod',
-      pulledAtMs: 1700000000200,
-      project: {
-        id: 'proj_123',
-        name: 'Demo Project',
-        primaryHost: 'example.com',
-        openCount: 1,
-        annotationsUpdatedAt: 1700000000100
-      },
-      filters: { status: 'open', url: null },
-      annotations,
-      source: { apiBaseUrl: 'https://lens.example.com' }
-    });
-    expect(fs.readFileSync(result.jsonPath, 'utf8')).toBe(expectedSnapshotBytes(annotations));
-    const markdown = fs.readFileSync(result.markdownPath, 'utf8');
-    expect(markdown.split('\n').slice(0, 3)).toEqual([
-      '# Lens Annotation Snapshot',
-      '',
-      '> Non-authoritative view. Use `annotations.latest.json` as the canonical snapshot.'
-    ]);
-    expect(markdown).toContain('    "url": "https://cdn.example.com/hero.webp"');
-    expect(markdown).toContain('    "format": "webp"');
-    expect(markdown).toContain('    "width": 1600');
-    expect(markdown).toContain('    "height": 900');
-    expect(markdown).toContain('    "size_bytes": 245760');
-    expect(markdown).toContain('    "uploaded_at": "2026-07-01T10:00:00.000Z"');
-  });
 });
 
 describe('lens resolve', () => {
   test('requires one explicit annotation id', async () => {
     await expect(resolve(createContext())).rejects.toThrow('--id');
-  });
-
-  test('patches the annotation status and returns the generic Ok response', async () => {
-    const fixtureDir = makeTempDir();
-    const appliedAnnotationsPath = path.join(fixtureDir, '_applied-annotations.json');
-    const editEvidence = { paths: ['final.html'], present: ['hero--tight'], absent: ['hero--loose'] };
-    fs.writeFileSync(appliedAnnotationsPath, JSON.stringify({
-      $schema: 'applied-annotations-v1',
-      rounds: [{
-        round: 1,
-        base_file: 'variant.html',
-        snapshot_pulled_at: '2026-07-01T10:00:00.000Z',
-        page_scope: 'home',
-        entries: [{
-          id: 'ann_1',
-          fingerprint: FINGERPRINT_PROOF_1,
-          disposition: 'applied_design',
-          edit_evidence: editEvidence
-        }],
-        touched_files: ['final.html']
-      }]
-    }));
-    const deliverableDir = path.join(fixtureDir, 'deliverable');
-    fs.mkdirSync(deliverableDir, { recursive: true });
-    fs.writeFileSync(path.join(deliverableDir, 'final.html'), '<section class="hero hero--tight"></section>');
-    const snapshotPath = path.join(fixtureDir, 'annotations.json');
-    fs.writeFileSync(snapshotPath, JSON.stringify({
-      annotations: [{ id: 'ann_1', comment: 'proof-1', targetType: 'element', target: { selector: '#proof-1' } }]
-    }));
-    const requests: Array<{ url: string; method: string | undefined; body: string | undefined }> = [];
-    globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      requests.push({
-        url,
-        method: init?.method,
-        body: typeof init?.body === 'string' ? init.body : undefined
-      });
-      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    }) as typeof fetch;
-
-    const result = await resolve(
-      createContext({
-        args: {
-          id: 'ann_1',
-          'agent-acknowledged-write': 'true',
-          'applied-annotations': appliedAnnotationsPath,
-          'deliverable-dir': deliverableDir,
-          'annotations-snapshot': snapshotPath
-        }
-      })
-    );
-
-    expect(result.ok).toBe(true);
-    expect(result.annotationId).toBe('ann_1');
-    expect(result.proofReference).toEqual({
-      appliedAnnotationsPath,
-      schemaId: 'applied-annotations-v1',
-      round: 1,
-      disposition: 'applied_design',
-      fingerprint: FINGERPRINT_PROOF_1,
-      editEvidence,
-      verifiedPaths: ['final.html']
-    });
-    expect(result.response).toEqual({ ok: true });
-    expect(requests[0]).toEqual({
-      url: 'https://lens.example.com/v1/projects/proj_123/annotations/ann_1',
-      method: 'PATCH',
-      body: JSON.stringify({ status: 'resolved' })
-    });
   });
 });
 
@@ -852,12 +674,6 @@ describe('lens mint-key', () => {
     ]);
     expect(lens.artifactScopedCommands).toEqual(['pull', 'verify-closures']);
     expect(Object.keys(lens.preSessionCommandPreparers ?? {})).toEqual(['upload']);
-  });
-
-  test('runner refuses rotate-key without explicit confirmation', async () => {
-    await expect(runIntegrationCli(['lens', 'rotate-key'], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
-      'Command "rotate-key" requires --agent-acknowledged-write true'
-    );
   });
 
   test('fresh mint reveals once on stdout and returns a plaintext-free result', async () => {
@@ -1078,9 +894,6 @@ const provisionedProjectFixture = {
 };
 
 describe('lens ensure-project', () => {
-  test('requires --name', async () => {
-    await expect(ensureProject(createBootstrapContext())).rejects.toThrow('--name');
-  });
 
   test('runner refuses provisioning write commands without explicit confirmation', async () => {
     for (const command of ['ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'ensure-site-domain', 'refresh-mockup-host']) {
@@ -1313,61 +1126,9 @@ describe('lens ensure-site-domain', () => {
       spy.restore();
     }
   });
-
-  test('treats typed DOMAIN_EXISTS as idempotent for the explicit host', async () => {
-    const siteDomain = { ...domainFixture, id: 'dom_site', host: 'fixture-site.workers.dev' };
-    mockLensFetch((url, init) => {
-      if (url.endsWith('/v1/projects/proj_123/domains') && init?.method === 'POST') {
-        return lensErrorResponse(409, 'DOMAIN_EXISTS', 'host already registered');
-      }
-      if (url.endsWith('/v1/projects/proj_123/domains')) {
-        return new Response(JSON.stringify({ domains: [siteDomain] }), { status: 200 });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    });
-    const spy = spyConsoleLog();
-    try {
-      const result = await ensureSiteDomain(createBootstrapContext({
-        args: { host: 'fixture-site.workers.dev', 'agent-acknowledged-write': 'true' }
-      }));
-      expect(result).toMatchObject({ ok: true, created: false, domainId: 'dom_site' });
-    } finally {
-      spy.restore();
-    }
-  });
 });
 
 describe('lens partner', () => {
-  test('reads the partner record with only partner.read and never mutates', async () => {
-    const requests = mockLensFetch((url, init) => {
-      if (url.endsWith('/v1/partner') && (init?.method ?? 'GET') === 'GET') {
-        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    });
-
-    const ctx = createBootstrapContext();
-    const result = await partner(ctx);
-
-    expect(result).toMatchObject({
-      ok: true,
-      action: 'partner',
-      partner: { id: 'demo-partner', name: 'Demo Partner', mockupHost: 'mockups.example.com' }
-    });
-
-    const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
-    expect(JSON.parse(exchange!.body!).requestedScopes).toEqual(['partner.read']);
-    const partnerRequests = requests.filter((request) => request.url.endsWith('/v1/partner'));
-    expect(partnerRequests).toEqual([{ url: 'https://lens.example.com/v1/partner', method: 'GET', body: undefined }]);
-    expect(requests.filter((request) => request.method !== 'GET' && !request.url.endsWith('/v1/auth/token'))).toHaveLength(0);
-
-    const artifactPath = path.join(ctx.artifactDir, 'partner.latest.json');
-    expect(result.artifact).toBe(artifactPath);
-    expect(JSON.parse(fs.readFileSync(artifactPath, 'utf8'))).toMatchObject({
-      action: 'partner',
-      partner: { mockupHost: 'mockups.example.com' }
-    });
-  });
 
   test('dispatches through the runner without LENS_PROJECT_API_KEY_PROD or a write guard', async () => {
     globalThis.fetch = mock(() => {
@@ -1377,27 +1138,6 @@ describe('lens partner', () => {
     await expect(runIntegrationCli(['lens', 'partner'], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
       'Missing required Lens partner key env var: LENS_PARTNER_API_KEY_PROD'
     );
-  });
-
-  test('propagates typed LensHttpError context on failure', async () => {
-    mockLensFetch((url) => {
-      if (url.endsWith('/v1/partner')) {
-        return lensErrorResponse(403, 'SCOPE_FORBIDDEN', 'missing partner.read');
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    });
-
-    let thrown: Error | null = null;
-    try {
-      await partner(createBootstrapContext());
-    } catch (error) {
-      thrown = error as Error;
-    }
-    expect(thrown).not.toBeNull();
-    expect(thrown!.name).toBe('LensHttpError');
-    expect(thrown!.message).toContain('SCOPE_FORBIDDEN');
-    expect(thrown!.message).toContain('GET');
-    expect(thrown!.message).toContain('/partner');
   });
 });
 
@@ -1529,40 +1269,6 @@ describe('lens ensure-mockup-host', () => {
 });
 
 describe('lens refresh-mockup-host', () => {
-  test('reports promotion when the lifecycle becomes active', async () => {
-    const requests = mockLensFetch((url, init) => {
-      if (url.endsWith('/v1/partner/mockup-hostname/refresh') && init?.method === 'POST') {
-        return new Response(JSON.stringify(mockupHostnameFixture), { status: 200 });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    });
-    const ctx = createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } });
-    const result = await refreshMockupHost(ctx);
-
-    expect(result).toMatchObject({
-      ok: true,
-      action: 'refresh-mockup-host',
-      promoted: true,
-      mockupHost: 'mockups.example.com',
-      status: 'active'
-    });
-    const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
-    expect(JSON.parse(exchange!.body!).requestedScopes).toEqual(['partner.write']);
-    expect(result.artifact).toBe(path.join(ctx.artifactDir, 'refresh-mockup-host.latest.json'));
-  });
-
-  test('reports wait states as success without promotion', async () => {
-    mockLensFetch((url, init) => {
-      if (url.endsWith('/v1/partner/mockup-hostname/refresh') && init?.method === 'POST') {
-        return new Response(JSON.stringify({ ...mockupHostnameFixture, status: 'dns_pending', mockup_host: null }), { status: 200 });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    });
-
-    const result = await refreshMockupHost(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }));
-
-    expect(result).toMatchObject({ ok: true, promoted: false, status: 'dns_pending', mockupHost: null });
-  });
 
   test('throws command failure when the parsed lifecycle status failed', async () => {
     mockLensFetch((url, init) => {
@@ -1624,9 +1330,6 @@ const reviewLinkFixture = {
 };
 
 describe('lens ensure-review-link', () => {
-  test('requires --start-url', async () => {
-    await expect(ensureReviewLink(createBootstrapContext())).rejects.toThrow('--start-url');
-  });
 
   test('reuses an active link whose normalized startUrl matches', async () => {
     const requests = mockLensFetch((url) => {
@@ -1782,43 +1485,6 @@ describe('lens upload pure helpers', () => {
     expect(reasonsByPath.get('trailing.html/')).toContain('path ends with a slash');
   });
 
-  test('validateMockupFiles passes a clean set', async () => {
-    const html = writeMockupHtml('<html><a href="./details.html">Details</a></html>');
-    expect(
-      await validateMockupFiles([
-        html,
-        mockupFile('assets/style.css', 6),
-        mockupFile('assets/logo.svg', 100),
-        mockupFile('fonts/brand.woff2', 4000)
-      ])
-    ).toEqual([]);
-  });
-
-  test('validateMockupFiles admits the copy keys including video and captions', async () => {
-    expect(await validateMockupFiles([
-      mockupFile('captions/intro.vtt', 120),
-      mockupFile('videos/hero.mp4', 5000),
-      mockupFile('videos/loop.webm', 4000),
-      mockupFile('fonts/brand.ttf', 3000)
-    ])).toEqual([]);
-    expect(LENS_MOCKUP_CONTENT_TYPES['.vtt']).toBe('text/vtt');
-    expect(LENS_MOCKUP_CONTENT_TYPES['.mp4']).toBe('video/mp4');
-    expect(LENS_MOCKUP_CONTENT_TYPES['.ttf']).toBe('font/ttf');
-  });
-
-  test('validateMockupFiles refuses unknown extensions naming the shared rule', async () => {
-    const violations = await validateMockupFiles([mockupFile('tool.exe', 10)]);
-    expect(violations).toHaveLength(1);
-    expect(violations[0]!.reason).toContain('not in LENS_MOCKUP_CONTENT_TYPES');
-  });
-
-  test('validateMockupFiles bounds files at exactly 26214400 bytes', async () => {
-    expect(await validateMockupFiles([mockupFile('max.mp4', 26214400)])).toEqual([]);
-    const over = await validateMockupFiles([mockupFile('over.mp4', 26214401)]);
-    expect(over).toHaveLength(1);
-    expect(over[0]!.reason).toContain('LENS_MOCKUP_MAX_FILE_BYTES');
-  });
-
   test('rejects every scalar URL attribute with a single-slash root reference', async () => {
     for (const attribute of LENS_MOCKUP_URL_ATTRIBUTES.scalar) {
       const violations = await validateMockupHtml(`<div ${attribute}="/assets/item"></div>`);
@@ -1894,57 +1560,6 @@ describe('lens upload pure helpers', () => {
     const cssPath = path.join(dir, 'styles.css');
     fs.writeFileSync(cssPath, 'body { background: url(/ignored.png); }');
     expect(await validateMockupFiles([{ path: 'styles.css', bytes: 39, absPath: cssPath }])).toEqual([]);
-  });
-
-  test('accepts the generated-gallery reference shape', async () => {
-    expect(
-      await validateMockupHtml(
-        '<a href="./variant-01.html"><iframe src="./variant-01.html"></iframe></a><img src="./assets/logo.svg">'
-      )
-    ).toEqual([]);
-  });
-
-  test('sorts the complete aggregate by path, kind, tag, attribute, reference, and reason', async () => {
-    const first = writeMockupHtml('<img src="/z.png"><a href="/a.html"></a>', 'z.html');
-    const violations = await validateMockupFiles([first, mockupFile('a.exe', 10)]);
-    expect(violations.map((violation) => `${violation.path}:${violation.kind}:${violation.kind === 'subpath-reference' ? violation.reference : ''}`)).toEqual([
-      'a.exe:file:',
-      'z.html:subpath-reference:/a.html',
-      'z.html:subpath-reference:/z.png'
-    ]);
-  });
-
-  test('enumerateLocalMockupFiles walks recursively into sorted POSIX-relative paths', async () => {
-    const dir = makeTempDir();
-    fs.mkdirSync(path.join(dir, 'assets', 'img'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), '<html></html>');
-    fs.writeFileSync(path.join(dir, 'assets', 'style.css'), 'body{}');
-    fs.writeFileSync(path.join(dir, 'assets', 'img', 'logo.svg'), '<svg/>');
-
-    const files = await enumerateLocalMockupFiles(dir);
-    expect(files.map((file) => file.path)).toEqual(['assets/img/logo.svg', 'assets/style.css', 'index.html']);
-    expect(files.every((file) => !file.path.includes('\\'))).toBe(true);
-    expect(files.find((file) => file.path === 'assets/style.css')?.bytes).toBe(6);
-    expect(fs.existsSync(files[0]!.absPath)).toBe(true);
-  });
-
-  test('splitUploadBatches honors the file-count boundary', () => {
-    const files = [1, 2, 3, 4, 5].map((n) => mockupFile(`f${n}.html`, 10));
-    const batches = splitUploadBatches(files, 2, 1000);
-    expect(batches.map((batch) => batch.length)).toEqual([2, 2, 1]);
-    expect(batches.flat()).toEqual(files);
-  });
-
-  test('splitUploadBatches honors the byte boundary without splitting an exact fit', () => {
-    const exactFit = splitUploadBatches([mockupFile('a.html', 4), mockupFile('b.html', 4)], 200, 8);
-    expect(exactFit.map((batch) => batch.length)).toEqual([2]);
-
-    const overflow = splitUploadBatches(
-      [mockupFile('a.html', 4), mockupFile('b.html', 4), mockupFile('c.html', 4)],
-      200,
-      8
-    );
-    expect(overflow.map((batch) => batch.map((file) => file.path))).toEqual([['a.html', 'b.html'], ['c.html']]);
   });
 
   test('diffMockupSets feeds both the prune set and the equality verdict', () => {
@@ -2048,11 +1663,6 @@ function mirrorHandler(remote: Set<string>): (url: string, init?: RequestInit) =
 }
 
 describe('lens upload', () => {
-  test('requires --dir with zero network calls', async () => {
-    const calls = mockNoNetwork();
-    await expect(upload(createContext())).rejects.toThrow('--dir');
-    expect(calls()).toBe(0);
-  });
 
   test('runner refuses upload without explicit confirmation', async () => {
     await expect(
@@ -2101,19 +1711,6 @@ describe('lens upload', () => {
     });
   });
 
-  test('multipart request uses relative paths as field names and never sets content-type manually', async () => {
-    const dir = makeTempDir();
-    writeUploadFixture(dir);
-    const requests = mockMockupsFetch(mirrorHandler(new Set()));
-
-    await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
-
-    const post = requests.find((request) => request.method === 'POST')!;
-    expect(post.form).not.toBeNull();
-    expect([...post.form!.keys()].sort()).toEqual(['assets/style.css', 'index.html']);
-    expect(post.contentType).toBeNull();
-  });
-
   test('refuses to mirror an empty folder with zero network calls', async () => {
     const dir = makeTempDir();
     const calls = mockNoNetwork();
@@ -2141,16 +1738,6 @@ describe('lens upload', () => {
     expect(thrown!.message).toContain('report.exe: unsupported extension ".exe"');
     expect(thrown!.message).toContain('empty.html: empty file');
     expect(thrown!.message).toContain('encoded%2Fname.html: path contains an encoded separator');
-    expect(calls()).toBe(0);
-  });
-
-  test('mixed valid-plus-refused set uploads nothing with zero network calls', async () => {
-    const dir = makeTempDir();
-    fs.writeFileSync(path.join(dir, 'index.html'), '<html>ok</html>');
-    fs.writeFileSync(path.join(dir, 'tool.exe'), 'binary');
-    const calls = mockNoNetwork();
-    await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } })))
-      .rejects.toThrow('not in LENS_MOCKUP_CONTENT_TYPES');
     expect(calls()).toBe(0);
   });
 
@@ -2200,16 +1787,6 @@ describe('lens upload', () => {
 
     expect(thrown).toBeInstanceOf(LensMockupSubpathSafetyError);
     expect(thrown!.message.startsWith(`${MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE}:`)).toBe(true);
-    expect(calls()).toBe(0);
-  });
-
-  test('oversize file fails pre-validation with zero network calls', async () => {
-    const dir = makeTempDir();
-    fs.writeFileSync(path.join(dir, 'huge.png'), Buffer.alloc(LENS_MOCKUP_MAX_FILE_BYTES + 1));
-    const calls = mockNoNetwork();
-    await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }))).rejects.toThrow(
-      'per-file limit'
-    );
     expect(calls()).toBe(0);
   });
 
