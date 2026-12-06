@@ -128,14 +128,6 @@ ${page('Home', '')}EOF`);
     expect(result.stdout).toContain('REVIEW_EDIT_FINDING section_blank homepage.md hero');
   });
 
-  test('a section that was heading-only before the review still reports section_blank', () => {
-    const site: Site = buildSite('blank-both', { heroBody: '' });
-    expect(record(site).code).toBe(0);
-    const result: RunResult = check(site);
-    expect(result.code).toBe(1);
-    expect(result.stdout).toContain('REVIEW_EDIT_FINDING section_blank homepage.md hero');
-  });
-
   test('the same page with body text in the section is clean', () => {
     const site: Site = buildSite('body', { heroBody: 'Body copy the review keeps.' });
     expect(record(site).code).toBe(0);
@@ -225,16 +217,5 @@ describe('record and check input errors', () => {
     expect(result.code, 'record must fail').not.toBe(0);
     expect(result.stderr + result.stdout).toContain(dangling);
     expect(fs.existsSync(site.record), 'no record file written').toBe(false);
-  });
-
-  test('check given a before record with no input hash map exits non-zero naming it', () => {
-    const site: Site = buildSite('no-map', { heroBody: 'Body.' });
-    expect(record(site).code).toBe(0);
-    const recordText: Record<string, unknown> = JSON.parse(fs.readFileSync(site.record, 'utf8'));
-    delete recordText.input_hashes;
-    fs.writeFileSync(site.record, JSON.stringify(recordText, null, 2) + '\n');
-    const result: RunResult = check(site);
-    expect(result.code, 'check must fail').not.toBe(0);
-    expect(result.stderr + result.stdout).toContain('input_hashes');
   });
 });

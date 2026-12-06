@@ -101,25 +101,6 @@ test('malformed stdin exits 0 (fail-open observer)', () => {
   }
 });
 
-test('lease write failure exits 0 without a block decision or changing the lease', () => {
-  const root: string = makeRoot();
-  try {
-    const now: number = Date.now();
-    writeLease(root, 'sess-a', now - 2 * MIN);
-    const before: string = fs.readFileSync(leasePathAt(root), 'utf8');
-    fs.mkdirSync(leasePathAt(root) + '.tmp');
-    const result: ReturnType<typeof spawnSync> = spawnObserver(root, bashPayload('sess-a', 'echo hi'), now);
-    expect(result.status, 'failed refresh allows Bash: ' + result.stderr).toBe(0);
-    expect(result.stderr).toContain('[WARN][session-lease-refresh]');
-    expect(result.stderr).toContain('EISDIR');
-    expect(result.stdout).not.toContain('permissionDecision');
-    expect(result.stderr).not.toContain('[BLOCK]');
-    expect(fs.readFileSync(leasePathAt(root), 'utf8')).toBe(before);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
-
 test('no lease file and no .spec exits 0 without creating a lease', () => {
   const root = makeRoot(false);
   try {

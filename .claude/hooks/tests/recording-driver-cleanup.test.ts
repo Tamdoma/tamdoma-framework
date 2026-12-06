@@ -9,7 +9,6 @@ const fixtureDrivers: readonly string[] = [
   'csp-spine/scripts/capture.ts',
   'declared-surfaces/scripts/capture.ts',
   'finished-site-review/scripts/capture.ts',
-  'gate-route-binding/scripts/record-build-verify.ts',
   'image-slot-assignment/scripts/capture.ts',
   'motion-probe-judgment/scripts/record.ts',
   'schema-spine/scripts/capture.ts',

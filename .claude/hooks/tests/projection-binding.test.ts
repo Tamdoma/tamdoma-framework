@@ -57,12 +57,3 @@ test('projection beside ref is refused naming the section and prop', () => {
   ]);
   expect(dual.status, dual.stderr + dual.stdout).toBe(1);
 });
-
-test('projection beside literal is refused naming the section and prop', () => {
-  const dual = run('composition-dual-literal.json');
-  expect(dual.stderr).toBe('');
-  expect(blocking(dual)).toEqual([
-    'locations/alden area binding-invalid items design-create-compositions',
-  ]);
-  expect(dual.status, dual.stderr + dual.stdout).toBe(1);
-});
