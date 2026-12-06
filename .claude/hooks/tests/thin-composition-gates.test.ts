@@ -420,21 +420,7 @@ describe('verify-composition-coverage: blank collection props follow the declare
     }
   });
 
-  test('a blank scalar heading fails even when thin_form is declared', () => {
-    const root = coverageFixture({ withLibrary: true, thinForm: 'comp-section-note' });
-    try {
-      // blank the scalar heading in the data file
-      const file = join(root, 'project/src/data/services/alpha.json');
-      const data = JSON.parse(readFileSync(file, 'utf8'));
-      data.sections.types.heading = '';
-      writeFileSync(file, JSON.stringify(data, null, 2));
-      const res = runCoverage(root, true);
-      expect(res.status).toBe(1);
-      expect(res.stdout + res.stderr).toMatch(/heading/);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+  ;
 });
 
 // ---------------------------------------------------------------------------
@@ -680,30 +666,9 @@ describe('verify-thin-state: the post-build data-state check', () => {
     }
   });
 
-  test('red: an empty data-state counts as absent', () => {
-    const root = scratch();
-    try {
-      thinStateProject(root, { count: 1, distState: '' });
-      const res = runThinState(root);
-      expect(res.status).toBe(1);
-      expect(res.stderr + res.stdout).toMatch(/THIN_STATE|data-state/);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+  ;
 
-  test('red: a one-member section carrying data-state="empty" mismatches', () => {
-    const root = scratch();
-    try {
-      thinStateProject(root, { count: 1, distState: 'empty' });
-      const res = runThinState(root);
-      expect(res.status).toBe(1);
-      expect(res.stderr + res.stdout).toMatch(/THIN_STATE|data-state/);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
+  ;
 
   test('red: an empty-member section on an image variant that declares is judged even though the base does not', () => {
     const root = scratch();

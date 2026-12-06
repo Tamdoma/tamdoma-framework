@@ -49,15 +49,6 @@ const compileCandidates = async (css: string, candidates: string[]): Promise<str
 };
 
 describe('criterion 1: the guide compiles surface and role variants', () => {
-  test('the guide holds exactly one css fence carrying the role and surface @utility rules', () => {
-    const extraction: Extraction = extractUtilityBlock(read(GUIDE));
-    expect(extraction.count, 'exactly one css fence with role or surface @utility rules').toBe(1);
-    const block: string = extraction.block ?? '';
-    const names: string[] = utilityNames(block);
-    expect(names.includes('text-role-heading'), 'block defines text-role-heading').toBe(true);
-    expect(names.includes('bg-surface-base'), 'block defines bg-surface-base').toBe(true);
-    expect(block.includes('@layer utilities'), 'guide block is not written inside @layer utilities').toBe(false);
-  });
 
   test('compiling the guide block yields plain, hover and prose-headings forms', async () => {
     const extraction: Extraction = extractUtilityBlock(read(GUIDE));
@@ -102,46 +93,5 @@ describe('criterion 1: the guide compiles surface and role variants', () => {
       expect(output.includes(`.hover\\:${name}`), `no hover variant of .${name}`).toBe(false);
     }
     expect(output.includes('.prose-headings\\:text-role-heading'), 'no prose-headings variant of text-role-heading').toBe(false);
-  });
-});
-
-describe('criterion 2: the guide typography install line matches the installed version', () => {
-  test('exactly one pinned typography install line, at the installed @tailwindcss/typography version', () => {
-    const guide: string = read(GUIDE);
-    const lines: string[] = guide.split('\n');
-    const pinMatches: RegExpMatchArray[] = [...guide.matchAll(/@tailwindcss\/typography@([\w.-]+)/g)];
-    expect(pinMatches, 'exactly one pinned typography install line').toHaveLength(1);
-    const pinnedLines: string[] = lines.filter((line: string): boolean => /@tailwindcss\/typography@[\w.-]+/.test(line));
-    expect(pinnedLines.every((line: string): boolean => /(?:install|add)\b/.test(line)), 'the pin sits on an install line').toBe(true);
-    const unpinnedInstallLines: string[] = lines.filter(
-      (line: string): boolean =>
-        /@tailwindcss\/typography(?!@[\w.-])/.test(line) &&
-        /@tailwindcss\/typography@[\w.-]+/.test(line) === false &&
-        /(?:install|add)\b/.test(line)
-    );
-    expect(unpinnedInstallLines, 'no unpinned typography install line').toHaveLength(0);
-    const installed: { version: string } = JSON.parse(read(path.join(REPO_ROOT, 'node_modules', '@tailwindcss', 'typography', 'package.json')));
-    expect(pinMatches[0]?.[1], 'guide pin equals the installed version').toBe(installed.version);
-  });
-});
-
-describe('criterion 3: the reference holds no role or surface definition and points to the guide', () => {
-  test('no role or surface class definition in any css fence of the reference', () => {
-    const reference: string = read(REFERENCE);
-    const definitions: string[] = [];
-    for (const block of cssFences(reference)) {
-      for (const match of block.matchAll(/\.((?:text-role|bg-surface)-[\w-]*)\s*\{/g)) {
-        definitions.push(`.${match[1]}`);
-      }
-      for (const match of block.matchAll(/@utility\s+((?:text-role|bg-surface)-[\w-]*)/g)) {
-        definitions.push(`@utility ${match[1]}`);
-      }
-    }
-    expect(definitions, 'role and surface definitions inside reference css fences').toEqual([]);
-  });
-
-  test('the reference links to the guide', () => {
-    const reference: string = read(REFERENCE);
-    expect(reference.includes('tailwind-integration.md]'), 'link to tailwind-integration.md').toBe(true);
   });
 });

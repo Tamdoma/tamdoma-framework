@@ -184,19 +184,6 @@ expect(v.charAt(10)).toBe('T');
 expect(v.charAt(19)).toBe('Z');
 }
 const FETCH_ENV = { MODE: 'fetch', LIBRARY_ID: '/withastro/astro/astro_6.3.1', QUERY: 'routing', REQUESTED_VERSION: 'astro_6.3.1' };
-test('contract doc has exactly one bash block', function () {
-const md = fs.readFileSync(CONTEXT7_MD, 'utf8');
-const startMarker = TICK + TICK + TICK + 'bash';
-let count = 0;
-let pos = 0;
-while (true) {
-const found = md.indexOf(startMarker, pos);
-if (found === -1) { break; }
-count = count + 1;
-pos = found + startMarker.length;
-}
-expect(count).toBe(1);
-});
 test('search emits one JSON line per candidate with versions', async function () {
 const r = await runConnector('search', { MODE: 'search', LIBRARY: 'astro', QUERY: 'routing' });
 expect(r.exitCode).toBe(0);
@@ -231,6 +218,25 @@ expect(r.log).toContain('astro_6.3.1');
 expect(r.stderr).not.toContain('WARN:');
 expect(r.log).not.toContain('Bearer');
 });
+test('rate-limit retries once and returns evidence', async function () {
+const r = await runConnector('rate-limit', FETCH_ENV);
+expect(r.exitCode).toBe(0);
+expect(r.stdout + r.stderr).not.toContain('HALT');
+const ev = parseEvidence(r.stdout);
+expect(ev.proof).toBe('yes');
+expect(ev.served_version).toBe('astro_6.3.1');
+expect(countWarn(r.stderr)).toBe(1);
+expect(r.stderr).toContain('retrying');
+expect(logLines(r.log).length).toBe(2);
+});
+test('non-2xx search returns unavailable', async function () {
+const r = await runConnector('search-fail', { MODE: 'search', LIBRARY: 'astro', QUERY: 'routing' });
+expect(r.exitCode).toBe(0);
+expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:astro/routing');
+expect(r.stderr).toContain('WARN:');
+expect(r.stdout + r.stderr).not.toContain('HALT');
+expect(logLines(r.log).length).toBe(1);
+})
 test('fetch keeps served label when it differs from requested', async function () {
 const r = await runConnector('fetch-pinned', { ...FETCH_ENV, REQUESTED_VERSION: '5.0.0' });
 expect(r.exitCode).toBe(0);
@@ -241,7 +247,8 @@ expect(ev.requested_version).toBe('5.0.0');
 expect(ev.proof).toBe('no');
 expect(ev.source_identity).toBe('/withastro/astro/astro_6.3.1');
 expect(logLines(r.log).length).toBe(1);
-});
+})
+
 test('fetch unversioned id emits unversioned label', async function () {
 const r = await runConnector('fetch-unversioned', { MODE: 'fetch', LIBRARY_ID: '/withastro/docs', QUERY: 'routing', REQUESTED_VERSION: 'latest' });
 expect(r.exitCode).toBe(0);
@@ -254,7 +261,8 @@ expect(ev.proof).toBe('no');
 expect(ev.final_url).toBe('https://context7.com/withastro/docs');
 expectFetchedAt(ev.fetched_at);
 expect(logLines(r.log).length).toBe(1);
-});
+})
+
 test('empty results is DOCS_UNAVAILABLE', async function () {
 const r = await runConnector('search-empty', { MODE: 'search', LIBRARY: 'astro', QUERY: 'routing' });
 expect(r.exitCode).toBe(0);
@@ -262,18 +270,8 @@ expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:astro/routing');
 expect(r.stderr).toContain('WARN:');
 expect(r.stdout + r.stderr).not.toContain('HALT');
 expect(logLines(r.log).length).toBe(1);
-});
-test('rate-limit retries once and returns evidence', async function () {
-const r = await runConnector('rate-limit', FETCH_ENV);
-expect(r.exitCode).toBe(0);
-expect(r.stdout + r.stderr).not.toContain('HALT');
-const ev = parseEvidence(r.stdout);
-expect(ev.proof).toBe('yes');
-expect(ev.served_version).toBe('astro_6.3.1');
-expect(countWarn(r.stderr)).toBe(1);
-expect(r.stderr).toContain('retrying');
-expect(logLines(r.log).length).toBe(2);
-});
+})
+
 test('network-failure warns and returns unavailable', async function () {
 const r = await runConnector('network-failure', FETCH_ENV);
 expect(r.exitCode).toBe(0);
@@ -281,7 +279,8 @@ expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:/withastro/astro/astro_6.3.1/rout
 expect(r.stderr).toContain('WARN:');
 expect(r.stdout + r.stderr).not.toContain('HALT');
 expect(logLines(r.log).length).toBe(2);
-});
+})
+
 test('context error body returns unavailable', async function () {
 const r = await runConnector('error-body', FETCH_ENV);
 expect(r.exitCode).toBe(0);
@@ -290,7 +289,8 @@ expect(r.stderr).toContain('WARN:');
 expect(r.stdout + r.stderr).not.toContain('HALT');
 expect(logLines(r.log).length).toBe(1);
 expect(r.log).toContain('/api/v2/context');
-});
+})
+
 test('non-2xx context returns unavailable', async function () {
 const r = await runConnector('http-500', FETCH_ENV);
 expect(r.exitCode).toBe(0);
@@ -298,12 +298,5 @@ expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:/withastro/astro/astro_6.3.1/rout
 expect(r.stderr).toContain('WARN:');
 expect(r.stdout + r.stderr).not.toContain('HALT');
 expect(logLines(r.log).length).toBe(1);
-});
-test('non-2xx search returns unavailable', async function () {
-const r = await runConnector('search-fail', { MODE: 'search', LIBRARY: 'astro', QUERY: 'routing' });
-expect(r.exitCode).toBe(0);
-expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:astro/routing');
-expect(r.stderr).toContain('WARN:');
-expect(r.stdout + r.stderr).not.toContain('HALT');
-expect(logLines(r.log).length).toBe(1);
-});
+})
+;

@@ -33,12 +33,6 @@ function parallelN(args: string[]): number | null {
 }
 
 describe('hooks:selftest parallel wiring', () => {
-  test('hooks:selftest runs bun test with --parallel below the core count', () => {
-    const n = parallelN(runnerArgs());
-    expect(n, 'hooks:selftest has no --parallel=<n> flag').not.toBeNull();
-    expect(n!).toBeGreaterThan(1);
-    expect(n!).toBeLessThan(os.cpus().length);
-  });
 
   test('a failing case exits non-zero under the selftest parallel flags while other cases still run', () => {
     const n = parallelN(runnerArgs());

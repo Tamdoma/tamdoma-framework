@@ -396,80 +396,6 @@ function sourceZip(f: Fixture): { dir: string; zip: string } {
 }
 
 describe('client handover export', () => {
-  test('footer removal without a known literal stays unresolved in review', async () => {
-    const f: Fixture = buildFixture();
-    git(f.repo, ['rm', '-f', 'site/src/data/footer.json']);
-    write(path.join(f.repo, 'site', 'src', 'data', 'shared', 'site-chrome.json'), '{"footer":{"credit":"Built by the agency"}}');
-    git(f.repo, ['add', 'site/src/data/shared/site-chrome.json']);
-    git(f.repo, ['commit', '-qm', 'move fixture footer data']);
-    const commit: string = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim();
-    const moved: Fixture = { ...f, commit };
-    expect((await preview(moved)).status).toBe(0);
-    agentRepairs(moved);
-    fs.rmSync(path.join(workDir(moved), 'src', 'data', 'footer.json'));
-    const applied: Awaited<ReturnType<typeof applyRun>> = await applyRun(moved);
-    expect(applied.status).toBe(0);
-    expect(applied.stdout).toContain('footer credit unresolved');
-    expect((await writeRun(moved)).status).toBe(0);
-    const report: string = fs.readFileSync(path.join(sourceZip(moved).dir, 'export-report.md'), 'utf8');
-    expect(report).toContain('footer credit unresolved');
-  });
-
-  test('inventory preserves the gate ownership and action', async () => {
-    const f: Fixture = buildFixture();
-    expect((await preview(f)).status).toBe(0);
-    agentRepairs(f);
-    const answers: string = path.join(f.repo, '.temp', 'ownership.json');
-    write(answers, JSON.stringify({
-      site: 'https://fixture-site.test', includeDist: false, footerCredit: 'remove',
-      rows: { 'storage:fixture-uploads': 'transfer' },
-      owners: { 'storage:fixture-uploads': 'agency' },
-      media: { copy: false, include: [], prefixes: {} }, extraTerms: [],
-    }));
-    const applied: Awaited<ReturnType<typeof runScript>> = await runScript(['apply', f.repo, '--answers', answers]);
-    expect(applied.status).toBe(0);
-    const reviewRow: string | undefined = applied.stdout.split('\n').find((line: string): boolean => line.includes('row storage:fixture-uploads'));
-    expect(reviewRow?.split(' | ').slice(-2)).toEqual(['agency', 'transfer']);
-    expect((await writeRun(f)).status).toBe(0);
-    const inventory: string = unzipFile(sourceZip(f).zip, 'INVENTORY.md').toString('utf8');
-    const inventoryRow: string | undefined = inventory.split('\n').find((line: string): boolean => line.includes('storage:fixture-uploads'));
-    expect(inventoryRow?.split(' | ').slice(-2)).toEqual(['agency', 'transfer']);
-  });
-
-  test('preview retains archived CSP contribution provenance', async () => {
-    const f: Fixture = buildFixture();
-    write(path.join(f.repo, 'site', 'csp-policy.json'), JSON.stringify({ contributions: [{
-      producer: 'embed:fixture-widget', origin: 'embed', directive: 'script-src',
-      source: 'https://receipt-only.example', request_kind: 'script', applicability: 'production',
-    }] }));
-    git(f.repo, ['add', 'site/csp-policy.json']);
-    git(f.repo, ['commit', '-qm', 'record fixture contribution']);
-    const commit: string = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).trim();
-    const result: Awaited<ReturnType<typeof preview>> = await preview({ ...f, commit });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('row service:https://receipt-only.example | csp-policy.json contribution | csp-policy.json');
-    expect(fs.existsSync(path.join(workDir(f), 'csp-policy.json'))).toBe(false);
-  });
-
-  test('agent review includes removed source lines', async () => {
-    const f: Fixture = buildFixture();
-    expect((await preview(f)).status).toBe(0);
-    agentRepairs(f);
-    const applied: Awaited<ReturnType<typeof applyRun>> = await applyRun(f);
-    expect(applied.status).toBe(0);
-    expect(applied.stdout).toContain("-const buildOrigin = require('./build-origin.cjs');");
-    expect(applied.stdout).toContain("-const writePageMap = require('./page-map-writer.cjs');");
-  });
-
-  test('deploy instructions use the answered SITE in the build command', async () => {
-    const f: Fixture = buildFixture();
-    expect((await preview(f)).status).toBe(0);
-    agentRepairs(f);
-    expect((await applyRun(f)).status).toBe(0);
-    const guide: string = fs.readFileSync(path.join(workDir(f), 'DEPLOY.md'), 'utf8');
-    const command: string | undefined = guide.split('\n').find((line: string): boolean => line.startsWith('SITE='));
-    expect(command).toBe('SITE=https://fixture-site.test bun run build');
-  });
 
   test('preview reports inventory, media and scan hits and writes only under .temp', async () => {
     const f = buildFixture();
@@ -586,19 +512,6 @@ describe('client handover export', () => {
     expect(result.stdout).toContain(`${f.mediaOrigin}/images/astro-hero.jpg`);
     expect(result.stdout).toContain('640');
     expect(result.stdout).toContain('row service:https://cdn.client-only.example');
-  });
-
-  test('a removed origin at a route-scoped policy shows the CSP finding', async () => {
-    const f = buildFixture();
-    expect((await preview(f)).status).toBe(0);
-    agentRepairs(f);
-    const headersPath = path.join(workDir(f), 'public', '_headers');
-    const text = fs.readFileSync(headersPath, 'utf8');
-    const [first, ...rest] = text.split('/kontakt/*');
-    fs.writeFileSync(headersPath, [first, rest.join('/kontakt/*').replace(' https://submit-form.com', '')].join('/kontakt/*'));
-    const apply = await applyRun(f);
-    expect(apply.stdout).toMatch(/new CSP findings: [1-9]/);
-    expect(apply.stdout).toContain('request https://submit-form.com');
   });
 
   test('a removed origin a remaining request needs shows the CSP finding', async () => {

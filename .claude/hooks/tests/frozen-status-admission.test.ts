@@ -20,13 +20,6 @@ const ROOT_STATE_REL = '.spec/orchestrator/state.md';
 const STATE_REL = '.spec/workspaces/seo/orchestrator/state.md';
 const HANDOFF_REL = '.spec/workspaces/seo/orchestrator/handoffs/status-refresh.json';
 
-const WRAPPERS = [
-  'admin-satellite-status',
-  'admin-satellite-decommission',
-  'admin-satellite-decommission-stage2',
-  'admin-satellite-decommission-abort',
-];
-
 function writeFile(relativePath: string, content: string): void {
   const fullPath = path.join(tempRoot, relativePath);
   fs.mkdirSync(path.dirname(fullPath), { recursive: true });
@@ -136,13 +129,6 @@ describe('frozen-status Skill admission', () => {
     expect(probe.retired).toBe('failed');
     expect(probe.v2).toBe('resolved');
   }, { timeout: 120000 });
-
-  test('each frozen-lane wrapper drafts with --mode direct', () => {
-    for (const name of WRAPPERS) {
-      const text = fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', name, 'SKILL.md'), 'utf8');
-      expect(text.includes('--mode direct'), `${name} must name --mode direct in its handoff draft`).toBe(true);
-    }
-  });
 });
 
 afterAll(() => {

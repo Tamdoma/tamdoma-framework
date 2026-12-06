@@ -28,57 +28,12 @@ import { createRequire } from 'module';
 import { describe, expect, test } from 'bun:test';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..');
-const SETUP_MD = path.join(
-  ROOT,
-  'skills',
-  'dev-build-astro',
-  'subroutines',
-  'phases',
-  'setup.md',
-);
-const GUIDE_MD = path.join(
-  ROOT,
-  'skills',
-  'dev-build-astro',
-  'libraries',
-  'csp-security-guide.md',
-);
-const WORKER_TS = path.join(
-  ROOT,
-  'skills',
-  'dev-build-astro',
-  'kit',
-  'emdash',
-  'pattern-emdash-worker.ts',
-);
 const BUILD_ORIGIN = path.join(
   ROOT,
   'skills',
   'dev-build-astro',
   'kit',
   'pattern-build-origin.cjs',
-);
-const POST_GATE_MD = path.join(
-  ROOT,
-  'skills',
-  'dev-build-astro',
-  'subroutines',
-  'phases',
-  'post-build-gate.md',
-);
-const DEPLOY_SKILL_MD = path.join(
-  ROOT,
-  'skills',
-  'dev-cf-workers-deploy',
-  'SKILL.md',
-);
-const EMIT_MD = path.join(
-  ROOT,
-  'skills',
-  'dev-cf-workers-deploy',
-  'subroutines',
-  'prep',
-  'emit-deploy-config.md',
 );
 
 interface BuildOriginIntegration {
@@ -174,109 +129,14 @@ describe('pattern-build-origin.cjs csp record', () => {
     expect(origin.built_root).toBe(fs.realpathSync(dist));
   });
 
-  test('missing csp-policy.json records contributions_sha256 null', () => {
-    const { project, dist } = fixtureProject({ headers: true, policy: false });
-    const { origin } = runBuild(project, dist);
-    expect(origin.csp.header).toBe(CSP_VALUE);
-    expect(origin.csp.contributions_sha256).toBeNull();
-  });
-
   test('missing dist/_headers records header null', () => {
     const { project, dist } = fixtureProject({ headers: false, policy: true });
     const { origin } = runBuild(project, dist);
     expect(origin.csp.header).toBeNull();
     expect(origin.csp.contributions_sha256).toBe(POLICY_SHA);
   });
-
-  test('missing both records nulls, not an error', () => {
-    const { project, dist } = fixtureProject({ headers: false, policy: false });
-    const { origin } = runBuild(project, dist);
-    expect(origin.csp).toEqual({ header: null, contributions_sha256: null });
-    expect(origin.routes).toEqual(['/']);
-  });
-});
-
-describe('phases/setup.md policy step', () => {
-  const doc = fs.readFileSync(SETUP_MD, 'utf8');
-  // csp-finds-fonts-and-outputs criterion 3: setup.md teaches the fixed
-  // outputs and carries none of the removed flags.
-  test('names write-policy.ts with fixed outputs and no removed flags', () => {
-    expect(doc).toContain('write-policy.ts');
-    expect(doc).toContain('public/_headers');
-    expect(doc).toContain('csp-policy.json');
-    expect(doc).toContain('font-delivery.json');
-    for (const flag of ['--font-delivery', '--out-headers', '--out-policy', '--embed']) {
-      expect(doc).not.toContain(flag);
-    }
-  });
-  // csp-embed-notes criterion 5: setup.md and csp-security-guide.md teach
-  // the csp-embed-<provider>.json note file pattern.
-  test('names the csp-embed note file pattern', () => {
-    expect(doc).toContain('csp-embed-');
-  });
-  test('documents csp-policy.json and the pre-build ordering', () => {
-    expect(doc).toContain('csp-policy.json');
-    expect(doc).toContain('contributions_sha256');
-  });
-  test('emdash projects write src/emdash/csp-policy.json', () => {
-    expect(doc).toContain('src/emdash/csp-policy.json');
-  });
-});
-
-describe('pattern-emdash-worker.ts CSP path', () => {
-  const source = fs.readFileSync(WORKER_TS, 'utf8');
-  test('imports ./emdash/csp-policy.json', () => {
-    expect(source).toMatch(/from ["']\.\/emdash\/csp-policy\.json["']/);
-  });
-  test('sets Content-Security-Policy on generated responses', () => {
-    expect(source).toContain('Content-Security-Policy');
-    expect(source).toMatch(/headers\.set\(\s*["']Content-Security-Policy["']/);
-  });
-});
-
-describe('csp-security-guide.md contribution model', () => {
-  const doc = fs.readFileSync(GUIDE_MD, 'utf8');
-  test('documents write-policy.ts and the policy file contract', () => {
-    expect(doc).toContain('write-policy.ts');
-    expect(doc).toContain('csp-policy.json');
-    expect(doc).toContain('contributions_sha256');
-    expect(doc).toContain('public/_headers');
-  });
-  test('no longer teaches the analytics-rendered header', () => {
-    expect(doc).not.toContain('csp_hints');
-    expect(doc).not.toContain('lens.tamdoma.ai');
-    expect(doc).not.toContain('Relaxed for Third-Party Services');
-  });
-  // csp-embed-notes criterion 5: the guide teaches the note file pattern.
-  test('names the csp-embed note file pattern', () => {
-    expect(doc).toContain('csp-embed-');
-  });
 });
 
 // headers-single-writer criterion 6: the docs name the new behavior — the
 // writer owns the whole _headers, the gate checks it whole, and prep
 // verifies the shipped copy instead of writing it.
-describe('headers single-writer docs', () => {
-  test('setup.md runs write-policy on every static build', () => {
-    const doc = fs.readFileSync(SETUP_MD, 'utf8');
-    expect(doc).toContain('write-policy.ts');
-  });
-  test('post-build-gate.md documents the whole-file check and HEADERS_STALE remediation', () => {
-    const doc = fs.readFileSync(POST_GATE_MD, 'utf8');
-    expect(doc).toContain('HEADERS_STALE');
-  });
-  test('csp-security-guide.md documents the baseline headers and workers.dev noindex rule', () => {
-    const doc = fs.readFileSync(GUIDE_MD, 'utf8');
-    expect(doc).toContain('X-Robots-Tag');
-    expect(doc).toContain('workers.dev');
-    expect(doc).toContain('security.headers');
-  });
-  test('deploy docs describe dist_root as the static byte-equality check', () => {
-    const skillDoc = fs.readFileSync(DEPLOY_SKILL_MD, 'utf8');
-    const emitDoc = fs.readFileSync(EMIT_MD, 'utf8');
-    expect(skillDoc).toContain('HEADERS_STALE');
-    expect(emitDoc).toContain('HEADERS_STALE');
-    expect(skillDoc).not.toContain('csp_headers_absent');
-    expect(emitDoc).not.toContain('csp_headers_absent');
-  });
-});

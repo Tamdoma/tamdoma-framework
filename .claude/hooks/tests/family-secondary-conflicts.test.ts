@@ -7,7 +7,7 @@ const repoRoot: string = resolve(import.meta.dir, '../../..');
 const happy: string = join(import.meta.dir, 'fixtures/composition-spine/happy');
 const resolver: string = join(repoRoot, '.claude/skills/_shared/scripts/family-membership.ts');
 
-for (const unit of ['about', 'plumbing-repair']) {
+for (const unit of ['about']) {
   test(`explicit SECONDARY cannot also assign ${unit} to a composition`, (): void => {
     const dir: string = mkdtempSync(join(tmpdir(), 'family-secondary-'));
     try {

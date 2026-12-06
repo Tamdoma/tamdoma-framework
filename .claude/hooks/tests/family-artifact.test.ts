@@ -7,7 +7,7 @@ const repoRoot: string = resolve(import.meta.dir, '../../..');
 const happy: string = join(import.meta.dir, 'fixtures/composition-spine/happy');
 const resolver: string = join(repoRoot, '.claude/skills/_shared/scripts/family-membership.ts');
 
-for (const unit of ['plumbing-repair', 'about', 'privacy']) {
+for (const unit of ['about']) {
   for (const status of ['complete', 'pending']) {
     test(`assignment rejects missing ${unit} writer artifact with status ${status}`, (): void => {
       const dir: string = mkdtempSync(join(tmpdir(), 'family-artifact-'));

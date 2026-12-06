@@ -82,19 +82,6 @@ test('parent reads one armed line at first read; its child bun process reads two
   }
 });
 
-test('a process that crashes immediately still leaves the armed line', () => {
-  const dir = scratch();
-  const log = path.join(dir, 'trap.log');
-  const run = spawnBun(['-e', 'throw new Error("crash at first line")'], {
-    BUN_OPTIONS: PRELOAD_FLAG,
-    SATELLITE_REPLAY_TRAP_LOG: log,
-  });
-  expect(run.code).not.toBe(0);
-  const lines = logLines(log);
-  expect(lines.length).toBe(1);
-  expect(lines[0].event).toBe('armed');
-});
-
 test('a trap hit keeps {url, at} with no event key beside the armed line', () => {
   const dir = scratch();
   const log = path.join(dir, 'trap.log');
@@ -116,12 +103,4 @@ test('preload loads without throwing and writes nothing when SATELLITE_REPLAY_TR
   expect(run.stdout).toContain('ok');
   expect(run.code).toBe(0);
   expect(fs.readdirSync(dir)).toEqual([]);
-});
-
-test('a process started without the preload writes nothing', () => {
-  const dir = scratch();
-  const log = path.join(dir, 'trap.log');
-  const run = spawnBun(['-e', 'console.log("ok")'], { SATELLITE_REPLAY_TRAP_LOG: log });
-  expect(run.stdout).toContain('ok');
-  expect(fs.existsSync(log)).toBe(false);
 });

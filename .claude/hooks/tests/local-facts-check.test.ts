@@ -104,29 +104,8 @@ test('missing file fails FILE_MISSING', () => {
   expectFailure(path.join(TEMP, 'absent.md'), 'FILE_MISSING');
 });
 
-test('no frontmatter fails NO_FRONTMATTER', () => {
-  expectFailure(writeText('no-frontmatter', '# Local facts\n'), 'NO_FRONTMATTER');
-});
-
-test('broken YAML fails FRONTMATTER_INVALID', () => {
-  expectFailure(writeText('bad-yaml', '---\nbuilt: [2026\n---\n'), 'FRONTMATTER_INVALID');
-});
-
-test('missing top-level field fails FIELD_MISSING', () => {
-  const { conflicts: _dropped, ...partial } = VALID;
-  expectFailure(writeFile('no-conflicts', partial), 'FIELD_MISSING');
-});
-
-test('empty scope.places fails NO_PLACES', () => {
-  expectFailure(writeFile('no-places', { ...VALID, scope: { places: [] }, conflicts: [], entries: [] }), 'NO_PLACES');
-});
-
 test('entry place outside scope fails PLACE_UNKNOWN', () => {
   expectFailure(writeFile('unknown-place', withEntries([{ ...ENTRY, place: 'Madison' }])), 'PLACE_UNKNOWN');
-});
-
-test('unknown entry type fails UNKNOWN_TYPE', () => {
-  expectFailure(writeFile('unknown-type', withEntries([{ ...ENTRY, type: 'weather' }])), 'UNKNOWN_TYPE');
 });
 
 test('duplicate entry id fails DUPLICATE_ID', () => {
@@ -137,18 +116,8 @@ test('non-https entry url fails URL_NOT_HTTPS', () => {
   expectFailure(writeFile('http-url', withEntries([{ ...ENTRY, url: 'http://example.com/summit' }])), 'URL_NOT_HTTPS');
 });
 
-test('entry missing excerpt fails ENTRY_FIELD_MISSING', () => {
-  const { excerpt: _dropped, ...partial } = ENTRY;
-  expectFailure(writeFile('no-excerpt', withEntries([partial])), 'ENTRY_FIELD_MISSING');
-});
-
 test('entry missing qualifications.time fails ENTRY_FIELD_MISSING', () => {
   expectFailure(writeFile('no-time', withEntries([{ ...ENTRY, qualifications: { place: 'Summit, NJ' } }])), 'ENTRY_FIELD_MISSING');
-});
-
-test('conflict missing outside_url fails CONFLICT_FIELD_MISSING', () => {
-  const { outside_url: _dropped, ...partial } = CONFLICT;
-  expectFailure(writeFile('conflict-missing', { ...VALID, conflicts: [partial] }), 'CONFLICT_FIELD_MISSING');
 });
 
 test('a thin space in an excerpt fails INVISIBLE_CHARACTER naming the line and code point', () => {

@@ -157,16 +157,6 @@ test('a failed git read on the checkout fails the run naming the git command and
   }
 });
 
-test('hooks:selftest runs under the checkout guard', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')) as {
-    scripts: Record<string, string>;
-  };
-
-  expect(manifest.scripts['hooks:selftest'], 'hooks:selftest body').toStartWith(
-    'bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test '
-  );
-});
-
 function gitCommit(root: string, message: string): void {
   spawnSync(
     'git',

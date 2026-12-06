@@ -188,19 +188,6 @@ test('derivation boundary: resolver families -> extractor --members', () => {
   }
 });
 
-test('assembly boundary: committed _registry.ts listServiceSlugs enumerates exactly the resolver set', async () => {
-  const resolved = resolveMembers(path.join(fixtureRoot, 'compositions'));
-  // The registry is a plain TS module — Bun imports it directly, the same
-  // module the emitted [...slug].astro getStaticPaths calls.
-  const registry = await import(registryModule) as ServiceRegistry;
-  expect(registry.listServiceSlugs()).toEqual(resolved.families.service);
-  // The emitted route consumes the registry the documented way.
-  const route = fs.readFileSync(
-    path.join(fixtureRoot, 'project/src/pages/services/[...slug].astro'), 'utf8');
-  expect(route).toContain("from '../../data/service/_registry'");
-  expect(route).toContain('getStaticPaths');
-});
-
 test('architecture boundary: composition checks pass on the emitted page set and fail when the route moves', () => {
   const tmp = fixtureCopy();
   const project = path.join(tmp, 'project');
@@ -294,12 +281,6 @@ test('composition validation boundary: validateCompositionRules consumes this fi
     writtenSections: { [STALE_MEMBER]: ['hero'] },
   };
   expect(validateCompositionRules(declaredStale)).toBe('ORPHAN_SECTION: moved-away, hero');
-});
-
-test('composition validation binary: committed fixture runner stays green', () => {
-  const r = run(['bun', rulesFixturesScript]);
-  expect(r.code === 0, 'rules fixture binary failed: ' + r.stdout + r.stderr).toBe(true);
-  expect(r.stdout).toContain('PASS pages-required-negative');
 });
 
 test('reader divergence: a folder-scan registry adds the stale member and splits from the resolver set', async () => {

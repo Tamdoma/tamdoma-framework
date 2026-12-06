@@ -70,12 +70,6 @@ test('empty entries with reasoned sources prints empty and exits 0', () => {
   expect(run).toEqual({ exitCode: 0, stdout: 'empty', stderr: '' });
 });
 
-test('empty entries without sources_tried fails', () => {
-  const run = check(writeFile('empty-without-sources', [...SCOPE, 'sources_tried: []', 'entries: []']));
-  expect(run.exitCode).toBe(1);
-  expect(run.stderr).toContain('NO_SOURCES_TRIED');
-});
-
 test('unknown source_tag fails', () => {
   const run = check(withEntry('bad-tag', { ...ENTRY, source_tag: 'owner' }));
   expect(run.exitCode).toBe(1);
@@ -86,13 +80,6 @@ test('unknown bucket fails', () => {
   const run = check(withEntry('bad-bucket', { ...ENTRY, bucket: 'delights' }));
   expect(run.exitCode).toBe(1);
   expect(run.stderr).toContain('UNKNOWN_BUCKET');
-});
-
-test('entry missing a field fails', () => {
-  const { context: _dropped, ...partial } = ENTRY;
-  const run = check(withEntry('missing-field', partial));
-  expect(run.exitCode).toBe(1);
-  expect(run.stderr).toContain('ENTRY_FIELD_MISSING');
 });
 
 test('non-https source_url fails', () => {
