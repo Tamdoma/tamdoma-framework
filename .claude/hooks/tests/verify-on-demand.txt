@@ -130,3 +130,7 @@
 .claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts
 .claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts
 .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
+# hook-lane-trim-area: double-run lane tokens removed; each driver runs inside its protected hooks hygiene case (D14, cut-rule B2/B3)
+.claude/skills/_shared/libraries/render-paragraph-coverage/scripts/verify-fixtures.ts
+.claude/skills/cast-draft-changelog/test/run-fixtures.ts
+.claude/workflow/scripts/test-satellite-network-blueprint.ts
