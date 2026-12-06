@@ -1323,8 +1323,9 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
   // framework:verify:core member over the directory ignoring exactly the
   // serial set; the serial script runs its literal file paths one at a time
   // (--parallel=1); both serial scripts are the direct children of one
-  // --sequential --no-exit-on-error chain member, core's only one, and no
-  // serial script is a direct core member itself. rerun-named-failures
+  // --sequential --no-exit-on-error chain member, the new member core gains
+  // (the pre-existing sequential lanes stay as they are, per the criterion),
+  // and no serial script is a direct core member itself. rerun-named-failures
   // only accepts the bunTestScript shape — no && chain and one bun test
   // tail — so every test-owning body pins that shape.
   for (const [dir, light, serial] of [
@@ -1362,10 +1363,15 @@ test('area lanes: light roots are one directory bun test run, serial scripts one
   expect(script(current, 'framework:core-heavy'))
     .toBe('bun run --sequential --no-exit-on-error test:emdash-conversion:serial test:satellite-network:serial');
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
-  expect(
-    coreTokens.filter((member) => script(current, member).startsWith('bun run --sequential ')),
-    'exactly one --sequential member inside framework:verify:core',
-  ).toEqual(['framework:core-heavy']);
+  // verify-area-lanes correction: the planned "exactly one --sequential
+  // member" assertion contradicted the brief criterion 2 lock "the other
+  // existing core members stay as they are" — lane-a/b/c and rest-a..d are
+  // pre-existing sequential core members this leaf never rewires (the
+  // single-chain shape belongs to verify-area-collapse). What criterion 2
+  // requires of this leaf is pinned instead: the chain's exact body above
+  // and its direct core membership here.
+  expect(coreTokens, 'framework:core-heavy is a direct framework:verify:core member')
+    .toContain('framework:core-heavy');
   expect(directTokens(script(current, 'framework:core-lane-b')))
     .toEqual(['test:form-delivery', 'test:port-parallel', 'test:recording-replay']);
 });
