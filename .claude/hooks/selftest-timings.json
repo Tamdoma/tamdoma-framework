@@ -175,7 +175,6 @@
     ".claude/hooks/tests/validate-handoff-schema-landing.test.ts": 96,
     ".claude/hooks/tests/parallel-execution-rule.test.ts": 90,
     ".claude/hooks/tests/step-commit-disposition.test.ts": 89,
-    ".claude/hooks/tests/media-manifest-relocation.test.ts": 87,
     ".claude/hooks/tests/blueprint-phase-split.test.ts": 86,
     ".claude/hooks/tests/residue-hard-break.test.ts": 86,
     ".claude/hooks/tests/voc-research-check.test.ts": 86,
@@ -196,7 +195,6 @@
     ".claude/hooks/tests/landing-writer-contract.test.ts": 66,
     ".claude/hooks/tests/validate-parallel-execution.test.ts": 65,
     ".claude/hooks/tests/handoff-route.test.ts": 64,
-    ".claude/hooks/tests/capture-purchase-facts.test.ts": 62,
     ".claude/hooks/tests/git-ops.test.ts": 60,
     ".claude/hooks/tests/extension-selection-flow.test.ts": 59,
     ".claude/hooks/tests/research-voc-context.test.ts": 59,
@@ -246,7 +244,6 @@
     ".claude/hooks/tests/paths.test.ts": 12,
     ".claude/hooks/tests/pitch-capture-cleanup.test.ts": 12,
     ".claude/hooks/tests/subroutine-registry.test.ts": 12,
-    ".claude/hooks/tests/blueprint-team-record.test.ts": 11,
     ".claude/hooks/tests/recording-driver-inputs.test.ts": 11,
     ".claude/hooks/tests/userprompt-controls.test.ts": 11,
     ".claude/hooks/tests/custom-page-registration.test.ts": 10,
@@ -267,7 +264,6 @@
     ".claude/hooks/tests/state-fixtures.test.ts": 8,
     ".claude/hooks/tests/formspark-offer-path.test.ts": 7,
     ".claude/hooks/tests/parallel-selftest-exit.test.ts": 7,
-    ".claude/hooks/tests/spec-root-exit-probe.test.ts": 7,
     ".claude/hooks/tests/walk-receipt.test.ts": 7,
     ".claude/hooks/tests/override-validator.test.ts": 6,
     ".claude/hooks/tests/selftest-reruns.test.ts": 6,
@@ -279,10 +275,7 @@
     ".claude/hooks/tests/page-assembly-fidelity-carrier.test.ts": 5,
     ".claude/hooks/tests/path-security.test.ts": 5,
     ".claude/hooks/tests/secret-field-registry.test.ts": 5,
-    ".claude/hooks/tests/variant-handoff-examples.test.ts": 5,
-    ".claude/hooks/tests/workflow-forbidden-phrases.test.ts": 5,
     ".claude/hooks/tests/handoff.test.ts": 4,
-    ".claude/hooks/tests/photo-intake-resolve.test.ts": 4,
     ".claude/hooks/tests/temp-project-root.test.ts": 4
   }
 }

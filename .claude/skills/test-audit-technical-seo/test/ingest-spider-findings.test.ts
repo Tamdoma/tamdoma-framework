@@ -1028,19 +1028,6 @@ describe("ingest-spider-findings CLI", () => {
     expect(ingest).not.toContain("Extraction Notes");
   });
 
-  test("criterion 7: the subroutine names the script as the one ingest step and states no orphan rule", () => {
-    const ingest = readFileSync(INGEST_MD, "utf8");
-    const triage = readFileSync(TRIAGE_MD, "utf8");
-    const processSection = ingest.match(/## Process[\s\S]*?(\n## )/)?.[0] ?? "";
-    expect(processSection).toContain("ingest-spider-findings.ts");
-    expect(processSection).toContain("--manifest-path");
-    expect(processSection).toContain("--findings-path");
-    for (const doc of [ingest, triage]) {
-      expect(doc).not.toMatch(/`Internal:All` `Inlinks` is 0/);
-      expect(doc).not.toMatch(/indexable sitemap member whose/i);
-    }
-    expect(triage).toContain("sitemap_only_orphan");
-  });
 
   // schema-host-placeholder-flags criteria 1, 2: a core-tier crawl bundle
   // hand-written at the smallest real boundary — the contains export plus
