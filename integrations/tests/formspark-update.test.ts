@@ -231,7 +231,12 @@ describe('registered command (criterion 1)', () => {
       run(repo, { key: KEY, change: JSON.stringify({ emailThreading: false }) })
     ).rejects.toThrow(/agent-acknowledged-write/);
   });
-('%s is the only field PATCHed and lands mapped in the receipt', async (field, change, appliedPart) => {
+
+  test.each([
+    ['emailThreading', { emailThreading: false }, { email_threading: false }],
+    ['automaticSpamFilter', { automaticSpamFilter: false }, { automatic_spam_filter: false }],
+    ['notificationEmails', { notificationEmails: ['b@example.com', 'c@example.com'] }, { notification_emails: ['b@example.com', 'c@example.com'] }]
+  ])('%s is the only field PATCHed and lands mapped in the receipt', async (field, change, appliedPart) => {
     const { repo, calls } = seededRepo();
     const result = await run(repo, updateArgs(repo, change));
 
@@ -306,7 +311,18 @@ describe('identity check (criterion 3)', () => {
     expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(before);
     expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
   });
-('%s stops after the read-only checks with no PATCH and no receipt change', async (_label, variant) => {
+
+  test.each([
+    ['a missing token scope', {
+      me: () => jsonResponse(200, { scopes: ['forms:read'], expiresAt: null })
+    }],
+    ['an invisible workspace', {
+      workspaces: () => jsonResponse(200, { data: [{ id: 'ws-other', plan: 'BUNDLE_50000', submissionsQuota: 5 }], hasMore: false, nextCursor: null })
+    }],
+    ['a workspace id mismatch', { formOverride: { workspaceId: 'ws-other' } }],
+    ['a form name mismatch', { formOverride: { name: 'Other form' } }],
+    ['a 404 form', { noForm: true }]
+  ])('%s stops after the read-only checks with no PATCH and no receipt change', async (_label, variant) => {
     const repo = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]);
     const forms = new Map<string, Record<string, unknown>>();
@@ -407,7 +423,12 @@ describe('interrupted runs (criterion 5)', () => {
   });
 
   test.each([
-    { prior: undefined }
+    { prior: undefined },
+    { prior: {} },
+    { change: undefined },
+    { change: {} },
+    { change: { email_threading: 'false' } },
+    { change: { custom_honeypot: null } }
   ])('a malformed pending intent is rejected without changing local or remote state: %j', async (malformed) => {
     const repo: string = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]);
@@ -574,6 +595,44 @@ describe('recipient multiset order', () => {
     expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(beforeReceipt);
   });
 
+  test('a reordered remote recipient list reports no settings drift beside a real change', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: TWO }
+    })]);
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: [...TWO].reverse() })]])
+    });
+    const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(patchCalls(calls)[0]?.body).toEqual({ emailThreading: false });
+    expect((result.info as Problem[]).map((problem) => problem.type)).toEqual([]);
+  });
+
+  test('a reconciling run reports no drift for a remote holding the recipients in another order', async () => {
+    const repo = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({
+      applied: { ...receiptEntry().applied, notification_emails: TWO }
+    })]);
+    writeIntent(repo, makeIntent({
+      prior: { ...receiptEntry().applied, notification_emails: [...TWO] }
+    }));
+    const calls = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, {
+        notificationEmails: [...TWO].reverse(),
+        emailThreading: false
+      })]])
+    });
+    const result = await run(repo, updateArgs(repo, { emailThreading: false }));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect((result.info as Problem[]).map((problem) => problem.type)).toEqual(['intent-reconciled']);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
   test.each([
     ['an added address', ['a@example.com', 'b@example.com', 'e@example.com']],
     ['a removed address', ['a@example.com']],
@@ -639,7 +698,10 @@ describe('recipient multiset order', () => {
     expect(fs.existsSync(intentPath(repo, KEY))).toBe(true);
     expect(loadReceipt(repo).entries[0]!.applied.notification_emails).toEqual(RECIPIENTS);
   });
-('a remote notificationEmails of %s still reports a read-back mismatch', async (_label, remoteValue) => {
+
+  test.each([
+    ['a scalar string', 'c@example.com,d@example.com']
+  ])('a remote notificationEmails of %s still reports a read-back mismatch', async (_label, remoteValue) => {
     const repo = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]);
     const forms = new Map([[FORM_ID, formBack(FORM_ID, WS_ID)]]);
@@ -664,4 +726,13 @@ describe('recipient multiset order', () => {
 });
 
 describe('parseUpdateChange', () => {
+  test('normalizes a valid partial change and rejects the protected fields', () => {
+    const parsed = parseUpdateChange(JSON.stringify({ emailThreading: false }));
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.change).toEqual({ emailThreading: false });
+
+    const protectedChange = parseUpdateChange(JSON.stringify({ spamProtection: 'BOTPOISON' }));
+    expect(protectedChange.problems.length).toBeGreaterThan(0);
+    expect(protectedChange.change).toBeNull();
+  });
 });

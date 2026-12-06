@@ -100,7 +100,8 @@ test("the recorded default multipart abort rule is never parsed as the expiry ru
   );
   expect(parseLifecycleRules(configured.stdout)).toEqual([{ name: "expire-30d", prefix: "(all prefixes)", days: 30 }]);
 });
-("a declared-argv refusal propagates through select.default instead of replaying the default (%s)", async (slot: string) => {
+
+test.each(["extra"])("a declared-argv refusal propagates through select.default instead of replaying the default (%s)", async (slot: string) => {
   const tmp = mkdtempSync(path.join(tmpdir(), "replay-decl-"));
   const recordingsRoot = path.join(tmp, "data", "recordings", "wrangler-1.0.0");
   for (const name of ["drifted", "default-ok"]) {

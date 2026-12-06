@@ -91,8 +91,6 @@ const dateKey = (daysAgo: number, ext = "pdf") => {
   return `${stamp}/4f1e2c3d-9a8b-4c5d-8e6f-7a8b9c0d1e2f.${ext}`;
 };
 
-describe("settings contract", () => {
-});
 
 describe("done-criterion 1: upload then download round-trip", () => {
   test("same-origin POST returns { url } with YYYY-MM-DD/<uuid>.<ext> key free of the client name; GET serves identical bytes with download headers", async () => {
@@ -123,8 +121,7 @@ describe("done-criterion 1: upload then download round-trip", () => {
 });
 
 describe("done-criterion 2: refusals", () => {
-
-  test("inherited type-map properties are refused without writing to R2", async (): Promise<void> => {
+test("inherited type-map properties are refused without writing to R2", async (): Promise<void> => {
     const { env, r2 } = makeEnv();
     const statuses: number[] = [];
     for (const name of ["drawing.constructor", "drawing.__proto__"]) {
@@ -159,7 +156,7 @@ describe("done-criterion 2: refusals", () => {
     const res = await fetch_(uploadReq({ origin: "https://attacker.example" }), makeEnv().env);
     expect(res.status).toBe(403);
   });
-("malformed x-file-name %s returns 400", async (name) => {
+test.each(["%E0%A4%A4", "no-extension"])("malformed x-file-name %s returns 400", async (name) => {
     const req = new Request(`${ORIGIN}${settings.uploadPath}`, {
       method: "POST",
       headers: { origin: ORIGIN, "x-file-name": name, "cf-connecting-ip": IP },
@@ -168,7 +165,13 @@ describe("done-criterion 2: refusals", () => {
     const res = await fetch_(req, makeEnv().env);
     expect(res.status).toBe(400);
   });
-("malformed key %s returns 400", async (path) => {
+
+  test.each([
+    `/_uploads/not-a-key`,
+    `/_uploads/2026-10-15`,
+    `/_uploads/2026-10-15/4f1e2c3d-9a8b-4c5d-8e6f-7a8b9c0d1e2f.exe`,
+    `/_uploads/2026-10-15/4f1e2c3d-9a8b-4c5d-8e6f-7a8b9c0d1e2f.pdf/extra`,
+  ])("malformed key %s returns 400", async (path) => {
     const res = await fetch_(new Request(`${ORIGIN}${path}`, { headers: { "cf-connecting-ip": IP } }), makeEnv().env);
     expect(res.status).toBe(400);
   });
@@ -177,12 +180,12 @@ describe("done-criterion 2: refusals", () => {
     const res = await fetch_(new Request(`${ORIGIN}/_uploads/${dateKey(0)}`, { headers: { "cf-connecting-ip": IP } }), makeEnv().env);
     expect(res.status).toBe(404);
   });
-
   test("POST on a download path returns 405", async () => {
     const res = await fetch_(new Request(`${ORIGIN}/_uploads/${dateKey(0)}`, { method: "POST", headers: { origin: ORIGIN, "x-file-name": "a.pdf" }, body: new Uint8Array([1]) }), makeEnv().env);
     expect(res.status).toBe(405);
   });
-("path %s outside the upload paths reaches env.ASSETS.fetch", async (path) => {
+
+  test.each(["/api/upload"])("path %s outside the upload paths reaches env.ASSETS.fetch", async (path) => {
     const { env, assetsCalls } = makeEnv();
     const res = await fetch_(new Request(`${ORIGIN}${path}`), env);
     expect(res.headers.get("x-assets-marker")).toBe("1");

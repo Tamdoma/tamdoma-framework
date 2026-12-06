@@ -7491,7 +7491,7 @@ describe("form delivery gate", () => {
   
   
   
-  ("%s halts FORM_DELIVERY_DIST_MISSING through the default verifier", async (route) => {
+  test.each(["bring_up", "review_deploy", "go_live"] as const)("%s halts FORM_DELIVERY_DIST_MISSING through the default verifier", async (route) => {
     // The production entry points pass no seam: a missing or empty build
     // output must halt the same way the injected tests prove.
     const fixture = await createFixture(`form-delivery-default-missing-${route}`);
@@ -7542,7 +7542,7 @@ describe("form delivery gate", () => {
   });
 
   
-  ("go_live %s never invokes the form-delivery check", async (mode) => {
+  test.each(["dry", "unconfirmed"] as const)("go_live %s never invokes the form-delivery check", async (mode) => {
     const fixture = await createFixture(`form-delivery-go-live-${mode}`);
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await seedGoLiveSmoke(fixture);
@@ -7564,7 +7564,7 @@ describe("form delivery gate", () => {
 
   
   
-  ("go_live outside the website workspace %s never invokes the form-delivery check", async (mode) => {
+  test.each(["dry", "unconfirmed"] as const)("go_live outside the website workspace %s never invokes the form-delivery check", async (mode) => {
     const fixture = await createFixture(`form-delivery-go-live-landing-${mode}`);
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await seedGoLiveSmoke(fixture);
