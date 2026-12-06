@@ -179,4 +179,9 @@ describe('repair: a finding inside the approved passage', () => {
     expect(rec().returnText).not.toMatch(/^(HALT|FAILED)\b/m);
     expect(rec().returnText.trimEnd().split('\n').at(-1)).toBe('APPROVED_TEXT_CONFLICT homepage');
   });
+  test('the approved block is byte-identical before and after the repair', () => {
+    const before: string | null = block('refine');
+    expect(before).not.toBeNull();
+    expect(block('repair')).toBe(before);
+  });
 });

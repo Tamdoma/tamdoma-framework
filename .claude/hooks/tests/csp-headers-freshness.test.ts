@@ -211,4 +211,21 @@ describe('verify-csp-freshness region compare', () => {
     fs.rmSync(project, { recursive: true, force: true });
     fs.rmSync(empty, { recursive: true, force: true });
   });
+  test('passes when a kept foreign /images/* rule value changes and fails when a region value changes', () => {
+    const { project, header, sha, verifyArgs } = writeProject(true);
+    shipRendered(project, header, sha);
+    const headersPath = path.join(project, 'dist', '_headers');
+    const built = fs.readFileSync(headersPath, 'utf8');
+    const foreignChanged = built + '/images/*\n  Cache-Control: public, max-age=604800\n';
+    fs.writeFileSync(headersPath, foreignChanged);
+    const fresh = runVerify(verifyArgs);
+    expect(fresh.status, fresh.stderr).toBe(0);
+
+    const regionChanged = built.replace('max-age=31536000, immutable', 'max-age=600');
+    expect(regionChanged).not.toBe(built);
+    fs.writeFileSync(headersPath, regionChanged);
+    const stale = runVerify(verifyArgs);
+    expect(stale.status, stale.stderr).toBe(1);
+    expect(stale.stderr).toContain('HEADERS_STALE');
+  });
 });

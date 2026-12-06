@@ -158,3 +158,36 @@ test('without --artifact no .temp appears under the fixture cwd', () => {
   expect(result.code).toBe(0);
   expect(fs.existsSync(path.join(fixture.dir, '.temp'))).toBe(false);
 });
+test('zero assistant entries exits non-zero', () => {
+  const fixture = writeFixture({ childEntries: [userEntry('agent-1', 'sess-1')] });
+  const result = runChecker(fixture, fixture.artifactPath);
+  expect(result.code).not.toBe(0);
+  expect(readArtifact(fixture).failure).toBe('no-assistant-requests');
+});
+
+test('assistant entry without effort exits non-zero', () => {
+  const entry = assistantEntry('agent-1', 'sess-1');
+  delete entry.effort;
+  const fixture = writeFixture({ childEntries: [userEntry('agent-1', 'sess-1'), entry] });
+  const result = runChecker(fixture, fixture.artifactPath);
+  expect(result.code).not.toBe(0);
+  expect(readArtifact(fixture).failure).toBe('effort-missing');
+});
+
+test('assistant entry at wrong model exits non-zero', () => {
+  const fixture = writeFixture({
+    childEntries: [userEntry('agent-1', 'sess-1'), assistantEntry('agent-1', 'sess-1', { message: { role: 'assistant', model: 'sonnet' } })],
+  });
+  const result = runChecker(fixture, fixture.artifactPath);
+  expect(result.code).not.toBe(0);
+  expect(readArtifact(fixture).failure).toBe('model-mismatch');
+});
+
+test('assistant entry at wrong effort exits non-zero', () => {
+  const fixture = writeFixture({
+    childEntries: [userEntry('agent-1', 'sess-1'), assistantEntry('agent-1', 'sess-1', { effort: 'high' })],
+  });
+  const result = runChecker(fixture, fixture.artifactPath);
+  expect(result.code).not.toBe(0);
+  expect(readArtifact(fixture).failure).toBe('effort-mismatch');
+});

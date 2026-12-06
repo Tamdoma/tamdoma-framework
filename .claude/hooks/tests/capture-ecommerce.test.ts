@@ -47,6 +47,19 @@ const writeText = (file: string, content: string): void => {
   fs.writeFileSync(file, content);
 };
 
+// A minimal legal fixture: the real required paths under a synthetic root.
+const fakeFixture = (root: string): void => {
+  writeText(path.join(root, 'business', 'products', 'catalog-overview.md'), '# Catalog\n');
+  writeText(path.join(root, 'business', 'products', 'sample-products', 'a.md'), '---\nname: A\n---\n');
+  writeText(path.join(root, 'business', 'business', 'info.md'), '# Info\n');
+  writeText(path.join(root, 'business', 'brand', 'voice.md'), '# Voice\n');
+  writeText(path.join(root, 'inputs', 'ia', 'ia.md'), '---\nskill: arch-create-ia\n---\n# IA\n');
+  writeText(path.join(root, 'inputs', 'page-plan.yaml'), 'routes: []\n');
+  writeText(path.join(root, 'inputs', 'meta-mapping.md'), '# Meta\n');
+  writeText(path.join(root, 'inputs', 'writer-objective.md'), '# Objective\n');
+  writeText(path.join(root, 'inputs', 'wireframes', 'product.md'), '---\ntemplate-type: PRODUCT\n---\n');
+};
+
 describe('fixture gate (done-criterion 5)', () => {
   test('the committed ecommerce fixture passes the gate', () => {
     expect(() => checkEcommerceFixture(ECOMMERCE_ROOT)).not.toThrow();
@@ -54,6 +67,12 @@ describe('fixture gate (done-criterion 5)', () => {
 
   test('the committed broken fixture fails naming products/catalog-overview.md', () => {
     expect(() => checkEcommerceFixture(path.join(ECOMMERCE_ROOT, 'broken'))).toThrow(/catalog-overview\.md/);
+  });
+  test('a synthetic fixture missing the inventory file fails naming it, before launch', () => {
+    const root: string = tmp();
+    fakeFixture(root);
+    fs.rmSync(path.join(root, 'business', 'products', 'catalog-overview.md'));
+    expect(() => checkEcommerceFixture(root)).toThrow(/catalog-overview\.md/);
   });
 });
 
@@ -71,6 +90,9 @@ describe('record variants (done-criterion 3)', () => {
     expect(fs.existsSync(path.join(consumer, ECOM_PRODUCTS_REL, 'sample-products', 'a.md'))).toBe(false);
     expect(fs.existsSync(path.join(consumer, ECOM_PRODUCTS_REL, 'sample-products', 'b.md'))).toBe(true);
   });
+  test('a missing record-variant dir fails naming it', () => {
+    expect(() => copyEcommerceRecords(tmp(), path.join(ECOMMERCE_ROOT, 'records', 'no-such-variant'))).toThrow();
+  });
 });
 
 describe('page variants (done-criterion 4)', () => {
@@ -83,6 +105,13 @@ describe('page variants (done-criterion 4)', () => {
       ECOM_CONTENT_REL + '/product-pages/pantry-pack.md',
     ]);
     expect(fs.readFileSync(path.join(consumer, ECOM_CONTENT_REL, 'product-pages', 'pantry-pack.md'), 'utf8')).toBe('planted page\n');
+  });
+  test('a variant naming no written page fails', () => {
+    const consumer: string = tmp();
+    const variant: string = path.join(tmp(), 'omit-fact');
+    writeText(path.join(consumer, ECOM_CONTENT_REL, 'product-pages', 'pantry-pack.md'), 'written\n');
+    writeText(path.join(variant, 'no-such-page.md'), 'planted\n');
+    expect(() => applyEcommercePageVariant(consumer, variant)).toThrow(/no-such-page/);
   });
 });
 
@@ -176,4 +205,4 @@ test('prep-only keeps a completed prep response without writer artifacts', () =>
   const result = spawnSync(process.execPath, ['--eval', script], { cwd: repoRoot, encoding: 'utf8' });
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
-});
+})

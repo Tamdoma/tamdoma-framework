@@ -236,4 +236,67 @@ expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:astro/routing');
 expect(r.stderr).toContain('WARN:');
 expect(r.stdout + r.stderr).not.toContain('HALT');
 expect(logLines(r.log).length).toBe(1);
-});
+})
+test('fetch keeps served label when it differs from requested', async function () {
+const r = await runConnector('fetch-pinned', { ...FETCH_ENV, REQUESTED_VERSION: '5.0.0' });
+expect(r.exitCode).toBe(0);
+expect(r.stdout + r.stderr).not.toContain('HALT');
+const ev = parseEvidence(r.stdout);
+expect(ev.served_version).toBe('astro_6.3.1');
+expect(ev.requested_version).toBe('5.0.0');
+expect(ev.proof).toBe('no');
+expect(ev.source_identity).toBe('/withastro/astro/astro_6.3.1');
+expect(logLines(r.log).length).toBe(1);
+})
+
+test('fetch unversioned id emits unversioned label', async function () {
+const r = await runConnector('fetch-unversioned', { MODE: 'fetch', LIBRARY_ID: '/withastro/docs', QUERY: 'routing', REQUESTED_VERSION: 'latest' });
+expect(r.exitCode).toBe(0);
+expect(r.stdout + r.stderr).not.toContain('HALT');
+const ev = parseEvidence(r.stdout);
+expect(ev.source_identity).toBe('/withastro/docs');
+expect(ev.served_version).toBe('unversioned');
+expect(ev.requested_version).toBe('latest');
+expect(ev.proof).toBe('no');
+expect(ev.final_url).toBe('https://context7.com/withastro/docs');
+expectFetchedAt(ev.fetched_at);
+expect(logLines(r.log).length).toBe(1);
+})
+
+test('empty results is DOCS_UNAVAILABLE', async function () {
+const r = await runConnector('search-empty', { MODE: 'search', LIBRARY: 'astro', QUERY: 'routing' });
+expect(r.exitCode).toBe(0);
+expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:astro/routing');
+expect(r.stderr).toContain('WARN:');
+expect(r.stdout + r.stderr).not.toContain('HALT');
+expect(logLines(r.log).length).toBe(1);
+})
+
+test('network-failure warns and returns unavailable', async function () {
+const r = await runConnector('network-failure', FETCH_ENV);
+expect(r.exitCode).toBe(0);
+expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:/withastro/astro/astro_6.3.1/routing');
+expect(r.stderr).toContain('WARN:');
+expect(r.stdout + r.stderr).not.toContain('HALT');
+expect(logLines(r.log).length).toBe(2);
+})
+
+test('context error body returns unavailable', async function () {
+const r = await runConnector('error-body', FETCH_ENV);
+expect(r.exitCode).toBe(0);
+expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:/withastro/astro/astro_6.3.1/routing');
+expect(r.stderr).toContain('WARN:');
+expect(r.stdout + r.stderr).not.toContain('HALT');
+expect(logLines(r.log).length).toBe(1);
+expect(r.log).toContain('/api/v2/context');
+})
+
+test('non-2xx context returns unavailable', async function () {
+const r = await runConnector('http-500', FETCH_ENV);
+expect(r.exitCode).toBe(0);
+expect(r.stdout.trim()).toBe('DOCS_UNAVAILABLE:/withastro/astro/astro_6.3.1/routing');
+expect(r.stderr).toContain('WARN:');
+expect(r.stdout + r.stderr).not.toContain('HALT');
+expect(logLines(r.log).length).toBe(1);
+})
+;
