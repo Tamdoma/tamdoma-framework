@@ -1291,36 +1291,83 @@ test('emdash-kit unit and e2e stay in one lane in order', () => {
   }
 });
 
-test('every dev-build-emdash test file is run by exactly one script and it is test:emdash-conversion', () => {
-  // emdash-directory-lane criterion 1: the directory script is the one owner
-  // of every test file in the conversion test directory; reading the tree
-  // live, a new file added to the directory is covered without a script edit
-  // (criterion 2) and a sibling script naming a file there would double it.
-  // verify-pin-unlock: the file-count floor is dropped and a deleted
-  // directory reads as no files, so deletion by an audit leaf stays green.
-  const dir = '.claude/skills/dev-build-emdash/test';
+test('every test file under the two area roots is owned by exactly one of the area pair', () => {
+  // verify-area-lanes criterion 1: each area splits into a light root over
+  // the directory and a serial script naming its heavy files, and every
+  // test file the single directory script ran before belongs to exactly one
+  // of the pair — never both and never none. Reading the tree live, a new
+  // file in the light set is covered by the root; a file meant for the
+  // serial script needs its path in that script and the root's ignore list.
   const tree = worktreeTree(sourceRoot);
-  const files = (tree.isDirectory(dir) ? tree.listTestFiles(dir) : []).sort();
   const coverage = coreCoverage(current, 'framework:verify', tree);
-  const wrong = files
-    .map((file) => `${file}: ${(coverage.get(file) ?? []).join(', ') || 'none'}`)
-    .filter((line) => (coverage.get(line.split(':')[0] as string) ?? []).join(', ') !== 'test:emdash-conversion');
-  expect(wrong, 'conversion test files not owned exactly once by test:emdash-conversion').toEqual([]);
+  const wrong: string[] = [];
+  for (const [dir, light, serial] of [
+    ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial'],
+    ['.claude/workspaces/seo/satellite-network/test', 'test:satellite-network', 'test:satellite-network:serial'],
+  ] as const) {
+    const files = (tree.isDirectory(dir) ? tree.listTestFiles(dir) : []).sort();
+    for (const file of files) {
+      const owners = coverage.get(file) ?? [];
+      const own = owners.filter((name) => name === light || name === serial).length;
+      const others = owners.filter((name) => name !== light && name !== serial);
+      if (own !== 1 || others.length > 0) {
+        wrong.push(`${file}: ${owners.join(', ') || 'none'}`);
+      }
+    }
+  }
+  expect(wrong, 'area test files not owned exactly once by their light or serial script').toEqual([]);
 });
 
-test('test:emdash-conversion is one bun test run over the directory with no shell chaining', () => {
-  // emdash-directory-lane criterion 3: rerun-named-failures only accepts a
-  // bunTestScript shape — no && chain and one bun test tail — so the script
-  // body pins that shape for the rerun title path to keep resolving to it.
-  const body = script(current, 'test:emdash-conversion');
-  expect(body.includes('&&'), 'no && chain in the directory script').toBe(false);
-  expect(/^bun test --isolate --parallel=\d+ \.\/\.claude\/skills\/dev-build-emdash\/test\/$/.test(body),
-    'directory script is one parallel bun test run over the conversion directory').toBe(true);
-  const invocation = bunTestInvocations(body);
-  expect(invocation.length, 'exactly one bun test invocation').toBe(1);
-  expect(invocation[0]?.isolated, 'files run isolated').toBe(true);
-  expect(directTokens(script(current, 'framework:verify:core')))
-    .toContain('test:emdash-conversion');
+test('area lanes: light roots are one directory bun test run, serial scripts one literal-file run chained in one core member', () => {
+  // verify-area-lanes criterion 2: the light root is a direct
+  // framework:verify:core member over the directory ignoring exactly the
+  // serial set; the serial script runs its literal file paths one at a time
+  // (--parallel=1); both serial scripts are the direct children of one
+  // --sequential --no-exit-on-error chain member, core's only one, and no
+  // serial script is a direct core member itself. rerun-named-failures
+  // only accepts the bunTestScript shape — no && chain and one bun test
+  // tail — so every test-owning body pins that shape.
+  for (const [dir, light, serial] of [
+    ['.claude/skills/dev-build-emdash/test', 'test:emdash-conversion', 'test:emdash-conversion:serial'],
+    ['.claude/workspaces/seo/satellite-network/test', 'test:satellite-network', 'test:satellite-network:serial'],
+  ] as const) {
+    const lightBody = script(current, light);
+    expect(lightBody.includes('&&'), `no && chain in ${light}`).toBe(false);
+    const lightInvocations = bunTestInvocations(lightBody);
+    expect(lightInvocations.length, `${light} is one bun test invocation`).toBe(1);
+    const lightRun = lightInvocations[0];
+    expect(lightRun?.isolated, `${light} files run isolated`).toBe(true);
+    expect(lightRun?.paths.map(normalizeTestArg), `${light} covers the area directory`).toEqual([dir]);
+    expect(/^bun test --isolate --parallel=[2-9]\d* /.test(lightBody), `${light} keeps a parallel directory run`).toBe(true);
+    expect(directTokens(script(current, 'framework:verify:core')), `${light} direct core member`).toContain(light);
+
+    const serialBody = script(current, serial);
+    expect(serialBody.includes('&&'), `no && chain in ${serial}`).toBe(false);
+    const serialInvocations = bunTestInvocations(serialBody);
+    expect(serialInvocations.length, `${serial} is one bun test invocation`).toBe(1);
+    const serialRun = serialInvocations[0];
+    expect(serialRun?.isolated, `${serial} files run isolated`).toBe(true);
+    expect(serialBody, `${serial} runs one file at a time`).toContain('--parallel=1');
+    const serialFiles = (serialRun?.paths ?? []).map(normalizeTestArg);
+    expect(serialFiles.length, `${serial} names literal file paths`).toBeGreaterThan(0);
+    expect(serialFiles.every((file) => file.startsWith(`${dir}/`) && isTestFileName(file.split('/').pop() ?? '')),
+      `${serial} paths are test files inside the area directory`).toBe(true);
+    expect(serialFiles, `${serial} does not name the directory`).not.toContain(dir);
+    expect(serialRun?.ignorePatterns ?? [], `${serial} carries no ignore list`).toEqual([]);
+    expect([...serialFiles].sort(), `${light} ignores exactly the serial set`)
+      .toEqual([...lightRun!.ignorePatterns].sort());
+    expect(directTokens(script(current, 'framework:verify:core')), `${serial} is not a direct core member`).not.toContain(serial);
+  }
+
+  expect(script(current, 'framework:core-heavy'))
+    .toBe('bun run --sequential --no-exit-on-error test:emdash-conversion:serial test:satellite-network:serial');
+  const coreTokens = directTokens(script(current, 'framework:verify:core'));
+  expect(
+    coreTokens.filter((member) => script(current, member).startsWith('bun run --sequential ')),
+    'exactly one --sequential member inside framework:verify:core',
+  ).toEqual(['framework:core-heavy']);
+  expect(directTokens(script(current, 'framework:core-lane-b')))
+    .toEqual(['test:form-delivery', 'test:port-parallel', 'test:recording-replay']);
 });
 
 });
