@@ -42,7 +42,7 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 
 ## Pending steps
 
-- After akrogon lands seed S3 (Tamdoma/akrogon#193, run-check exports its scope; S1 #191, S2 #192; forks/seat-full-verify.md Taken): this chart hands off one small leaf that makes `.claude/hooks/scripts/run-verify-stages.ts` refuse `framework:verify:core` when the scope is leaf. Owner: door.
+- After akrogon lands seed S3 (Tamdoma/akrogon#193, charted by t57w in issues/chart/seat-suite-fence, after land-leg-deadline and suite-waits land; run-check and verify export AKROGON_CHECK_CALLER (run-check | verify-leaf | verify-merge), and the guard refuses core unless it is verify-merge, record akrogon issues/chart/seat-suite-fence/forks/check-caller.md; S1 #191, S2 #192; forks/seat-full-verify.md Taken): this chart hands off one small leaf that makes `.claude/hooks/scripts/run-verify-stages.ts` refuse `framework:verify:core` when the scope is leaf. Owner: door.
 - After `verify-area-lanes`, `verify-area-collapse` and `rejects-swap-rest` land: the door reads their before/after stage times from land logs (forks/seat-full-verify.md Taken). Owner: door.
 - verify-scoped-collapse (formerly verify-area-collapse; lanes-timing Q2, flaky 1a correction 2026-12-06): its "one test at a time" and "no `--parallel` above 1" lines (brief.md:7, :48) read as one heavy area at a time, with files at the area's worker count on main. When it reaches plan, the door adds that as a dated note under its plan.md `## Implementation notes`. Owner: door.
 - Done 2026-12-05: the #1015 lesson line and history reached `origin/main` as 9906e063dd (9e0b7d8aa7 rebased); checked by `git show origin/main:learnings/LESSONS.md` and the history file on origin/main.
