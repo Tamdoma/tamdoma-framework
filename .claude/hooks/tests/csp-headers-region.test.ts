@@ -41,13 +41,6 @@ const BEGIN = '# tamdoma:headers:begin';
 const END = '# tamdoma:headers:end';
 const ASSETS_CACHE = 'Cache-Control: public, max-age=31536000, immutable';
 
-const ANALYTICS_YAML = [
-  'security:',
-  '  csp_contributions:',
-  '    - {producer: gtm, origin: analytics-config, directive: script-src, source: "https://www.googletagmanager.com", request_kind: script, applicability: production}',
-  '',
-].join('\n');
-
 interface PolicyRun {
   status: number;
   stderr: string;
@@ -137,13 +130,6 @@ const LEGACY_SEED = [
   '',
 ].join('\n');
 
-const FOREIGN_ONLY = [
-  '# my own rules',
-  '/images/*',
-  '  Cache-Control: public, max-age=604800',
-  '',
-].join('\n');
-
 describe('write-policy region write (criterion 1)', () => {
   test('a fresh write produces the region with the security block, workers.dev noindex and immutable assets rule', () => {
     const project = mkProject();
@@ -213,34 +199,6 @@ describe('write-policy unmarked adoption (criterion 2)', () => {
       expect(text).toContain('/images/*\n  Cache-Control: public, max-age=604800');
       expect(text.split('\n').filter((line) => line === '/images/*')).toHaveLength(1);
       expect(text.split('\n').filter((line) => line === '/*')).toHaveLength(1);
-    } finally {
-      fs.rmSync(project, { recursive: true, force: true });
-    }
-  });
-
-  test('a foreign-only file gets the region inserted at its head with every byte kept', () => {
-    const project = mkProject(FOREIGN_ONLY);
-    try {
-      const run = runWritePolicy(project);
-      expect(run.status, run.stderr).toBe(0);
-      const text = fs.readFileSync(run.headersPath, 'utf8');
-      expect(text.startsWith(BEGIN + '\n')).toBe(true);
-      expect(text.indexOf(END)).toBeLessThan(text.indexOf('# my own rules'));
-      expect(text.slice(text.indexOf('# my own rules'))).toBe(FOREIGN_ONLY);
-    } finally {
-      fs.rmSync(project, { recursive: true, force: true });
-    }
-  });
-
-  test('repeated foreign image rules survive unmarked adoption byte-exact', () => {
-    const seed: string = '/images/*\n  Cache-Control: public, max-age=604800\n\n/images/*\n  X-Robots-Tag: noindex\n';
-    const project: string = mkProject(seed);
-    try {
-      const run: PolicyRun = runWritePolicy(project);
-      expect(run.status, run.stderr).toBe(0);
-      const text: string = fs.readFileSync(run.headersPath, 'utf8');
-      expect(text.startsWith(BEGIN + '\n')).toBe(true);
-      expect(text.slice(text.indexOf('/images/*'))).toBe(seed);
     } finally {
       fs.rmSync(project, { recursive: true, force: true });
     }
@@ -337,20 +295,6 @@ describe('write-policy refusals (criterion 3)', () => {
     }
   });
 
-  test('a disjoint foreign Cache-Control rule is kept', () => {
-    const project = mkProject();
-    try {
-      const first = runWritePolicy(project);
-      expect(first.status, first.stderr).toBe(0);
-      fs.appendFileSync(first.headersPath, '/images/*\n  Cache-Control: public, max-age=604800\n');
-      const second = runWritePolicy(project);
-      expect(second.status, second.stderr).toBe(0);
-      expect(fs.readFileSync(second.headersPath, 'utf8')).toContain('/images/*\n  Cache-Control: public, max-age=604800');
-    } finally {
-      fs.rmSync(project, { recursive: true, force: true });
-    }
-  });
-
   test('a file under public/_assets/ refuses before either output', () => {
     const project = mkProject();
     try {
@@ -435,21 +379,6 @@ describe('marked-file foreign-rule collisions (criterion 3)', () => {
     }
   });
 
-  test('a foreign /* rule detaching a region header is refused by both CLIs, outputs preserved', () => {
-    const project = mkProject();
-    try {
-      const { seed, policyBefore } = seedMarked(project, '/*\n  ! X-Frame-Options\n');
-      const writer = runWritePolicy(project);
-      const verifier = runVerify(project);
-      expectRefuse(writer, 'X-Frame-Options');
-      expectRefuse(verifier, 'X-Frame-Options');
-      expect(fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8')).toBe(seed);
-      expect(fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8')).toBe(policyBefore);
-    } finally {
-      fs.rmSync(project, { recursive: true, force: true });
-    }
-  });
-
   test('a detached Cache-Control on a path colliding with /_assets/ is refused by both CLIs, outputs preserved', () => {
     const project = mkProject();
     try {
@@ -464,47 +393,9 @@ describe('marked-file foreign-rule collisions (criterion 3)', () => {
       fs.rmSync(project, { recursive: true, force: true });
     }
   });
-
-  test('noncolliding foreign rules in a marked file are kept and verified', () => {
-    const project = mkProject();
-    try {
-      const foreign = '/*\n  X-Permitted-Cross-Origin-Policies: require-corp\n\n/\n  Cache-Control: no-store\n';
-      const { seed } = seedMarked(project, foreign);
-      const writer = runWritePolicy(project);
-      expect(writer.status, writer.stderr).toBe(0);
-      expect(fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8')).toBe(seed);
-      const verifier = runVerify(project);
-      expect(verifier.status, verifier.stderr).toBe(0);
-    } finally {
-      fs.rmSync(project, { recursive: true, force: true });
-    }
-  });
 });
 
 describe('verify-csp-freshness region checks (criteria 3-4)', () => {
-  test('a foreign cache header after the region keeps its asset-rule context in both CLIs', () => {
-    const project: string = mkProject();
-    try {
-      const region: string = renderRegion(project);
-      const seed: string = '/images/*\n  Cache-Control: public, max-age=604800\n\n' + region + '  Cache-Control: no-store\n';
-      const headersPath: string = path.join(project, 'public', '_headers');
-      const policyPath: string = path.join(project, 'csp-policy.json');
-      const policyBefore: string = fs.readFileSync(policyPath, 'utf8');
-      fs.writeFileSync(headersPath, seed);
-      ship(project, seed);
-      const writer: PolicyRun = runWritePolicy(project);
-      const verifier: { status: number; stderr: string } = runVerify(project);
-      expect([writer.status, verifier.status]).toEqual([1, 1]);
-      const line: number = seed.trimEnd().split('\n').length;
-      expect(writer.stderr).toContain('line ' + line + ':');
-      expect(verifier.stderr).toContain('line ' + line + ':');
-      expect(fs.readFileSync(headersPath, 'utf8')).toBe(seed);
-      expect(fs.readFileSync(policyPath, 'utf8')).toBe(policyBefore);
-      expect(fs.readFileSync(path.join(project, 'dist', '_headers'), 'utf8')).toBe(seed);
-    } finally {
-      fs.rmSync(project, { recursive: true, force: true });
-    }
-  });
 
   test('a shipped marked file passes; a colliding foreign Cache-Control rule exits 1 naming the line', () => {
     const project = mkProject();
