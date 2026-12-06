@@ -215,6 +215,19 @@ describe('readEffortSettings', () => {
     ]);
     expect(result.availableModels.managed).toEqual(['sonnet']);
   });
+  test('unparseable settings file is listed unreadable, not thrown', () => {
+    const project = tempDir('effort-settings-project-');
+    const home = tempDir('effort-settings-home-');
+    fs.mkdirSync(path.join(project, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(project, '.claude', 'settings.json'), '{not json');
+    const result = readEffortSettings(project, {
+      homeDir: home,
+      managedDir: tempDir('effort-settings-managed-'),
+    });
+    expect(result.unreadableSources).toContain('project-settings');
+    expect(result.caps).toEqual([]);
+  });
+
 
     test('unreadable sources are always listed and never block', () => {
     const project = tempDir('effort-settings-project-');
