@@ -70,6 +70,12 @@ test('empty entries with reasoned sources prints empty and exits 0', () => {
   expect(run).toEqual({ exitCode: 0, stdout: 'empty', stderr: '' });
 });
 
+test('unknown source_tag fails', () => {
+  const run = check(withEntry('bad-tag', { ...ENTRY, source_tag: 'owner' }));
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr).toContain('UNKNOWN_SOURCE_TAG');
+});
+
 test('unknown bucket fails', () => {
   const run = check(withEntry('bad-bucket', { ...ENTRY, bucket: 'delights' }));
   expect(run.exitCode).toBe(1);
