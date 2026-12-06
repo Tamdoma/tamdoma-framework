@@ -646,6 +646,40 @@ describe("excerpt-sourced page nouns", () => {
 
   // criterion 2, stated limit: a plain brand opening the excerpt sentence is
   // skipped, so a body relying on it still fails.
+
+test("numberless fact bindings resolve and cover no sentence numbers (F1)", () => {
+  // Profile-linked credential fact: the review-A/B case where "EPA-certified"
+  // wording carries no digits but still names a real dossier fact.
+  const epaGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, facts: [...provider.facts, { claim: "EPA-certified technicians", source_url: "https://phx.example/alpha/certs", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings(
+    "Alpha Services fields an EPA-certified crew.",
+    [binding("Alpha Services", "fact", "EPA-certified technicians", "https://phx.example/alpha/certs")],
+    epaGeo,
+    { ...OPTS, dilutorUrls: [] }
+  );
+  // Null-GBP website form: a numberless fact sourced from the provider's own
+  // site resolves the same way; its source_url host never enters dossier numbers.
+  const ownedGeo = {
+    ...PHOENIX_GEO,
+    providers: PHOENIX_GEO.providers.map((provider) => provider.name === "Alpha Services"
+      ? { ...provider, google_business_profile: null, facts: [{ claim: "Family owned and operated", source_url: "https://www.alphaservices.example/about", observed_at: "2026-09-01" }] }
+      : provider)
+  };
+  assertClaimBindings(
+    "Alpha Services is family owned per www.alphaservices.example.",
+    [binding("Alpha Services", "fact", "Family owned and operated", "https://www.alphaservices.example/about")],
+    ownedGeo,
+    { ...OPTS, dilutorUrls: [] }
+  );
+  // Unknown key or wrong provenance on the numberless fact still fails.
+  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA certified crew", "https://phx.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
+  assertCode("Alpha Services fields an EPA-certified crew.", [binding("Alpha Services", "fact", "EPA-certified technicians", "https://other.example/alpha/certs")], "CLAIM_BINDING_UNKNOWN_FACT", epaGeo, { ...OPTS, dilutorUrls: [] });
+})
 });
 
 // sourced-name-allowlist: the review allowlist gains the capitalized runs of

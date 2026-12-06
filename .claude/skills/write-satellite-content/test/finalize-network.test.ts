@@ -1237,6 +1237,59 @@ describe('finalize-network', () => {
     expect(outcomes.get('idea-d1')).toMatchObject({ status: 'pending' });
     expect(outcomes.get('idea-d2')).toMatchObject({ status: 'pending' });
   });
+
+test('AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [{ url: OLD_URL, title: 'Old Resource' }] });
+    const body = 'Intro.\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
+    const p1 = writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [pendingIdea(dilutorIdea('idea-null')), pendingIdea(dilutorIdea('idea-bad'))])],
+        gate_intent: null
+      }
+    ]);
+    const pageBytes = fs.readFileSync(p1);
+    const dilutorsPath = path.join(contentDir(repo, 'site-1'), 'dilutors.json');
+    const dilutorsBytes = fs.readFileSync(dilutorsPath);
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-null', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-null',
+      candidate_urls: [NEW_A, NEW_B],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageBodySha256(p1) }],
+      dilutor_url: null,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const badChoicePath = writeChoice(repo, 'site-1', 'cycle-1', 'idea-bad', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-bad',
+      candidate_urls: [NEW_B, NEW_A],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageBodySha256(p1) }],
+      dilutor_url: NEW_B,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const badBytes = fs.readFileSync(badChoicePath);
+    writeContentManifest(repo, []);
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const outcomes = outcomesFor(repo);
+    expect(outcomes.get('idea-null')).toMatchObject({ status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN' });
+    expect(outcomes.get('idea-bad')).toMatchObject({ status: 'pending' });
+    expect(fs.readFileSync(p1)).toEqual(pageBytes);
+    expect(fs.readFileSync(dilutorsPath)).toEqual(dilutorsBytes);
+    expect(fs.readFileSync(badChoicePath)).toEqual(badBytes);
+  })
 });
 
 // content-prune-replan: finalize admits only keep-set slugs — sitemap slugs

@@ -66,6 +66,55 @@ test("findChromeCollisions reports a cross-field collision from each site's side
   ]);
 });
 
+test("findChromeCollisions ignores repeated strings under four words", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", { menu_label: "Menu", footer_line: "The page moved." }),
+    site("site-2", { menu_label: "menu", footer_line: "The page moved" })
+  ]);
+  expect(collisions).toEqual([]);
+});
+
+test("findChromeCollisions reports every colliding field on a site", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", {
+      menu_label: "Shared tagline for all",
+      footer_line: "Shared footer line text"
+    }),
+    site("site-2", { menu_label: "Shared tagline for all" }),
+    site("site-3", { footer_line: "Shared footer line text" })
+  ]);
+  expect(hasRow(collisions, "site-1", "menu_label", "site-2", "menu_label")).toBe(true);
+  expect(hasRow(collisions, "site-1", "footer_line", "site-3", "footer_line")).toBe(true);
+  expect(hasRow(collisions, "site-2", "menu_label", "site-1", "menu_label")).toBe(true);
+  expect(hasRow(collisions, "site-3", "footer_line", "site-1", "footer_line")).toBe(true);
+  expect(collisions).toHaveLength(4);
+});
+
+test("findChromeCollisions reports each same-value field a peer also carries", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", {
+      menu_label: "Shared tagline for all",
+      footer_line: "Shared tagline for all"
+    }),
+    site("site-2", { menu_label: "Shared tagline for all" })
+  ]);
+  expect(hasRow(collisions, "site-1", "menu_label", "site-2", "menu_label")).toBe(true);
+  expect(hasRow(collisions, "site-1", "footer_line", "site-2", "menu_label")).toBe(true);
+  expect(hasRow(collisions, "site-2", "menu_label", "site-1", "footer_line")).toBe(true);
+  expect(collisions).toHaveLength(3);
+});
+
+test("findChromeCollisions never reports a site against itself", () => {
+  const collisions = findChromeCollisions([
+    site("site-1"),
+    site("site-2", {
+      menu_label: "Unique peer words here",
+      footer_line: "Unique peer words here"
+    })
+  ]);
+  expect(collisions).toEqual([]);
+});
+
 // short-label-variety: nav_labels:* and not_found.return_link are label fields;
 // a label repeat counts at any word count while prose fields keep the
 // four-word floor.
@@ -78,10 +127,42 @@ test("findChromeCollisions flags a repeated short label on nav fields", () => {
   expect(hasRow(collisions, "site-2", "nav_labels:/services", "site-1", "nav_labels:/about")).toBe(true);
 });
 
+test("findChromeCollisions flags a repeated short not_found.return_link", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", { not_found: { heading: "Gone", body: "Moved away.", return_link: "Home" } }),
+    site("site-2", { not_found: { heading: "Absent", body: "Elsewhere.", return_link: "home" } })
+  ]);
+  expect(hasRow(collisions, "site-1", "not_found.return_link", "site-2", "not_found.return_link")).toBe(true);
+  expect(hasRow(collisions, "site-2", "not_found.return_link", "site-1", "not_found.return_link")).toBe(true);
+});
+
 // A repeating label value stays refused when the string it repeats lives on a
 // prose field, and a prose string long enough to be a repeat stays refused
 // when it lands on a label field: the refusal is on the repeated string, not
 // on a same-class pair.
+test("findChromeCollisions flags cross-class repeats in both directions", () => {
+  const labelAgainstShortProse = findChromeCollisions([
+    site("site-1", { menu_label: "Menu" }),
+    site("site-2", { nav_labels: { "/about": "Menu" } })
+  ]);
+  expect(hasRow(labelAgainstShortProse, "site-2", "nav_labels:/about", "site-1", "menu_label")).toBe(true);
+  expect(hasRow(labelAgainstShortProse, "site-1", "menu_label", "site-2", "nav_labels:/about")).toBe(true);
+
+  const proseAgainstLabel = findChromeCollisions([
+    site("site-1", { footer_line: "Shared tagline for all" }),
+    site("site-2", { nav_labels: { "/about": "Shared tagline for all" } })
+  ]);
+  expect(hasRow(proseAgainstLabel, "site-1", "footer_line", "site-2", "nav_labels:/about")).toBe(true);
+  expect(hasRow(proseAgainstLabel, "site-2", "nav_labels:/about", "site-1", "footer_line")).toBe(true);
+});
+
+test("findChromeCollisions flags a repeated label normalized differently", () => {
+  const collisions = findChromeCollisions([
+    site("site-1", { nav_labels: { "/about": "Back to Home" } }),
+    site("site-2", { nav_labels: { "/services": "back  to home!" } })
+  ]);
+  expect(hasRow(collisions, "site-1", "nav_labels:/about", "site-2", "nav_labels:/services")).toBe(true);
+});
 
 // Group size proof (design C-L5): at N sites each label field meaning needs N
 // distinct destination-true labels, so all-distinct passes and one repeat

@@ -1208,6 +1208,46 @@ describe('prepare-briefs', () => {
     expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
   });
+
+test('F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    writeLedger(repo, ['site-1'], null);
+    const first = await runPrep(repo);
+    expectOk(first);
+    const assignmentsFile = path.join(repo.artifact, '_batch-assignments.yaml');
+    const published = fs.readFileSync(assignmentsFile, 'utf8');
+
+    const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-2',
+        opened_at: '2026-09-03T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-' + 'x'.repeat(30000),
+              replace_url: 'https://old.example/resource',
+              candidate_urls: ['https://new.example/a']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = await runPrep(repo);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('reason=unit-over-limit');
+    expect(r.stderr).toContain('unit=site-1/dilutor-choice-');
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.candidate.yaml'))).toBe(false);
+    expect(fs.readFileSync(assignmentsFile, 'utf8')).toBe(published);
+    expect(emittedHandoffs(repo, 2)).toEqual([]);
+  })
 });
 
 // editorial-direction criterion 2: every prepared brief outside the

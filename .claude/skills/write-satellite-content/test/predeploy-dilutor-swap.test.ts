@@ -1056,7 +1056,33 @@ describe('predeploy-dilutor-swap opener', () => {
       expect(ideas[1]).toEqual(completedBefore[1]);
       expect(ideas[2].idea.replace_url).toBe(OLD_URL);
     });
-  });
+  
+test('a pending idea holding a valid choice keeps its list and choice bytes; the blocked group takes the empty-candidate idea', async () => {
+      const repo = makeRepo();
+      seedTwoPages(repo, [OLD2_URL, NEW_A]);
+      const first = await runOpener(repo, OLD_URL);
+      expect(first.code, first.stderr).toBe(0);
+      const cycleId = lastCycle(repo).cycle_id;
+      const firstId = site1Ideas(repo)[0].idea.idea_id;
+      const choicePath = writeChoiceFile(repo, cycleId, firstId, [NEW_A, NEW_B, NEW_C], 'page-a');
+      const choiceBytes = fs.readFileSync(choicePath, 'utf8');
+
+      // The pending's fixed list alone holds A, the only URL the new idea
+      // can take: blocked by another idea is an exhaustion stage, so the
+      // withdrawn-URL group records the empty-candidate idea (brief
+      // criterion 1) while the fixed pending is never disturbed.
+      const second = await runOpener(repo, OLD2_URL);
+      expect(second.code, second.stderr).toBe(0);
+      expect(second.stderr).not.toContain('PREDEPLOY_NO_CANDIDATES');
+      const ideas = site1Ideas(repo);
+      expect(ideas.length).toBe(2);
+      expect(ideas[0].idea.idea_id).toBe(firstId);
+      expect(ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_B, NEW_C]);
+      expect(ideas[1].idea.replace_url).toBe(OLD2_URL);
+      expect(ideas[1].idea.candidate_urls).toEqual([]);
+      expect(fs.readFileSync(choicePath, 'utf8')).toBe(choiceBytes);
+    })
+});
 });
 
 // deployed-dilutor-swap (brief done-criteria 1-7): the swap command repairs
@@ -1541,6 +1567,84 @@ describe('deployed-dilutor-swap live repair', () => {
       expect(quiet.not_covered).not.toContain(siteId);
     }
   });
+
+test('refusals needing only a read run before the first ledger write', async () => {
+    const cases: { name: string; seed: (repo: RepoFixture) => void | Promise<void>; code: string; url?: string }[] = [
+      {
+        name: 'unbound URL',
+        seed: async (repo) => { await liveFixture(repo); },
+        code: 'PREDEPLOY_URL_NOT_BOUND',
+        url: NEW_C
+      },
+      {
+        name: 'stale fit',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
+          const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { binding: { config_sha256: string } };
+          doc.binding.config_sha256 = 'f'.repeat(64);
+          writeJson(file, doc);
+        },
+        code: 'PLAN_FIT_STALE'
+      },
+      {
+        name: 'citing page without an eligibility row',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const file = path.join(repo.artifact, '00-network', 'dilutor-eligibility.json');
+          const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { pages: { site_id: string; slug: string }[] };
+          doc.pages = doc.pages.filter((page) => !(page.site_id === 'site-1' && page.slug === 'page-a'));
+          writeJson(file, doc);
+        },
+        code: 'PREDEPLOY_FIT_PAGE_MISSING'
+      },
+      {
+        name: 'live citer without a snapshot',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          fs.rmSync(path.join(repo.control, 'deployed', 'site-1'), { recursive: true, force: true });
+        },
+        code: 'REPUBLISH_BASELINE_MISSING'
+      },
+      {
+        name: 'snapshot disagreeing with the last deploy',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const ledger = readLedger(repo);
+          writeJson(path.join(repo.control, 'ledger.json'), {
+            ...ledger,
+            phase_log: (ledger.phase_log as { site_id: string; output_hash: string }[]).map((entry) =>
+              entry.site_id === 'site-1' ? { ...entry, output_hash: 'f'.repeat(64) } : entry
+            )
+          });
+        },
+        code: 'REPUBLISH_BASELINE_MISMATCH'
+      },
+      {
+        name: 'deployed citer that is not live',
+        seed: async (repo) => {
+          await liveFixture(repo);
+          const ledger = readLedger(repo);
+          writeJson(path.join(repo.control, 'ledger.json'), {
+            ...ledger,
+            sites: (ledger.sites as { site_id: string; current_state: string }[]).map((site) =>
+              site.site_id === 'site-1' ? { ...site, current_state: 'approved' } : site
+            )
+          });
+        },
+        code: 'SATELLITE_REPUBLISH_REFUSED'
+      }
+    ];
+    for (const kase of cases) {
+      const repo = makeRepo();
+      await kase.seed(repo);
+      const before = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+      const result = await runOpener(repo, kase.url ?? OLD_URL);
+      expect(result.code, kase.name + ': ' + result.stdout).not.toBe(0);
+      expect(result.stderr, kase.name).toContain(kase.code);
+      expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8'), kase.name).toBe(before);
+    }
+  })
 });
 
 // attested-dilutor-sources: the swap removes the withdrawn URL's attestation

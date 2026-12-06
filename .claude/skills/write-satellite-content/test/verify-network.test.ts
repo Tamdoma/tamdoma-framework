@@ -4940,7 +4940,193 @@ describe('verify-network', () => {
       expect(staleAfterRepair.code).toBe(1);
       expect(staleAfterRepair.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
     });
-  });
+  
+test('copy short authored repeat: three-word prose routes paragraphs repairs', async () => {
+      const repo = makeRepo();
+      const repeated = 'Compare written estimates.';
+      twoSiteArticles(repo, repeated);
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + repeated + '\n');
+        writeEvidence(repo, siteId, 'page-01');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      }
+      const result = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stderr).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      expect(repairs.length).toBe(2);
+      for (const repair of repairs) {
+        expect(repair.kind).toBe('paragraphs');
+        expect((repair.items as string[]).some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated))).toBe(true);
+      }
+    })
+
+test('copy factual passage: a bound passage exempts every sentence', async () => {
+      const repo = makeRepo();
+      const passage = 'The report records one inspection per month. The schedule covers the whole year.';
+      twoSiteArticles(repo, passage);
+      writeTopicFacts(repo, ['site-1', 'site-2'].map((siteId) => ({
+        site_id: siteId,
+        slug: 'page-01',
+        page_kind: 'article',
+        display_title: 'Page 01',
+        facts: [{ ...TOPIC_FACT, excerpt: passage }]
+      })));
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + passage + '\n');
+        writeEvidence(repo, siteId, 'page-01', {
+          topicBindings: [{ fact_id: TOPIC_FACT.id, passage }]
+        });
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      }
+      const result = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    })
+});
+
+test('cross-site repeat: repeated marked disclaimer on a non-About page flags both sites', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
+    const disclaimer = 'This guide is written by one person with no outside staff.';
+    const body = 'intro notes.\n\n' + disclaimer + '\n';
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'page-01', 'article', body);
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01', { disclaimerSentences: [disclaimer] });
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    expect(repairs.every((e) => (e.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('This guide is written by one person with no outside staff')
+    ))).toBe(true);
+  })
+
+test('non-About authored repeat: an unmarked sentence repeated on two article pages flags both', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
+    const repeated = 'This guide is written by one person with no outside staff.';
+    const body = 'intro notes.\n\n' + repeated + '\n';
+    for (const siteId of ['site-1', 'site-2']) {
+      writePage(repo, siteId, 'page-01', 'article', body);
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    for (const siteId of ['site-1', 'site-2']) {
+      const other = siteId === 'site-1' ? 'site-2' : 'site-1';
+      const entry = repairs.find((e) => e.unit_id === siteId + '/page-01')!;
+      expect(entry.kind).toBe('paragraphs');
+      expect((entry.items as string[]).some((item) =>
+        item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated) && item.includes(other)
+      )).toBe(true);
+    }
+  })
+
+test('cross-site repeat: a shared sentence containing different links still flags', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeProviders(repo);
+    writePersona(repo, 'site-1');
+    writePersona(repo, 'site-2');
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
+    writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'about' }]);
+    // Same prose, same anchor text, different targets: compared on anchor
+    // text, so this still counts as one shared sentence.
+    writePage(repo, 'site-1', 'about', 'about',
+      'We read the [permit guide](https://one.example/permits) before filing.\n\nsite-1 keeps quiet notes.\n');
+    writePage(repo, 'site-2', 'about', 'about',
+      'We read the [permit guide](https://two.example/forms) before filing.\n\nsite-2 keeps quiet notes.\n');
+    for (const siteId of ['site-1', 'site-2']) {
+      writeBrief(repo, siteId, 'about', 'about');
+      writeEvidence(repo, siteId, 'about');
+    }
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://one.example/permits', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'about', kind: 'about', links: [{ kind: 'dilutor', target_url: 'https://two.example/forms', anchor_text: 'permit guide', anchor_type: 'dilutor', position: 'dilutor' }] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const one = repairs.find((e) => e.unit_id === 'site-1/about')!;
+    const two = repairs.find((e) => e.unit_id === 'site-2/about')!;
+    expect((one.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('We read the permit guide before filing') && item.includes('site-2')
+    )).toBe(true);
+    expect((two.items as string[]).some((item) =>
+      item.startsWith('cross_site_sentence_repeat:') && item.includes('site-1')
+    )).toBe(true);
+  })
+
+test('chrome gate: ten distinct label sets pass; one repeat flags the pair only', async () => {
+    const repo = makeRepo();
+    const sites = Array.from({ length: 10 }, (_, i) => 'site-' + (i + 1));
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    for (const siteId of sites) {
+      writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
+      writeEvidence(repo, siteId, 'page-01');
+      writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+    }
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+
+    // One label repeats between site-3 and site-7; every other label field on
+    // every site stays distinct, so only that pair is flagged.
+    writeChrome(repo, 'site-7', {
+      nav_labels: { '/topics': 'Topics site-7', '/about': 'About site-3' }
+    });
+    const repeat = await runVerify(repo, handoff);
+    expect(repeat.code, 'exit ' + repeat.code + ': ' + repeat.stderr + repeat.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(2);
+    const units = repairs.map((entry) => entry.unit_id).sort();
+    expect(units).toEqual(['site-3/chrome', 'site-7/chrome']);
+    for (const siteId of ['site-3', 'site-7']) {
+      const entry = repairs.find((repair) => repair.unit_id === siteId + '/chrome')!;
+      const peer = siteId === 'site-3' ? 'site-7' : 'site-3';
+      const items = entry.items as string[];
+      expect(items).toEqual([
+        'chrome_copy_repeat: ' + siteId + ' nav_labels:/about repeats ' + peer + ' nav_labels:/about: "About site-3"'
+      ]);
+      const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+      expect(brief.colliding_fields).toEqual(['nav_labels:/about']);
+      const peerStrings = brief.peer_strings as { site_id: string; field: string; value: string }[];
+      expect(peerStrings).toEqual([{ site_id: peer, field: 'nav_labels:/about', value: 'About site-3' }]);
+    }
+  })
 });
 
 describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
