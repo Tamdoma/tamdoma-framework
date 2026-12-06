@@ -31,7 +31,6 @@
 .claude/skills/_shared/libraries/page-measure.test.ts
 .claude/skills/_shared/libraries/satellite-site-capture.test.ts
 .claude/skills/_shared/scripts/check-site-design-header-fit.test.ts
-.claude/skills/_shared/scripts/check-site-design-network.test.ts
 .claude/skills/_shared/scripts/check-site-design-reachability.test.ts
 .claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts
 .claude/skills/_shared/scripts/check-site-design.test.ts
@@ -54,7 +53,6 @@
 .claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm.spec.ts
 .claude/skills/dev-build-astro/test/lead-trigger/run.js
 .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts
-.claude/skills/dev-build-astro/test/mpa-navigation/drift-meta.test.mjs
 .claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts
 .claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts
 .claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts
