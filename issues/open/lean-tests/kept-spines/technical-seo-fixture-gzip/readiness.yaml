@@ -3,4 +3,13 @@ produces: []
 grants: []
 retained: []
 proofs:
-  - "2026-12-06 door: the four paths and sizes read from main (git ls-tree -l); readers listed by grep over .claude for the two bundle paths; gzip round trip reproduces the main blobs (slots/technical-seo-cap-D.md)"
+  - operation: "four link CSVs, their readers and a gzip round trip on main"
+    command: "git ls-tree -l HEAD <four paths>; grep -rln 'modernmedicalfl-g2b-full|technical-seo-crawl' .claude --include=*.ts; gzip -n -9 per file, gunzip and sha256 against the main blob (slots/technical-seo-cap-B.md, -C.md, -D.md)"
+    identity: "operator local checkout"
+    target: "framework main checkout, main 80be6dae18"
+    version: "Bun 1.4.5, main 80be6dae18"
+    date: "2026-12-06"
+    result: "all four paths match main at 2,783,983 / 3,348,165 / 556,097 / 561,063 bytes; gzip -n -9 gives 387,985 bytes in total, each under 512 KB, and gunzip reproduces each main blob; readers as listed in brief.md"
+    cleanup: "none needed (read-only or scratch folder removed)"
+    limits: "no ingest run on gzipped input yet; that run is the leaf's criterion 4"
+    record: "issues/chart/lean-tests/slots/technical-seo-cap-merged.md"
