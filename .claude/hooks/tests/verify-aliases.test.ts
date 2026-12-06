@@ -666,6 +666,10 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   // collapsed to `true` directly: without the excuse the line is a silent
   // drop of the work the base body ran.
   for (const stepName of effectiveSteps(current, 'framework:verify')) {
+    // a step already true at base was judged when it was introduced; on a
+    // release consumer base is the release commit itself, where every
+    // heavy-out true line reads as unchanged rather than as a regression.
+    if ((script(base, stepName) ?? '').trim() === 'true') continue;
     if ((script(current, stepName) ?? '').trim() === 'true'
       && !trueBodyExcused(base, current, stepName, tree, allowedOrphans)) {
       missingNames.push(`${stepName} (true while reached)`);
