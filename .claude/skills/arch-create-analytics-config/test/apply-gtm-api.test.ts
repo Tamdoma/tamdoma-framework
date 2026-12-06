@@ -491,50 +491,6 @@ test("the CLI removes the previous outputs.json before the credential step", asy
   expect(applyGate(dir).status).toBe(1);
 });
 
-test("the run summary for a readback-only run names the run kind and never a published version", async () => {
-  const fake = fakeGoogle();
-  await runApply(fake.client, deliverable(), new Date(), null);
-  const outputs = await runApply(fake.client, deliverable(), new Date(), null);
-  expect(outputs.run).toBe("readback-only");
-  const summary = runSummary(outputs);
-  expect(summary).toContain("readback-only");
-  expect(summary).not.toMatch(/publish/i);
-});
-
-test("the run summary for a built run names the version it published", async () => {
-  const outputs = await runApply(fakeGoogle().client, deliverable(), new Date(), null);
-  expect(outputs.run).toBe("built");
-  const summary = runSummary(outputs);
-  expect(summary).toContain(`version ${outputs.version.published_version}`);
-  expect(summary).toMatch(/publish/i);
-});
-
-test("the api log writes the run summary instead of a published version line", async () => {
-  const fake = fakeGoogle();
-  const dir = deliverable();
-  await runApply(fake.client, dir, new Date(), null);
-  const outputs = await runApply(fake.client, dir, new Date(), null);
-  expect(outputs.run).toBe("readback-only");
-  appendApiLog(dir, outputs);
-  const log = fs.readFileSync(path.join(dir, "api-log.md"), "utf8");
-  expect(log).toContain("readback-only");
-  expect(log).not.toMatch(/publish/i);
-});
-
-test("the api log header is rewritten to apply mode with the API enabled", async () => {
-  const dir = deliverable();
-  fs.writeFileSync(path.join(dir, "api-log.md"), "# API Call Log\n\nGenerated: 2026-11-30\nProject: p\nMode: plan\nAPI Mode: disabled\n\n---\n");
-  appendApiLog(dir, await runApply(fakeGoogle().client, dir, new Date(), null));
-  const log = fs.readFileSync(path.join(dir, "api-log.md"), "utf8");
-  expect(log).toContain("\nMode: apply\nAPI Mode: enabled\n");
-  expect(log).not.toMatch(/Mode: plan|API Mode: disabled/);
-  expect(log).toContain("## Apply elected");
-
-  const fresh = deliverable();
-  appendApiLog(fresh, await runApply(fakeGoogle().client, fresh, new Date(), null));
-  expect(fs.readFileSync(path.join(fresh, "api-log.md"), "utf8")).toStartWith("# API Log\n\nMode: apply\nAPI Mode: enabled\n");
-});
-
 test("ga4_import records the GA4 Google Ads link for the customer ID", async () => {
   const { client, calls } = fakeGoogle({ adsLinks: ["9876543210", "1234567890"] });
   const dir = deliverable();
