@@ -1,3 +1,0 @@
-{
-  "failure_text": "PreToolUse:Skill hook error: [bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-skill.ts\"]: [tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:\n  - reason=context-over-limit skill=test-context-probe route=probe size=282079 pages_needed=11 max_pages=10 skill=test-context-probe errors=reason=context-over-limit skill=test-context-probe …\n[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:\n  - reason=context-over-limit skill=test-context-probe route=probe size=282079 pages_needed=11 max_pages=10\n"
-}
