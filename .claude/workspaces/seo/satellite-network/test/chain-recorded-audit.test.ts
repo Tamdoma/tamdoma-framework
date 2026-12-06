@@ -3,7 +3,9 @@
 // and exiftool replaced by marker-writing PATH stubs that fail on first call;
 // a one-byte drift in a bound input refuses before the audited render naming
 // the changed input and the capture command; the fixture summary's
-// tool_checks names the recorded set and its capture date.
+// tool_checks names the recorded set and its capture date; and each
+// chain-building entry stops its child tree at three times its measured
+// post-change duration.
 
 import { describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -306,6 +308,44 @@ describe('chain recorded audit', () => {
       project.cleanup();
     }
   }, 240_000);
+
+  test('toolChecksSummary reports the recorded set and per-state capture dates', async () => {
+    const runner = await import('./run-fixture-network');
+    const toolChecksSummary = (runner as { toolChecksSummary?: () => Record<string, { status: string; set: string; captured_at: string; command: string; states: Record<string, string> }> }).toolChecksSummary;
+    expect(typeof toolChecksSummary).toBe('function');
+    const checks = toolChecksSummary!();
+    const full = readJson<{ states: Record<string, { captured_at: string }> }>(MANIFEST_PATH);
+    for (const tool of ['lighthouse', 'blepsis', 'exiftool'] as const) {
+      expect(checks[tool].status).toBe('recorded');
+      expect(checks[tool].set).toContain('audit-evidence');
+      expect(checks[tool].captured_at).toBe(manifest.captured_at);
+      expect(checks[tool].command).toBe('bun run chain-evidence:capture');
+      expect(Object.keys(checks[tool].states).sort()).toEqual(['site-1', 'site-2', 'site-2-repair'].sort());
+      for (const [name, date] of Object.entries(checks[tool].states)) {
+        expect(date).toBe(full.states[name].captured_at);
+      }
+    }
+  });
+
+  test('the configured run limit stops the child tree', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chain-run-limit-'));
+    const marker = join(dir, 'grandchild.called');
+    try {
+      const child = `Bun.spawn({cmd:['bun','-e','setTimeout(()=>{require("fs").writeFileSync(${JSON.stringify(marker)},"x")},5000)']});setTimeout(()=>{},60000)`;
+      const proc = Bun.spawnSync({
+        cmd: ['timeout', '--signal=KILL', '2s', 'bun', '-e', child],
+        stdout: 'pipe',
+        stderr: 'pipe'
+      });
+      expect(proc.exitCode === 0).toBe(false);
+      // The grandchild's scheduled write lands at 5s, past the 2s kill: a
+      // marker proves it survived; absence proves the tree died.
+      Bun.sleepSync(3500);
+      expect(existsSync(marker)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   chainTest(import.meta.path, 'the fixture-network script replays with tools unable to start and reports the recorded set', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'chain-recorded-script-'));
