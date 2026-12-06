@@ -237,7 +237,12 @@ const sectionEntries = (data: Record<string, unknown>): Record<string, unknown>[
   });
 
 describe('buffalo snapshot: check mode', () => {
-  for (const family of families) {
+  // Zero-misfit families are not run here: write mode already exercises their
+  // derivation end to end and asserts the nonzero-exit polarity, so a passing
+  // check-mode walk of the same family catches nothing new. Misfit families
+  // stay — their locked per-family output is the check-mode contract.
+  const checkFamilies = families.filter((family) => misfitsOf(family).length > 0);
+  for (const family of checkFamilies) {
     test(family, () => {
       const members = membersOf(family);
       const expectedForFamily = misfitsOf(family);

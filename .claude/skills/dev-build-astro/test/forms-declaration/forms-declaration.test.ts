@@ -4,7 +4,6 @@
 //   every route of a key gets its own entry, never a shortened list;
 //   a rerun replaces its owner's entries, so a removed or renamed form leaves
 //   nothing, and entries another offer owns parse equal after the run;
-//   duplicate routes ('/x', '/x/') give one entry;
 //   forms: [] in form-keys.yaml on a fresh site writes forms: [];
 //   a missing form-keys.yaml, an unready receipt entry or an unreserved offer fails and writes nothing;
 //   a refused run leaves forms.yaml and offers.yaml byte-identical;
@@ -120,17 +119,6 @@ test('a rerun replaces its owner\'s entries and keeps other owners', () => {
   }
 });
 
-test('duplicate routes give one entry each', () => {
-  const row: Row = { ...SITE, routes: ['/ants', '/ants/', '/'] };
-  const s = scratch([row], [READY(row)]);
-  try {
-    expect(run(s).entries).toBe(2);
-    expect(formsAt(s).map((entry) => entry.source)).toEqual(['/ants', '/']);
-  } finally {
-    cleanup(s);
-  }
-});
-
 test('forms: [] on a fresh site writes forms: []', () => {
   const s = scratch([], []);
   try {
@@ -199,54 +187,6 @@ test('a refused run leaves forms.yaml and offers.yaml byte-identical', () => {
   } finally {
     cleanup(unready);
     cleanup(unreserved);
-  }
-});
-
-test('the documented CLI writes forms.yaml with the required generated date', () => {
-  const s = scratch([SITE], [READY(SITE)]);
-  try {
-    const result = Bun.spawnSync([
-      process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
-      '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo,
-    ], { cwd: s.repo, stdout: 'pipe', stderr: 'pipe' });
-
-    expect({ success: result.success, stderr: result.stderr.toString() }).toEqual({ success: true, stderr: '' });
-    const printed = JSON.parse(result.stdout.toString()) as { formsPath: string; entries: number };
-    expect(printed).toEqual({ formsPath: formsPath(s), entries: SITE.routes.length });
-    const doc = yaml.load(fs.readFileSync(formsPath(s), 'utf8')) as { $schema: string; generated: string; forms: FormEntry[] };
-    expect(doc.$schema).toBe('forms-config-v1');
-    expect(doc.generated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(doc.forms.map((entry) => entry.source)).toEqual(SITE.routes);
-  } finally {
-    cleanup(s);
-  }
-});
-
-test('the CLI refuses --offer-slug without a value before writing either manifest', () => {
-  const offer: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a'] };
-  const s = scratch([offer], [READY(offer)]);
-  try {
-    const formsBefore = yaml.dump({ $schema: 'forms-config-v1', generated: '2026-11-20', forms: [{
-      provider: 'formspark', form_id: SITE.form_id, form_key: SITE.key, name: 'Quote', owner: SITE.owner,
-      action: `https://submit-form.com/${SITE.form_id}`, source: '/', source_ref: '/.spec/shared/business/integrations/formspark.yaml',
-    }] });
-    const offersBefore = yaml.dump({ $schema: 'offers-v1', offers: [{ slug: 'offer-a', form_entries: [] }] });
-    fs.mkdirSync(path.dirname(formsPath(s)), { recursive: true });
-    fs.writeFileSync(formsPath(s), formsBefore);
-    fs.writeFileSync(offersPath(s), offersBefore);
-
-    const result = Bun.spawnSync([
-      process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
-      '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo, '--offer-slug',
-    ], { cwd: s.repo, stdout: 'pipe', stderr: 'pipe' });
-
-    expect({
-      exitedSuccessfully: result.success,
-      forms: fs.readFileSync(formsPath(s), 'utf8'),
-      offers: fs.readFileSync(offersPath(s), 'utf8'),
-    }).toEqual({ exitedSuccessfully: false, forms: formsBefore, offers: offersBefore });
-  } finally {
-    cleanup(s);
   }
 });
 

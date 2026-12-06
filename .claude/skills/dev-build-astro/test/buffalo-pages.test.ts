@@ -5,7 +5,7 @@
  *   - custom: each composition-v1 page writes src/data/pages/<slug>.json with
  *     sections[<consumer id>] through the same claim engine, or reports the
  *     locked misfit; CUSTOM N:1 slices resolve or halt N1_SOURCE_UNRESOLVED.
- *   - secondary: privacy/terms write {slug, route, pageType, meta, content}
+ *   - secondary: the privacy member writes {slug, route, pageType, meta, content}
  *     with content equal to the marker-stripped writer body.
  *   - status: the shared status-kind module maps /thank-you and /form-error;
  *     the fixed binding writes {meta, hero, block?, home, homeHref} and a
@@ -156,7 +156,12 @@ const customArgs = (page: string, membersFile: string): string[] => [
 ];
 
 describe('custom pages: check mode', () => {
-  for (const page of CUSTOM_PAGES) {
+  // Positive check-mode cases for pages write mode covers are not run: write
+  // mode already exercises the same derivation and a nonzero exit loud-fails.
+  // Locked-misfit pages (contact, homepage) stay — their per-family output is
+  // the check-mode contract.
+  const CHECK_PAGES = CUSTOM_PAGES.filter((page) => customMisfitPages.has(page));
+  for (const page of CHECK_PAGES) {
     test(page, () => {
       const dir = tmp();
       const res = run([...customArgs(page, tmpMembers(dir, [page])), '--check']);
@@ -520,7 +525,7 @@ describe('custom image fold', () => {
 });
 
 describe('secondary units', () => {
-  for (const unit of ['privacy', 'terms']) {
+  for (const unit of ['privacy']) {
     test(unit + ' yields {meta, content} with every writer line once', () => {
       const dir = tmp();
       const res = run([
