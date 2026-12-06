@@ -433,9 +433,15 @@ test("serveMediaRange streams a late window and cancels the source before it end
     expect(response.headers.get("content-range")).toBe(`bytes 2097152-2098175/${file.length}`);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.subarray(2097152, 2098176));
     // The abort lands on the origin socket asynchronously after the window
-    // closes; give workerd a beat before asserting.
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    // closes. Poll instead of a fixed beat: under verify-lane load the cancel
+    // outlived the old 250ms settle and the case failed on a correct kit; the
+    // 7s bound stays inside the server's 8s hold fallback, so a non-cancelling
+    // kit still fails this assertion deterministically.
     const windowFetch = perFetch.at(-1)!;
+    const cancelDeadline = performance.now() + 7000;
+    while (!windowFetch.cancelled && performance.now() < cancelDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
     expect(windowFetch.cancelled).toBe(true);
     // The hold at chunk 48 means chunks 48-63 can only have left the socket
     // after the cancel arrived: sent < 64 proves the source stopped before

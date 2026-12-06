@@ -1226,13 +1226,27 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
           // close and the handler drain: the caller is never told the
           // capture failed while its page work is still issuing calls.
           interception.closing = true;
-          await context.close();
-          while (interception.handlers.size > 0) {
-            for (const result of await Promise.allSettled([...interception.handlers])) {
-              if (result.status === "rejected" && !(interception.closing && isContextDisposed(result.reason))) interception.fail(result.reason);
+          const teardown = (async () => {
+            await context.close();
+            while (interception.handlers.size > 0) {
+              for (const result of await Promise.allSettled([...interception.handlers])) {
+                if (result.status === "rejected" && !(interception.closing && isContextDisposed(result.reason))) interception.fail(result.reason);
+              }
             }
+            await interception.navigate?.catch(() => undefined);
+          })();
+          if (routeError !== undefined || interception.firstFailure !== undefined) {
+            // The outcome is already decided; teardown is politeness. A browser
+            // that misses the close-cancellation of in-flight route.fetch
+            // handlers would otherwise hold this drain until the origin server
+            // drops the sockets (Node's default requestTimeout is 300s),
+            // stretching a failed capture to the test timeout. Handlers left
+            // behind reject into the disposed context noiselessly (the 708/712
+            // guards already treat closing errors as noise).
+            await Promise.race([teardown, new Promise((resolve) => setTimeout(resolve, 10_000))]);
+          } else {
+            await teardown;
           }
-          await interception.navigate?.catch(() => undefined);
         }
         const failure = routeError ?? interception.firstFailure;
         if (failure !== undefined) {
