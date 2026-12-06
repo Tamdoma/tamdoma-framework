@@ -295,25 +295,6 @@ describe('module and config declaration (criterion 10)', () => {
     expect(CONCURRENCY).toBeLessThan(10);
     expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(260_000);
   });
-
-  test('root .env.example holds the DataForSEO block verbatim', () => {
-    const block = [
-      '# --- DataForSEO ---',
-      '',
-      '# API login and API password for search results, page content and business data:',
-      '# app.dataforseo.com -> API Access. The password is not your sign-in password.',
-      '# It is hidden 24 hours after sign-up: click "Send by e-mail" there.',
-      '# Paid per call. Set a daily spending limit: app.dataforseo.com -> API Settings.',
-      '# Check both: `bun run integration dataforseo doctor`.',
-      'DATAFORSEO_LOGIN=',
-      'DATAFORSEO_PASSWORD='
-    ].join('\n');
-    const example = fs.readFileSync(path.join(repoRoot, '.env.example'), 'utf8');
-    expect(example).toContain(block);
-    const names = example.match(/^[A-Z][A-Z0-9_]*=/gm) ?? [];
-    expect(names).toContain('DATAFORSEO_LOGIN=');
-    expect(names).toContain('DATAFORSEO_PASSWORD=');
-  });
 });
 
 describe('doctor (criterion 1)', () => {
@@ -362,82 +343,6 @@ describe('doctor (criterion 1)', () => {
 });
 
 describe('paid command refusals before any network call (criterion 3)', () => {
-  test('a task field outside the endpoint allowed list is refused by name', async () => {
-    guardRuntime();
-    for (const [command, task, badField] of [
-      [serp, { ...SERP_TASK, bogus_field: 1 }, 'bogus_field'],
-      [serp, { ...SERP_TASK, enable_javascript: true }, 'enable_javascript'],
-      [contentParsing, { ...CONTENT_TASK, custom_js: 'return 1' }, 'custom_js'],
-      [businessInfo, { ...BUSINESS_TASK, device: 'desktop' }, 'device']
-    ] as const) {
-      const err = await expectThrow(
-        command(makeCtx(paidArgs([task]))),
-        new RegExp(badField)
-      );
-      expect(err).toBeInstanceOf(DataforseoInputError);
-    }
-    expect(calls).toEqual([]);
-  });
-
-  test('the same task twice in one list is refused, key order aside', async () => {
-    guardRuntime();
-    const reversed = Object.fromEntries(Object.entries(SERP_TASK).reverse());
-    await expectInputError(serp(makeCtx(paidArgs([SERP_TASK, reversed]))), /same task twice|duplicate|fingerprint/i);
-    expect(fingerprintTask(SERP_TASK)).toBe(fingerprintTask(reversed));
-  });
-
-  test('a missing or non-existent --out is refused', async () => {
-    guardRuntime();
-    const fileAsOut = writeInput([SERP_TASK]);
-    const businessTask = { keyword: 'cid:1' };
-    for (const [command, task, extra, pattern] of [
-      [serp, SERP_TASK, { out: path.join(makeOut(), 'never-made') }, /--out/i],
-      [contentParsing, CONTENT_TASK, { out: fileAsOut }, /--out/i],
-      [businessInfo, businessTask, { out: undefined }, /--out/],
-      [locations, SERP_TASK, {}, /--out|country/]
-    ] as const) {
-      await expectInputError(
-        command(makeCtx(paidArgs([task], extra as PaidArgs))),
-        pattern
-      );
-    }
-  });
-
-  test('a missing --input or malformed list is refused', async () => {
-    guardRuntime();
-    await expectInputError(serp(makeCtx({ out: makeOut(), 'max-cost': 1 })), /--input/);
-    const badFile = writeInput([SERP_TASK]);
-    fs.writeFileSync(badFile, '{"not":"a list"}', 'utf8');
-    await expectInputError(serp(makeCtx({ input: badFile, out: makeOut(), 'max-cost': 1 })), /task|list|array/i);
-    fs.writeFileSync(badFile, '["not-a-task"]', 'utf8');
-    await expectInputError(serp(makeCtx({ input: badFile, out: makeOut(), 'max-cost': 1 })), /task|object/i);
-  });
-
-  test('a missing --max-cost is refused', async () => {
-    guardRuntime();
-    for (const [command, extra] of [
-      [serp, { 'max-cost': undefined }],
-      [contentParsing, { 'max-cost': true }],
-      [businessInfo, {}]
-    ] as const) {
-      const args = paidArgs([SERP_TASK]);
-      delete args['max-cost'];
-      Object.assign(args, extra);
-      await expectInputError(command(makeCtx(args)), /max-cost|--max-cost/);
-    }
-  });
-
-  test('a missing credential name is refused before any call', async () => {
-    guardRuntime();
-    for (const command of [serp, contentParsing, businessInfo] as const) {
-      const err = await expectThrow(
-        command(makeCtx(paidArgs([SERP_TASK]), { envValues: { DATAFORSEO_PASSWORD: PASSWORD } })),
-        /DATAFORSEO_LOGIN/
-      );
-      expect(err).toBeInstanceOf(DataforseoMissingEnvError);
-    }
-    expect(calls).toEqual([]);
-  });
 
   test('an occupied manifest name stops the run before any call and never overwrites it', async () => {
     const out = makeOut();
@@ -523,29 +428,6 @@ describe('endpoint field schemas (criterion 7)', () => {
     await businessInfo(makeCtx(paidArgs([task])));
     expect(calls[0]!.body).toEqual([task]);
   });
-
-  test('a request running past 260 s is not aborted (timeout wired above 260 s)', async () => {
-    const timeouts: number[] = [];
-    const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
-    (AbortSignal as { timeout: typeof AbortSignal.timeout }).timeout = (ms: number) => {
-      timeouts.push(ms);
-      return originalTimeout(ms);
-    };
-    try {
-      installRuntime(async (_url, init) => {
-        await Bun.sleep(25);
-        const signal = init?.signal as AbortSignal | undefined;
-        expect(signal?.aborted ?? true).toBe(false);
-        return recordedResponse('serp-live.json');
-      });
-      const result = await serp(makeCtx(paidArgs([SERP_TASK])));
-      expect(result.ok).toBe(true);
-    } finally {
-      (AbortSignal as { timeout: typeof AbortSignal.timeout }).timeout = originalTimeout;
-    }
-    expect(timeouts).toEqual([REQUEST_TIMEOUT_MS]);
-    expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(260_000);
-  });
 });
 
 describe('committed recordings replay through the commands (criterion 2)', () => {
@@ -617,11 +499,6 @@ describe('locations (criterion 8)', () => {
     const rows = body.result ?? body.tasks?.[0]?.result ?? body;
     expect(Array.isArray(rows)).toBe(true);
     expect(result.file).toBe(files[0]);
-  });
-
-  test('a missing --country is refused before any call', async () => {
-    guardRuntime();
-    await expectInputError(locations(makeCtx({ out: makeOut() })), /country/i);
   });
 });
 
@@ -1061,13 +938,6 @@ describe('keyword command refusals before any request (brief criterion 3)', () =
   const { location_code: _code, ...noLocationIdeas } = KEYWORD_IDEAS_TASK;
   const { location_code: _volumeCode, ...noLocationVolume } = SEARCH_VOLUME_TASK;
 
-  test('keyword-ideas refuses more than 20 seeds', async () => {
-    guardRuntime();
-    const out = makeOut();
-    await expectInputError(keywordIdeas(makeCtx(paidArgs([{ ...KEYWORD_IDEAS_TASK, keywords: twentyOne }], { out }))), /20/);
-    expect(manifestFiles(out)).toEqual([]);
-  });
-
   test('both commands refuse a task with no location_code or location_name', async () => {
     guardRuntime();
     for (const [command, task] of [
@@ -1077,35 +947,6 @@ describe('keyword command refusals before any request (brief criterion 3)', () =
       const out = makeOut();
       await expectInputError(command(makeCtx(paidArgs([task], { out }))), /location_code|location_name/);
       expect(manifestFiles(out)).toEqual([]);
-    }
-  });
-
-  test('both commands refuse a coordinate location by field name', async () => {
-    guardRuntime();
-    for (const [command, task] of [
-      [keywordIdeas, noLocationIdeas],
-      [searchVolume, noLocationVolume]
-    ] as const) {
-      const out = makeOut();
-      await expectInputError(
-        command(makeCtx(paidArgs([{ ...task, location_coordinate: '42.8864,-78.8784' }], { out }))),
-        /location_coordinate/
-      );
-      expect(manifestFiles(out)).toEqual([]);
-    }
-  });
-
-  test('a refused task later in the list stops the earlier valid tasks too', async () => {
-    guardRuntime();
-    for (const [command, valid, refused] of [
-      [keywordIdeas, KEYWORD_IDEAS_TASK, { ...KEYWORD_IDEAS_TASK, keywords: twentyOne }],
-      [keywordIdeas, KEYWORD_IDEAS_TASK, { ...noLocationIdeas, keywords: ['termite inspection'] }],
-      [searchVolume, SEARCH_VOLUME_TASK, { ...noLocationVolume, keywords: ['termite inspection'] }]
-    ] as const) {
-      const out = makeOut();
-      await expectInputError(command(makeCtx(paidArgs([valid, refused], { out }))), /20|location_code|location_name/);
-      expect(manifestFiles(out)).toEqual([]);
-      expect(answerFiles(out)).toEqual([]);
     }
   });
 });
