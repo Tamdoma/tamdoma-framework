@@ -1,0 +1,6 @@
+slug: cut-heavy-astro-deploy
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by:
+  - cut-heavy-hooks-shared

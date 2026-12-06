@@ -1,0 +1,12 @@
+slug: verify-scoped-collapse
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by:
+  - verify-area-lanes
+  - cut-heavy-emdash
+  - cut-heavy-astro-deploy
+  - cut-heavy-satellite
+  - cut-heavy-hooks-shared
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

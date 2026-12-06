@@ -28,6 +28,7 @@ Route: lifecycle
 
 ## Pending steps
 
+- Retired 2026-12-06: `rejects-swap-rest` (retired/rejects-swap-rest), by lean-tests forks/scoped-verify.md Taken Q3; the landed run kept zero swaps.
 ## Mode record
 
 - mode 2026-12-06T08:33:57Z t4vv /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/fc6b10e2-6347-449d-828b-362961d6ef3e.jsonl: changed list: semi-autopilot, framework-speed-wins added and taken next (operator, 2026-12-06: "ask the consultants to think extra hard and be very creative ... Then chart it out on autopilot. Small to medium changes that will move the needle a lot."); consultants B, C, D door-created, restarted at higher effort for this chart per "think extra hard"; signposts issues/chart/framework-lean/forks/signposts.md and semi-signposts.md (verbatim copies in forks/); remaining handed list unchanged, lean-astro-lane resumes after this chart

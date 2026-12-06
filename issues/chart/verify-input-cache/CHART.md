@@ -25,6 +25,8 @@ none
 
 - Turn-on of skipping. Owner: the door (any chart-issues door on framework). Prerequisite: `verify-lane-ledger` merged and its ledger holding rows from real lands. Step: show the operator the per-member ledger data (would-skips, misses, first-leg reds, unknowns, CPU) and ask the turn-on bound, the audit interval, the record age limit, what happens to unlocked-install lanes, and `merge-slow` noise. Then hand off `verify-lane-skip` (lane-cache.md Taken item 5 and correction). Check: `verify-lane-skip` folder under issues/open/verify-input-cache.
 
+- verify-lane-ledger: retired 2026-12-06 before any code (plan.synthesis, no branch or commits) by the operator decision in lean-tests forks/scoped-verify.md Taken Q2/Q3: the framework-side log-only scope gate in run-verify-stages.ts (leaf verify-scoped-collapse) replaces V3 for the framework. Asked by t4vv, B, C, D agreed. Leaf files kept at retired/. The turn-on step above is void.
+
 ## Mode record
 
 - mode 2026-12-05T22:12:00Z t57w /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/4dace0c5-aa4d-487d-918e-f0f17e4c4469.jsonl: on full autopilot; handed verify-fixture-builds, verify-input-cache; consultants B t5fn (claude claude-fable-5-2 high), C t5fp (agy neon xhigh), D t5fq (pi openai/gpt-6.2-astra high), door-created

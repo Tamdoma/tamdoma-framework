@@ -24,6 +24,8 @@ Route: lifecycle
   - Started 2026-12-06T01:55:20Z after land 9f130608 ended merged at 01:54:24Z. Throttle snapshot 3829920262 usec (direct/v1-throttle-snapshot.txt), most of it during 9f130608's run under the cap. 9f130608 started before the cap and is in neither window (direct/v1-trial.py base filter). Baseline re-read unchanged: 72 attempts, 18 red, merged median 11.1 min, stall share 0.134.
   - Verdict 2026-12-06T07:36Z: harm fail, cap reverted (`cpu.max` reads `max 100000`). After 8 of 10 attempts: 2 reds, both site-build-trim-area (5be98a6e, 9c2f283b), with failing names in `timeouts`; the fail line is 2 or more, so the remaining 2 cannot change it. Also: merged median 13.7 min (limit 14.1), stall share 0.249 against 0.134 baseline, throttled 41,603 s since the snapshot. Reader fix the same day: the output was cut at 20,000 characters, which broke JSON parsing; the cut is removed.
 
+- emdash-shared-setup: retired 2026-12-06 before any code (plan.synthesis, no branch or commits) by the operator decision in lean-tests forks/scoped-verify.md Taken Q1/Q3: no recurring framework test builds a site, boots a server or drives a browser, so no emdash setup is left to share. Asked by t4vv, B, C, D agreed. Leaf files kept at retired/.
+
 ## Mode record
 
 - mode 2026-12-05T22:12:00Z t57w /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/4dace0c5-aa4d-487d-918e-f0f17e4c4469.jsonl: on full autopilot; handed verify-fixture-builds, verify-input-cache; consultants B t5fn (claude claude-fable-5-2 high), C t5fp (agy neon xhigh), D t5fq (pi openai/gpt-6.2-astra high), door-created

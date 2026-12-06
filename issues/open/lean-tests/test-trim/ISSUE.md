@@ -15,11 +15,15 @@
 - [emdash-trim-area](emdash-trim-area/brief.md): emdash tests (97 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [n1-released-trim-area](n1-released-trim-area/brief.md): n1-released tests (12 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [hook-guard-trim-area](hook-guard-trim-area/brief.md): hook-guard tests (69 files), one leaf by function under the 2026-12-05 keep rule, carrying the retired hook-guard-test-audit's two commits; eight files left to lean-check-classes.
-- [slow-case-cut-landed](slow-case-cut-landed/brief.md): delete every test case and runner of 5 s or more in the merged site-build, shared-workflow, deploy, hook-cli and satellite-content areas (forks/slow-tests.md).
-- [slow-case-cut-emdash](slow-case-cut-emdash/brief.md): the same cut for emdash and hook-lane, after their trim leaves.
-- [slow-case-cut-satellite](slow-case-cut-satellite/brief.md): the same cut for satellite-chain, -plan and -render, after their trim leaves.
+- slow-case-cut-landed, slow-case-cut-emdash, slow-case-cut-satellite: retired 2026-12-06 (lean-tests forks/scoped-verify.md Taken Q3), re-cut as the cut-heavy leaves below.
+- [cut-heavy-hooks-shared](cut-heavy-hooks-shared/brief.md): delete every build, boot or browser test and every case or runner of 5 s or more in hooks, `_shared`, test-verify, design-impeccable, factory-update and lens connector; goes first.
+- [cut-heavy-astro-deploy](cut-heavy-astro-deploy/brief.md): the same cut for dev-build-astro and dev-cf-workers-deploy, after hooks-shared.
+- [cut-heavy-emdash](cut-heavy-emdash/brief.md): the same cut for dev-build-emdash, emdash spine included, after verify-area-lanes.
+- [cut-heavy-satellite](cut-heavy-satellite/brief.md): the same cut for the satellite render, network, audit and plan skills, after hooks-shared, emdash and the satellite trims.
 - [verify-area-lanes](verify-area-lanes/brief.md): Split the emdash and satellite-network verify scripts into area lanes and the heavy chain, timed before and after (supersedes verify-lane-split).
-- [verify-area-collapse](verify-area-collapse/brief.md): The final verify collapse into area lanes, consuming the trim leaves and the area lanes (supersedes verify-collapse).
+- verify-area-collapse: superseded 2026-12-06 by verify-scoped-collapse (lean-tests forks/scoped-verify.md Taken Q3).
+- [verify-scoped-collapse](verify-scoped-collapse/brief.md): flat area lanes with no heavy chain, the K1 tool refusal, K2 10 s case limit and K3 test-count lock, and the #1015 rerun fix.
+- [verify-scope-gate](verify-scope-gate/brief.md): a log-only gate that records which area lanes a merge could skip, skipping nothing.
 
 Superseded 2026-12-05 (lean-tests lane-shape Q1 (a)): `verify-lane-split` and `verify-collapse` named in the briefs above read as `verify-area-lanes` and `verify-area-collapse`; a leaf that deletes a test file named in a serial script removes that path in the same diff.
 

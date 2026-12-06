@@ -1,0 +1,24 @@
+# Brief: cut-heavy-emdash
+
+## What
+
+Delete every recurring test case and runner of `.claude/skills/dev-build-emdash/` that builds a site, boots a dev or preview server, wrangler or workerd, or drives a browser. This covers cheap, core and on-demand suites, and the kept emdash spine goes whole. Then every remaining owned case or runner that took 5 s or more in the latest green land log is deleted or reduced to fast stages on tiny recorded input. In-process port-0 mock doubles that answer in well under a second stay. Where a deleted case, runner or stage is the only catcher of a P1-P11 row or a risk area, the same diff adds a fast replacement in an existing wired test file of this area.
+
+## Why
+
+Operator, 2026-12-06, verbatim (lean-tests forks/scoped-verify.md): "Lol, we shouldn't be even doing this ever unless we're changing something about the emdash, and the test should DEFINITELY not be a full rebuild of anything. This is just stupid." Then: "The tests should be small and nimble, testing key parts and components, not these slogs that slow the entire system down and eat tokens like crazy. This is NOT WHAT I WNAT!" Then: "No full rebuilds. The e2e tests happen only when we're doing something for the first time, and then the smaller tests keep the most crucial deterministic components safe."
+
+Scoped-verify Taken Q1 and Q3 hand this area to its own cut leaf. In the latest green land, `test:emdash-conversion` ran 849 s, all of core's wall time, and about 2,000 of its 2,150 test-seconds built, booted or browsed (slots/scoped-verify-B.md:15,22).
+
+## Done-criteria
+
+1. The nomination script and its output are in `implementation/`. The output names the land log it read (run id and sha). It lists each owned case and runner that builds, boots or drives a browser, with the file:line of the call that does it, direct, through a helper or through a spawned script. It lists each owned case and runner of 5 s or more with its file, title and seconds from that log. Each owned runner line has its seconds from one `akrogon run-check`. Paths that ran no case in the land log are listed as uncovered for time and are still read.
+2. Each case and runner listed as build, boot or browser is deleted, kept spines included: `test/spine.test.ts` goes whole, with the proof runner in `scripts/spine.ts` and `spine:emdash` (`package.json:67`), unless the report names a distinct product caller. Each in-process port-0 mock double that stays is named in the report with its measured time.
+3. Each remaining listed case or runner of 5 s or more is deleted or reduced to fast stages on tiny recorded input. No kept case carries a per-case timeout above 10000 (for example `}, 60000)`): such overrides are stripped. One `akrogon run-check` of the area's lanes after the cut shows no owned case or runner at 5 s or more. Its log is in the report.
+4. For each deleted case, runner or stage that was the only catcher of a P1-P11 row or a risk area (login and access, money and spend, data loss, outside service contract), the report names the failure it caught. The same diff adds a replacement inside an existing wired test file of this area. The replacement runs under 5 s, is green on the head, and a plant in a scratch worktree turns it red. Each only-catcher the design lists is answered by its replacement or by the surviving case that catches the same failure. Any other deleted case with another catcher names that catcher.
+5. Each new case names, in its title, the wrong outcome it catches, and uses the smallest input that shows it (L2). No new test file is added. A one-time end-to-end proof, if the leaf needs one, runs once through `akrogon run-check`, and its log goes in the report (L1).
+6. The nomination, run again after the cut, lists no build, boot or browser call in owned files. Its output is in the report.
+7. A deleted file named in the `verify-area-lanes` serial script (`test:emdash-conversion:serial`) or its ignore list leaves that line in the same diff. A serial script left empty is set to `true`, and its pin in `verify-aliases.test.ts` is updated in the same diff. A `package.json` script whose runner or folder has no case left keeps its own line, set to `true`. No lane line (`framework:verify:*`, `rest-*`, `core-*`) is edited. A deleted file listed in `.claude/hooks/tests/verify-on-demand.txt` loses that one line in the same diff. Fixtures, test-only helpers and runners that no surviving tracked test, product script or skill reads after the deletes are gone, shown by a run over every tracked test that read them.
+8. The report gives the count and summed seconds of the deleted cases and runners, the before and after seconds of each reduced one, and the count of replacements added.
+9. Each deleted or modified test file has one `Test-Change` line, written by script, citing this leaf's rule.
+10. After each coherent group, the leaf commits and records the completed scope in `implementation/report.md`.

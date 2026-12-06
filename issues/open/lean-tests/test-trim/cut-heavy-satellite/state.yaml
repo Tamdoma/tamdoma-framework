@@ -1,0 +1,11 @@
+slug: cut-heavy-satellite
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by:
+  - verify-area-lanes
+  - satellite-chain-trim-area
+  - satellite-plan-trim-area
+  - satellite-render-trim-area
+  - cut-heavy-hooks-shared
+  - cut-heavy-emdash
