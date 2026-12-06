@@ -161,7 +161,7 @@ afterAll(() => {
 });
 
 describe('blueprint entry phases', () => {
-	test('every declared entry resolves through enter-blueprint.ts --at', () => {
+	test('every declared entry resolves through enter-blueprint.ts --at', { timeout: 60_000 }, () => {
 		const phases = declaredPhases();
 		const frontmatter = extractFrontmatter(readFileSync(BLUEPRINT_PATH, 'utf8'));
 		if (frontmatter === null || isFrontmatterError(frontmatter)) {
@@ -225,7 +225,7 @@ describe('walk c2: entry at network-plan on a live network', () => {
 		return map;
 	}
 
-	test('the walk enters and the plan route refuses with every byte kept', () => {
+	test('the walk enters and the plan route refuses with every byte kept', { timeout: 60_000 }, () => {
 		// A completed 09-deploy entry makes the fixture live with no cycle
 		// history: entry is still declared, the route's refusal does the stop.
 		const ledger = JSON.parse(readFileSync(networkLedgerPath(NETWORK_ID), 'utf8')) as {

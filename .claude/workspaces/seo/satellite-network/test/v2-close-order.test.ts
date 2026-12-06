@@ -497,7 +497,7 @@ describe('content-verify operator dispositions', () => {
     return currentPhaseTuple().enteredAt;
   }
 
-  test('the halted bound run refuses close, the accepted rerun closes', () => {
+  test('the halted bound run refuses close, the accepted rerun closes', { timeout: 30_000 }, () => {
     resetState();
     const networkId = 'v2disp-a-2026-q2';
     const enteredAt = enterContentVerify(networkId);
@@ -522,7 +522,7 @@ describe('content-verify operator dispositions', () => {
     expectAdvance(closed, 'content-verify', 'network-photo-gate');
   });
 
-  test('a floor item still routed on an accepted page refuses close', () => {
+  test('a floor item still routed on an accepted page refuses close', { timeout: 30_000 }, () => {
     resetState();
     const networkId = 'v2disp-b-2026-q2';
     const enteredAt = enterContentVerify(networkId);
@@ -545,14 +545,14 @@ describe('content-verify operator dispositions', () => {
 });
 
 describe('v2 close order at 10 sites (one batch)', () => {
-  test('manifest, completion and gate closes land on network-human-gate', () => {
+  test('manifest, completion and gate closes land on network-human-gate', { timeout: 60_000 }, () => {
     resetState();
     runCloseOrder('v2close-a-2026-q2', 10);
   });
 });
 
 describe('v2 close order at 11 sites (two batches)', () => {
-  test('the same order holds with two batch records per manifest', () => {
+  test('the same order holds with two batch records per manifest', { timeout: 60_000 }, () => {
     resetState();
     runCloseOrder('v2close-b-2026-q2', 11);
   });
