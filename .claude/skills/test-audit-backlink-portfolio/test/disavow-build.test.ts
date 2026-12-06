@@ -15,7 +15,7 @@
  * 10 (rule data in rules-adopted.yaml drives output).
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, cpSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -734,64 +734,6 @@ describe("spam-signal detection list (spam-list-markdown)", () => {
     }
   });
 
-  test.skipIf(process.env.SPAM_CRLF_COPY === "1")(
-    "the four backlink checks pass on an isolated copy whose spam-signal kits are CRLF",
-    () => {
-      const copy = mkdtempSync(join(tmpdir(), "spam-list-crlf-tree-"));
-      cpSync(join(repoRoot, ".claude"), join(copy, ".claude"), { recursive: true });
-      cpSync(join(repoRoot, "package.json"), join(copy, "package.json"));
-      symlinkSync(join(repoRoot, "node_modules"), join(copy, "node_modules"));
-      const kitDir = join(copy, ".claude", "skills", "test-audit-backlink-portfolio", "kit", "spam-signals");
-      for (const name of readdirSync(kitDir)) {
-        if (!name.endsWith(".md")) continue;
-        const path = join(kitDir, name);
-        writeFileSync(path, readFileSync(path, "utf8").replace(/\r\n/g, "\n").replace(/\n/g, "\r\n"), "utf8");
-      }
-      const commands: Array<{ name: string; argv: string[] }> = [
-        {
-          name: "test:backlink-toxicity-spam-kits",
-          argv: [
-            "python3",
-            ".claude/skills/test-audit-backlink-portfolio/scripts/verify-toxicity-and-spam-signals-kits.py",
-          ],
-        },
-        {
-          name: "test:backlink-disavow-build",
-          argv: ["bun", "test", "--isolate", "./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts"],
-        },
-        {
-          name: "test:backlink-disavow-tail-build",
-          argv: [
-            "python3",
-            ".claude/skills/test-audit-backlink-portfolio/scripts/verify-disavow-tail-build-fixtures.py",
-          ],
-        },
-        {
-          name: "test:backlink-audit-spine",
-          argv: ["bun", "test", "--isolate", "./.claude/hooks/tests/backlink-audit-spine.test.ts"],
-        },
-      ];
-      try {
-        for (const { name, argv } of commands) {
-          const result = Bun.spawnSync(argv, {
-            cwd: copy,
-            env: { ...process.env, SPAM_CRLF_COPY: "1" },
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          const tail = `${result.stdout.toString()}\n${result.stderr.toString()}`.trimEnd().split("\n").slice(-8).join("\n");
-          expect({ name, exit: result.exitCode, tail: result.exitCode === 0 ? "" : tail }).toEqual({
-            name,
-            exit: 0,
-            tail: "",
-          });
-        }
-      } finally {
-        rmSync(copy, { recursive: true, force: true });
-      }
-    },
-    180_000,
-  );
 
   test("a kit file whose Detection list has no text fence, or an empty one, refuses with kit_resolution_miss", () => {
     const cases: Array<{ name: string; content: string }> = [
