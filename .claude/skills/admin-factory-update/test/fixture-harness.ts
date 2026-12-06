@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { publishRelease } from "./release-publisher";
-import { RELEASE_DROPS } from "../scripts/release-build";
+import { RELEASE_DROPS, buildReleaseCommit, rewriteCommitParents } from "../scripts/release-build";
 import { RESERVED_PATHS } from "../scripts/run-factory-update";
 import { GITIGNORE_MARKERS, SHARED_ROOT_PATHS } from "../scripts/root-files";
 import { fileURLToPath } from "node:url";
@@ -447,6 +447,26 @@ export const cloneSharedFramework = (frameworkDir: string, checkout: string): vo
 
 export const publishFixtureRelease = (dir: string): string => {
   return publishRelease(dir, { drops: [...RELEASE_DROPS, ...RESERVED_PATHS] });
+};
+
+// Pre-rewrite world builder (release-only-history): the leaf builder
+// writes release-only parents, so fixtures replaying the old chain — the
+// consumer transitions the leaf retires — hand-craft the old shape the
+// builder used to write: same tree and message as buildReleaseCommit, but
+// the parents are [previous release, main commit].
+export const publishOldStyleFixtureRelease = (dir: string): string => {
+  const head: string = git(dir, ["rev-parse", "HEAD"]);
+  const drops: readonly string[] = [...RELEASE_DROPS, ...RESERVED_PATHS];
+  const built: string = buildReleaseCommit({ repoDir: dir, ref: "HEAD", previousRef: "refs/heads/release", drops });
+  const prevProbe: GitTryResult = gitTry(dir, ["rev-parse", "-q", "--verify", "refs/heads/release"]);
+  const prev: string | null = prevProbe.ok ? prevProbe.stdout.trim() : null;
+  if (prev !== null && built === prev) {
+    return built;
+  }
+  const parents: string[] = prev === null ? [head] : [prev, head];
+  const crafted: string = rewriteCommitParents(dir, built, parents);
+  git(dir, ["update-ref", "refs/heads/release", crafted]);
+  return crafted;
 };
 
 export const requirePinned = (dir: string, commits: readonly string[]): void => {

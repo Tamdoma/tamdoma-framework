@@ -182,8 +182,9 @@ const builderCheck = (): void => {
     assert(!releasePaths.includes(WORKFLOW_REL), "release still ships " + WORKFLOW_REL);
     assert(!releasePaths.some((p) => p.startsWith("issues/")), "release still ships issues/");
     assert(releasePaths.includes(KEEP_WORKFLOW_REL), "release dropped unrelated workflow " + KEEP_WORKFLOW_REL);
+    // release-only-history criterion 1: a first release has no parent.
     const parents = git(repo, ["rev-list", "--parents", "-n", "1", releaseSha]).split(" ");
-    assert(parents.length === 2 && parents[1] === mainSha, "release parents not [main]: " + parents.join(" "));
+    assert(parents.length === 1, "first release parents not []: " + parents.join(" "));
     const author = git(repo, ["show", "-s", "--format=%an <%ae>", releaseSha]);
     assert(author === BOT_NAME + " <" + BOT_EMAIL + ">", "release author not the bot identity: " + author);
     const committer = git(repo, ["show", "-s", "--format=%cn <%ce>", releaseSha]);
@@ -195,6 +196,31 @@ const builderCheck = (): void => {
     assert(again === releaseSha, "no-op publish moved refs/heads/release");
     assert(git(repo, ["status", "--porcelain"]) === "", "publish step dirtied the disposable repo");
     assert(git(repo, ["rev-parse", "HEAD"]) === mainSha, "publish step moved HEAD");
+
+    // release-only-history criterion 1: a release built on a changed main
+    // has exactly one parent, the previous release, and names the main
+    // SHA in its message.
+    writeFile(repo, "docs/new.md", "# New\n");
+    git(repo, ["add", "-A"]);
+    git(repo, ["commit", "-qm", "framework main advance"]);
+    const mainSha2 = git(repo, ["rev-parse", "HEAD"]);
+    try {
+      execFileSync("sh", ["-c", EXPECTED_RUN], {
+        cwd: repo,
+        env: { ...process.env, GITHUB_SHA: mainSha2 },
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (error) {
+      const failure = error as { status?: number | null; stderr?: string | Buffer | null };
+      throw new Error("second publish step failed (status " + String(failure.status) + "): " + String(failure.stderr).slice(0, 1000));
+    }
+    const releaseSha2 = git(repo, ["ls-remote", "origin", "refs/heads/release"]).split(/\s/)[0] as string;
+    assert(/^[0-9a-f]{40}$/.test(releaseSha2) && releaseSha2 !== releaseSha, "second publish did not move refs/heads/release: " + releaseSha2);
+    const parents2 = git(repo, ["rev-list", "--parents", "-n", "1", releaseSha2]).split(" ");
+    assert(parents2.length === 2 && parents2[1] === releaseSha, "second release parents not [previous release]: " + parents2.join(" "));
+    const message2 = git(repo, ["show", "-s", "--format=%B", releaseSha2]);
+    assert(message2.includes(mainSha2), "second release message does not name the main SHA: " + JSON.stringify(message2.slice(0, 200)));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

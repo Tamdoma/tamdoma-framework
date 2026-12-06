@@ -2,12 +2,15 @@
 // The single definition of what a framework release drops and the whole body
 // of the publish step (plan D1, D2): read-tree <ref>, remove RELEASE_DROPS
 // from a temp index, rewrite package.json when the scoreboard is dropped,
-// write-tree, commit-tree with [previous release, ref] as parents in that
-// order, and push the result to origin/release from the CLI.
+// write-tree, commit-tree with the previous release as the only parent (or
+// none for a first release) while the main SHA stays in the message, and
+// push the result to origin/release from the CLI. The `rebuild` CLI entry
+// rewrites an existing chain into that release-only shape with byte-identical
+// trees and writes the old-to-new SHA map into the working tree.
 // Node builtins and git only: the Actions job installs no packages.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -19,12 +22,13 @@ const BOT_NAME: string = "github-actions[bot]";
 const BOT_EMAIL: string = "41898282+github-actions[bot]@users.noreply.github.com";
 const NOOP_LINE: string = "release already matches main without issues/";
 const RELEASE_REF: string = "origin/release";
+export const REWRITE_MAP_PATH: string = ".claude/skills/admin-factory-update/scripts/release-rewrite-map.json";
 
 export type BuildReleaseOpts = { repoDir: string; ref: string; previousRef: string | null; drops?: readonly string[] };
 
-const git = (repoDir: string, args: readonly string[], env: NodeJS.ProcessEnv): string => {
+const git = (repoDir: string, args: readonly string[], env: NodeJS.ProcessEnv, input?: string): string => {
   try {
-    return execFileSync("git", ["-C", repoDir].concat(args), { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }).trim();
+    return execFileSync("git", ["-C", repoDir].concat(args), { encoding: "utf8", env, input, stdio: ["pipe", "pipe", "pipe"] }).trim();
   } catch (error) {
     const stderr: string = String((error as { stderr?: string | Buffer | null }).stderr ?? "").trim();
     throw new Error("git " + args.join(" ") + " failed: " + stderr);
@@ -110,15 +114,78 @@ export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
     if (prev !== null && git(opts.repoDir, ["rev-parse", prev + "^{tree}"], process.env) === tree) {
       return prev;
     }
+    // release-only-history: the previous release is the sole parent (none
+    // for a first release); the main SHA survives only in the message, so a
+    // release commit never reaches main history.
     const parents: readonly string[] = prev === null ? [] : ["-p", prev];
-    const args: readonly string[] = ["commit-tree", tree].concat(parents, ["-p", refSha, "-m", "release: main " + refSha + " without issues/"]);
+    const args: readonly string[] = ["commit-tree", tree].concat(parents, ["-m", "release: main " + refSha + " without issues/"]);
     return git(opts.repoDir, args, env);
   } finally {
     rmSync(indexDir, { recursive: true, force: true });
   }
 };
 
+// Rewrites the commit object at `sha` with exactly `parents` as its parent
+// lines, keeping the tree, every other header and the message bytes verbatim
+// (D3: provenance headers carry over unchanged, so the rebuilt commit of an
+// unchanged chain rewrites to the same object).
+export const rewriteCommitParents = (repoDir: string, sha: string, parents: readonly string[]): string => {
+  const raw: string = git(repoDir, ["cat-file", "commit", sha], process.env);
+  const lines: string[] = raw.split(NL);
+  const kept: string[] = [];
+  let i: number = 0;
+  while (i < lines.length && lines[i] !== "") {
+    const line: string = lines[i] as string;
+    if (line.startsWith("parent ")) {
+      i += 1;
+      continue;
+    }
+    kept.push(line);
+    if (line.startsWith("tree ")) {
+      for (const parent of parents) {
+        kept.push("parent " + parent);
+      }
+    }
+    i += 1;
+  }
+  const head: string = kept.join(NL);
+  const message: string = lines.slice(i + 1).join(NL);
+  return git(repoDir, ["hash-object", "-w", "-t", "commit", "--stdin"], process.env, head + NL + NL + message);
+};
+
+// `rebuild` (D2): enumerate the release chain by first parent with main
+// excluded, rewrite each commit with release-only parents byte-identically,
+// point refs/heads/release at the new tip and write the old-to-new map into
+// the working tree uncommitted for the operator to commit on main.
+export const rebuildReleaseChain = (repoDir: string): string => {
+  const tip: string | null = refOrNull(repoDir, "refs/heads/release", process.env);
+  if (tip === null) {
+    throw new Error("refs/heads/release does not exist; nothing to rebuild");
+  }
+  const listed: string = git(repoDir, ["rev-list", "--first-parent", "refs/heads/release", "--not", "main"], process.env);
+  const tipToRoot: string[] = listed.split(NL).filter((s: string): boolean => s.length > 0);
+  const rootToTip: string[] = [...tipToRoot].reverse();
+  const map: Record<string, string> = {};
+  let newPrev: string | null = null;
+  for (const oldSha of rootToTip) {
+    const rewritten: string = rewriteCommitParents(repoDir, oldSha, newPrev === null ? [] : [newPrev]);
+    map[oldSha] = rewritten;
+    newPrev = rewritten;
+  }
+  const newTip: string = newPrev as string;
+  git(repoDir, ["update-ref", "refs/heads/release", newTip], process.env);
+  const mapAbs: string = path.join(repoDir, REWRITE_MAP_PATH);
+  mkdirSync(path.dirname(mapAbs), { recursive: true });
+  writeFileSync(mapAbs, JSON.stringify(map, null, 2) + NL, "utf8");
+  return newTip;
+};
+
 if (import.meta.main) {
+  if (process.argv[2] === "rebuild") {
+    const tip: string = rebuildReleaseChain(process.cwd());
+    process.stdout.write(tip + NL);
+    process.exit(0);
+  }
   const sha: string = (process.env.GITHUB_SHA ?? "").trim();
   if (sha.length === 0) {
     process.stderr.write("usage: GITHUB_SHA=<commit> bun .claude/skills/admin-factory-update/scripts/release-build.ts" + NL);

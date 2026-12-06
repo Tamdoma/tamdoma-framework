@@ -28,6 +28,11 @@ const GIT_MAX_BUFFER: number = 64 * 1024 * 1024;
 export const HISTORY_CHUNK_BYTES: number = 512 * 1024;
 const RUNNER_DIR: string = ".claude/skills/admin-factory-update/scripts/";
 const RUNNER_FILE: string = "run-factory-update.ts";
+// The rewrite map the rebuilt chain ships (release-only-history D1/D6): a
+// flat {<old-sha>: <new-sha>} object the updater reads from the incoming
+// release tree while loadReleaseTrees reads the client's worktree copy.
+const MAP_PATH: string = RUNNER_DIR + "release-rewrite-map.json";
+const NARROWED_REF_SPEC: string = "+refs/heads/release:refs/remotes/" + REMOTE_NAME + "/release";
 // Set on the re-executed release runner so it never hands off again for the same release.
 const RELEASE_RUNNER_ENV: string = "TAMDOMA_FACTORY_UPDATE_RELEASE_RUNNER";
 type GitTryResult = { ok: boolean; stdout: string; stderr: string; status: number | null };
@@ -122,6 +127,42 @@ const parseArgs = (argv: readonly string[]): ParsedArgs => {
   const finalRef: string = ref == null ? DEFAULT_REF : ref;
   return { check: check, overwrite: overwrite, ref: finalRef };
 };
+// Parses a rewrite-map JSON object into old->new SHA pairs. A missing or
+// non-object map is the empty translation (D5 covers every unmapped SHA);
+// a malformed entry throws because a corrupt release must never silently
+// translate to identity. Throws rather than failBoth so importing hooks
+// keep the no-exit contract of loadReleaseTrees.
+const parseRewriteMap = (text: string): Record<string, string> => {
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+  const map: Record<string, string> = {};
+  for (const key of Object.keys(parsed as Record<string, unknown>)) {
+    const value: unknown = (parsed as Record<string, unknown>)[key];
+    if (!isHex40(key) || typeof value !== "string" || !isHex40(value)) {
+      throw new Error("Rewrite map entry is not a SHA pair: " + key.slice(0, 80));
+    }
+    map[key] = value as string;
+  }
+  return map;
+};
+// Narrows the remote to the release ref (release-only-history): exactly one
+// fetch refspec replacing any wildcard, and tagOpt --no-tags, so every fetch
+// — the first fetch, regular fetches and unshallow alike — pulls release
+// objects only.
+const narrowRemote = (): void => {
+  // --replace-all collapses every existing value (the wildcard included)
+  // into the one narrowed refspec and adds it when absent.
+  const written: GitTryResult = gitTry(["config", "--replace-all", "remote." + REMOTE_NAME + ".fetch", NARROWED_REF_SPEC]);
+  if (!written.ok) {
+    failBoth("Failed to narrow the " + REMOTE_NAME + " refspec: " + written.stderr.slice(0, 2000), 1);
+  }
+  const tags: GitTryResult = gitTry(["config", "remote." + REMOTE_NAME + ".tagOpt", "--no-tags"]);
+  if (!tags.ok) {
+    failBoth("Failed to set " + REMOTE_NAME + " tagOpt: " + tags.stderr.slice(0, 2000), 1);
+  }
+};
 const ensureRemote = (): void => {
   const got: GitTryResult = gitTry(["config", "--get", "remote.tamdomasource.url"]);
   if (!got.ok) {
@@ -133,12 +174,14 @@ const ensureRemote = (): void => {
     if (!pushed.ok) {
       failBoth("Failed to set push URL: " + pushed.stderr.slice(0, 2000), 1);
     }
+    narrowRemote();
     return;
   }
   const fetchUrl: string = got.stdout.trim();
   if (fetchUrl !== CANONICAL_FETCH_URL) {
     failBoth("Remote " + REMOTE_NAME + " has non-canonical URL: " + fetchUrl, 1);
   }
+  narrowRemote();
 };
 const handleUnfinishedOp = (cwd: string, incoming: string, isCheck: boolean): void => {
   const gitDirRes: GitTryResult = gitTry(["rev-parse", "--git-dir"]);
@@ -273,13 +316,38 @@ export const loadReleaseTrees = (root: string): { installed: Tree; head: Tree; e
   if (!isHex40(sha)) {
     throw new ReleaseIdentityMissing("Installed marker is not a 40-hex SHA: " + markerPath);
   }
-  const installedRes: GitTryResult = gitTry(["ls-tree", "-r", "-z", "--full-tree", sha], root);
+  // Translate old-chain SHAs through the rewrite map copy the client holds
+  // on disk (D6): after a migration the raw marker can name a commit whose
+  // objects no longer exist in this repository.
+  let resolved: string = sha;
+  const mapPath: string = path.join(root, MAP_PATH);
+  if (existsSync(mapPath)) {
+    let mapText: string;
+    try {
+      mapText = readFileSync(mapPath, "utf8");
+    } catch (error) {
+      const detail: string = error instanceof Error ? error.message : String(error);
+      throw new ReleaseIdentityMissing("Rewrite map unreadable: " + mapPath + ": " + detail);
+    }
+    let map: Record<string, string>;
+    try {
+      map = parseRewriteMap(mapText);
+    } catch (error) {
+      const detail: string = error instanceof Error ? error.message : String(error);
+      throw new ReleaseIdentityMissing("Rewrite map unreadable: " + mapPath + ": " + detail);
+    }
+    const mapped: string | undefined = map[sha];
+    if (mapped !== undefined) {
+      resolved = mapped;
+    }
+  }
+  const installedRes: GitTryResult = gitTry(["ls-tree", "-r", "-z", "--full-tree", resolved], root);
   if (!installedRes.ok) {
-    throw new ReleaseIdentityMissing("Failed to list installed tree " + sha + ": " + installedRes.stderr.slice(0, 200));
+    throw new ReleaseIdentityMissing("Failed to list installed tree " + resolved + ": " + installedRes.stderr.slice(0, 200));
   }
   let installed: Tree;
   try {
-    installed = parseTreeRecords(installedRes.stdout, sha, false);
+    installed = parseTreeRecords(installedRes.stdout, resolved, false);
   } catch (error) {
     throw new ReleaseIdentityMissing(error instanceof Error ? error.message : String(error));
   }
@@ -803,7 +871,14 @@ const runReleaseRunner = (cwd: string, incoming: string, incomingTree: Tree): vo
   if (!(texts.get(RUNNER_FILE) as string).includes(RELEASE_RUNNER_ENV)) {
     return;
   }
+  // The handover exists for updater code: non-.ts files under the scripts
+  // dir are data the runner reads from the incoming tree itself (the
+  // rewrite map), so their absence beside the running copy is no reason to
+  // delegate.
   const differs: boolean = [...texts].some(([rel, text]: [string, string]): boolean => {
+    if (!rel.endsWith(".ts")) {
+      return false;
+    }
     const local: string = path.join(import.meta.dir, rel);
     return !existsSync(local) || readFileSync(local, "utf8") !== text;
   });
@@ -938,6 +1013,17 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   if (incomingReserved.length > 0) {
     printRefusalsAndExit(incomingReserved.map((p: string): Refusal => ({ path: p, reason: "reserved" })));
   }
+  // The rewrite map rides in the incoming release tree (D6): a migration
+  // run is exactly when the client disk does not yet hold it. Translation
+  // is identity for absent entries (D5) and applies to the genesis and the
+  // installed marker for tree reads alone — comparisons keep the raw SHA.
+  const mapEntry: TreeEntry | undefined = incomingTree.get(MAP_PATH);
+  const rewriteMap: Record<string, string> = mapEntry === undefined ? {} : parseRewriteMap(readBlobText(mapEntry.blob));
+  const translate = (sha: string): string => {
+    const mapped: string | undefined = rewriteMap[sha];
+    return mapped === undefined ? sha : mapped;
+  };
+  const chainGenesis: string = translate(genesis);
   const marker: MarkerRead = readMarker(cwd, incoming);
   if (acceptFile !== null && !marker.hasMarker) {
     failBoth("FRAMEWORK_UPDATE_ACCEPT is set but no installed release is recorded", 1);
@@ -950,7 +1036,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   runReleaseRunner(cwd, incoming, incomingTree);
   const hasMarker: boolean = marker.hasMarker;
   const installed: string = marker.installed;
-  const installedTree: Tree | null = !hasMarker ? null : installed === incoming ? incomingTree : readTree(installed, false);
+  const installedTree: Tree | null = !hasMarker ? null : installed === incoming ? incomingTree : readTree(translate(installed), false);
   if (installedTree !== null) {
     const installedReserved: string[] = [...reservedPaths(installedTree)].sort();
     if (installedReserved.length > 0) {
@@ -998,7 +1084,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
       }
     }
     if (wanted.size > 0) {
-      const tuples: ReadonlySet<string> = readShippedTuples(incoming, genesis, wanted);
+      const tuples: ReadonlySet<string> = readShippedTuples(incoming, chainGenesis, wanted);
       shipped = tuples;
       const blobCache: Map<string, string> = new Map<string, string>();
       for (const t of tuples) {
@@ -1285,6 +1371,38 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   if (!commitRes.ok) {
     restoreMarker(cwd, prior);
     failBoth("Commit failed: " + (commitRes.stdout + commitRes.stderr).slice(0, 2000) + NL + RECOVERY_COMMAND, 1);
+  }
+  // Framework-owned ref cleanup (release-only-history D4): after every
+  // successful update commit — never on a refusal or a no-op — delete the
+  // tamdomasource refs outside the narrowed refspec with --no-deref (the
+  // tamdomasource/HEAD symref included) and expire the tamdomasource/*
+  // reflogs, so no ref or reflog keeps reaching the old chain or main. No
+  // forced prune: client-owned unreachable work keeps the default window.
+  {
+    const refsRes: GitTryResult = gitTry(["for-each-ref", "--format=%(refname)", "refs/remotes/" + REMOTE_NAME]);
+    if (!refsRes.ok) {
+      failBoth("Failed to list " + REMOTE_NAME + " refs for cleanup: " + refsRes.stderr.slice(0, 2000), 1);
+    }
+    const refs: string[] = splitLines(refsRes.stdout);
+    for (const ref of refs) {
+      if (ref === "refs/remotes/" + REMOTE_NAME + "/release") {
+        continue;
+      }
+      const deleted: GitTryResult = gitTry(["update-ref", "--no-deref", "-d", ref]);
+      if (!deleted.ok) {
+        failBoth("Failed to delete " + ref + ": " + deleted.stderr.slice(0, 2000), 1);
+      }
+    }
+    for (const ref of refs) {
+      const probe: GitTryResult = gitTry(["reflog", "show", "--format=%H", ref]);
+      if (!probe.ok) {
+        continue;
+      }
+      const expired: GitTryResult = gitTry(["reflog", "expire", "--expire=now", ref]);
+      if (!expired.ok) {
+        failBoth("Failed to expire the " + ref + " reflog: " + expired.stderr.slice(0, 2000), 1);
+      }
+    }
   }
   outLine("Updated to " + incoming + " (" + String(stagedCount) + " files).");
   process.exit(0);
