@@ -69,14 +69,25 @@ describe('release build drops the scoreboard folder', () => {
     // verification dependency chain carries no reference to it
     expect(scripts['test:stop-census']).toBeUndefined();
     expect(scripts['framework:verify:cheap']).not.toContain('test:stop-census');
-    // execution proof: the cheap lane consumers run passes on the release tree
+    // execution proof: the cheap lane consumers run passes on the release tree.
+    // release-only-history: the release commit no longer parents main, so the
+    // schema producer gate cannot find a merge base in this detached probe —
+    // exactly why the gate skips in a real consumer, whose checkout carries
+    // the installed-release marker the updater writes. The probe installs
+    // that consumer shape: the marker present and the leaf-only AKROGON_BASE
+    // absent, as on a consumer machine.
+    mkdirSync(path.join(clone, '.claude'), { recursive: true });
+    writeFileSync(path.join(clone, '.claude', 'installed-release'), releaseCommit + '\n');
     const hostModules: string = path.join(WORKTREE_ROOT, 'node_modules');
     expect(existsSync(hostModules)).toBe(true);
     symlinkSync(hostModules, path.join(clone, 'node_modules'));
+    const runEnv: NodeJS.ProcessEnv = { ...process.env };
+    delete runEnv.AKROGON_BASE;
     const run: ReturnType<typeof spawnSync> = spawnSync('bun', ['run', 'framework:verify:cheap'], {
       cwd: clone,
       encoding: 'utf8',
       timeout: 280000,
+      env: runEnv,
     });
     expect(run.error).toBeUndefined();
     expect(run.status).toBe(0);
