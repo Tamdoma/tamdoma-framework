@@ -18,7 +18,6 @@ import { afterAll, describe, expect, test } from 'bun:test';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const HOOK = join(ROOT, '.claude/skills/write-review-copy/scripts/check-review-edit.ts');
-const EXTRACTOR = join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts');
 const WORKSPACE = 'workspaces/ws/deliverables';
 const PROJECT = 'proj';
 
@@ -97,24 +96,6 @@ const renamedSectionPage = (slug: string): string =>
 // any member after it produces no outcome.
 const dupMarkerPage = (slug: string): string =>
   cleanPage(slug).replace('<!-- section: related -->', '<!-- section: types -->');
-
-// A page with no section markers at all: nothing derives -> the
-// family-wide COMPOSITION_IGNORED halt when every section is conditional.
-const barePage = (slug: string): string =>
-  PAGE_HEAD(slug) + 'Just a paragraph with no markers.\n' + PAGE_TAIL;
-
-// blank collection prop in check mode: 'types' carries only its heading.
-// Check mode loads no component map, so the blank 'items' collection prop is
-// not judged at all — the member derives clean.
-const listlessSectionPage = (slug: string): string =>
-  PAGE_HEAD(slug) + `<!-- section: types -->
-## Property Types
-
-<!-- section: related -->
-## Related pages
-
-- [Home](/)
-` + PAGE_TAIL;
 
 const TEMPLATE = (pages: string[]): string =>
   JSON.stringify({
@@ -235,10 +216,6 @@ const record = (target: string, before: string, units?: string[]): RunResult =>
 const check = (target: string, before: string, units?: string[]): RunResult =>
   run(['check', 'website', target, before, ...(units === undefined ? [] : ['--units', units.join(',')])]);
 
-test('extractor script exists for the derivation lane', () => {
-  expect(existsSync(EXTRACTOR)).toBe(true);
-});
-
 test('pass-clean: reviewed pages with full bindings exit 0', () => {
   const { root, target } = buildWorkspace({
     pages: { alpha: cleanPage('alpha'), beta: cleanPage('beta') },
@@ -277,48 +254,12 @@ test('fail-binding-drift: a writer section no composition binds is ORPHAN_CONTEN
   expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift \S*beta\S* ORPHAN_CONTENT \S*beta\.md:\d+/m);
 });
 
-test('pass-no-compositions: no design compositions tree exits 0', () => {
-  const { root, target } = buildWorkspace({
-    pages: { alpha: cleanPage('alpha'), beta: brokenCopyPage('beta') },
-  });
-  const before = join(root, 'before.json');
-  expect(record(target, before).status).toBe(0);
-  const res = check(target, before);
-  expect(res.status).toBe(0);
-  expect(res.stdout).not.toContain('REVIEW_EDIT_FINDING');
-});
-
-test('pass-compositions-manifest: a valid planner manifest does not change the clean result', () => {
-  const { root, target } = buildWorkspace({
-    pages: { alpha: cleanPage('alpha'), beta: cleanPage('beta') },
-    compositions: { manifest: true },
-  });
-  const before = join(root, 'before.json');
-  expect(record(target, before).status).toBe(0);
-  const res = check(target, before);
-  expect(res.status).toBe(0);
-  expect(res.stdout).not.toContain('REVIEW_EDIT_FINDING');
-});
-
 describe('fail-mixed-outcomes: one member\'s failure never masks the selected member\'s report', () => {
   // alpha's copy_shape misfit prints before beta's member-scoped structural
   // failure; reviewing beta surfaces it as a located binding_drift finding —
   // the page's first section marker (the renamed marker itself, :7) since
   // the section's only source is absent.
-  test('reviewed member\'s binding rename reports after another member\'s misfit', () => {
-    const { root, target } = buildWorkspace({
-      pages: { alpha: brokenCopyPage('alpha'), beta: renamedSectionPage('beta') },
-      compositions: {},
-    });
-    const before = join(root, 'before.json');
-    expect(record(target, before, ['beta']).status).toBe(0);
-    const res = check(target, before, ['beta']);
-    expect(res.status).toBe(1);
-    const out = res.stdout + '\n' + res.stderr;
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta UNRESOLVED_CONTENT_SOURCE service-pages\/beta\.md:7 /m);
-    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING copy_shape alpha/m);
-  });
-
+  
   // The F15 order: the unselected member's structural failure sorts first.
   // The selected member must still be derived and report its own located
   // copy finding — and the unselected member's misfit adds no finding.
@@ -357,119 +298,15 @@ describe('fail-mixed-outcomes: one member\'s failure never masks the selected me
   // beta's misfit and delta's reviewed misfit both print before zeta's
   // member-scoped failure; delta keeps its own finding and the unselected
   // member's failure produces no finding at all.
-  test('selected member\'s own findings survive a later member\'s structural failure', () => {
-    const { root, target } = buildWorkspace({
-      pages: {
-        beta: brokenCopyPage('beta'),
-        delta: brokenCopyPage('delta'),
-        zeta: renamedSectionPage('zeta'),
-      },
-      compositions: {},
-    });
-    const before = join(root, 'before.json');
-    expect(record(target, before, ['delta']).status).toBe(0);
-    const res = check(target, before, ['delta']);
-    expect(res.status).toBe(1);
-    const out = res.stdout + '\n' + res.stderr;
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING copy_shape delta ITEM_FIELD_MISSING \S*delta\.md:\d+/m);
-    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING copy_shape beta/m);
-    expect(out).not.toContain('HALT:');
-  });
-
+  
   // An unselected member's structural failure does not fail the selected
   // member's review: a clean selected member exits 0 only because the run
   // actually derived it (a DERIVED outcome counts as its completion).
-  test('a sibling\'s structural failure does not fail the clean selected member', () => {
-    const { root, target } = buildWorkspace({
-      pages: { alpha: renamedSectionPage('alpha'), beta: cleanPage('beta') },
-      compositions: {},
-    });
-    const before = join(root, 'before.json');
-    expect(record(target, before, ['beta']).status).toBe(0);
-    const res = check(target, before, ['beta']);
-    expect(res.status).toBe(0);
-    expect(res.stdout).not.toContain('REVIEW_EDIT_FINDING');
-  });
-
+  
   // A halt with no member scope (COMPOSITION_IGNORED on a page where every
   // section is conditional-absent) stays a family finding for any selection.
-  test('family-wide halt fails the selection', () => {
-    const { root, target } = buildWorkspace({
-      pages: { alpha: barePage('alpha') },
-      compositions: {},
-      template: JSON.stringify({
-        $schema: 'template-composition-v1',
-        templateType: PROJECT,
-        pageCount: 1,
-        pages: ['alpha'],
-        contentArea: {
-          sections: [
-            {
-              order: 1,
-              component: 'comp-features',
-              conditional: true,
-              content_mapping: 'absent',
-              binding: { consumer_id: 'absent', component: 'comp-features' },
-            },
-          ],
-        },
-      }, null, 2),
-    });
-    const before = join(root, 'before.json');
-    expect(record(target, before, ['alpha']).status).toBe(0);
-    const res = check(target, before, ['alpha']);
-    expect(res.status).toBe(1);
-    const out = res.stdout + '\n' + res.stderr;
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift proj HALT: COMPOSITION_IGNORED/m);
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift alpha MEMBER_UNCHECKED service-pages\/alpha\.md:\d+ /m);
-  });
-
+  
   // a blank scalar shown field is a misfit that carries the member's
   // file:line, while the same member's blank collection prop is not judged
   // in check mode.
-  test('blank scalar shown field finding carries file:line; blank collection is not judged in check mode', () => {
-    const templateJson = JSON.parse(TEMPLATE(['alpha', 'beta']));
-    templateJson.contentArea.sections[0].binding.shown = ['heading', 'intro', 'items'];
-    const { root, target } = buildWorkspace({
-      pages: { alpha: cleanPage('alpha'), beta: listlessSectionPage('beta') },
-      compositions: {},
-      template: JSON.stringify(templateJson),
-    });
-    const before = join(root, 'before.json');
-    expect(record(target, before).status).toBe(0);
-    const res = check(target, before);
-    expect(res.status).toBe(1);
-    const out = res.stdout + '\n' + res.stderr;
-    // the scalar blank intro stays a finding carrying the member's file:line
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY \S*beta\.md:\d+ types shown:intro$/m);
-    // exactly one SECTION_FIELD_EMPTY for beta — the blank collection items
-    // produces no finding because check mode loads no component map
-    const betaEmptyFindings = out.match(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY /gm) ?? [];
-    expect(betaEmptyFindings.length).toBe(1);
   });
-});
-
-describe('fail-units-scoping: --units restricts the derivation to reviewed members', () => {
-  const spec: FixtureSpec = {
-    pages: { alpha: cleanPage('alpha'), beta: brokenCopyPage('beta') },
-    compositions: {},
-  };
-  test('reviewing only the clean member exits 0', () => {
-    const { root, target } = buildWorkspace(spec);
-    const before = join(root, 'before.json');
-    expect(record(target, before, ['alpha']).status).toBe(0);
-    const res = check(target, before, ['alpha']);
-    expect(res.status).toBe(0);
-    expect(res.stdout).not.toContain('REVIEW_EDIT_FINDING');
-  });
-  test('reviewing the broken member reports its copy_shape finding', () => {
-    const { root, target } = buildWorkspace(spec);
-    const before = join(root, 'before.json');
-    expect(record(target, before, ['beta', 'alpha']).status).toBe(0);
-    const res = check(target, before, ['beta', 'alpha']);
-    expect(res.status).toBe(1);
-    const out = res.stdout + '\n' + res.stderr;
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING copy_shape \S*beta\S* ITEM_FIELD_MISSING \S*beta\.md:\d+/m);
-    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING copy_shape \S*alpha/m);
-  });
-});

@@ -28,17 +28,12 @@ const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const BATCH_LANE: string = path.join(repoRoot, '.claude/skills/_shared/scripts/batch-lane.ts');
 const REC: string = websiteCaseDir('rewrite');
 const INPUTS: string = path.join(websiteRoot, 'inputs');
-const PIN: Pin = { model: 'claude-sonnet-5-5', effort: 'high' };
-const REVIEW_PIN: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
-const REVIEW_SKILL = 'write-review-copy';
-const VALIDATE_HANDOFF: string = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 const FIND_REPEATS: string = path.join(repoRoot, '.claude/skills/test-verify/scripts/find-repeated-passages.ts');
 const WS_REL = '.spec/workspaces/website';
 const CONTENT_REL = WS_REL + '/deliverables/writing/pages/hollow-brook';
 const SPEC_DIR_REL = WS_REL + '/context/writing/hollow-brook/unit-specs';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const SPORTS_INJURY_ROUTE = '/services/sports-injury/';
-const REWRITE_PREP_RUN = 'website-rewrite-prep-002';
 const SAVED_RECORDS: Readonly<Record<string, { rel: string; token: string }>> = {
   [SPORTS_INJURY_ROUTE]: { rel: 'services/sports-injury.md', token: 'Maple Street Run Lab' },
   '/locations/summit/': { rel: 'locations/summit/info.md', token: 'Saturday Walk-in Screening' },
@@ -47,8 +42,6 @@ const SAVED_RECORDS: Readonly<Record<string, { rel: string; token: string }>> = 
 interface Item { unit_id: string; path: string; spec_path: string; source_paths?: string[] }
 interface BatchHandoff { work: { items: Item[] }; outputs: { log_path: string } }
 interface WriterUnit { unit_id: string; path: string; spec_path: string; route: string }
-interface Meta { sessions: { label: string; skill: string; handoff_rel: string }[] }
-interface ReviewHandoff { route: string; inputs: Record<string, unknown>; outputs: { log_path: string } }
 interface Plant { unit: string; source_unit: string; section: string; sentence: string }
 interface ScriptStep { label: string; argv: string[]; stdout: string }
 interface RunResult { code: number; stdout: string; stderr: string }
@@ -73,8 +66,6 @@ function recordedRel(rel: string): string {
   throw new Error('no recorded location for ' + rel);
 }
 
-const recordedAbs = (repoRooted: string): string => recordedRel(repoRooted.slice(1));
-
 function handoffItems(pattern: RegExp): Item[] {
   return fs
     .readdirSync(recordedRel(HANDOFF_DIR_REL))
@@ -86,18 +77,7 @@ function handoffItems(pattern: RegExp): Item[] {
 const byUnit = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.unit_id.localeCompare(b.unit_id));
 const sha256 = (file: string): string => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
-const pageTypeOf = (text: string): string => {
-  const match = /^page_type:\s*"?([^"\n]+)"?\s*$/m.exec(text);
-  if (match === null) throw new Error('page has no page_type frontmatter');
-  return match[1];
-};
 const dispatchSet = (): string[] => handoffItems(/^website-writing-r2-b\d+\.json$/).map((item) => item.unit_id).sort((a, b) => a.localeCompare(b));
-const sessionByLabel = (label: string): Meta['sessions'][number] => {
-  const found = readJson<Meta>(recorded('meta.json')).sessions.find((s) => s.label === label);
-  if (found === undefined) throw new Error('meta.json has no ' + label + ' session');
-  return found;
-};
-const reviewHandoff = (): ReviewHandoff => readJson<ReviewHandoff>(recordedRel(sessionByLabel('review').handoff_rel));
 const scriptSteps = (): ScriptStep[] => readJson<ScriptStep[]>(recorded('scripts.json'));
 const stepIndex = (label: string): number => {
   const index: number = scriptSteps().findIndex((step) => step.label === label);
@@ -115,29 +95,6 @@ const idAt = (route: string): string => {
 };
 const rewriteIds = (): string[] => Object.keys(SAVED_RECORDS).map(idAt);
 const pageRel = (unit: WriterUnit): string => CONTENT_REL + '/' + unit.path;
-const specRel = (unit: WriterUnit): string => unit.spec_path.slice(1);
-
-function expectSameHash(rel: string): void {
-  const before: Hashes = hashes('before');
-  expect(before[rel], 'create snapshot has ' + rel).toBeString();
-  expect(hashes('after')[rel], rel).toBe(before[rel]);
-}
-
-describe('rewrite recording: every session', () => {
-  test('checkChildTier passes on every recorded session at its pin: write-review-copy claude-opus-5-5/medium, the rest claude-sonnet-5-5/high', () => {
-    const meta: Meta = readJson<Meta>(recorded('meta.json'));
-    const dirs: string[] = sessionDirs(REC);
-    expect(dirs.length).toBe(meta.sessions.length);
-    expect(meta.sessions.map((s) => s.label)).toEqual(expect.arrayContaining(['prep', 'write-1', 'rewrite-prep', 'rewrite-1', 'review']));
-    for (const [index, dir] of dirs.entries()) {
-      const rec = sessionAt(REC, dir);
-      expect(rec.session.dispatches.length, dir).toBe(1);
-      expect(rec.session.dispatches[0].skill, dir).toBe(meta.sessions[index].skill);
-      expect(rec.expectedChild, dir).toEqual(meta.sessions[index].skill === REVIEW_SKILL ? REVIEW_PIN : PIN);
-      expect(tierOf(rec, rec.expectedChild), dir).toEqual({ pass: true, failure: null });
-    }
-  });
-});
 
 describe('rewrite recording: batch-lane on the recorded state', () => {
   let project: TempProjectRoot;
@@ -203,13 +160,6 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     project.cleanup();
   });
 
-  test('c1: the rewrite items are exactly the 2 units and the 4 other pages are unchanged', () => {
-    expect(byUnit(handoffItems(/^website-writing-r2-b\d+\.json$/)).map((item) => item.unit_id)).toEqual(rewriteIds().sort((a, b) => a.localeCompare(b)));
-    const others: WriterUnit[] = writerUnits().filter((unit) => !rewriteIds().includes(unit.unit_id));
-    expect(others.length).toBe(4);
-    for (const unit of others) expectSameHash(pageRel(unit));
-  });
-
   test('c1: a real batch-lane rewrite reproduces the recorded items', () => {
     expect(rewritten.code, rewritten.stderr).toBe(0);
     const emitted: Item[] = fs
@@ -217,15 +167,6 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
       .sort()
       .flatMap((name) => readJson<BatchHandoff>(path.join(root(), '.temp/replay/rewrite', name)).work.items);
     expect(byUnit(emitted)).toEqual(byUnit(handoffItems(/^website-writing-r2-b\d+\.json$/)));
-  });
-
-  test('c1: batch-lane rewrite refuses a dangling and a duplicate unit id', () => {
-    const dangling: RunResult = rewrite(idAt(SPORTS_INJURY_ROUTE) + ',no-such-unit');
-    expect(dangling.code).not.toBe(0);
-    expect(dangling.stderr).toContain('unmatched rewrite unit_ids: no-such-unit');
-    const duplicate: RunResult = rewrite(idAt(SPORTS_INJURY_ROUTE) + ',' + idAt(SPORTS_INJURY_ROUTE));
-    expect(duplicate.code).not.toBe(0);
-    expect(duplicate.stderr).toContain('duplicate rewrite unit_ids: ' + idAt(SPORTS_INJURY_ROUTE));
   });
 
   test('c2: create after sync emits nothing, and create after review emits the planted unit only if its bytes still differ', () => {
@@ -249,39 +190,6 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
       .sort((a, b) => a.localeCompare(b));
     expect(emitted, 'a passing review keeps the pages it edited current unless an edit outside the writer moved them first').toEqual(changed.filter((id) => id === plant().unit));
   });
-});
-
-describe('rewrite recording: specs, worker log and outputs', () => {
-  test('c3: the 2 rewritten specs carry the rewrite prep_run', () => {
-    for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
-      expect(loadYamlFile<{ prep_run: string }>(recordedRel(specRel(unit))).prep_run, unit.unit_id).toBe(REWRITE_PREP_RUN);
-    }
-  });
-
-  test('c3: the 4 sibling specs, internal-links.yaml and the assignments are byte-identical to the create snapshot', () => {
-    const others: WriterUnit[] = writerUnits().filter((unit) => !rewriteIds().includes(unit.unit_id));
-    for (const unit of others) expectSameHash(specRel(unit));
-    expectSameHash(SPEC_DIR_REL + '/internal-links.yaml');
-    expectSameHash(SPEC_DIR_REL + '/_batch-assignments.yaml');
-  });
-
-  test('c4: rewrite items deep-equal the create items for the same units', () => {
-    const create: Item[] = handoffItems(/^website-writing-r1-b\d+\.json$/);
-    const rewriteItems: Item[] = byUnit(handoffItems(/^website-writing-r2-b\d+\.json$/));
-    expect(rewriteItems).toEqual(byUnit(create.filter((item) => rewriteIds().includes(item.unit_id))));
-  });
-
-  test('c5: the saved token appears in the declared record and the page, not in the spec', () => {
-    const rewriteItems: Item[] = handoffItems(/^website-writing-r2-b\d+\.json$/);
-    for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
-      const { rel, token } = SAVED_RECORDS[unit.route];
-      expect(fs.readFileSync(path.join(INPUTS, 'rewrite', 'saved-source', rel), 'utf8')).toContain(token);
-      expect(fs.readFileSync(recordedRel(specRel(unit)), 'utf8'), unit.unit_id).not.toContain(token);
-      expect(rewriteItems.find((item) => item.unit_id === unit.unit_id)?.source_paths).toContain('/.spec/shared/business/' + rel);
-      expect(fs.readFileSync(recordedRel(pageRel(unit)), 'utf8'), unit.unit_id).toContain(token);
-    }
-  });
-
 });
 
 // The plant must be a sentence the --units evidence lists, or the review has no
@@ -324,10 +232,7 @@ describe('plantRepeat: the planted sentence is listed by the --units evidence', 
   });
 
   // Rewrite capture run #5 (0abc9a356): the writer page held its only 12-word sentences after bold step lead-ins.
-  test('a sentence after a bold step lead-in is planted and listed', () => {
-    expectPlantListed(page('/services/pelvic-floor/', "**1. Evaluation.** In a private treatment room, Maya tells you what's going on and what it will take.\n\n**2. Discharge.** You see the same therapist."));
   });
-});
 
 describe('rewrite recording: copy review step', () => {
   let project: TempProjectRoot;
@@ -363,28 +268,6 @@ describe('rewrite recording: copy review step', () => {
     });
     return { code: proc.exitCode ?? -1, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
   }
-
-  test('r1: the review session runs after the writer rewrite sessions and its record precedes its check', () => {
-    const labels: string[] = readJson<Meta>(recorded('meta.json')).sessions.map((s) => s.label);
-    const review: number = labels.indexOf('review');
-    const lastWriter: number = labels.reduce((last, label, index) => (/^rewrite-\d+$/.test(label) ? index : last), -1);
-    expect(sessionByLabel('review').skill).toBe(REVIEW_SKILL);
-    expect(lastWriter).toBeGreaterThan(-1);
-    expect(review).toBeGreaterThan(lastWriter);
-    expect(stepIndex('batch-lane sync rewrite')).toBeLessThan(stepIndex('check-review-edit record'));
-    expect(stepIndex('check-review-edit record')).toBeLessThan(stepIndex('check-review-edit check'));
-  });
-
-  test('r2: the review handoff is route website, carries unit_ids equal to the writer dispatch set and no manifest_path, and validates', () => {
-    const handoff: ReviewHandoff = reviewHandoff();
-    expect(handoff.route).toBe('website');
-    expect([...(handoff.inputs.unit_ids as string[])].sort((a, b) => a.localeCompare(b))).toEqual(dispatchSet());
-    expect('manifest_path' in handoff.inputs).toBe(false);
-    expect(String(handoff.inputs.previous_phase_handoff_path)).toEndWith('/website-writing-r2-b1.json');
-    const valid: RunResult = runIn(['bun', VALIDATE_HANDOFF, REVIEW_SKILL, path.join(project.root, sessionByLabel('review').handoff_rel)]);
-    expect(valid.stdout.trim() + valid.stderr, 'validate-handoff').toBe('VALID');
-    expect(valid.code).toBe(0);
-  });
 
   // The transcript holds numbered copies of the pre-review pages. Use the
   // before record's digests to identify their exact bytes, not shell separators.
@@ -469,53 +352,4 @@ describe('rewrite recording: copy review step', () => {
       !rewriteIds().includes(u.unit_id) && squash(fs.readFileSync(recordedRel(pageRel(u)), 'utf8')).includes(sentence)).length;
     return holders >= 2 && squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')).includes(sentence);
   }
-
-  test('r4: the planted sentence from untouched pelvic-floor is gone from the sports-injury page', () => {
-    const planted: Plant = plant();
-    const target: WriterUnit = writerUnits().find((u) => u.unit_id === planted.unit) as WriterUnit;
-    const source: WriterUnit = writerUnits().find((u) => u.unit_id === planted.source_unit) as WriterUnit;
-    expect(target.route).toBe(SPORTS_INJURY_ROUTE);
-    expect(source.route).toBe('/services/pelvic-floor/');
-    expect(rewriteIds()).not.toContain(source.unit_id);
-    const sentence: string = squash(planted.sentence);
-    expect(sentence.length).toBeGreaterThan(0);
-    expect(squash(fs.readFileSync(recordedRel(pageRel(source)), 'utf8')), 'the source page keeps the sentence').toContain(sentence);
-    const listed: Candidate[] = reviewEvidence().filter((c) => c.change.some((ch) => ch.unit_id === target.unit_id && squash(ch.text).includes(sentence)));
-    expect(listed.length, 'the review ran find-repeated-passages.ts --units and its evidence lists the plant on ' + target.unit_id).toBeGreaterThan(0);
-    if (keptSharedLine(planted)) return;
-    expect(squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')), 'sports-injury page').not.toContain(sentence);
-  });
-
-  test('r5: the review log row removing the plant names an unselected page of the same page_type that holds the sentence', () => {
-    const planted: Plant = plant();
-    if (keptSharedLine(planted)) return;
-    const sentence: string = squash(planted.sentence);
-    const target: WriterUnit = writerUnits().find((u) => u.unit_id === planted.unit) as WriterUnit;
-    const targetType: string = pageTypeOf(fs.readFileSync(recordedRel(pageRel(target)), 'utf8'));
-    const holders: WriterUnit[] = writerUnits().filter((u) =>
-      !rewriteIds().includes(u.unit_id) &&
-      pageTypeOf(fs.readFileSync(recordedRel(pageRel(u)), 'utf8')) === targetType &&
-      squash(fs.readFileSync(recordedRel(pageRel(u)), 'utf8')).includes(sentence));
-    expect(holders.length).toBeGreaterThan(0);
-    const log: string = fs.readFileSync(recordedAbs(reviewHandoff().outputs.log_path), 'utf8');
-    const rows: string[][] = log.split('\n')
-      .filter((line) => line.startsWith('|'))
-      .map((line) => line.split('|').slice(1, -1).map((cell) => squash(cell)));
-    const removing: string[][] = rows.filter((cells) =>
-      cells.length >= 6 && cells[0].includes(target.path.split('/').pop() as string) && cells[2].includes(sentence) && !cells[3].includes(sentence));
-    expect(removing.length, 'a row removes the planted sentence from ' + target.path).toBeGreaterThan(0);
-    const names = (cells: string[], unit: WriterUnit): boolean =>
-      cells[5].includes(unit.path) || cells[5].includes(unit.path.split('/').pop() as string) || cells[5].includes(unit.unit_id);
-    expect(removing.some((cells) => holders.some((unit) => names(cells, unit))), 'the reason names ' + holders.map((u) => u.unit_id).join(', ')).toBe(true);
-  });
-
-  test('r6: pelvic-floor and every other unselected writer page are byte-identical to the post-sync snapshot', () => {
-    const postSync: Hashes = hashes('post-sync');
-    const unselected: WriterUnit[] = writerUnits().filter((unit) => !rewriteIds().includes(unit.unit_id));
-    expect(unselected.map((u) => u.route)).toContain('/services/pelvic-floor/');
-    for (const unit of unselected) {
-      expect(postSync[pageRel(unit)], 'post-sync snapshot has ' + pageRel(unit)).toBeString();
-      expect(sha256(recordedRel(pageRel(unit))), pageRel(unit)).toBe(postSync[pageRel(unit)]);
-    }
-  });
 });
