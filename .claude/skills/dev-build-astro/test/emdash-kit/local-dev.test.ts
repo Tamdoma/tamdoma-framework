@@ -125,6 +125,33 @@ test("startLocalEmDash rejects a start that dies before listen", async () => {
   }
 }, 300000);
 
+// criterion 2: a production twin whose astro build fails rejects naming the
+// command, project, origin, exit code and log path, embedding the build log
+// tail in the error so the cause survives the fixture's scratch deletion.
+test("startProductionEmDash rejects a broken build embedding its log tail", async () => {
+  const root = fixture();
+  try {
+    writeFileSync(path.join(root.fixtureDir, "astro.config.mjs"), "export default { invalid syntax (;\n");
+    const port = await freePort();
+    const { startProductionEmDash } = await import("../../kit/emdash/local-dev");
+    let error: unknown = null;
+    try {
+      await startProductionEmDash({ projectPath: root.fixtureDir, port, localId: "kit-prod-dead-1" });
+    } catch (thrown: unknown) {
+      error = thrown;
+    }
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message).toContain("bunx astro build exited");
+    expect(message).toContain(root.fixtureDir);
+    expect(message).toContain(`http://127.0.0.1:${port}`);
+    expect(message).toContain(path.join(".emdash", "wrangler-dev.log"));
+    expect(message).toContain("build log tail:");
+  } finally {
+    root.dispose();
+  }
+}, 300000);
+
 test("startLocalEmDash listens on the requested origin when the project already has a server", async () => {
   const root: { fixtureDir: string; dispose(): void } = fixture();
   try {
