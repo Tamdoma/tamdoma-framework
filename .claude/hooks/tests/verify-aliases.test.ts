@@ -660,6 +660,17 @@ test('framework:verify closure preserves fast steps, base verify files and base 
       missingNames.push(name);
     }
   }
+  // heavy-out review F5: the loop above skips every script that covered
+  // files at base, so a `true` line whose base files are neither listed nor
+  // deleted never reaches its branches. Judge every verify step whose body
+  // collapsed to `true` directly: without the excuse the line is a silent
+  // drop of the work the base body ran.
+  for (const stepName of effectiveSteps(current, 'framework:verify')) {
+    if ((script(current, stepName) ?? '').trim() === 'true'
+      && !trueBodyExcused(base, current, stepName, tree, allowedOrphans)) {
+      missingNames.push(`${stepName} (true while reached)`);
+    }
+  }
 
   expect(
     { missingCheap, orphaned, missingNames, unwired },

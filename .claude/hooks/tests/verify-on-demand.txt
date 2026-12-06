@@ -24,7 +24,6 @@
 .claude/hooks/tests/schema-spine.test.ts
 .claude/hooks/tests/wireframe-readers-move.test.ts
 .claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts
-.claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts
 .claude/skills/_shared/libraries/page-measure-full-id.test.ts
 .claude/skills/_shared/libraries/page-measure-lifecycle.test.ts
 .claude/skills/_shared/libraries/page-measure-runtime.test.ts
@@ -44,7 +43,7 @@
 .claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts
 .claude/skills/dev-build-astro/test/emdash-kit/local-dev-replace.test.ts
 .claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts
-.claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts
+.claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts
 .claude/skills/dev-build-astro/test/hero-first-paint/run.js
 .claude/skills/dev-build-astro/test/hero-small-h1/run.js
 .claude/skills/dev-build-astro/test/lead-trigger/e2e/distinct-ga4.spec.ts
@@ -81,6 +80,7 @@
 .claude/skills/dev-build-emdash/test/simple-banner.test.ts
 .claude/skills/dev-build-emdash/test/spine.test.ts
 .claude/skills/dev-lens-connector/test/selection-rendered.test.ts
+.claude/skills/dev-render-satellite/scripts/renderer-sweep-gate.ts
 .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts
 .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts
 .claude/skills/dev-render-satellite/test/fixture-once.test.ts
@@ -120,6 +120,7 @@
 .claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts
 .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js
 .claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts
+.claude/skills/test-audit-satellite-network/test/run-fixtures.ts
 .claude/skills/test-verify/test/link-style-findings.test.ts
 .claude/skills/test-verify/test/site-capture-by-unit.test.ts
 .claude/skills/test-verify/test/site-capture-reuse.test.ts
@@ -130,3 +131,4 @@
 .claude/workspaces/seo/satellite-network/test/chain-capture-private-browser.test.ts
 .claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts
 .claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts
+.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
