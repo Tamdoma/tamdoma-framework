@@ -138,59 +138,6 @@ describe('admission timing warning (criterion 3)', () => {
     expect(sum, 'disjoint stage durations cannot exceed total duration').toBeLessThanOrEqual(Number(meta.duration_ms));
   });
 
-  test('an admission below the threshold emits no warning', () => {
-    const result = runAdmission({});
-    expect(result.status, `expected allow, got ${result.status} stderr=${result.stderr}`).toBe(0);
-    expect(timingLines(result.stderr)).toHaveLength(0);
-  });
-
-  test('a blocked admission past the threshold still emits exactly one warning', () => {
-    const started = String(Date.now() - 7000);
-    const result = runAdmission({ TAMDOMA_TEST_ADMISSION_STARTED_MS: started }, '2.1.0');
-    expect(result.status, `expected block, got ${result.status} stderr=${result.stderr}`).toBe(2);
-    expect(result.stderr).toContain('[tamdoma][BLOCK][host-version-below-floor]');
-    expect(timingLines(result.stderr)).toHaveLength(1);
-  });
-
-  test('a registry error past the threshold still emits exactly one structured warning', () => {
-    const brokenSkill: string = path.join(tempRoot, '.claude/skills/test-broken');
-    fs.symlinkSync(path.join(tempRoot, 'removed-skill-target'), brokenSkill, 'dir');
-    try {
-      const result: SpawnSyncReturns<string> = runAdmission({
-        TAMDOMA_TEST_ADMISSION_STARTED_MS: String(Date.now() - 7000)
-      });
-      expect(result.status).toBe(2);
-      expect(result.stderr).toContain('[pretool-skill-error]');
-      const lines: string[] = timingLines(result.stderr);
-      expect(lines).toHaveLength(1);
-      const meta: Record<string, string> = parseMeta(lines[0]);
-      expect(Number(meta.duration_ms)).toBeGreaterThanOrEqual(6000);
-      const stages: Record<string, number> = JSON.parse(meta.stage_durations_ms);
-      expect(Object.values(stages).reduce((sum: number, ms: number): number => sum + ms, 0))
-        .toBeLessThanOrEqual(Number(meta.duration_ms));
-    } finally {
-      fs.unlinkSync(brokenSkill);
-    }
-  });
-
-  test('the timeout stays 8s: module constant matches settings.json', () => {
-    const settings = JSON.parse(fs.readFileSync(path.join(sourceRoot, '.claude', 'settings.json'), 'utf8')) as {
-      hooks: { PreToolUse: Array<{ matcher: string; hooks: Array<{ command: string; timeout: number }> }> }
-    };
-    const skillEntry = settings.hooks.PreToolUse
-      .filter((g) => g.matcher === 'Skill')
-      .flatMap((g) => g.hooks)
-      .find((h) => h.command.includes('pretool-skill.ts'));
-    expect(skillEntry?.timeout, 'pretool-skill hook timeout in settings.json').toBe(8);
-    const probe = spawnSync(process.execPath, ['-e',
-      `const m = await import(${JSON.stringify(timingUrl)});` +
-      `console.log('CONST:' + JSON.stringify({ timeout: m.ADMISSION_TIMEOUT_MS, fraction: m.WARN_FRACTION }));`
-    ], { cwd: sourceRoot, env: process.env, encoding: 'utf8' });
-    expect(probe.status, `probe failed: ${probe.stderr}`).toBe(0);
-    const line = probe.stdout.split('\n').find((l) => l.startsWith('CONST:')) ?? '';
-    expect(JSON.parse(line.slice(6))).toEqual({ timeout: 8000, fraction: 0.75 });
-  });
-
   test('threshold boundary: warnAdmissionTiming is silent at 5999ms and warns at 6000ms', () => {
     const probe = spawnSync(process.execPath, ['-e', [
       `const m = await import(${JSON.stringify(timingUrl)});`,

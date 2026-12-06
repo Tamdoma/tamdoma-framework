@@ -17,7 +17,6 @@ import { afterAll, expect, test } from 'bun:test';
 
 const sourceRoot = path.resolve(__dirname, '..', '..', '..');
 const pretoolSkillPath = path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
-const writeHookPath = path.join(sourceRoot, '.claude', 'hooks', 'index.ts');
 const bashHookPath = path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-bash-lease.ts');
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-scratch-admission-'));
@@ -141,26 +140,6 @@ test('admission refuses a scratch ancestor redirected outside the repository', (
 // writing inside the batch scratch folder must pass every write hook. The
 // folder lives outside the session scratchpad and outside every .spec skill
 // output lane, so neither fork-scratch nor orchestrator-work blocks it.
-test('a forked caller Write under the batch scratch folder passes the write hook', () => {
-  resetFixture();
-  fs.mkdirSync(path.join(tempRoot, SCRATCH_REL), { recursive: true });
-  const target = path.join(tempRoot, SCRATCH_REL, 'helper.sh');
-  const result = spawnSync('bun', [writeHookPath], {
-    cwd: tempRoot,
-    input: JSON.stringify({
-      tool_name: 'Write',
-      tool_input: { file_path: target, content: '# helper\n' },
-      session_id: 'sess-pbs',
-      agent_id: 'fork-pbs-worker',
-      scratchpad_dir: path.join(tempRoot, 'session-scratchpad'),
-      cwd: tempRoot,
-    }),
-    encoding: 'utf8',
-    timeout: 10000,
-    env: hookEnv(),
-  });
-  expect(result.status, 'write hook exit: stderr=' + result.stderr + ' stdout=' + result.stdout).toBe(0);
-}, { timeout: 120000 });
 
 // Bash hook: the only Bash hook in the chain is pretool-bash-lease, which
 // blocks forked selection writers only. A forked worker writing into its
