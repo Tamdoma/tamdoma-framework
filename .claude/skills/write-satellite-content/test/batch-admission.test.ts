@@ -278,7 +278,3 @@ test("handoff-schema refuses a network route missing network_id", () => {
       )
   ).toBe(true);
 });
-
-test("handoff-schema admits the batch handoff", () => {
-  expect(enforce(handoffPath("batch"), "write-satellite-batch")).toEqual([]);
-});

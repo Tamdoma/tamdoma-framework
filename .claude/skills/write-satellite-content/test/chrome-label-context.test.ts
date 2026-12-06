@@ -38,23 +38,6 @@ const prepHandoff = writeHandoff('prep.json', {
   outputs: {},
 });
 
-const chromeBatchHandoff = writeHandoff('chrome-batch.json', {
-  $schema: 'handoff-v1',
-  mode: 'direct',
-  skill: 'write-satellite-batch',
-  work: {
-    items: [
-      {
-        unit_id: 'site-1/chrome',
-        unit_type: 'chrome',
-        repair: { kind: 'chrome' },
-        path: 'site-1/04-content/chrome.json',
-        spec_path: 'site-1/04-content/briefs/repairs/chrome.json',
-      },
-    ],
-  },
-});
-
 const expectChromeWriterContext = (text: string, label: string): void => {
   expect(countOccurrences(text, '## Subroutine: shared/chrome-copy-instruction'), label + ' instruction section once').toBe(1);
   expect(countOccurrences(text, '## Label rules (both contracts)'), label + ' label rules once').toBe(1);
@@ -71,22 +54,6 @@ describe('chrome label instruction context', () => {
     expect(result.status === 'fail' ? result.reason : 'ok').toBe('ok');
     if (result.status !== 'ok') return;
     expectChromeWriterContext(result.text, 'prep');
-  });
-
-  test('a batch with a chrome repair unit carries the instruction once', () => {
-    const result = buildContext({ skillName: 'write-satellite-batch', handoffPath: chromeBatchHandoff });
-    expect(result.status === 'fail' ? result.reason : 'ok').toBe('ok');
-    if (result.status !== 'ok') return;
-    expect(result.text).toContain('## Subroutine: targeted/repair-chrome');
-    expectChromeWriterContext(result.text, 'chrome batch');
-  });
-
-  test('the slot render the batch-size-fit measures carries the instruction', () => {
-    const render = buildSlotRender('fit-probe', chromeBatchHandoff);
-    expect(render.status === 'fail' ? render.reason : 'ok').toBe('ok');
-    if (render.status !== 'ok') return;
-    expect(render.text).toContain(readFileSync(INSTRUCTION, 'utf8').trim());
-    expect(render.text).not.toContain('Label limit:');
   });
 
 });

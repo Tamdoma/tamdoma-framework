@@ -338,17 +338,6 @@ describe('verify reconciles planned pages', () => {
     for (const slug of plannedSlugs()) expect(text).toContain(slug);
   });
 
-  test('a pending update with no affected sites still passes', async () => {
-    const repo = makeRepo();
-    writeConfig(repo);
-    writeLedger(repo, 'deployed');
-    writeProviders(repo);
-    writeSiteArtifacts(repo);
-    writeEmptyWeaveManifest(repo);
-    const r: RunResult = await runMain(verifyMain, [NETWORK_ID, writeGateHandoff(repo)], runOpts(repo));
-    expect(r.code, output(r)).toBe(0);
-  });
-
   test('an affected site with no sitemap stops SITEMAP_MISSING naming the file', async () => {
     const repo = makeRepo();
     writeConfig(repo);

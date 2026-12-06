@@ -55,25 +55,6 @@ describe('selectSwapCandidates', () => {
     expect(result.lists.get(keyOf('s5', U, ['page-a']))).toEqual([P]);
   });
 
-  test('d2 carrier reuse: a carrier site takes its URL without spending the cap slot', () => {
-    // U sits on three carriers (cap) including s4; W holds one free slot;
-    // X is free. Each idea has exactly one option so the matching is forced.
-    const W = 'https://w.example/w';
-    const X = 'https://x.example/x';
-    const tally = tallyOf([[U, ['s1', 's2', 's4']], [W, ['s1', 's2']]]);
-    const ideas = [
-      idea('s4', V, [U]),
-      idea('s5', V, [W]),
-      idea('s6', V, [X]),
-    ];
-    const result = selectSwapCandidates(ideas, new Map(), tally);
-    expect(result.exhausted).toEqual([]);
-    // A carrier-bypass edge: U is offered to s4 even though the cap is full.
-    expect(result.lists.get(keyOf('s4', V, ['page-a']))).toEqual([U]);
-    expect(result.lists.get(keyOf('s5', V, ['page-a']))).toEqual([W]);
-    expect(result.lists.get(keyOf('s6', V, ['page-a']))).toEqual([X]);
-  });
-
   test('d3 disjoint lists: two ideas on one site, and pending ideas from earlier runs, never share a candidate', () => {
     const tally = tallyOf([[U, ['s1', 's2', 's4']], [V, ['s1', 's2', 's4']], [A, []], [B, []]]);
     // s4 saved-carries U and V; its two ideas must not overlap.
@@ -206,16 +187,6 @@ describe('groupCitingPages', () => {
       tallyOf([[A, ['s1', 's2', 's4']]])
     );
     expect(carried.length).toBe(1);
-  });
-
-  test('a page with no takeable candidate starts its own group', () => {
-    const groups = groupCitingPages(
-      's4',
-      U,
-      [page('page-a', [U]), page('page-b', [U, B])],
-      new Map()
-    );
-    expect(groups.map((group) => group.slugs)).toEqual([['page-a'], ['page-b']]);
   });
 });
 

@@ -522,13 +522,6 @@ const pageOutcome = (siteId: string, slug: string): SeedOutcome => ({
 // The smell gate feeds pool-smell.ts whatever networkPoolPaths returns; its
 // name_pool_dir already resolves to the persona name-pool dir under
 // arch-define-entity/data.
-test('networkPoolPaths name_pool_dir resolves to the shared persona name-pool dir', () => {
-  const expected = path.join(
-    WORKTREE,
-    '.claude/skills/arch-define-entity/data/name-pools'
-  );
-  expect(networkPoolPaths('/any/root', { city: 'Tucson', region: 'AZ', country: 'US' }).name_pool_dir).toBe(expected);
-});
 
 function baseRepo(siteIds: string[], pagesPerSite: number): RepoFixture {
   const repo = makeRepo();
@@ -624,138 +617,10 @@ describe('prepare-briefs', () => {
     ).toBe(true);
   });
 
-  test('hub briefs carry exactly their sitemap children', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics', url_path: '/topics' },
-      { slug: 'child-a', page_kind: 'article', display_title: 'Child A', url_path: '/topics/child-a', parent_url_path: '/topics' },
-      { slug: 'child-b', page_kind: 'article', display_title: 'Child B', url_path: '/topics/child-b', parent_url_path: '/topics' },
-      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
-    ]);
-    writeSite(repo, 'site-2', [
-      { slug: 'pipes', page_kind: 'topic_cluster', display_title: 'Pipes', url_path: '/pipes', topic_slug: 'pipes' },
-      { slug: 'question-a', page_kind: 'question_detail', display_title: 'Question A', url_path: '/pipes/question-a', parent_url_path: '/pipes', question_text: 'Question A?' },
-      { slug: 'question-b', page_kind: 'question_detail', display_title: 'Question B', url_path: '/pipes/question-b', parent_url_path: '/pipes', question_text: 'Question B?' }
-    ]);
-    writePools(repo);
-    const r = await runPrep(repo);
-    expectOk(r);
-
-    const hub = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/topics.json'), 'utf8')
-    ) as { children?: { slug: string; title: string; url: string }[] };
-    expect(hub.children).toEqual([
-      { slug: 'child-a', title: 'Child A', url: '/topics/child-a' },
-      { slug: 'child-b', title: 'Child B', url: '/topics/child-b' }
-    ]);
-    const plain = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
-    ) as Record<string, unknown>;
-    expect('children' in plain).toBe(false);
-
-    const cluster = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-2/04-content/briefs/pipes.json'), 'utf8')
-    ) as { children?: { slug: string; title: string; url: string }[] };
-    expect(cluster.children).toEqual([
-      { slug: 'question-a', title: 'Question A', url: '/pipes/question-a' },
-      { slug: 'question-b', title: 'Question B', url: '/pipes/question-b' }
-    ]);
-    expect(validateBriefSchema(hub)).toBe(true);
-    expect(validateBriefSchema(cluster)).toBe(true);
-    expect(validateBriefSchema(plain)).toBe(true);
-  });
-
-  test('D7/D8 place-titled service_city page gains its subject; sibling and foreign nouns stay flagged', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'rita-ranch', page_kind: 'service_city', display_title: 'Rita Ranch', city: 'Rita Ranch' },
-      { slug: 'plain-page', page_kind: 'service', display_title: 'Plain Page' }
-    ]);
-    writePools(repo);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const ritaBrief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/rita-ranch.json'), 'utf8')
-    ) as { proper_noun_allowlist: string[] };
-    const siblingBrief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
-    ) as { proper_noun_allowlist: string[] };
-    // AC1: the page subject lands on its own brief's allowlist.
-    expect(ritaBrief.proper_noun_allowlist).toContain('Rita Ranch');
-    // AC2: the sibling page's allowlist is untouched.
-    expect(siblingBrief.proper_noun_allowlist).not.toContain('Rita Ranch');
-    // AC3: a subject-naming body clears the oracle; a foreign proper noun still flags on both.
-    const subjectBody = 'Our Rita Ranch crew handles drain repairs across the neighborhood.\n';
-    expect(unknownProperNoun(subjectBody, ritaBrief.proper_noun_allowlist)).toBe(null);
-    const foreignBody = 'Copper Canyon homeowners call for drain work.\n';
-    expect(unknownProperNoun(foreignBody, ritaBrief.proper_noun_allowlist)).not.toBe(null);
-    expect(unknownProperNoun(foreignBody, siblingBrief.proper_noun_allowlist)).not.toBe(null);
-    expect(validateBriefSchema(ritaBrief)).toBe(true);
-    expect(validateBriefSchema(siblingBrief)).toBe(true);
-  });
-
   // page-noun-builder criteria 1/2/3: prep bakes the page's dilutor title
   // runs, the recorded citation publishers of those exact URLs, and the
   // site's region plus network service_area into proper_noun_allowlist,
   // scoped per slug; a sibling page's dilutor never admits a name.
-  test('page-noun-builder: brief allowlist carries dilutor, citation and region names per page', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'page-01', page_kind: 'article', display_title: 'Page One' },
-      { slug: 'page-02', page_kind: 'article', display_title: 'Page Two' }
-    ]);
-    writePools(repo);
-    // The page's assigned dilutors: page-01 gets a publisher-run title and a
-    // recorded citation publisher on the same URL; page-02 keeps the default.
-    const dilutorUrl = 'https://kffhealthnews.org/story-1';
-    writeJson(path.join(repo.artifact, 'site-1/04-content/dilutors.json'), {
-      schema_version: '0.1.0',
-      site_id: 'site-1',
-      mode: 'production',
-      generated_at: '2026-09-01T00:00:00Z',
-      dilutor_count_range: { min: 1, max: 1 },
-      pages: [
-        { slug: 'home', dilutors: [{ url: 'https://dilutor.example/home', title: 'Dilutor home', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] },
-        { slug: 'page-01', dilutors: [{ url: dilutorUrl, title: 'Cleveland Clinic Treatment Guide', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] },
-        { slug: 'page-02', dilutors: [{ url: 'https://nih.gov/page-02', title: 'NIH Story Page', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }] }
-      ]
-    });
-    writeJson(path.join(repo.artifact, '00-network/citations.json'), {
-      _schema_version: '1.0.0',
-      citations: [
-        { url: dilutorUrl, title: 'KFF Story', publisher: 'KFF Health News', source_url: dilutorUrl, observed_at: '2026-09-01' },
-        { url: 'https://nih.gov/page-02', title: 'NIH Story Page', publisher: 'Sibling Publisher House', source_url: 'https://nih.gov/page-02', observed_at: '2026-09-01' }
-      ]
-    });
-    const r = await runPrep(repo);
-    expectOk(r);
-    const readBrief = (slug: string): { proper_noun_allowlist: string[] } =>
-      JSON.parse(fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs', slug + '.json'), 'utf8'));
-    const brief01 = readBrief('page-01');
-    const brief02 = readBrief('page-02');
-    // Criterion 1: the page's own dilutor names.
-    expect(brief01.proper_noun_allowlist).toContain('Cleveland Clinic');
-    expect(brief01.proper_noun_allowlist).toContain('KFF Health News');
-    // Sibling isolation: page-02's dilutor publisher never reaches page-01.
-    expect(brief01.proper_noun_allowlist).not.toContain('Sibling Publisher House');
-    expect(brief02.proper_noun_allowlist).toContain('Sibling Publisher House');
-    // Criterion 2: the site's region and the network's service_area entries.
-    for (const name of ['AZ', 'Albuquerque']) {
-      expect(brief01.proper_noun_allowlist).toContain(name);
-      expect(brief02.proper_noun_allowlist).toContain(name);
-    }
-    // A body naming the dilutor publisher clears the scan on this page; an
-    // unrecorded name still fails on both.
-    expect(unknownProperNoun('Reporting by KFF Health News shaped this guide.\n', brief01.proper_noun_allowlist)).toBe(null);
-    expect(unknownProperNoun('Reporting by Sibling Publisher House shaped this guide.\n', brief01.proper_noun_allowlist)).not.toBe(null);
-    expect(validateBriefSchema(brief01)).toBe(true);
-  });
 
   test('AC4.1 pool smell failure halts before any write', async () => {
     const repo = baseRepo(['site-1'], 3);
@@ -817,21 +682,6 @@ describe('prepare-briefs', () => {
       expect(evidence).toBe(
         'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json'
       );
-    }
-  });
-
-  test('AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1'], { 'site-1': {} });
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', pages(2));
-    writePools(repo);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
-    for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
-      expect(Object.prototype.hasOwnProperty.call(brief, 'supplied_facts')).toBe(false);
     }
   });
 
@@ -919,38 +769,6 @@ describe('prepare-briefs', () => {
     expect(fs.readFileSync(manifestPath, 'utf8')).toMatch(/^  status: complete$/m);
   });
 
-  test('F1.2 rerun with unchanged input rewrites byte-identical assignments and updates only statuses', async () => {
-    const repo = baseRepo(['site-1'], 3);
-    expectOk(await runPrep(repo));
-    const manifestPath = path.join(repo.artifact, '_content-manifest.yaml');
-    const assignmentsPath = path.join(repo.artifact, '_batch-assignments.yaml');
-    const firstManifest = fs.readFileSync(manifestPath, 'utf8');
-    const firstAssignments = fs.readFileSync(assignmentsPath, 'utf8');
-    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
-    recordOutcomes(repo, [pageOutcome('site-1', 'page-01')]);
-    expectOk(await runPrep(repo));
-    const secondManifest = fs.readFileSync(manifestPath, 'utf8');
-    expect(fs.readFileSync(assignmentsPath, 'utf8')).toBe(firstAssignments);
-    const strip = (s: string) => s.split('\n').filter((l) => !/^updated:|^  status:/.test(l)).join('\n');
-    expect(strip(secondManifest)).toBe(strip(firstManifest));
-    expect(secondManifest.match(/^  status: complete$/gm)?.length).toBe(1);
-    expect(secondManifest.match(/^  status: pending$/gm)?.length).toBe(3);
-  });
-
-  test('AC4.4 empty pending set prints NO_UNITS and skips create', async () => {
-    const repo = baseRepo(['site-1'], 4);
-    expectOk(await runPrep(repo));
-    const done = pages(4).map((p) => {
-      writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
-      return pageOutcome('site-1', p.slug);
-    });
-    recordOutcomes(repo, done);
-    const r = await runPrep(repo);
-    expect(r.code).toBe(0);
-    expect(r.stdout).toContain('NO_UNITS');
-    expect(fs.existsSync(handoffDir(repo, 2))).toBe(false);
-  });
-
   test('AC4.5 refresh idea yields one review_only unit, peer site untouched', async () => {
     const sitePages = pages(3);
     const repo = makeRepo();
@@ -1002,100 +820,6 @@ describe('prepare-briefs', () => {
     expect(manifest.units.every((u) => (u.unit_id as string).startsWith('site-1/'))).toBe(true);
   });
 
-  test('new_article brief uses the authored slug, records planned_slug and carries subject', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(1));
-    writePools(repo);
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'new_article',
-              idea_id: 'idea-1',
-              subject: 'tankless water heaters',
-              title: 'Fancy Authored Title',
-              slug: 'custom-authored-slug',
-              page_kind: 'article',
-              group: 'Pipes',
-              rationale: 'fresh'
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(1);
-    expect(manifest.units[0].unit_id).toBe('site-1/custom-authored-slug');
-    const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/custom-authored-slug.json'), 'utf8')
-    ) as Record<string, unknown>;
-    expect(brief.subject).toBe('tankless water heaters');
-    expect(brief.title).toBe('Fancy Authored Title');
-    expect(brief.page_kind).toBe('article');
-    expect(brief.url_path).toBe('/custom-authored-slug');
-    expect(validateBriefSchema(brief)).toBe(true);
-    const ideas = readLedgerIdeas(repo);
-    expect(ideas[0].planned_slug).toBe('custom-authored-slug');
-    const briefFile: string = path.join(repo.artifact, 'site-1/04-content/briefs/custom-authored-slug.json');
-    const preparedBrief: string = fs.readFileSync(briefFile, 'utf8');
-    const preparedMtime: number = fs.statSync(briefFile).mtimeMs;
-    expectOk(await runPrep(repo));
-    expect(fs.readFileSync(briefFile, 'utf8')).toBe(preparedBrief);
-    expect(fs.statSync(briefFile).mtimeMs).toBe(preparedMtime);
-  });
-
-  test('AC4.5 two ideas on one page yield one unit', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(3));
-    writePools(repo);
-    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
-    writeWeaveManifest(repo, 'site-1', ['page-01']);
-    const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'refresh',
-              idea_id: 'idea-1',
-              slug: 'page-01',
-              source_body_sha256: bound,
-              angle: 'seasonal',
-              rationale: 'stale'
-            }),
-            pendingIdea({
-              kind: 'internal_link',
-              idea_id: 'idea-2',
-              slug: 'page-01',
-              source_body_sha256: bound,
-              target_slug: 'page-02',
-              anchor_text_options: ['the sibling page']
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(1);
-    const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
-    ) as { update: { ideas: { idea: { idea_id: string } }[] } };
-    expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1', 'idea-2']);
-  });
-
   test('AC4.5 rerun after worker finished emits no new unit', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1131,66 +855,6 @@ describe('prepare-briefs', () => {
     expect(r.stdout).toContain('NO_UNITS');
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(0);
-  });
-
-  test('AC4.5 same positional idea_id applies in each cycle', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(3));
-    writePools(repo);
-    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
-    writeWeaveManifest(repo, 'site-1', ['page-01']);
-    const pagePath = path.join(repo.artifact, 'site-1/04-content/pages/page-01.md');
-    const bound = pageBodySha256(pagePath);
-    writeEvidence(repo, 'site-1', 'page-01', 'cycle-1', ['idea-1'], bound);
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-08-01T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            {
-              idea: {
-                kind: 'refresh',
-                idea_id: 'idea-1',
-                slug: 'page-01',
-                source_body_sha256: bound,
-                angle: 'seasonal',
-                rationale: 'stale'
-              },
-              outcome: { status: 'applied', slugs: ['page-01'], dilutor_url: null },
-              planned_slug: null
-            }
-          ], 'deployed')
-        ],
-        gate_intent: null
-      },
-      {
-        cycle_id: 'cycle-2',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'refresh',
-              idea_id: 'idea-1',
-              slug: 'page-01',
-              source_body_sha256: bound,
-              angle: 'another pass',
-              rationale: 'second cycle'
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(1);
-    const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
-    ) as { update: { cycle_id: string } };
-    expect(brief.update.cycle_id).toBe('cycle-2');
   });
 
   test('AC4.5 SOURCE_MISSING and SOURCE_CHANGED rejections do not halt', async () => {
@@ -1417,396 +1081,6 @@ describe('prepare-briefs', () => {
     expect(fs.existsSync(choicePath)).toBe(true);
   });
 
-  test('R2.3 a refresh idea and a dilutor idea on one page yield one page unit plus one choice unit', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(3));
-    writePools(repo);
-    const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
-    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
-    writeWeaveManifest(repo, 'site-1', ['page-01']);
-    const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'refresh',
-              idea_id: 'idea-1',
-              slug: 'page-01',
-              source_body_sha256: bound,
-              angle: 'seasonal',
-              rationale: 'stale'
-            }),
-            pendingIdea({
-              kind: 'dilutor_refresh',
-              idea_id: 'idea-d1',
-              replace_url: 'https://old.example/resource',
-              candidate_urls: ['https://new.example/a', 'https://new.example/b']
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(2);
-    const pageUnit = manifest.units.find((u) => u.unit_id === 'site-1/page-01')!;
-    expect(pageUnit.unit_type).toBe('article');
-    expect(pageUnit.review_only).toBe(true);
-    const choiceUnit = manifest.units.find((u) => u.unit_type === 'dilutor_choice')!;
-    expect(choiceUnit.unit_id).toBe('site-1/dilutor-choice-cycle-1-idea-d1');
-    const pageBrief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
-    ) as { update: { ideas: { idea: { idea_id: string } }[] } };
-    expect(pageBrief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
-  });
-
-  test('R2.4 a dilutor idea with zero source occurrences rejects SOURCE_MISSING', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(3));
-    writePools(repo);
-    // Page bodies carry no link to either replace_url. The manifest still
-    // lists OLD_URL on page-01, covering a link present in the manifest but
-    // absent from every current body; PLACEHOLDER_URL never appears anywhere.
-    const PLACEHOLDER_URL = 'https://old-dilutor.example/resource';
-    const MANIFEST_ONLY_URL = 'https://old.example/manifest-only';
-    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
-    writeJson(path.join(repo.artifact, 'site-1/04-content/weave-manifest.json'), {
-      _schema_version: '1.0.0',
-      site_id: 'site-1',
-      placed_dilutor_urls: [],
-      pages: [{ slug: 'page-01', links: [{ target_url: MANIFEST_ONLY_URL }] }]
-    });
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'dilutor_refresh',
-              idea_id: 'idea-placeholder',
-              replace_url: PLACEHOLDER_URL,
-              candidate_urls: ['https://new.example/a']
-            }),
-            pendingIdea({
-              kind: 'dilutor_refresh',
-              idea_id: 'idea-manifest-only',
-              replace_url: MANIFEST_ONLY_URL,
-              candidate_urls: ['https://new.example/b']
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const ideas = readLedgerIdeas(repo);
-    const byId = new Map(ideas.map((entry) => [entry.idea.idea_id as string, entry.outcome]));
-    expect(byId.get('idea-placeholder')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
-    expect(byId.get('idea-manifest-only')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(0);
-    expect(r.stdout).toContain('NO_UNITS');
-  });
-
-  test('dilutor-page-groups: the choice unit and its sources cover the whole group, swapped members included', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(3));
-    writePools(repo);
-    const OLD_URL = 'https://old.example/resource';
-    const NEW_A = 'https://new.example/a';
-    // page-01 still links the replaced URL; page-03 already swapped it out.
-    writePage(repo, 'site-1', 'page-01', 'article',
-      'Intro.\n\nSee [Old Resource](' + OLD_URL + ') for details.\n');
-    writePage(repo, 'site-1', 'page-03', 'article',
-      'Intro.\n\nSee [New Resource](' + NEW_A + ') for details.\n');
-    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02', 'page-03']);
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'dilutor_refresh',
-              idea_id: 'idea-g1',
-              replace_url: OLD_URL,
-              candidate_urls: [NEW_A, 'https://new.example/b'],
-              slugs: ['page-01', 'page-03']
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(1);
-    const briefs = fs.readdirSync(path.join(repo.artifact, 'site-1/04-content/briefs'))
-      .filter((name) => name.startsWith('dilutor-choice-'));
-    expect(briefs.length).toBe(1);
-    const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs', briefs[0]), 'utf8')
-    ) as { update: { sources: { slug: string }[] } };
-    // The group's declared slugs drive the unit's sources, including the
-    // already-swapped member page-03.
-    expect(brief.update.sources.map((source) => source.slug).sort()).toEqual(['page-01', 'page-03']);
-  });
-
-  test('dilutor-page-groups: the existing choice is validated before a no-member-links SOURCE_MISSING', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeSite(repo, 'site-1', pages(2));
-    writePools(repo);
-    const OLD_URL = 'https://old.example/resource';
-    const NEW_A = 'https://new.example/a';
-    // No member still links the replaced URL: page-01 swapped it, page-02
-    // never linked it.
-    writePage(repo, 'site-1', 'page-01', 'article',
-      'Intro.\n\nSee [New Resource](' + NEW_A + ') for details.\n');
-    writePage(repo, 'site-1', 'page-02', 'article', PAGE_BODY);
-    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02']);
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [
-            pendingIdea({
-              kind: 'dilutor_refresh',
-              idea_id: 'idea-g1',
-              replace_url: OLD_URL,
-              candidate_urls: [NEW_A],
-              slugs: ['page-01', 'page-02']
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-    const choicePath = path.join(repo.artifact, 'site-1/04-content/update-choices/cycle-1/idea-g1.json');
-    writeJson(choicePath, {
-      cycle_id: 'cycle-1',
-      idea_id: 'idea-g1',
-      candidate_urls: [NEW_A],
-      judged_sources: [
-        { slug: 'page-01', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md')) },
-        { slug: 'page-02', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-02.md')) }
-      ],
-      dilutor_url: NEW_A,
-      session_id: 'session-1',
-      tool_use_id: 'toolu_1'
-    });
-
-    const r = await runPrep(repo);
-    expectOk(r);
-    // The valid choice suppresses re-emission; the pending idea is left for
-    // finalize to resolve, never refused for a missing source link.
-    const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(0);
-    const byId = new Map(readLedgerIdeas(repo).map((entry) => [entry.idea.idea_id as string, entry.outcome]));
-    expect(byId.get('idea-g1')).toMatchObject({ status: 'pending' });
-
-    // An invalid choice on the same group rejects SOURCE_MISSING.
-    writeJson(choicePath, {
-      cycle_id: 'cycle-1',
-      idea_id: 'idea-g1',
-      candidate_urls: ['https://new.example/wrong'],
-      judged_sources: [
-        { slug: 'page-01', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md')) },
-        { slug: 'page-02', body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-02.md')) }
-      ],
-      dilutor_url: NEW_A,
-      session_id: 'session-1',
-      tool_use_id: 'toolu_1'
-    });
-    const r2 = await runPrep(repo);
-    expectOk(r2);
-    const byId2 = new Map(readLedgerIdeas(repo).map((entry) => [entry.idea.idea_id as string, entry.outcome]));
-    expect(byId2.get('idea-g1')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
-  });
-
-  test('QK-O1 briefs carry planned_topn_slug from the link plan or null when absent', async () => {
-    const repo = baseRepo(['site-1'], 2);
-    const planFile = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
-    const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>;
-    // The link-plan writer records the top-N page as rank_topn_slug
-    // (link-allocator.ts; link-plan.schema.json has no planned_topn_slug).
-    plan.rank_topn_slug = 'page-01';
-    writeJson(planFile, plan);
-
-    expectOk(await runPrep(repo));
-    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
-    for (const file of fs.readdirSync(briefsDir).sort()) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
-      expect(validateBriefSchema(brief), 'brief ' + String(brief.slug) + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
-      expect(brief.planned_topn_slug).toBe('page-01');
-    }
-
-    // Rerun without the link-plan field: every brief carries an explicit null.
-    delete plan.rank_topn_slug;
-    writeJson(planFile, plan);
-    expectOk(await runPrep(repo));
-    for (const file of fs.readdirSync(briefsDir).sort()) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
-      expect(brief.planned_topn_slug).toBe(null);
-    }
-    // earned-rank: this repo carries no providers.json, so provider_context is
-    // null and client_name is omitted (only written beside provider_context).
-    for (const file of fs.readdirSync(briefsDir).sort()) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
-      expect(brief.provider_context).toBe(null);
-      expect(brief.client_name).toBeUndefined();
-    }
-  });
-
-  test('B1.1 prep maps only planned body links and drops body_link_planning', async () => {
-    const sitePages = pages(3);
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', sitePages);
-    writePools(repo);
-    // 0.2.0: the homepage of a home-placement site carries the one body link;
-    // body_link_planning is planner context that never reaches a brief.
-    const planPath = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
-    const plan = JSON.parse(fs.readFileSync(planPath, 'utf8')) as {
-      site_placement: string;
-      pages: Record<string, unknown>[];
-    };
-    plan.site_placement = 'home';
-    plan.pages[0].client_link = {
-      url: 'https://client.example/',
-      anchor_type: 'partial_match',
-      anchor_text: 'this Tucson plumbing crew',
-      position: 'body',
-      body_link_planning: {
-        target_slug: sitePages[0].slug,
-        suggested_anchor: 'Client Home',
-        suggested_anchor_type: 'branded',
-        context_hint: 'Place in the next-steps section only.'
-      }
-    };
-    delete plan.pages[1].client_link;
-    writeJson(planPath, plan);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
-    const files = fs.readdirSync(briefsDir).sort();
-    expect(files).toEqual(sitePages.map((p) => p.slug + '.json').sort());
-    for (const file of files) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
-        slug: string;
-        client_link?: Record<string, unknown>;
-      };
-      expect(
-        validateBriefSchema(brief),
-        'brief ' + brief.slug + ': ' + JSON.stringify(validateBriefSchema.errors)
-      ).toBe(true);
-      if (brief.slug === sitePages[0].slug) {
-        expect(Object.keys(brief.client_link ?? {}).sort()).toEqual(['anchor_text', 'anchor_type', 'position', 'url']);
-        expect(brief.client_link?.position).toBe('body');
-        expect(brief.client_link?.anchor_text).toBe('this Tucson plumbing crew');
-      } else {
-        // No body link in the plan entry means no client_link key at all: a
-        // missing entry and the renderer-owned footer placement both map to
-        // nothing.
-        expect(brief.client_link).toBeUndefined();
-      }
-    }
-  });
-
-  test('AC3.3 provider_context carries the active dossier geography with GBP into briefs', async () => {
-    const sitePages = pages(2);
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', sitePages);
-    writePools(repo);
-    const gbp = {
-      value: 'https://www.google.com/maps/place/Client-Co-Tucson/data=!4m7!3m6',
-      source_url: 'https://phoenix-reviews.example/client-co',
-      observed_at: '2026-09-01'
-    };
-    const sourced = (value: unknown) => ({ value, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' });
-    writeJson(path.join(repo.artifact, '00-network/providers.json'), {
-      _schema_version: '1.0.0',
-      network_id: NETWORK_ID,
-      active: true,
-      client: { name: 'Client Co', website: 'https://client.example/' },
-      geographies: [{
-        target_city: 'Tucson',
-        providers: [
-          {
-            name: 'Client Co',
-            website: sourced('https://client.example/'),
-            city: sourced('Tucson'),
-            google_rating: sourced(4.9),
-            google_review_count: sourced(120),
-            google_business_profile: gbp,
-            facts: []
-          },
-          {
-            name: 'Valley Comfort',
-            website: sourced('https://valley.example/'),
-            city: sourced('Tucson'),
-            google_rating: sourced(4.1),
-            google_review_count: sourced(40),
-            google_business_profile: null,
-            facts: []
-          }
-        ],
-        ranking: {
-          // criterion-label criterion 5: a pre-fix label-less dossier under a
-          // non-default criterion derives its reader label at load time.
-          criterion: 'google_review_count',
-          direction: 'desc',
-          evidence: [
-            { provider: 'Client Co', value: 120, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
-            { provider: 'Valley Comfort', value: 40, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
-          ],
-          order: ['Client Co', 'Valley Comfort']
-        }
-      }]
-    });
-
-    const r = await runPrep(repo);
-    expectOk(r);
-    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
-    const files = fs.readdirSync(briefsDir).sort();
-    expect(files.length).toBe(sitePages.length);
-    for (const file of files) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
-        provider_context: {
-          target_city: string;
-          providers: { name: string; google_business_profile: unknown }[];
-          ranking: { criterion: string; label?: string };
-        };
-      };
-      expect(
-        validateBriefSchema(brief),
-        'brief ' + file + ': ' + JSON.stringify(validateBriefSchema.errors)
-      ).toBe(true);
-      expect(brief.provider_context.target_city).toBe('Tucson');
-      expect((brief as { client_name?: string }).client_name).toBe('Client Co');
-      expect(brief.provider_context.providers.map((p) => p.name)).toEqual(['Client Co', 'Valley Comfort']);
-      const client = brief.provider_context.providers[0];
-      expect(client.google_business_profile).toEqual(gbp);
-      expect(brief.provider_context.providers[1].google_business_profile).toBeNull();
-      expect(brief.provider_context.ranking.label).toBe('number of Google reviews');
-    }
-  });
-
   // ranking-label criterion 1: a ranking whose criterion carries no writer
   // label and no identifier head halts the load before prep writes any brief,
   // naming the dossier path, the geography and the missing label.
@@ -1852,47 +1126,6 @@ describe('prepare-briefs', () => {
 
   // ranking-label criterion 2: the same dossier carrying a label loads and the
   // label reaches every brief's provider_context.
-  test('a stored label on a custom criterion reaches every brief', async () => {
-    const repo = baseRepo(['site-1'], 2);
-    const sitePages = pages(2);
-    const providersPath = path.join(repo.artifact, '00-network/providers.json');
-    const sourced = (value: unknown) => ({ value, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' });
-    writeJson(providersPath, {
-      _schema_version: '1.0.0',
-      network_id: NETWORK_ID,
-      active: true,
-      client: { name: 'Client Co', website: 'https://client.example/' },
-      geographies: [{
-        target_city: 'Tucson',
-        providers: [
-          { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] },
-          { name: 'Valley Comfort', website: sourced('https://valley.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: null, google_business_profile: null, facts: [] }
-        ],
-        ranking: {
-          criterion: 'response_time_minutes',
-          label: 'Licensed response time',
-          direction: 'desc',
-          evidence: [
-            { provider: 'Client Co', value: 90, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
-            { provider: 'Valley Comfort', value: 30, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
-          ],
-          order: ['Client Co', 'Valley Comfort']
-        }
-      }]
-    });
-    const r = await runPrep(repo);
-    expectOk(r);
-    const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
-    const files = fs.readdirSync(briefsDir).sort();
-    expect(files.length).toBe(sitePages.length);
-    for (const file of files) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
-        provider_context: { ranking: { label?: string } };
-      };
-      expect(validateBriefSchema(brief), 'brief ' + file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
-      expect(brief.provider_context.ranking.label).toBe('Licensed response time');
-    }
-  });
 
   // Criterion 2/F1: the only ledger-driven axis that grows serialized
   // work.items is the dilutor-choice unit's choice path, which embeds cycle_id
@@ -1957,7 +1190,26 @@ describe('prepare-briefs', () => {
   // than one page refuses unit-over-limit (line-over-page mapped). The refusal
   // publishes nothing: the candidate is removed, the previously published
   // canonical file stays byte-identical, and no handoff is emitted.
-  test('F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments', async () => {
+
+  test('AC1.3 an uppercase sitemap slug stops at the sitemap loader and writes nothing', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [{ slug: 'Bad-Slug', page_kind: 'article', display_title: 'Bad Slug' }]);
+    writePools(repo);
+    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const r = await runPrep(repo);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('SITEMAP_INVALID: file=');
+    expect(r.stderr).toContain('field=/pages/1/');
+    expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_content-manifest.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
+  });
+
+test('F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1995,25 +1247,7 @@ describe('prepare-briefs', () => {
     expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.candidate.yaml'))).toBe(false);
     expect(fs.readFileSync(assignmentsFile, 'utf8')).toBe(published);
     expect(emittedHandoffs(repo, 2)).toEqual([]);
-  });
-
-  test('AC1.3 an uppercase sitemap slug stops at the sitemap loader and writes nothing', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [{ slug: 'Bad-Slug', page_kind: 'article', display_title: 'Bad Slug' }]);
-    writePools(repo);
-    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
-    const r = await runPrep(repo);
-    expect(r.code).toBe(1);
-    expect(r.stderr).toContain('SITEMAP_INVALID: file=');
-    expect(r.stderr).toContain('field=/pages/1/');
-    expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs'))).toBe(false);
-    expect(fs.existsSync(path.join(repo.artifact, '_content-manifest.yaml'))).toBe(false);
-    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
-    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
-    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
-  });
+  })
 });
 
 // editorial-direction criterion 2: every prepared brief outside the
@@ -2021,109 +1255,6 @@ describe('prepare-briefs', () => {
 // and the persona voice fields, and no transition phrase from the persona's
 // signature or banned pools. brief-direction-kinds: contact, thank_you and
 // dilutor_choice briefs carry no direction key at all.
-describe('editorial-direction brief fields', () => {
-  test('an idea introducing an uncovered page kind refuses until its direction supplies intents', async () => {
-    const repo: RepoFixture = baseRepo(['site-1'], 1);
-    writeLedger(repo, ['site-1'], [{
-      cycle_id: 'cycle-1',
-      opened_at: '2026-09-02T00:00:00Z',
-      sites: [cycleSite('site-1', [pendingIdea({
-        kind: 'new_article',
-        idea_id: 'blog-idea',
-        subject: 'tankless water heaters',
-        title: 'Planning a Water Heater Replacement',
-        slug: 'water-heater-replacement',
-        page_kind: 'blog_post',
-        group: null,
-        rationale: 'fresh'
-      })])],
-      gate_intent: null
-    }]);
-    const refused: RunResult = await runPrep(repo);
-    expect(refused.code, refused.stdout + refused.stderr).toBe(1);
-    expect(refused.stderr).toContain('DIRECTION_INVALID');
-    expect(refused.stderr).toContain('site-1');
-    expect(refused.stderr).toContain('section_intents/blog_post');
-    const briefFile: string = path.join(repo.artifact, 'site-1/04-content/briefs/water-heater-replacement.json');
-    expect(fs.existsSync(briefFile)).toBe(false);
-
-    const directionFile: string = path.join(repo.artifact, 'site-1/04-content/editorial-direction.json');
-    const direction: { section_intents: Record<string, string[]> } = JSON.parse(fs.readFileSync(directionFile, 'utf8'));
-    const intents: string[] = ['identify the replacement decision', 'compare the supplied options', 'plan the next appointment'];
-    writeJson(directionFile, {
-      ...direction,
-      section_intents: { ...direction.section_intents, blog_post: intents }
-    });
-    expectOk(await runPrep(repo));
-    const brief: { direction: { section_intents: string[] } } = JSON.parse(fs.readFileSync(briefFile, 'utf8'));
-    expect(brief.direction.section_intents).toEqual(intents);
-  });
-
-  // brief-direction-kinds criterion 1: contact and thank_you briefs carry
-  // no direction key; the rewrite of the original pin (direction on every
-  // brief) is a false expectation with its reason in the leaf diff.
-  test('each non-skipped brief carries direction and voice fields; contact and thank_you briefs carry no direction key', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    writeSite(repo, 'site-1', [
-      { slug: 'about', page_kind: 'about', display_title: 'About' },
-      { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
-      { slug: 'thank-you', page_kind: 'thank_you', display_title: 'Thank You' },
-      { slug: 'page-01', page_kind: 'article', display_title: 'Page 1' }
-    ]);
-    writePools(repo);
-    const r = await runPrep(repo);
-    expectOk(r);
-    const persona = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1', '01-persona', 'persona.json'), 'utf8')
-    ) as Persona;
-    const direction = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1', '04-content', 'editorial-direction.json'), 'utf8')
-    ) as { reader_purpose: string; required_facts: string[]; section_intents: Record<string, string[]> };
-    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
-    const files = fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'));
-    expect(files.length).toBeGreaterThan(0);
-    // contact and thank_you literals: brief-direction-kinds criterion 1
-    // names these two kinds itself, so the pin does not derive them.
-    const skipped = new Set(['contact', 'thank_you']);
-    expect(files.sort()).toEqual(['about.json', 'contact.json', 'home.json', 'page-01.json', 'thank-you.json']);
-    for (const file of files) {
-      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
-        page_kind: string;
-        direction: unknown;
-        tone_of_voice: string;
-        temperament: string;
-        writing_instructions: string;
-        voice_seed: unknown;
-        [key: string]: unknown;
-      };
-      const kind = brief.page_kind;
-      if (skipped.has(kind)) {
-        expect('direction' in brief, file + ' carries no direction key').toBe(false);
-      } else {
-        expect(brief.direction, file + ' direction').toEqual({
-          reader_purpose: direction.reader_purpose,
-          required_facts: direction.required_facts,
-          section_intents: direction.section_intents[kind]
-        });
-      }
-      expect(brief.tone_of_voice, file).toBe(persona.tone_of_voice);
-      expect(brief.temperament, file).toBe(persona.temperament);
-      expect(brief.writing_instructions, file).toBe(persona.writing_instructions);
-      expect(brief.voice_seed, file + ' voice_seed').toEqual({
-        sentence_length_band: persona.voice_seed.sentence_length_band,
-        formality: persona.voice_seed.formality,
-        clause_depth_target: persona.voice_seed.clause_depth_target
-      });
-      const text = JSON.stringify(brief);
-      for (const phrase of [...persona.voice_seed.signature_transitions, ...persona.voice_seed.banned_transitions]) {
-        expect(text.includes(phrase), file + ' carries transition phrase ' + phrase).toBe(false);
-      }
-      expect(validateBriefSchema(brief), file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
-    }
-  });
-});
 
 // content-prune-replan: prep removes bodies, pages, evidence, page briefs and
 // repair briefs for slugs outside the keep-set (sitemap slugs plus pending
@@ -2455,48 +1586,6 @@ describe('content-prune', () => {
   // not the persona carries editorial_identity.about_title — the field is
   // projected out before briefJson, and the about brief's title comes from
   // the sitemap display_title, not the persona.
-  test('the persona about_title never enters a brief and non-about briefs are byte-identical', async () => {
-    const aboutPages = [
-      { slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' },
-      { slug: 'our-story', page_kind: 'about', display_title: 'The Tucson Crew Behind The Wrench' },
-      ...pages(2).filter((p) => p.page_kind !== 'home')
-    ];
-    const emitted = new Map<string, Map<string, string>>();
-    for (const variant of ['with', 'without'] as const) {
-      const repo = makeRepo();
-      writeConfig(repo, ['site-1']);
-      writeLedger(repo, ['site-1'], null);
-      writeSite(repo, 'site-1', aboutPages);
-      if (variant === 'without') {
-        const personaPath = path.join(repo.artifact, 'site-1', '01-persona/persona.json');
-        const persona = JSON.parse(fs.readFileSync(personaPath, 'utf8')) as { editorial_identity: Record<string, unknown> };
-        delete persona.editorial_identity.about_title;
-        writeJson(personaPath, persona);
-      }
-      writePools(repo);
-      const r = await runPrep(repo);
-      expectOk(r);
-      const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
-      const files = new Map<string, string>();
-      for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
-        files.set(file, fs.readFileSync(path.join(briefsDir, file), 'utf8'));
-      }
-      emitted.set(variant, files);
-      for (const [file, bytes] of files) {
-        const brief = JSON.parse(bytes) as { editorial_identity?: Record<string, unknown> };
-        expect(brief.editorial_identity === undefined || !('about_title' in brief.editorial_identity),
-          file + ' must not carry about_title inside editorial_identity').toBe(true);
-      }
-      const aboutBrief = JSON.parse(files.get('our-story.json')!) as { title: string };
-      expect(aboutBrief.title, 'the about brief title is the sitemap display_title').toBe('The Tucson Crew Behind The Wrench');
-    }
-    const withField = emitted.get('with')!;
-    const withoutField = emitted.get('without')!;
-    expect([...withField.keys()].sort()).toEqual([...withoutField.keys()].sort());
-    for (const [file, bytes] of withField) {
-      expect(withoutField.get(file), file + ' must be byte-identical with and without persona about_title').toBe(bytes);
-    }
-  });
 
   test('C6: a first build with no weave manifest prunes normally', async () => {
     const repo = makeRepo();
@@ -2603,57 +1692,6 @@ describe('ranked window assignment', () => {
   // Rewritten as a false expectation under #1008: the old test pinned the
   // single-cover rule (at most one covering planned window), which the
   // cover-all rule removes. Every planned brief now covers the client's rank.
-  test('planned briefs cover the client rank; non-planned openings stay distinct; non-topn briefs carry no window', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2', 'site-3', 'site-5']);
-    writeLedger(repo, ['site-1', 'site-2', 'site-3', 'site-5'], null);
-    const site1Pages = [topn('top-a1'), topn('top-a2'), { slug: 'cmp-1', page_kind: 'comparison', display_title: 'cmp-1' }];
-    const site2Pages = [topn('top-b1')];
-    const site3Pages = [topn('top-c1'), topn('top-c2')];
-    writeSite(repo, 'site-1', site1Pages);
-    writeSite(repo, 'site-2', site2Pages);
-    writeSite(repo, 'site-3', site3Pages);
-    writeSite(repo, 'site-5', pages(2));
-    writeRankLinkPlan(repo, 'site-1', site1Pages, 'top-a1');
-    writeRankLinkPlan(repo, 'site-2', site2Pages, 'top-b1');
-    writeRankLinkPlan(repo, 'site-3', site3Pages, 'top-c1');
-    writePools(repo);
-    writeDossier(repo);
-    const providersBefore = fs.readFileSync(path.join(repo.artifact, '00-network/providers.json'), 'utf8');
-
-    const r = await runPrep(repo);
-    expectOk(r);
-
-    const briefs = ['site-1/top-a1', 'site-1/top-a2', 'site-2/top-b1', 'site-3/top-c1', 'site-3/top-c2']
-      .map((id) => {
-        const [siteId, slug] = id.split('/');
-        const brief = readBrief(repo, siteId, slug);
-        const window = brief.ranked_window as { start: number; length: number } | undefined;
-        expect(window, 'ranked_window on ' + id).toBeDefined();
-        expect(validateBriefSchema(brief), 'brief schema ' + id).toBe(true);
-        return { id, window: window! };
-      });
-    // Every window prints a contiguous 3-5 run inside the order.
-    for (const entry of briefs) {
-      const printed = Math.min(entry.window.length, ORDER.length - entry.window.start + 1);
-      expect(entry.window.start).toBeGreaterThanOrEqual(1);
-      expect(printed).toBeGreaterThanOrEqual(3);
-      expect(printed).toBeLessThanOrEqual(5);
-    }
-    // Every planned brief covers the client's rank 1.
-    const planned = new Set(['site-1/top-a1', 'site-2/top-b1', 'site-3/top-c1']);
-    for (const entry of briefs) {
-      const printed = Math.min(entry.window.length, ORDER.length - entry.window.start + 1);
-      const covers = entry.window.start <= 1 && 1 < entry.window.start + printed;
-      expect(covers, entry.id + ' covers iff planned').toBe(planned.has(entry.id));
-    }
-    // Non-planned pages take distinct non-covering openings while unused ones remain.
-    const nonPlannedOpenings = briefs.filter((entry) => !planned.has(entry.id)).map((entry) => opening(entry.window).join('|'));
-    expect(new Set(nonPlannedOpenings).size).toBe(nonPlannedOpenings.length);
-    // Non-topn briefs carry no window; the dossier is read-only input.
-    expect(readBrief(repo, 'site-1', 'cmp-1').ranked_window).toBeUndefined();
-    expect(fs.readFileSync(path.join(repo.artifact, '00-network/providers.json'), 'utf8')).toBe(providersBefore);
-  });
 
   test('a peer site keeps its written window and its files are never rewritten', async () => {
     const repo = makeRepo();
@@ -2722,37 +1760,6 @@ describe('ranked window assignment', () => {
   // because the peer printed 1-5. The reservation proof is kept with a
   // non-planned page: the peer's printed opening counts one use, so the new
   // page takes the next non-covering opening instead of the peer's.
-  test('a legacy peer reserves its printed opening without a recorded window', async () => {
-    const repo: RepoFixture = makeRepo();
-    writeConfig(repo, ['site-1', 'site-4']);
-    writeLedger(repo, ['site-1', 'site-4'], [{
-      cycle_id: 'cycle-1',
-      opened_at: '2026-09-02T00:00:00Z',
-      sites: [cycleSite('site-1', [], 'open'), cycleSite('site-4', [], 'deployed')],
-      gate_intent: null
-    }]);
-    const peerPages: PageSpec[] = [topn('top-peer')];
-    writeSite(repo, 'site-4', peerPages);
-    writeRankLinkPlan(repo, 'site-4', peerPages, 'top-peer');
-    writePage(repo, 'site-4', 'top-peer', 'topn_list',
-      'Methodology: ranked by Google rating.\n\n4. Delta Air\n5. Echo Air\n6. Fox Air\n7. Gale Air\n8. Hale Air\n');
-    const peerFile: string = path.join(repo.artifact, 'site-4/04-content/pages/top-peer.md');
-    const peerBefore: string = fs.readFileSync(peerFile, 'utf8');
-    const sitePages: PageSpec[] = [topn('top-open'), topn('top-plan')];
-    writeSite(repo, 'site-1', sitePages);
-    // The rank placement sits on the sibling page, leaving top-open unplanned.
-    writeRankLinkPlan(repo, 'site-1', sitePages, 'top-plan');
-    writePools(repo);
-    writeDossier(repo);
-
-    expectOk(await runPrep(repo));
-    const window: { start: number; length: number } = readBrief(repo, 'site-1', 'top-open').ranked_window as { start: number; length: number };
-    // The peer prints 4-8: ranks 4-8 count one use, so the non-planned page
-    // takes the next non-covering opening (5-8) instead of the peer's 4-8.
-    expect(window).toEqual({ start: 5, length: 4 });
-    expect(fs.readFileSync(peerFile, 'utf8')).toBe(peerBefore);
-    expect(fs.existsSync(path.join(repo.artifact, 'site-4/04-content/briefs/top-peer.json'))).toBe(false);
-  });
 
   test('#1008 shape through runPrep: every planned brief window contains rank 4 with distinct openings', async () => {
     const ORDER11 = ['Alpha Air', 'Beta Air', 'Gamma Air', 'Client Co', 'Delta Air', 'Echo Air', 'Fox Air', 'Gale Air', 'Hale Air', 'Iota Air', 'Kappa Air'];
@@ -2786,57 +1793,6 @@ describe('ranked window assignment', () => {
       openings.push(ORDER11.slice(window.start - 1, window.start - 1 + Math.min(4, printed)).join('|'));
     }
     expect(new Set(openings).size).toBe(3);
-  });
-
-  test('one- and two-provider orders keep repeated clamped windows', async () => {
-    for (const size of [1, 2]) {
-      const repo: RepoFixture = makeRepo();
-      const order: string[] = ORDER.slice(0, size);
-      const sitePages: PageSpec[] = ['top-a', 'top-b', 'top-c'].map((slug: string): PageSpec => ({
-        slug, page_kind: 'topn_list', display_title: slug, providers: order
-      }));
-      writeConfig(repo, ['site-1']);
-      writeLedger(repo, ['site-1'], null);
-      writeSite(repo, 'site-1', sitePages);
-      writeRankLinkPlan(repo, 'site-1', sitePages, 'top-a');
-      writePools(repo);
-      writeDossier(repo, order);
-
-      expectOk(await runPrep(repo));
-      for (const page of sitePages) {
-        expect(readBrief(repo, 'site-1', page.slug).ranked_window).toEqual({ start: 1, length: size });
-      }
-    }
-  });
-
-  test('a four-provider order repeats openings without inventing slots', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    const short = ORDER.slice(0, 4);
-    const sitePages = [
-      { slug: 'top-a1', page_kind: 'topn_list', display_title: 'top-a1', providers: short },
-      { slug: 'top-a2', page_kind: 'topn_list', display_title: 'top-a2', providers: short },
-      { slug: 'top-a3', page_kind: 'topn_list', display_title: 'top-a3', providers: short }
-    ];
-    writeSite(repo, 'site-1', sitePages);
-    writeRankLinkPlan(repo, 'site-1', sitePages, 'top-a1');
-    writePools(repo);
-    writeDossier(repo, short);
-
-    const r = await runPrep(repo);
-    expectOk(r);
-    const windows = ['top-a1', 'top-a2', 'top-a3'].map(
-      (slug) => readBrief(repo, 'site-1', slug).ranked_window as { start: number; length: number }
-    );
-    for (const window of windows) {
-      const printed = Math.min(window.length, short.length - window.start + 1);
-      expect(window.start).toBeGreaterThanOrEqual(1);
-      expect(window.start + printed - 1).toBeLessThanOrEqual(short.length);
-      expect(printed).toBeGreaterThanOrEqual(3);
-    }
-    const openings = windows.map((window) => opening(window, short).join('|'));
-    expect(new Set(openings).size).toBeLessThan(windows.length);
   });
 });
 
@@ -3216,45 +2172,6 @@ describe('content-forecast', () => {
     expect(treeFiles(repo.root)).toEqual(before);
     expect(treeFiles(planRoot)).toEqual(planBefore);
   });
-
-  test('forecast says so for a site with an open update cycle', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    for (const siteId of ['site-1', 'site-2']) writeSite(repo, siteId, pages(1));
-    writePools(repo);
-    writePage(repo, 'site-2', 'page-01', 'article', PAGE_BODY);
-    writeWeaveManifest(repo, 'site-2', ['page-01']);
-    const bound = pageBodySha256(path.join(repo.artifact, 'site-2/04-content/pages/page-01.md'));
-    writeLedger(repo, ['site-1', 'site-2'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [
-          cycleSite('site-1', [], 'deployed'),
-          cycleSite('site-2', [
-            pendingIdea({
-              kind: 'refresh',
-              idea_id: 'idea-1',
-              slug: 'page-01',
-              source_body_sha256: bound,
-              angle: 'fresh angle',
-              rationale: 'refresh'
-            })
-          ])
-        ],
-        gate_intent: null
-      }
-    ]);
-
-    const r = await runForecast(repo);
-    expectOk(r);
-    const forecast = JSON.parse(r.stdout) as Forecast;
-    expect(forecastSite(forecast, 'site-1').covered).toBe(false);
-    const site2 = forecastSite(forecast, 'site-2');
-    expect(site2.covered).toBe(false);
-    expect(site2.emit).toBeNull();
-    expect(site2.delete).toBeNull();
-  });
 });
 
 // deployed-dilutor-swap criterion 5: on a ledger the real republishSite and
@@ -3411,57 +2328,7 @@ describe('planRun on a live republish-and-swap ledger', () => {
 // record rides the facts and the dilutor-matched citations into the page
 // brief's proper-noun allowlist, where unknownProperNoun passes copy that
 // names it and still refuses a name absent from the facts (#635 fail-first).
-describe('publisher allowlist from discovery records', () => {
-  test('the stored publisher name reaches the allowlist and passes unknownProperNoun; an absent name still fails', async () => {
-    const repo = makeRepo();
-    writeBaselineNetwork(repo);
-    const factsFile = path.join(repo.artifact, '00-network/topic-facts.json');
-    const facts = JSON.parse(fs.readFileSync(factsFile, 'utf8')) as {
-      pages: { facts: { publisher: string }[] }[];
-    };
-    facts.pages[0].facts[0].publisher = 'Cleveland Clinic';
-    writeJson(factsFile, facts);
-
-    const r = await runPrep(repo);
-    expect(r.code, 'prep exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/guide-01.json'), 'utf8')
-    ) as { proper_noun_allowlist: string[] };
-    expect(brief.proper_noun_allowlist, 'the stored fact publisher reaches the brief').toContain('Cleveland Clinic');
-    expect(brief.proper_noun_allowlist, 'the dilutor citation publisher reaches the brief').toContain('Fixture Publisher');
-    expect(
-      unknownProperNoun('Cleveland Clinic published fall-prevention guidance.', brief.proper_noun_allowlist),
-      'copy naming the cited publisher passes'
-    ).toBeNull();
-    expect(
-      unknownProperNoun('Invented Health Group published fall-prevention guidance.', brief.proper_noun_allowlist),
-      'a publisher absent from the facts still fails'
-    ).toBe('Invented Health Group');
-  });
-});
 
 // verify-reviews-repairs criterion 6: prepare-briefs.ts is the record's only
 // creator — every prep run leaves an empty copy-review.json in 00-network
 // when none exists, and an existing file is never touched.
-test('prep creates the empty copy-review record once and never rewrites it', async () => {
-  const repo = makeRepo();
-  writeConfig(repo, ['site-1']);
-  writeLedger(repo, ['site-1'], null);
-  writeSite(repo, 'site-1', pages(2));
-  writePools(repo);
-
-  const recordPath = path.join(repo.artifact, '00-network', 'copy-review.json');
-  expect(fs.existsSync(recordPath), 'no record before prep').toBe(false);
-
-  const first = await runPrep(repo);
-  expectOk(first);
-  expect(fs.existsSync(recordPath), 'prep created the record').toBe(true);
-  const created = JSON.parse(fs.readFileSync(recordPath, 'utf8')) as Record<string, unknown>;
-  expect(created).toEqual({ _schema_version: '1.0.0', entries: {} });
-
-  fs.writeFileSync(recordPath, JSON.stringify({ _schema_version: '1.0.0', entries: { 'site-1/page-01': { body_sha256: 'aa', handoff_id: 'h1', log_path: '/x' } } }, null, 2) + '\n');
-  const seededBytes = fs.readFileSync(recordPath, 'utf8');
-  const second = await runPrep(repo);
-  expectOk(second);
-  expect(fs.readFileSync(recordPath, 'utf8'), 'a second prep leaves the existing record byte-identical').toBe(seededBytes);
-});

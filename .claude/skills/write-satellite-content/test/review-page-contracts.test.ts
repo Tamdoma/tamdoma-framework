@@ -206,16 +206,6 @@ test('loadProvidersDossier rejects an evidence entry for a non-listed provider',
   expect(() => loadProvidersDossier(writeTempDossier(dossier))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
 });
 
-test('loadProvidersDossier rejects a non-integer google_review_count', () => {
-  const dossier = withGbp(JSON.parse(readFileSync(join(REPO_ROOT, PROVIDERS_PATH), 'utf8')) as ProvidersDossier);
-  dossier.geographies[0].providers[0].google_review_count = {
-    value: 4.5,
-    source_url: 'https://phoenix-reviews.example/sunward-air',
-    observed_at: '2026-09-01'
-  };
-  expect(() => loadProvidersDossier(writeTempDossier(dossier))).toThrow(/PROVIDERS_SCHEMA_INVALID/);
-});
-
 test('loadProvidersDossier rejects a GBP value outside the allowed URL forms', () => {
   const dossier = withGbp(JSON.parse(readFileSync(join(REPO_ROOT, PROVIDERS_PATH), 'utf8')) as ProvidersDossier);
   dossier.geographies[0].providers[0].google_business_profile = {

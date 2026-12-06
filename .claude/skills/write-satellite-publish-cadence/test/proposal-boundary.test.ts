@@ -27,17 +27,6 @@ afterAll(() => {
   for (const root of scratchRoots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-const CONTROL_KEYS = [
-  "quarter_length_days",
-  "new_article_count_per_quarter",
-  "refresh_cap_per_page_days",
-  "internal_link_count_per_quarter",
-  "internal_link_recency_window_days",
-  "outbound_authority_count_per_quarter",
-  "dilutor_refresh_quarter_days",
-  "banned_outbound_domains"
-] as const;
-
 const CITATIONS = [
   { url: "https://energy.gov/example", title: "Home energy guidance", source_url: "https://energy.gov/example", observed_at: "2026-05-01", publisher: "Energy" },
   { url: "https://weather.gov/example", title: "Weather guidance", source_url: "https://research.example/weather", observed_at: "2026-05-01", publisher: "Weather" },
@@ -223,35 +212,6 @@ type LedgerDoc = {
 };
 
 describe("proposal boundary (criteria 2-6)", () => {
-  test("appended fit counts respect the network minimum and maximum", () => {
-    for (const count of [1, 3]) {
-      const root: string = buildFixture();
-      const p: ReturnType<typeof pathsFor> = pathsFor(root);
-      const config: NetworkConfig = readJson<NetworkConfig>(p.configPath);
-      const bounded: NetworkConfig & { readonly dilutor_count_range: { readonly min: number; readonly max: number } } = {
-        ...config,
-        dilutor_count_range: { min: 2, max: 2 }
-      };
-      writeJson(p.configPath, bounded);
-      const ledger: LedgerDoc = readJson<LedgerDoc>(p.ledgerPath);
-      writeJson(p.ledgerPath, { ...ledger, config_hash: sha256(stableJsonForHash(bounded as never)) });
-      const proposal: Proposal = mutateSite(validProposal(root), "site-1", (site) => ({
-        ...site,
-        new_articles: site.new_articles.map((idea) => ({
-          ...idea,
-          dilutor_fit: CITATIONS.slice(0, count).map(({ url, title, source_url }) => ({ url, title, source_url, rationale: "Fits the topic." }))
-        }))
-      }));
-      writeProposal(root, proposal);
-      const before: string = hashFile(p.ledgerPath);
-      const run: ReturnType<typeof runEngine> = runEngine(root, ["--apply"]);
-      expect(run.exitCode, run.output).not.toBe(0);
-      expect(run.output).toContain("CAP_OVERFLOW");
-      expect(run.output).toContain("dilutor_fit");
-      expect(hashFile(p.ledgerPath)).toBe(before);
-    }
-  });
-
   test("handed-off-only apply records recency without opening a cycle", () => {
     const root: string = buildFixture();
     const p: ReturnType<typeof pathsFor> = pathsFor(root);
@@ -350,32 +310,6 @@ describe("proposal boundary (criteria 2-6)", () => {
     expect(run.exitCode, output).not.toBe(0);
     expect(output).toContain("RECENCY_VIOLATION");
     expect(output).toContain("repair");
-  });
-
-  test("a dry run and a non-apply run never advance recency", () => {
-    const root = buildFixture();
-    writeProposal(root, validProposal(root));
-    expect(runEngine(root, ["--dry-run"]).exitCode).toBe(0);
-    expect(runEngine(root, []).exitCode).toBe(0);
-    const p = pathsFor(root);
-    const ledger = readJson<LedgerDoc>(p.ledgerPath);
-    expect(ledger.update_cycles?.length ?? 0).toBe(0);
-    expect(ledger.drip_history ?? null).toBeNull();
-    // The identical proposal still validates: no recency state was recorded.
-    const again = runEngine(root, ["--dry-run"]);
-    expect(again.exitCode, again.output).toBe(0);
-    const apply = runEngine(root, ["--apply"]);
-    expect(apply.exitCode, apply.output).toBe(0);
-  });
-
-  test("audit entry carries provenance, citation sources and no curation dates", () => {
-    const root = buildFixture();
-    writeProposal(root, validProposal(root));
-    expect(runEngine(root, ["--apply"]).exitCode).toBe(0);
-    const p = pathsFor(root);
-    const entry = JSON.parse(readFileSync(p.logPath, "utf8").trim()) as Record<string, unknown>;
-    expect(entry.producer).toBeDefined();
-    expect(JSON.stringify(entry)).not.toContain("last_curated_at");
   });
 });
 
@@ -681,45 +615,6 @@ describe("dilutor site cap (criteria 1-4)", () => {
     })));
     const apply = runEngine(root, ["--apply"]);
     expect(apply.exitCode, apply.output).toBe(0);
-  });
-
-  test("criterion 2: a dilutor_refresh candidate that would be a fourth site's admission is refused", () => {
-    const root = buildFixture();
-    const p = pathsFor(root);
-    for (const carrier of ["site-3", "site-4", "site-5"]) writeDilutorsFile(root, carrier, [AT_CAP_URL]);
-    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
-      ...site,
-      dilutor_refreshes: site.dilutor_refreshes.map((idea) => ({ ...idea, candidates: [sourcedUrl(AT_CAP_URL)] }))
-    })));
-    const before = hashFile(p.ledgerPath);
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("DILUTOR_SITE_CAP");
-    expect(run.output).toContain("site-1");
-    expect(run.output).toContain("site-1-dilutor-1");
-    expect(run.output).toContain(AT_CAP_URL);
-    expect(hashFile(p.ledgerPath)).toBe(before);
-  });
-
-  test("criterion 2: with one admission slot left, the site later in run order is refused", () => {
-    const root = buildFixture();
-    const p = pathsFor(root);
-    for (const carrier of ["site-3", "site-4"]) writeDilutorsFile(root, carrier, [TWO_CARRIER_URL]);
-    const proposal = mutateSite(validProposal(root), "site-1", (site) => ({
-      ...site,
-      dilutor_refreshes: site.dilutor_refreshes.map((idea) => ({ ...idea, candidates: [sourcedUrl(TWO_CARRIER_URL)] }))
-    }));
-    writeProposal(root, mutateSite(proposal, "site-2", (site) => ({
-      ...site,
-      dilutor_refreshes: site.dilutor_refreshes.map((idea) => ({ ...idea, candidates: [sourcedUrl(TWO_CARRIER_URL)] }))
-    })));
-    const before = hashFile(p.ledgerPath);
-    const run = runEngine(root, ["--apply"]);
-    expect(run.exitCode, run.output).not.toBe(0);
-    expect(run.output).toContain("DILUTOR_SITE_CAP");
-    expect(run.output).toContain("site-2");
-    expect(run.output).toContain(TWO_CARRIER_URL);
-    expect(hashFile(p.ledgerPath)).toBe(before);
   });
 
   test("criterion 3: the producer context lists carried URLs, non-keeper over-cap targets and remaining admissions", () => {

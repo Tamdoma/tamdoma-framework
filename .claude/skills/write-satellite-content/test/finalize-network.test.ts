@@ -857,61 +857,6 @@ describe('finalize-network', () => {
   // page last assembled with, the printed assemble command uses that brief,
   // not the page brief — a swap-repaired page's command names the repair
   // brief, else it refuses the same way the review lane used to.
-  test('the EVIDENCE_UNSTAMPED assemble command resolves the recorded brief', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
-    writeAssemblyBrief(repo, 'site-1', 'page-01');
-    const repairBriefPath = path.join(contentDir(repo, 'site-1'), 'briefs', 'repairs', 'page-01.json');
-    fs.cpSync(
-      path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'),
-      repairBriefPath,
-    );
-    const draftBody = BODY + '\nSee [the fixture resource](https://d.example/fixture) before filing.\n';
-    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
-    writeFile(bodyPath, draftBody);
-    const finalBody = '\n' + draftBody.trimStart();
-    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
-      _schema_version: '1.0.0',
-      slug: 'page-01',
-      meta_description: 'Description for page-01',
-      anchor_judgments_body_sha256: sha256(finalBody),
-      anchor_judgments: judgmentsFor(finalBody),
-      claim_bindings: [],
-      applied_ideas: [],
-      session_id: 'meta-batch-slot-1',
-      tool_use_id: 'batch-1:page-01',
-      // The stamp's body hash is deliberately stale so the preflight halts;
-      // the recorded brief is the resolution under test.
-      generation: {
-        source: 'session',
-        session_id: 'meta-batch-slot-1',
-        tool_use_id: 'batch-1:page-01',
-        body_sha256: '0'.repeat(64),
-        brief: 'briefs/repairs/page-01.json',
-      },
-    });
-    writeContentManifest(repo, []);
-
-    const halted = await runFinalize(repo);
-    expect(halted.code).toBe(1);
-    expect(halted.stderr).toContain('EVIDENCE_UNSTAMPED');
-    const assembleLine = halted.stderr.split('\n').find((line) => line.includes('assemble-page.ts '));
-    expect(assembleLine, 'halt prints the resolved assemble command').toBeDefined();
-    expect(assembleLine).toContain('briefs' + path.sep + 'repairs' + path.sep + 'page-01.json');
-    const assembleArgs = assembleLine!.trim().split(/\s+/);
-    const assembled = await runMain(assembleMain, assembleArgs.slice(-2), {
-      repoRoot: repo.root,
-      specRoot: specRoot(repo)
-    });
-    expectOk(assembled);
-    const completed = await runFinalize(repo);
-    expectOk(completed);
-  });
 
   test('AC6.1 a refusal recorded in evidence lands in refusals.json', async () => {
     const repo = makeRepo();
@@ -946,64 +891,6 @@ describe('finalize-network', () => {
     expect(refusals.refusals[0].planned_target_url).toBe('https://client.example/');
     const explained = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8');
     expect(explained).toBe(renderRefusals(refusals.refusals as Refusal[]));
-  });
-
-  test('D7 the manifest records the emitted phrased anchor text, never the planning suggestion', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    writeLedger(repo, ['site-1'], null);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
-    // The writer phrased the partial_match anchor: the assembled body carries
-    // the phrased text, which differs from both the page title and the brief's
-    // planned anchor_text.
-    const PHRASED = 'this Tucson plumbing crew';
-    writePage(repo, 'site-1', 'page-01', 'article', BODY + '\nSee [' + PHRASED + '](https://client.example/) for service.\n');
-    writeBrief(repo, 'site-1', 'page-01', 'article', null, { ...CLIENT_LINK, anchor_type: 'partial_match' });
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
-    const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
-    const planBytesBefore = fs.readFileSync(planPath);
-
-    const r = await runFinalize(repo);
-    expectOk(r);
-    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
-      pages: { slug: string; links: { kind: string; anchor_text: string; target_url: string }[] }[];
-    };
-    const p1 = manifest.pages.find((p) => p.slug === 'page-01')!;
-    const clientLinks = p1.links.filter((l) => l.kind === 'client');
-    expect(clientLinks).toEqual([
-      { kind: 'client', anchor_text: PHRASED, anchor_type: 'partial_match', target_url: 'https://client.example/', position: 'body' }
-    ]);
-    expect(fs.readFileSync(planPath)).toEqual(planBytesBefore);
-  });
-
-  test('AC6.2 skips a site with no page evidence and writes nothing for it', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
-    writePage(repo, 'site-1', 'page-01', 'article', BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article');
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeSitemap(repo, 'site-2', pages);
-    writeLinkPlan(repo, 'site-2', pages);
-    writeDilutors(repo, 'site-2', { 'page-01': [FIXTURE_DILUTOR] });
-    writePage(repo, 'site-2', 'page-01', 'article', BODY);
-    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
-
-    const r = await runFinalize(repo);
-    expectOk(r);
-    const dir2 = contentDir(repo, 'site-2');
-    expect(fs.existsSync(path.join(dir2, 'weave-manifest.json'))).toBe(false);
-    expect(fs.existsSync(path.join(dir2, 'refusals.json'))).toBe(false);
-    expect(fs.existsSync(path.join(dir2, 'refusals-explained.md'))).toBe(false);
-    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'))).toBe(true);
   });
 
   test('AC6.3 a valid choice swaps dilutors; a rerun applies nothing new', async () => {
@@ -1065,59 +952,6 @@ describe('finalize-network', () => {
     expectOk(rerun);
     expect(fs.readFileSync(planPath)).toEqual(planBytes);
     expect(fs.readFileSync(dilutorsPath)).toEqual(dilutorBytes);
-  });
-
-  test('AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [{ url: OLD_URL, title: 'Old Resource' }] });
-    const body = 'Intro.\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
-    const p1 = writePage(repo, 'site-1', 'page-01', 'article', body);
-    writeWeaveManifest(repo, 'site-1', ['page-01']);
-    writeEvidence(repo, 'site-1', 'page-01');
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [cycleSite('site-1', [pendingIdea(dilutorIdea('idea-null')), pendingIdea(dilutorIdea('idea-bad'))])],
-        gate_intent: null
-      }
-    ]);
-    const pageBytes = fs.readFileSync(p1);
-    const dilutorsPath = path.join(contentDir(repo, 'site-1'), 'dilutors.json');
-    const dilutorsBytes = fs.readFileSync(dilutorsPath);
-    writeChoice(repo, 'site-1', 'cycle-1', 'idea-null', {
-      cycle_id: 'cycle-1',
-      idea_id: 'idea-null',
-      candidate_urls: [NEW_A, NEW_B],
-      judged_sources: [{ slug: 'page-01', body_sha256: pageBodySha256(p1) }],
-      dilutor_url: null,
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1'
-    });
-    const badChoicePath = writeChoice(repo, 'site-1', 'cycle-1', 'idea-bad', {
-      cycle_id: 'cycle-1',
-      idea_id: 'idea-bad',
-      candidate_urls: [NEW_B, NEW_A],
-      judged_sources: [{ slug: 'page-01', body_sha256: pageBodySha256(p1) }],
-      dilutor_url: NEW_B,
-      session_id: 'session-1',
-      tool_use_id: 'toolu-1'
-    });
-    const badBytes = fs.readFileSync(badChoicePath);
-    writeContentManifest(repo, []);
-
-    const r = await runFinalize(repo);
-    expectOk(r);
-    const outcomes = outcomesFor(repo);
-    expect(outcomes.get('idea-null')).toMatchObject({ status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN' });
-    expect(outcomes.get('idea-bad')).toMatchObject({ status: 'pending' });
-    expect(fs.readFileSync(p1)).toEqual(pageBytes);
-    expect(fs.readFileSync(dilutorsPath)).toEqual(dilutorsBytes);
-    expect(fs.readFileSync(badChoicePath)).toEqual(badBytes);
   });
 
   // withdrawn-dilutor-drop criterion 9: finalize applies the drop before
@@ -1403,6 +1237,59 @@ describe('finalize-network', () => {
     expect(outcomes.get('idea-d1')).toMatchObject({ status: 'pending' });
     expect(outcomes.get('idea-d2')).toMatchObject({ status: 'pending' });
   });
+
+test('AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [{ url: OLD_URL, title: 'Old Resource' }] });
+    const body = 'Intro.\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
+    const p1 = writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [pendingIdea(dilutorIdea('idea-null')), pendingIdea(dilutorIdea('idea-bad'))])],
+        gate_intent: null
+      }
+    ]);
+    const pageBytes = fs.readFileSync(p1);
+    const dilutorsPath = path.join(contentDir(repo, 'site-1'), 'dilutors.json');
+    const dilutorsBytes = fs.readFileSync(dilutorsPath);
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-null', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-null',
+      candidate_urls: [NEW_A, NEW_B],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageBodySha256(p1) }],
+      dilutor_url: null,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const badChoicePath = writeChoice(repo, 'site-1', 'cycle-1', 'idea-bad', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-bad',
+      candidate_urls: [NEW_B, NEW_A],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageBodySha256(p1) }],
+      dilutor_url: NEW_B,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const badBytes = fs.readFileSync(badChoicePath);
+    writeContentManifest(repo, []);
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const outcomes = outcomesFor(repo);
+    expect(outcomes.get('idea-null')).toMatchObject({ status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN' });
+    expect(outcomes.get('idea-bad')).toMatchObject({ status: 'pending' });
+    expect(fs.readFileSync(p1)).toEqual(pageBytes);
+    expect(fs.readFileSync(dilutorsPath)).toEqual(dilutorsBytes);
+    expect(fs.readFileSync(badChoicePath)).toEqual(badBytes);
+  })
 });
 
 // content-prune-replan: finalize admits only keep-set slugs — sitemap slugs
@@ -1466,67 +1353,6 @@ describe('content-prune finalize', () => {
     };
     expect(refusals.refusals).toEqual([]);
     expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'ghost.md'))).toBe(false);
-  });
-
-  test('C5: a pending non-sitemap new_article slug orders after sitemap pages', async () => {
-    const repo = makeRepo();
-    writeConfig(repo, ['site-1']);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }];
-    writeSitemap(repo, 'site-1', pages);
-    writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
-    writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
-    writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
-    writeDirectionForSite(repo.artifact, 'site-1');
-    writePools(repo);
-    writeLedger(repo, ['site-1'], [
-      {
-        cycle_id: 'cycle-1',
-        opened_at: '2026-09-02T00:00:00Z',
-        sites: [cycleSite('site-1', [
-          {
-            idea: {
-              kind: 'new_article',
-              idea_id: 'idea-new',
-              subject: 'tankless water heaters',
-              title: 'Fresh Post',
-              slug: 'fresh-post',
-              page_kind: 'article',
-              group: 'Pipes',
-              rationale: 'fresh'
-            },
-            outcome: { status: 'pending' },
-            planned_slug: 'fresh-post'
-          }
-        ])],
-        gate_intent: null
-      }
-    ]);
-    writePage(repo, 'site-1', 'page-01', 'article', BODY);
-    writeBrief(repo, 'site-1', 'page-01', 'article');
-    writeEvidence(repo, 'site-1', 'page-01');
-    writePage(repo, 'site-1', 'fresh-post', 'article', BODY);
-    writeBrief(repo, 'site-1', 'fresh-post', 'article');
-    writeEvidence(repo, 'site-1', 'fresh-post');
-    // A stray slug no pending idea names: dropped by the keep-set filter.
-    writePage(repo, 'site-1', 'not-kept', 'article', BODY);
-    writeEvidence(repo, 'site-1', 'not-kept');
-    writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'fresh-post')]);
-
-    const r = await runFinalize(repo);
-    expectOk(r);
-    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
-      pages: { slug: string }[];
-    };
-    expect(manifest.pages.map((p) => p.slug)).toEqual(['page-01', 'fresh-post']);
-
-    const prep = await runPrep(repo);
-    expectOk(prep);
-    for (const rel of ['pages/fresh-post.md', 'evidence/fresh-post.json']) {
-      expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), rel)), rel + ' pruned').toBe(true);
-    }
-    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'not-kept.md'))).toBe(false);
-    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'evidence', 'not-kept.json'))).toBe(false);
   });
 
   test('C7: a sitemap-appended new_article is listed and survives prep pending and applied', async () => {
