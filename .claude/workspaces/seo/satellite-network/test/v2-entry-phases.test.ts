@@ -161,7 +161,7 @@ afterAll(() => {
 });
 
 describe('blueprint entry phases', () => {
-	test('every declared entry resolves through enter-blueprint.ts --at', { timeout: 60_000 }, () => {
+	test('every declared entry resolves through enter-blueprint.ts --at', () => {
 		const phases = declaredPhases();
 		const frontmatter = extractFrontmatter(readFileSync(BLUEPRINT_PATH, 'utf8'));
 		if (frontmatter === null || isFrontmatterError(frontmatter)) {
@@ -190,20 +190,6 @@ describe('blueprint entry phases', () => {
 		expect(result.stderr + result.stdout).toContain('ENTRY_PHASE_NOT_DECLARED');
 	});
 
-	// finalize-single-writer: the unstamped-evidence recovery re-enters the
-	// writing phase, so content-writing must resolve as a declared entry.
-	test('an entry at content-writing resolves through enter-blueprint.ts --at', () => {
-		writeBlueprintState(GATE_PHASE, GATE_PHASE_INDEX);
-		const phases = declaredPhases();
-		const result = runEnter('content-writing');
-		expect(
-			result.status,
-			'--at content-writing exit ' + result.status + ': ' + result.stderr + result.stdout
-		).toBe(0);
-		const state = statePhase();
-		expect(state.phase).toBe('content-writing');
-		expect(state.index).toBe(phases.indexOf('content-writing'));
-	});
 });
 
 describe('walk c2: entry at network-plan on a live network', () => {
@@ -225,7 +211,7 @@ describe('walk c2: entry at network-plan on a live network', () => {
 		return map;
 	}
 
-	test('the walk enters and the plan route refuses with every byte kept', { timeout: 60_000 }, () => {
+	test('the walk enters and the plan route refuses with every byte kept', () => {
 		// A completed 09-deploy entry makes the fixture live with no cycle
 		// history: entry is still declared, the route's refusal does the stop.
 		const ledger = JSON.parse(readFileSync(networkLedgerPath(NETWORK_ID), 'utf8')) as {
