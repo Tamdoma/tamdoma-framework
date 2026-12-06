@@ -5,7 +5,7 @@ Complete real Screaming Frog 24.3 full-tier export bundle for the export-ingest 
 ## Files
 
 - `manifest.json` — crawl manifest from the real run, `export_tier: "full"`, `structured_data_extraction: "enabled"`, status `complete`.
-- `raw/` — all 32 CSVs the run delivered, byte-identical to the recorded bundle.
+- `raw/` — all 32 CSVs the run delivered, byte-identical to the recorded bundle, except `contains_structured_data_detailed_report.csv` whose rows are trimmed to a 30-row sample: ingest registers the file as a no-row noop (`schema-values-input`), proven output-preserving by byte-identical ingest findings before and after the trim (technical-seo-spine, implementation/check-fix-input-comparison-*.log).
 
 ## Source
 
