@@ -1577,6 +1577,42 @@ function seedAttestable(repo: RepoFixture): void {
 }
 
 describe('dilutor attestations', () => {
+  test('attest: writes one row for a cited URL and a second attestation replaces it', async () => {
+    const repo = makeRepo();
+    seedAttestable(repo);
+
+    const first = await runAttest(repo, [NETWORK_ID, OLD_URL, 'Opened it by hand; the article loads.']);
+    expect(first.code, first.stderr).toBe(0);
+    const firstRows = (readLedger(repo).dilutor_attestations ?? []) as AttestationLike[];
+    expect(firstRows.map((row) => [row.url, row.note])).toEqual([[OLD_URL, 'Opened it by hand; the article loads.']]);
+    expect(Number.isFinite(Date.parse(firstRows[0].attested_at))).toBe(true);
+
+    const second = await runAttest(repo, [NETWORK_ID, OLD_URL, 'Checked again; still loads.']);
+    expect(second.code, second.stderr).toBe(0);
+    const secondRows = (readLedger(repo).dilutor_attestations ?? []) as AttestationLike[];
+    expect(secondRows.map((row) => [row.url, row.note])).toEqual([[OLD_URL, 'Checked again; still loads.']]);
+    expect(Date.parse(secondRows[0].attested_at)).toBeGreaterThanOrEqual(Date.parse(firstRows[0].attested_at));
+
+    const third = await runAttest(repo, [NETWORK_ID, OTHER_URL, 'Loads by hand.']);
+    expect(third.code, third.stderr).toBe(0);
+    const thirdRows = (readLedger(repo).dilutor_attestations ?? []) as AttestationLike[];
+    expect(thirdRows.map((row) => row.url)).toEqual([OLD_URL, OTHER_URL]);
+    expect(thirdRows[0]).toEqual(secondRows[0]);
+  });
+
+  test('attest: requires a non-blank note, leaving the ledger byte-identical', async () => {
+    const repo = makeRepo();
+    seedAttestable(repo);
+    const before = ledgerBytes(repo);
+    const blank = await runAttest(repo, [NETWORK_ID, OLD_URL, '   ']);
+    expect(blank.code).not.toBe(0);
+    expect(blank.stderr).toContain('DILUTOR_ATTEST_NOTE_BLANK');
+    const missing = await runAttest(repo, [NETWORK_ID, OLD_URL]);
+    expect(missing.code).toBe(2);
+    expect(missing.stderr).toContain('usage');
+    expect(ledgerBytes(repo)).toBe(before);
+  });
+
   test('swap: withdrawing an attested URL leaves no attestation row for it and keeps the others', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);
