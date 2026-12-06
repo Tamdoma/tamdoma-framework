@@ -2990,6 +2990,62 @@ test("REST dry run performs no fetch for mutating methods", async () => {
 });
 
 
+test("REST attach custom domain uses the PUT workers/domains endpoint", async () => {
+  const requests: Array<{ method: string; url: string; body: string | null }> = [];
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+    requests.push({ method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) });
+    return new Response(JSON.stringify({ success: true, result: { id: "domain-1", hostname: "www.example.test", service: "fixture-site", environment: "production", zone_id: "zone-1" } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+
+  const status = await client.attachCustomDomain({
+    _schema_version: "4.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  }, "www.example.test", "zone-1");
+
+  expect(status).toBe("www.example.test");
+  expect(requests).toEqual([
+    {
+      method: "PUT",
+      url: "https://api.cloudflare.com/client/v4/accounts/account-1/workers/domains",
+      body: JSON.stringify({
+        hostname: "www.example.test",
+        service: "fixture-site",
+        environment: "production",
+        zone_id: "zone-1",
+      }),
+    },
+  ]);
+})
+
+
 test("REST production trigger build environment sends SITE as a non-secret variable", async () => {
   const requests: Array<{ method: string; url: string; body: string | null }> = [];
   globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
@@ -3022,6 +3078,77 @@ test("REST production trigger build environment sends SITE as a non-secret varia
       body: null,
     },
   ]);
+})
+
+
+test("REST DNS record primitives preserve ttl and use typed mutation endpoints", async () => {
+  const requests: Array<{ method: string; url: string; body: string | null }> = [];
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+    const request = { method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) };
+    requests.push(request);
+    if (request.url.includes("/dns_records?")) {
+      return new Response(JSON.stringify({
+        success: true,
+        result: [{ id: "dns-1", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300, meta: { source: "provider" }, created_on: "2026-07-11T00:00:00Z" }],
+      }), { status: 200 });
+    }
+    if (request.method === "DELETE") return new Response(JSON.stringify({ success: true, result: { id: "dns-1" } }), { status: 200 });
+    if (request.method === "POST") {
+      return new Response(JSON.stringify({
+        success: true,
+        result: { id: "dns-2", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300, meta: { source: "provider" }, created_on: "2026-07-11T00:00:00Z" },
+      }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: "unexpected request" }] }), { status: 500 });
+  });
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+
+  await expect(client.dnsRecords("zone-1", "www.example.test")).resolves.toEqual([{
+    id: "dns-1",
+    name: "www.example.test",
+    type: "CNAME",
+    content: "fixture-site.tamdoma.workers.dev",
+    proxied: true,
+    ttl: 300,
+  }]);
+  await expect(client.deleteDnsRecord("zone-1", "dns-1")).resolves.toBe("dns-1");
+  await expect(client.createDnsRecord("zone-1", {
+    id: "dns-1",
+    name: "www.example.test",
+    type: "CNAME",
+    content: "fixture-site.tamdoma.workers.dev",
+    proxied: true,
+    ttl: 300,
+  })).resolves.toEqual({
+    id: "dns-2",
+    name: "www.example.test",
+    type: "CNAME",
+    content: "fixture-site.tamdoma.workers.dev",
+    proxied: true,
+    ttl: 300,
+  });
+  expect(requests.map((request) => ({ method: request.method, url: request.url }))).toEqual([
+    { method: "GET", url: "https://api.cloudflare.com/client/v4/zones/zone-1/dns_records?name=www.example.test" },
+    { method: "DELETE", url: "https://api.cloudflare.com/client/v4/zones/zone-1/dns_records/dns-1" },
+    { method: "POST", url: "https://api.cloudflare.com/client/v4/zones/zone-1/dns_records" },
+  ]);
+  expect(JSON.parse(requests[2].body ?? "{}")).toEqual({
+    type: "CNAME",
+    name: "www.example.test",
+    content: "fixture-site.tamdoma.workers.dev",
+    proxied: true,
+    ttl: 300,
+  });
 })
 
 test("REST DNS record mutation failures redact token-bearing response bodies", async () => {
@@ -3063,6 +3190,250 @@ test("REST DNS record mutation failures redact token-bearing response bodies", a
   })).rejects.not.toThrow("super-secret-workers-token");
 });
 
+
+test("REST canonical redirect skips mutation when only the canonical host exists", async () => {
+  let fetches = 0;
+  globalThis.fetch = fixtureFetch(async () => {
+    fetches += 1;
+    return new Response("{}", { status: 500 });
+  });
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  const status = await client.createCanonicalRedirect({
+    _schema_version: "4.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  }, "zone-1");
+  expect(status).toBe("skipped_no_redirect_hosts");
+  expect(fetches).toBe(0);
+})
+
+
+test("REST canonical redirect sends only rules for populated redirect hosts", async () => {
+  let canonicalRedirectBody = "";
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+    const request = { method: init?.method ?? "GET", url: String(url), body: init?.body };
+    if (request.url.endsWith("/rulesets/phases/http_request_dynamic_redirect/entrypoint")) {
+      canonicalRedirectBody = request.body as string;
+      return new Response(JSON.stringify({ success: true, result: { id: "redirect-1" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1000, message: request.url }] }), { status: 500 });
+  });
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  const status = await client.createCanonicalRedirect({
+    _schema_version: "4.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test", "example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  }, "zone-1");
+  const body = JSON.parse(canonicalRedirectBody) as {
+    rules: [{
+      action: string;
+      action_parameters: {
+        from_value: {
+          status_code: number;
+          target_url: { expression: string };
+          preserve_query_string: boolean;
+        };
+      };
+      expression: string;
+      description: string;
+      enabled: boolean;
+    }];
+  };
+  expect(Object.keys(body)).toEqual(["rules"]);
+  expect(body.rules[0]).toEqual({
+    action: "redirect",
+    action_parameters: {
+      from_value: {
+        status_code: 301,
+        target_url: { expression: 'concat("https://www.example.test", http.request.uri.path)' },
+        preserve_query_string: true,
+      },
+    },
+    expression: 'http.host eq "example.test"',
+    description: "Redirect example.test to www.example.test",
+    enabled: true,
+  });
+  expect(status).toBe("redirect-1");
+})
+
+
+test("REST cert-pack 403 returns terminal diagnostic without changing other REST failures", async () => {
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 9109, message: "permission denied" }] }), { status: 403 }));
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.listCertificatePacks("zone-1")).resolves.toEqual({ status: "permission_missing" });
+  await expect(client.dnsRecords("zone-1", "www.example.test")).rejects.toThrow("BUILDS_CONNECTION_FAILED");
+})
+
+
+test("REST live mode maps missing GitHub App setup to a prerequisite halt", async () => {
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify({
+      success: false,
+      result: {},
+      errors: [{ code: 1000, message: "repository not connected" }],
+    }), { status: 200 }));
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.connectRepository({
+    _schema_version: "4.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  })).rejects.toThrow("GITHUB_APP_NOT_CONNECTED");
+})
+
+
+test("REST trigger failures use the Builds trigger halt", async () => {
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify({
+      success: false,
+      result: {},
+      errors: [{ code: 2000, message: "trigger failed" }],
+    }), { status: 200 }));
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.triggerBuild("trigger-1", "main", "0123456789abcdef0123456789abcdef01234567")).rejects.toThrow("BUILDS_TRIGGER_FAILED");
+})
+
+
+test("REST build polling normalizes Cloudflare build_outcome", async () => {
+  const bodies = [
+    { success: true, result: { status: "initializing", build_outcome: null } },
+    { success: true, result: { status: "running", build_outcome: null } },
+    { success: true, result: { status: "stopped", build_outcome: "success" } },
+    { success: true, result: { status: "stopped", build_outcome: "fail" } },
+    { success: true, result: { status: "stopped", build_outcome: "cancelled" } },
+  ];
+  globalThis.fetch = fixtureFetch(async () =>
+    new Response(JSON.stringify(bodies.shift()), { status: 200 }));
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.buildStatus("build-1")).resolves.toBe("pending");
+  await expect(client.buildStatus("build-1")).resolves.toBe("pending");
+  await expect(client.buildStatus("build-1")).resolves.toBe("success");
+  await expect(client.buildStatus("build-1")).resolves.toBe("failed");
+  await expect(client.buildStatus("build-1")).resolves.toBe("canceled");
+})
+
+
+test("GitHub REST resolves the REST numeric repo id, not the GraphQL node id", async () => {
+  const requests: Array<{ url: string; version: string | null }> = [];
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+    const headers = new Headers(init?.headers);
+    requests.push({ url: String(url), version: headers.get("X-GitHub-Api-Version") });
+    return new Response(JSON.stringify({ id: 987654, node_id: "R_kgDOfixture", full_name: "tamdoma/fixture-site" }), { status: 200 });
+  });
+
+  const client = createGithubRestClient("super-secret-github-token", false, async () => {});
+  await expect(client.resolveRepoId("tamdoma", "fixture-site")).resolves.toBe("987654");
+  expect(requests).toEqual([{ url: "https://api.github.com/repos/tamdoma/fixture-site", version: "2022-11-28" }]);
+})
+
 test("GitHub REST resolve failures redact token-bearing response bodies", async () => {
   globalThis.fetch = fixtureFetch(async () =>
     new Response(JSON.stringify({ message: "super-secret-github-token is invalid" }), { status: 401 }));
@@ -3071,6 +3442,33 @@ test("GitHub REST resolve failures redact token-bearing response bodies", async 
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.toThrow("<redacted>");
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.not.toThrow("super-secret-github-token");
 });
+
+
+test("GitHub REST create returns the verified read-back repo id", async () => {
+  const requests: Array<{ method: string; url: string }> = [];
+  globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+    const request = { method: init?.method ?? "GET", url: String(url) };
+    requests.push(request);
+    if (request.url === "https://api.github.com/users/tamdoma") {
+      return new Response(JSON.stringify({ type: "Organization" }), { status: 200 });
+    }
+    if (request.url === "https://api.github.com/orgs/tamdoma/repos") {
+      return new Response(JSON.stringify({ id: 111111, full_name: "tamdoma/fixture-site" }), { status: 201 });
+    }
+    if (request.url === "https://api.github.com/repos/tamdoma/fixture-site") {
+      return new Response(JSON.stringify({ id: 987654, full_name: "tamdoma/fixture-site" }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: "unexpected request" }), { status: 500 });
+  });
+
+  const client = createGithubRestClient("super-secret-github-token", false, async () => {});
+  await expect(client.createRepo("tamdoma", "fixture-site", "private")).resolves.toBe("987654");
+  expect(requests).toEqual([
+    { method: "GET", url: "https://api.github.com/users/tamdoma" },
+    { method: "POST", url: "https://api.github.com/orgs/tamdoma/repos" },
+    { method: "GET", url: "https://api.github.com/repos/tamdoma/fixture-site" },
+  ]);
+})
 
 
 test("transport resolution prefers a matching live origin without reading a token", async () => {
