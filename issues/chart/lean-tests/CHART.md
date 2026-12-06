@@ -17,6 +17,7 @@ Route: lifecycle
 - [split](forks/split.md) 2026-12-04 "1a | 2a | 3a": 22 leaves in one epic, data-led-pr-campaign tests wait for N1, class package approved (35 files)
 - [merge-gate](forks/merge-gate.md) 2026-12-05 "go" to 1d, then "q1 o2 | q2 - drop the plan, go with the plan that's coming from the akrogon charting agent.": full verify stays at every merge, made cheaper by the akrogon door's verify-fixture-builds (V2) and verify-input-cache (V3); releases still publish on every push to main; the CPU cap is the akrogon door's V1 machine setting; no leaves
 - [lane-shape](forks/lane-shape.md) 2026-12-05 A under semi-autopilot after the operator chose V3: `verify-lane-split` and `verify-collapse` superseded by `verify-area-lanes` and `verify-area-collapse` (area light roots, one heavy chain of per-area serial scripts inside core, runners per area); `hooks:selftest` stays whole; wiring correction recorded; handed off 2026-12-05 after leaf review (slots/lane-shape-leaf-review-B.md, -C.md, -D.md, fixes applied)
+- [lanes-timing](forks/lanes-timing.md) 2026-12-06 Q1 A (a), Q2 operator "o2": the timing pair stands as a record with both quota values; flaky 1a corrected to one heavy area at a time, files inside at the area's worker count on main (emdash 4); verify-area-lanes back to check.fix
 - [technical-seo-cap](forks/technical-seo-cap.md)
 - [emdash-c3-dependency](forks/emdash-c3-dependency.md)
 
@@ -36,6 +37,7 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 
 ## Pending steps
 
+- verify-area-collapse (lanes-timing Q2, flaky 1a correction 2026-12-06): its "one test at a time" and "no `--parallel` above 1" lines (brief.md:7, :48) read as one heavy area at a time, with files at the area's worker count on main. When it reaches plan, the door adds that as a dated note under its plan.md `## Implementation notes`. Owner: door.
 - Done 2026-12-05: the #1015 lesson line and history reached `origin/main` as 9906e063dd (9e0b7d8aa7 rebased); checked by `git show origin/main:learnings/LESSONS.md` and the history file on origin/main.
 - Watch: start `satellite-content-test-audit` (reconcile its stale `batch` holder against main first, C 4) and `site-build-test-audit`, then unpause and run `akrogon next` for `test-trim`. Owner: the watch t1xw.
 - When lean-check-classes hands off its deleted-check list: this chart hands off the hook-guard successor leaves (same template, `slots/rehandoff-review-brief.md` drafts in the scratchpad are not kept), retires `hook-guard-test-audit` after salvaging its two commits (b8c13cabc9 cause fix, c765fb1975), and adds the new leaves to `verify-area-collapse` `blocked-by` in place of `hook-guard-test-audit`. Owner: door.
