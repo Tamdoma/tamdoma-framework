@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
-import { seedFamilyConsumer } from './fixtures/composition-spine/scripts/capture';
+import { seedFamilyConsumer, stage10Inputs } from './fixtures/composition-spine/scripts/capture';
 import * as yaml from 'js-yaml';
 import { type Yaml } from '../../skills/admin-add-business-records/scripts/business-facts';
 import { parseIaRows } from '../../skills/arch-create-ia/scripts/ia-tree';
@@ -25,6 +25,35 @@ function writeFile(abs: string, content: string): void {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content);
 }
+function listFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listFiles(p));
+    else if (entry.isFile()) out.push(p);
+  }
+  return out;
+}
+
+// Scratch stand-in for the committed tree the helper reads: the committed
+// typed composition and derived stage-10 page-data inputs, plus the family
+// assembly files staged on top.
+function fakeRoot(name: string): string {
+  const root: string = path.join(scratch, name);
+  writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'composition.json'), '{"template":"service"}\n');
+  writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'page-data', 'services', 'plumbing.json'), '{"page":"plumbing"}\n');
+  writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'page-data', 'services', 'drain-cleaning.json'), '{"page":"drain"}\n');
+  writeFile(path.join(root, FAMILY_REL, 'assembly', 'manifest.yaml'), 'units: []\n');
+  writeFile(path.join(root, FAMILY_REL, 'assembly', '_batch-assignments.yaml'), 'batches: []\n');
+  writeFile(path.join(root, FAMILY_REL, 'assembly', 'unit-specs', 'service-template.yaml'), 'unit_id: service-template\n');
+  writeFile(path.join(root, FAMILY_REL, 'component-library', '_component-map.json'), '{}\n');
+  writeFile(path.join(root, FAMILY_REL, 'content', 'manifest.yaml'), 'writer: []\n');
+  writeFile(path.join(root, FAMILY_REL, 'design-system', 'tokens.yaml'), 'tokens: {}\n');
+  writeFile(path.join(root, FAMILY_REL, 'ia', 'architecture.md'), '# IA\n');
+  return root;
+}
+
 
 
 // Scratch stand-in for the committed tree the helper reads: the committed
@@ -36,6 +65,28 @@ function writeFile(abs: string, content: string): void {
 // The consumer's fixture tree is excluded at build time; the stages' handoff
 // inputs land under the same consumer-relative paths as before, copied from
 // the driver checkout after the build.
+
+test('stage10Inputs resolves every staged input under the worktree recordings dir and keeps committed page-data', (): void => {
+  const root: string = fakeRoot('staging');
+  const before: Set<string> = new Set(listFiles(root));
+  stage10Inputs(root);
+  const inputs: string = path.join(root, REC_REL, 'stage-10', 'inputs');
+  const created: string[] = listFiles(root).filter((f) => !before.has(f));
+  expect(created.length).toBeGreaterThan(0);
+  for (const file of created) {
+    expect(file.startsWith(inputs + path.sep), file).toBe(true);
+  }
+  // The committed composition and derived page-data inputs are preserved
+  // files, never written by staging.
+  expect(created).not.toContain(path.join(inputs, 'page-data', 'services', 'plumbing.json'));
+  expect(created).not.toContain(path.join(inputs, 'composition.json'));
+  expect(fs.readFileSync(path.join(inputs, 'composition.json'), 'utf8')).toBe('{"template":"service"}\n');
+  expect(fs.readFileSync(path.join(inputs, 'page-data', 'services', 'plumbing.json'), 'utf8')).toBe('{"page":"plumbing"}\n');
+  expect(fs.readFileSync(path.join(inputs, 'page-data', 'services', 'drain-cleaning.json'), 'utf8')).toBe('{"page":"drain"}\n');
+  expect(fs.readFileSync(path.join(inputs, 'manifest.yaml'), 'utf8')).toBe('units: []\n');
+  expect(fs.readFileSync(path.join(inputs, '_batch-assignments.yaml'), 'utf8')).toBe('batches: []\n');
+  expect(fs.readFileSync(path.join(inputs, 'service-template.spec.yaml'), 'utf8')).toBe('unit_id: service-template\n');
+});
 
 test('composition capture inputs supply stamped plans for the live and family seeds', (): void => {
   const root: string = path.resolve(import.meta.dir, '../../..');

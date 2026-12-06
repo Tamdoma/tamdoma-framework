@@ -150,6 +150,13 @@ describe('every page row of the real architecture templates gets exactly one out
 });
 
 
+test('LOCAL templates exit 0: every template row resolves', () => {
+  for (const file of ['architecture-template-service-area-business.md', 'architecture-template-physical-location-business.md']) {
+    const r = run(planOf(fs.readFileSync(path.join(TEMPLATE_DIR, file), 'utf8')), 'LOCAL');
+    expect(r.code, `${file} stderr: ${r.stderr}`).toBe(0);
+  }
+});
+
 // status-pages-get-a-writer: SECONDARY rows now map to custom-page, so the
 // refusal is proven on a LOCAL SOLUTION row (a National-only TYPE) instead.
 test('an IA row no mapping claims exits non-zero naming each unmatched row; the reported hub resolves at head', () => {

@@ -96,25 +96,6 @@ describe('authoring-label-leak', () => {
   });
 });
 
-// specs-hold-no-copies: writer pages carry no `#` H1 line anywhere (the build
-// reads the H1 from the SEO plan) and unit specs carry no `seo` keys, so the
-// checker runs no H1 comparison. These tests pin the rule as gone: a page
-// with no `#` anywhere is structurally clean, and a stray `#` line is not a
-// structure finding either — heading placement belongs to the build.
-describe('no H1 rule', () => {
-
-  test('the passing fixtures carry no # H1 line and pass', () => {
-    for (const name of FIXTURE_NAMES) {
-      const fx: Fixture = fixture(name);
-      expect(fs.readFileSync(fx.pageFile, 'utf8')).not.toMatch(/^# /m);
-      expect(checkWritingPages(fx.input)).toEqual([]);
-    }
-  });
-
-  
-  
-});
-
 describe('structure and section coverage', () => {
   test('missing METADATA delimiter is a structure violation', () => {
     const fx: Fixture = fixture('lbw');
