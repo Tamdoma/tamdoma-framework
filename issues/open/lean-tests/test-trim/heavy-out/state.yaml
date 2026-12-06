@@ -1,0 +1,7 @@
+slug: heavy-out
+phase: plan.synthesis
+created: 2026-12-06
+repo: framework
+blocked-by:
+  - "verify-area-lanes"
+sources: []

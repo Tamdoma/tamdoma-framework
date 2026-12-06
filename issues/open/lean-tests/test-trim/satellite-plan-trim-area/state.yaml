@@ -2,6 +2,8 @@ slug: "satellite-plan-trim-area"
 phase: "plan.synthesis"
 created: "2026-12-05"
 repo: "framework"
-blocked-by: []
+blocked-by:
+  - "cut-heavy-satellite"
+  - "cut-heavy-hooks-shared"
 sources:
   - "Tamdoma/tamdoma-framework#1015"

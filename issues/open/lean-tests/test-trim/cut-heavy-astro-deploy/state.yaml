@@ -3,4 +3,5 @@ phase: plan.synthesis
 created: 2026-12-06
 repo: framework
 blocked-by:
+  - "heavy-out"
   - cut-heavy-hooks-shared

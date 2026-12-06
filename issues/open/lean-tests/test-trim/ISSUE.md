@@ -15,6 +15,7 @@
 - [emdash-trim-area](emdash-trim-area/brief.md): emdash tests (97 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [n1-released-trim-area](n1-released-trim-area/brief.md): n1-released tests (12 files), one leaf by function under the 2026-12-05 keep rule, no time cap.
 - [hook-guard-trim-area](hook-guard-trim-area/brief.md): hook-guard tests (69 files), one leaf by function under the 2026-12-05 keep rule, carrying the retired hook-guard-test-audit's two commits; eight files left to lean-check-classes.
+- [heavy-out](heavy-out/brief.md): take every build, boot and browser test and runner out of the merge run at once, without deleting them, right after verify-area-lanes lands (forks/cut-order.md).
 - slow-case-cut-landed, slow-case-cut-emdash, slow-case-cut-satellite: retired 2026-12-06 (lean-tests forks/scoped-verify.md Taken Q3), re-cut as the cut-heavy leaves below.
 - [cut-heavy-hooks-shared](cut-heavy-hooks-shared/brief.md): delete every build, boot or browser test and every case or runner of 5 s or more in hooks, `_shared`, test-verify, design-impeccable, factory-update and lens connector; goes first.
 - [cut-heavy-astro-deploy](cut-heavy-astro-deploy/brief.md): the same cut for dev-build-astro and dev-cf-workers-deploy, after hooks-shared.
