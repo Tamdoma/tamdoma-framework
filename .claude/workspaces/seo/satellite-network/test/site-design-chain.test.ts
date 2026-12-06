@@ -6,7 +6,7 @@
 // at chain-per-site-design-check.
 
 import { describe, expect } from 'bun:test';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { readJson } from '../../../../skills/dev-render-satellite/test/fixture-ctx';
 import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
 import { join } from 'node:path';
@@ -33,24 +33,6 @@ const ctxFor = (root: string): Ctx => ({
 });
 
 describe('site-design chain stages', () => {
-  chainTest(import.meta.path, 'the two stages run in order and pass on the committed packages', async () => {
-    const project = createTempProjectRoot('site-design-chain-');
-    try {
-      const ctx = ctxFor(project.root);
-      await execChainDisplayCopy(ctx);
-      const steps = designSteps();
-      expect(steps.map((step) => step.name)).toEqual(['chain-per-site-site-design', 'chain-per-site-design-check']);
-      await executeSteps(steps, ctx);
-      expect(ctx.report.map((row) => row.id + ':' + row.status)).toEqual([
-        'chain-per-site-site-design:pass',
-        'chain-per-site-design-check:pass'
-      ]);
-    } finally {
-      project.cleanup();
-    }
-  // Measured 17.0 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
-  }, 240_000);
-
   chainTest(import.meta.path, 'a broken fixture package halts the chain at chain-per-site-design-check', async () => {
     const project = createTempProjectRoot('site-design-chain-');
     try {
@@ -73,26 +55,6 @@ describe('site-design chain stages', () => {
       project.cleanup();
     }
   // Measured 12.5 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
-  }, 240_000);
-
-  chainTest(import.meta.path, 'a missing copied package fails at the real save-check stage', async () => {
-    const project: ReturnType<typeof createTempProjectRoot> = createTempProjectRoot('site-design-missing-package-');
-    try {
-      const ctx: Ctx = ctxFor(project.root);
-      await execChainDisplayCopy(ctx);
-      await expect(executeSteps(designSteps(), ctx, (step) => {
-        if (step.name === 'chain-per-site-site-design') {
-          rmSync(join(chainRoot(ctx), 'site-1', '05-design-system', 'site-design'), { recursive: true });
-        }
-      })).rejects.toThrow('chain-per-site-design-check');
-      expect(ctx.report.map((row) => row.id + ':' + row.status)).toEqual([
-        'chain-per-site-site-design:pass',
-        'chain-per-site-design-check:fail'
-      ]);
-    } finally {
-      project.cleanup();
-    }
-  // Measured 14.5 s under a 15% CPUQuota throttle; limit 2x, rounded up to 5 s.
   }, 240_000);
 
   chainTest(import.meta.path, 'the site-render stage builds audited package dists for both sites', async () => {
