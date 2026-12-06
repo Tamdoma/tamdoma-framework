@@ -1,0 +1,6 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - "2026-12-06 door: the four paths and sizes read from main (git ls-tree -l); readers listed by grep over .claude for the two bundle paths; gzip round trip reproduces the main blobs (slots/technical-seo-cap-D.md)"

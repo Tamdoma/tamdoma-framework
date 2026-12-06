@@ -1,0 +1,7 @@
+1. **Rebuttal.** Merged Q1: recovery requeues the leaf; it does not land it. M2’s explicit-approval condition was mine too. Q2: my 385,825-byte measurement used Python gzip; the specified `gzip -n -9` produces 387,985 bytes here. All four still pass the cap.
+
+2. **Leaf defects** (paths relative to `technical-seo-fixture-gzip/`):
+   - **`brief.md:21,23`:** G2B’s stamped driver is itself under the forbidden `scripts/` directory. `scripts/capture-page-inventory-ingest.ts:113–122` copies raw files verbatim. Allow a staging-only edit to that driver; keep production ingest and sitemap logic unchanged.
+   - **`design.md:20`:** “Every reader” incorrectly requires replay-only tests such as `stop-recordings.test.ts` to stage a crawl. Require the helper only for actual CSV readers/stagers. Limit unpacking to the four named fixture paths rather than every matching suffix.
+   - **`brief.md:21`:** The deletion *test* must pass. The completeness command inside it must exit 1 and name the missing CSV (`seo-findings-ingest.test.ts:203–211`).
+   - **`brief.md:22–23`:** “Readers listed above pass” includes capture drivers, and the technical-pack-selection driver sits inside the recording directory. Require unchanged expectation counts only for surviving tests; prove driver staging without launch. Preserve recording data and stamps byte-for-byte, expressly excluding the edited driver from that comparison.

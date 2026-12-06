@@ -33,6 +33,7 @@ blocked-by:
   - "satellite-chain-trim-area"
   - "satellite-render-trim-area"
   - "emdash-trim-area"
+  - "technical-seo-fixture-gzip"
   - "n1-released-trim-area"
 sources:
   - "Tamdoma/tamdoma-framework#1015"

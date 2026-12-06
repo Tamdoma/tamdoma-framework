@@ -1,0 +1,9 @@
+slug: "technical-seo-fixture-gzip"
+phase: "plan.synthesis"
+created: "2026-12-06"
+repo: "framework"
+blocked-by:
+  - "technical-seo-spine"
+  - "shared-workflow-trim-area"
+sources:
+  - "Tamdoma/tamdoma-framework#1015"

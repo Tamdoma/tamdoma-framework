@@ -17,6 +17,7 @@ Route: lifecycle
 - [split](forks/split.md) 2026-12-04 "1a | 2a | 3a": 22 leaves in one epic, data-led-pr-campaign tests wait for N1, class package approved (35 files)
 - [merge-gate](forks/merge-gate.md) 2026-12-05 "go" to 1d, then "q1 o2 | q2 - drop the plan, go with the plan that's coming from the akrogon charting agent.": full verify stays at every merge, made cheaper by the akrogon door's verify-fixture-builds (V2) and verify-input-cache (V3); releases still publish on every push to main; the CPU cap is the akrogon door's V1 machine setting; no leaves
 - [lane-shape](forks/lane-shape.md) 2026-12-05 A under semi-autopilot after the operator chose V3: `verify-lane-split` and `verify-collapse` superseded by `verify-area-lanes` and `verify-area-collapse` (area light roots, one heavy chain of per-area serial scripts inside core, runners per area); `hooks:selftest` stays whole; wiring correction recorded; handed off 2026-12-05 after leaf review (slots/lane-shape-leaf-review-B.md, -C.md, -D.md, fixes applied)
+- [technical-seo-cap](forks/technical-seo-cap.md)
 
 ## Open forks
 
@@ -40,6 +41,7 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 - Re-cut by function 2026-12-05: the `*-trim-rest` leaves are retired, so no empty follow-up can occur. If an area leaf reports work it could not finish, this chart hands off a further leaf. Owner: door.
 
 - Before `site-build-trim-area`'s plan is accepted: the plan names the 14 files of retired `site-build-trim-2` (retired/site-build-trim-2/implementation/report.md `## Required scope for site-build-trim-rest`) and the files `site-build-trim-1` hands on, if any. Owner: door (trim2-recovery, slots/trim2-recovery-B.md D1).
+- Exception 2026-12-06 (technical-seo-cap Q1 (a)): `technical-seo-spine` lands with criterion 3 unmet for its four link CSVs only. The exception ends when `technical-seo-fixture-gzip` lands. Owner: the watch, through `akrogon next`.
 
 ## Mode record
 
