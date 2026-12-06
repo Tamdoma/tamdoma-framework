@@ -9543,7 +9543,13 @@ test("capture's settle bound survives a rejected sibling registration of the sam
     }
     if (pathname === "/rejected-beacon") {
       rejectionSeen = true;
-      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+      // The beacon response stays open until the test's cleanup: the bound
+      // must fire while this fetch is still unfinished, so it always lands
+      // in the message's unfinished list.
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.flushHeaders();
+      beaconRes = res;
+      tryReleaseFirstPoll();
       return;
     }
     if (pathname === "/sw.js") {
@@ -9551,28 +9557,52 @@ test("capture's settle bound survives a rejected sibling registration of the sam
       res.writeHead(200, { "content-type": "text/javascript" });
       res.flushHeaders();
       swRes = res;
+      tryReleaseFirstPoll();
       return;
     }
     res.writeHead(404).end();
   });
-  let pollsAfterRejection = 0;
+  let beaconRes: http.ServerResponse | undefined;
+  // The first main-frame pageTask evaluate never reaches the browser, so
+  // the capture's first poll carries no page-side registration state: its
+  // completion is released with the answer a real pre-registration
+  // snapshot would carry (the init script zeroes the counters before any
+  // page script) only once the server has seen both /sw.js and
+  // /rejected-beacon. The second main-frame evaluate fires the driven
+  // bound and stays held, so no later poll can merge the live pending
+  // entry before the bound callback reads the record — the exact ordering
+  // of the logged flake, forced deterministically.
+  let resolveFirstPoll: ((value: unknown) => void) | null = null;
+  let resolveSecondPoll: ((value: unknown) => void) | null = null;
+  let firstPollEntered = false;
+  const tryReleaseFirstPoll = (): void => {
+    if (resolveFirstPoll !== null && swSeenFlag && rejectionSeen) {
+      const release = resolveFirstPoll;
+      resolveFirstPoll = null;
+      release({ counts: { fetch: 0, xhr: 0, regs: [] }, loadDone: false });
+    }
+  };
   const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
   const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
     const context: BrowserContext = await originalNewContext(options);
     context.on("page", (page: Page) => {
-      const originalEvaluate = page.evaluate.bind(page);
+      let mainEvaluations = 0;
       page.evaluate = function (this: Page, ...args: unknown[]): unknown {
-        return Promise.resolve((originalEvaluate as (...inner: unknown[]) => unknown)(...args)).then((value) => {
-          // The beacon fetch starts in the entry-flip microtask, so one
-          // completed poll after the beacon means the flip is already
-          // merged on a broken head: the bound can only fire once quiet
-          // really is open there, keeping both colours deterministic.
-          if (swSeenFlag && rejectionSeen) {
-            pollsAfterRejection += 1;
-            if (pollsAfterRejection === 1) driver.fire();
-          }
-          return value;
-        });
+        mainEvaluations += 1;
+        if (mainEvaluations === 1) {
+          firstPollEntered = true;
+          return new Promise((resolve) => {
+            resolveFirstPoll = resolve;
+            tryReleaseFirstPoll();
+          });
+        }
+        if (mainEvaluations === 2) {
+          driver.fire();
+          return new Promise((resolve) => {
+            resolveSecondPoll = resolve;
+          });
+        }
+        return new Promise(() => undefined);
       } as typeof page.evaluate;
     });
     return context;
@@ -9585,6 +9615,7 @@ test("capture's settle bound survives a rejected sibling registration of the sam
       (err: unknown) => err,
     );
     const message = String(failure instanceof Error ? failure.message : failure);
+    expect(firstPollEntered).toBe(true);
     expect(message).toContain("did not settle");
     expect(message).toContain(served.url + "/sw.js");
     expect(driver.count()).toBe(1);
@@ -9592,7 +9623,10 @@ test("capture's settle bound survives a rejected sibling registration of the sam
   } finally {
     driver.restore();
     contextSpy.mockRestore();
+    resolveFirstPoll?.({ counts: { fetch: 0, xhr: 0, regs: [] }, loadDone: false });
+    resolveSecondPoll?.({ counts: { fetch: 0, xhr: 0, regs: [] }, loadDone: false });
     swRes?.end("self.addEventListener('fetch', () => undefined);");
+    beaconRes?.end("ok");
     await served.close();
   }
 }, 300000);

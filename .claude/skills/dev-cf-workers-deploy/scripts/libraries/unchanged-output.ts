@@ -47,13 +47,15 @@ const realRmSync = rmSync; // fs rm cannot be stubbed by wrangler test stubs; al
 declare global {
   // Set by the capture init script inside every captured document; typed
   // here so Node-side evaluate callbacks and the serialized init function
-  // need no casts. regs carries one entry per navigator.serviceWorker.register
-  // call, recorded pending at call time and flipped in place with the
-  // registration promise.
+  // need no casts.
   var __captureCounts:
-    | { fetch: number; xhr: number; regs: Array<{ url: string; state: "pending" | "resolved" | "rejected" }> }
+    | { fetch: number; xhr: number }
     | undefined;
   var __captureLoadDone: boolean | undefined;
+  // Installed by exposeBinding in every frame before the capture init
+  // script runs: the service worker registration events a document
+  // generates reach Node through it in call order.
+  var __captureRegEvent: ((id: string, url: string, state: "pending" | "resolved" | "rejected") => void) | undefined;
 }
 
 export type DeclaredAdditions = {
@@ -735,51 +737,47 @@ const captureRoute = async (
     seen.add(key);
     responses.push({ url: req.url(), sha256 });
   };
-  // Registration entries merge into one Node-side record by fragmentless
-  // URL (the browser drops fragments from worker script URLs) in two steps:
-  // entries fold within each poll first, because same-URL entries seen in
-  // one round-trip can be separate live calls whose states only combine,
-  // and only then update the cross-poll record, which is memory for keys
-  // absent from the poll plus an absorbing resolved. A cross-width terminal
-  // entry for a URL with no live call is memory that a fresh same-URL call
-  // replaces.
+  // Service worker registrations are an event ledger, not a polled
+  // snapshot: each register() call and each promise settlement is pushed
+  // from the page through a binding the moment it happens, so Node's
+  // record is ordered per call and never depends on when a poll's
+  // round-trips happen to land. A snapshot merge cannot say this much:
+  // one poll's main-frame read can predate that document's register()
+  // call while the same poll's iframe read already carries the rejection,
+  // folding to a bare rejection for a URL with a live pending
+  // registration — the flake this ledger eliminates.
   type RegEntry = { url: string; state: "pending" | "resolved" | "rejected" };
   const fragmentless = (url: string): string => url.split("#")[0];
-  const regRecord = new Map<string, RegEntry>();
-  const mergeRegs = (entries: Array<RegEntry>): void => {
-    // First fold within this poll: for one fragmentless URL, entries seen
-    // in the same round-trip can come from separate live calls, so their
-    // states combine as resolved else pending else rejected. Two entries
-    // with the same fragmentless key differ only in fragment, so the
-    // first-seen URL speaks for all of them.
-    const poll = new Map<string, { url: string; state: "pending" | "resolved" | "rejected" }>();
-    for (const entry of entries) {
-      const key = fragmentless(entry.url);
-      const existing = poll.get(key);
+  const regCalls = new Map<string, RegEntry>();
+  // One live record per fragmentless URL (the browser drops fragments
+  // from worker script URLs), folded on demand: same-URL entries are
+  // separate live calls whose states combine as resolved else pending
+  // else rejected. Resolved wins because registrations are global and
+  // never unresolve; pending outranks rejection because the capture
+  // cannot know the registration is dead while any call on it is still
+  // in flight. Two entries with the same fragmentless key differ only in
+  // fragment, so the first-seen URL speaks for all of them.
+  const regRecord = (): Map<string, RegEntry> => {
+    const record = new Map<string, RegEntry>();
+    for (const call of regCalls.values()) {
+      const key = fragmentless(call.url);
+      const existing = record.get(key);
       if (existing === undefined) {
-        poll.set(key, { url: entry.url, state: entry.state });
-      } else if (entry.state === "resolved") {
+        record.set(key, { url: call.url, state: call.state });
+      } else if (call.state === "resolved") {
         existing.state = "resolved";
-      } else if (entry.state === "pending" && existing.state === "rejected") {
+      } else if (call.state === "pending" && existing.state === "rejected") {
         existing.state = "pending";
       }
     }
-    // Then update the cross-poll record: a key present in this poll is
-    // live, and its folded state is the truth — except that resolved is
-    // final once observed (registrations are global and never unresolve).
-    // A key absent from this poll keeps its record untouched: its frame
-    // is dead or its document was reset, and memory is all that remains.
-    for (const [key, folded] of poll) {
-      const prev = regRecord.get(key);
-      if (prev !== undefined && prev.state === "resolved") continue;
-      regRecord.set(key, { url: folded.url, state: folded.state });
-    }
+    return record;
   };
   // An attach event is decided only by a poll issued after it was recorded:
-  // a poll already in flight can carry page state from before the register()
-  // call, and refusing on it would fault a worker whose registration later
-  // rejects. An undecided attach holds the page not quiet so settle cannot
-  // return before that poll runs.
+  // binding events ride the same ordered CDP channel as the poll's
+  // round-trips, so the completed poll is proof the registration's start
+  // event has arrived, and refusing without it would fault a worker whose
+  // registration later rejects. An undecided attach holds the page not
+  // quiet so settle cannot return before that poll runs.
   let pollsIssued = 0;
   const attachEvents: Array<{ url: string; pollsAtEvent: number; decided: boolean }> = [];
   const onServiceWorker = (worker: Worker): void => {
@@ -902,10 +900,18 @@ const captureRoute = async (
     const kind: string = req.resourceType();
     if (kind === "fetch" || kind === "xhr") seenScriptRequests += 1;
   };
+  // The binding installs before the init script: both are init scripts
+  // replayed in order per document, so the wrapper inside the init script
+  // always finds its event channel, in the main frame and in every iframe.
+  await context.exposeBinding("__captureRegEvent", (_source: unknown, id: unknown, url: unknown, state: unknown) => {
+    if (typeof id === "string" && typeof url === "string" && (state === "pending" || state === "resolved" || state === "rejected")) {
+      regCalls.set(id, { url, state });
+    }
+  });
   await context.addInitScript(() => {
     // Plain JavaScript only: this function's source is serialized into the
     // page, so type syntax would reach the renderer unparseable.
-    globalThis.__captureCounts = { fetch: 0, xhr: 0, regs: [] };
+    globalThis.__captureCounts = { fetch: 0, xhr: 0 };
     const counts = globalThis.__captureCounts;
     globalThis.__captureLoadDone = false;
     globalThis.fetch = new Proxy(globalThis.fetch, {
@@ -929,24 +935,30 @@ const captureRoute = async (
     globalThis.addEventListener("load", () => {
       setTimeout(() => { globalThis.__captureLoadDone = true; }, 0);
     });
-    // Service worker registrations are recorded in the page, synchronously
-    // per call, so the settle boundary decides the refusal instead of the
+    // Service worker registrations are pushed to Node synchronously per
+    // call, so the settle boundary decides the refusal instead of the
     // browser's attach-event timing. The counters and the load flag install
     // first, and the wrapper only where the API exists: an insecure-origin
     // capture (plain-http baseUrl or the insecure dist option) has no
     // navigator.serviceWorker.
     // The original promise returns unchanged, so page code sees its own
-    // resolution or rejection exactly as before.
+    // resolution or rejection exactly as before. The random id ties a
+    // call's settlement events to its start across frames and documents,
+    // whose per-frame counters would collide.
     if (navigator.serviceWorker) {
       const originalRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
       navigator.serviceWorker.register = function (scriptURL, options) {
-        const index = counts.regs.length;
-        counts.regs.push({ url: new URL(String(scriptURL), document.baseURI).href, state: "pending" });
+        const push = globalThis.__captureRegEvent;
+        const url = new URL(String(scriptURL), document.baseURI).href;
+        const id = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
         const result = originalRegister(scriptURL, options);
-        result.then(
-          () => { counts.regs[index].state = "resolved"; },
-          () => { counts.regs[index].state = "rejected"; },
-        );
+        if (push !== undefined) {
+          push(id, url, "pending");
+          result.then(
+            () => { push(id, url, "resolved"); },
+            () => { push(id, url, "rejected"); },
+          );
+        }
         return result;
       };
     }
@@ -977,7 +989,7 @@ const captureRoute = async (
     // The renderer-side started counts ride the same round-trips, so a
     // check that answers them is never behind an undelivered
     // requestWillBeSent for a fetch or XHR.
-    const pageTask = async (): Promise<{ starts: number; loadDone: boolean; regs: Array<RegEntry> } | null> => {
+    const pageTask = async (): Promise<{ starts: number; loadDone: boolean } | null> => {
       pollsIssued += 1;
       const main = await page.evaluate(
         () => new Promise((resolve) => setTimeout(resolve, 0)).then(() => ({
@@ -987,11 +999,10 @@ const captureRoute = async (
       );
       if (main.counts === undefined) return null;
       let total: number = main.counts.fetch + main.counts.xhr;
-      const regs: Array<RegEntry> = [...(main.counts.regs ?? [])];
       for (const frame of page.frames()) {
         if (frame === page.mainFrame()) continue;
         if (aborted) break;
-        let counts: { fetch: number; xhr: number; regs: Array<RegEntry> } | undefined;
+        let counts: { fetch: number; xhr: number } | undefined;
         try {
           counts = await frame.evaluate(() => globalThis.__captureCounts);
         } catch {
@@ -1001,25 +1012,19 @@ const captureRoute = async (
         }
         if (counts !== undefined) {
           total += counts.fetch + counts.xhr;
-          regs.push(...(counts.regs ?? []));
         }
       }
-      return { starts: total, loadDone: main.loadDone, regs };
+      return { starts: total, loadDone: main.loadDone };
     };
     while (true) {
-      const pageSide: { starts: number; loadDone: boolean; regs: Array<RegEntry> } | null = await cancelled(pageTask(), null);
+      const pageSide: { starts: number; loadDone: boolean } | null = await cancelled(pageTask(), null);
       if (settleCancelled) return;
-      // Registration entries merge at poll completion, so a frame that
-      // navigates away later has already handed over what it registered
-      // while live; page.goto resets page-side entries each width, and the
-      // merged record carries that state across the widths.
-      if (pageSide !== null) mergeRegs(pageSide.regs);
       // The registration decision is made here, before the quiet check, on
       // every poll: a resolved entry refuses, a pending entry holds the
       // page not quiet, and a rejected entry excuses its attach event. An
       // attach with no entry refuses — iframes whose entries are gone —
       // but only once a poll issued after the event has run.
-      for (const entry of regRecord.values()) {
+      for (const entry of regRecord().values()) {
         if (entry.state === "resolved") {
           interception.fail(new Error(`service worker registered during capture: ${entry.url}`));
           return;
@@ -1031,7 +1036,7 @@ const captureRoute = async (
           if (!attach.decided) undecidedAttach = true;
           continue;
         }
-        const entry = regRecord.get(fragmentless(attach.url));
+        const entry = regRecord().get(fragmentless(attach.url));
         if (entry === undefined || entry.state === "resolved") {
           interception.fail(new Error(`service worker registered during capture: ${attach.url}`));
           return;
@@ -1040,7 +1045,7 @@ const captureRoute = async (
         else undecidedAttach = true;
       }
       const quiet: boolean = loaded && pending.size === 0 && !undecidedAttach
-        && ![...regRecord.values()].some((entry) => entry.state === "pending")
+        && ![...regRecord().values()].some((entry) => entry.state === "pending")
         && (pageSide === null || (pageSide.loadDone && pageSide.starts <= seenScriptRequests));
       if (!quiet) {
         quietEpoch = false;
@@ -1080,7 +1085,7 @@ const captureRoute = async (
             timer = setTimeout(() => {
               settleCancel();
               const urls: string = [...pending.values()].map((entry) => entry.url).join(", ");
-              const pendingRegs: string = [...regRecord.values()]
+              const pendingRegs: string = [...regRecord().values()]
                 .filter((entry) => entry.state === "pending")
                 .map((entry) => entry.url)
                 .join(", ");
