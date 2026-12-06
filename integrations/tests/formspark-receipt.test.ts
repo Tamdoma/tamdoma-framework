@@ -100,6 +100,14 @@ describe('saveReceipt', () => {
     expect(reloaded.entries[0]).toEqual(makeEntry({ key: 'client-a' }));
     expect(reloaded.entries[1]?.protection).toBe('pending');
   });
+
+
+  test('does not leave temp files behind', () => {
+    const repoRoot = makeTempDir();
+    saveReceipt(repoRoot, { schema: 'formspark-receipt-v1', entries: [] });
+    const dir = path.dirname(receiptPath(repoRoot));
+    expect(fs.readdirSync(dir)).toEqual(['formspark.yaml']);
+  });
 });
 
 describe('upsertEntry', () => {

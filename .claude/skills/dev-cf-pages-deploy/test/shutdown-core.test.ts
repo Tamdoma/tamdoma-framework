@@ -143,6 +143,32 @@ test("denied scripts list halts shutdown preflight before wrangler deploy", asyn
   expect(deployError?.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
 });
 
+
+test("malformed scripts envelope halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-malformed");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ success: false, result: [{ id: "w-1" }], errors: [], messages: [] }), { status: 200 });
+  await expect(withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+  const deployError = await deployErrorAt(fixture);
+  expect(deployError?.error_code).toBe("WRANGLER_PROJECT_FAILED");
+});
+
+
+test("scripts envelope missing success halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-missing-success");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
+  await expect(withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+
+test("non-array scripts result halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-non-array-result");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ success: true, result: { id: "w-1" }, errors: [], messages: [] }), { status: 200 });
+  await expect(withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
 test("receipt account drift halts before access read and wrangler", async () => {
   const fixture = await createShutdownFixture("receipt-drift", { receiptAccountId: "acc-9", logWranglerCalls: true });
   await expect(withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath))).rejects.toThrow("CF_ACCOUNT_FINGERPRINT_MISMATCH");
@@ -186,4 +212,16 @@ test("shutdown runs the project-local wrangler, never PATH", async () => {
   const calls = (await readFile(fixture.wranglerCallsPath, "utf8")).trim().split("\n");
   expect(calls[0]).toBe("--version");
   expect(existsSync(decoyMarker)).toBe(false);
+});
+
+
+test("shutdown dry run touches no wrangler binary", async () => {
+  const fixture = await createShutdownFixture("wrangler-dry", { dryRun: true });
+  const { rm } = await import("fs/promises");
+  await rm(path.join(fixture.binDir, "wrangler"));
+  await rm(path.join(fixture.binDir, "wrangler.cmd"));
+  const report = await withFixtureWranglerRoot(fixture, () => runShutdownDeploy(fixture.handoffPath));
+  expect(report).toBeDefined();
+  expect(existsSync(path.join(fixture.binDir, "wrangler"))).toBe(false);
+  expect(existsSync(fixture.wranglerCallsPath)).toBe(false);
 });

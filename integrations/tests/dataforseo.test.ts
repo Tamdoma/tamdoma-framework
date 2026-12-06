@@ -340,6 +340,31 @@ describe('doctor (criterion 1)', () => {
     }
     expect(calls).toEqual([]);
   });
+
+  test('a task field outside the endpoint allowed list is refused by name', async () => {
+    guardRuntime();
+    for (const [command, task, badField] of [
+      [serp, { ...SERP_TASK, bogus_field: 1 }, 'bogus_field'],
+      [serp, { ...SERP_TASK, enable_javascript: true }, 'enable_javascript'],
+      [contentParsing, { ...CONTENT_TASK, custom_js: 'return 1' }, 'custom_js'],
+      [businessInfo, { ...BUSINESS_TASK, device: 'desktop' }, 'device']
+    ] as const) {
+      const err = await expectThrow(
+        command(makeCtx(paidArgs([task]))),
+        new RegExp(badField)
+      );
+      expect(err).toBeInstanceOf(DataforseoInputError);
+    }
+    expect(calls).toEqual([]);
+  });
+
+
+  test('the same task twice in one list is refused, key order aside', async () => {
+    guardRuntime();
+    const reversed = Object.fromEntries(Object.entries(SERP_TASK).reverse());
+    await expectInputError(serp(makeCtx(paidArgs([SERP_TASK, reversed]))), /same task twice|duplicate|fingerprint/i);
+    expect(fingerprintTask(SERP_TASK)).toBe(fingerprintTask(reversed));
+  });
 });
 
 describe('paid command refusals before any network call (criterion 3)', () => {
@@ -427,6 +452,30 @@ describe('endpoint field schemas (criterion 7)', () => {
     };
     await businessInfo(makeCtx(paidArgs([task])));
     expect(calls[0]!.body).toEqual([task]);
+  });
+
+
+  test('a request running past 260 s is not aborted (timeout wired above 260 s)', async () => {
+    const timeouts: number[] = [];
+    const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
+    (AbortSignal as { timeout: typeof AbortSignal.timeout }).timeout = (ms: number) => {
+      timeouts.push(ms);
+      return originalTimeout(ms);
+    };
+    try {
+      installRuntime(async (_url, init) => {
+        await Bun.sleep(25);
+        const signal = init?.signal as AbortSignal | undefined;
+        expect(signal?.aborted ?? true).toBe(false);
+        return recordedResponse('serp-live.json');
+      });
+      const result = await serp(makeCtx(paidArgs([SERP_TASK])));
+      expect(result.ok).toBe(true);
+    } finally {
+      (AbortSignal as { timeout: typeof AbortSignal.timeout }).timeout = originalTimeout;
+    }
+    expect(timeouts).toEqual([REQUEST_TIMEOUT_MS]);
+    expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(260_000);
   });
 });
 
@@ -931,6 +980,15 @@ describe('keyword-ideas and search-volume recordings (brief criteria 1 and 2)', 
     expect(savedRows.filter((row) => row.search_volume === null).map((row) => row.keyword)).toEqual(recordedNulls);
     expect(readManifest(out).totals!.spent).toBeCloseTo(recorded.tasks[0]!.cost, 8);
   });
+
+
+  test('keyword-ideas refuses more than 20 seeds', async () => {
+    guardRuntime();
+    const twentyOneSeeds = Array.from({ length: 21 }, (_, index) => `seed ${index}`);
+    const out = makeOut();
+    await expectInputError(keywordIdeas(makeCtx(paidArgs([{ ...KEYWORD_IDEAS_TASK, keywords: twentyOneSeeds }], { out }))), /20/);
+    expect(manifestFiles(out)).toEqual([]);
+  });
 });
 
 describe('keyword command refusals before any request (brief criterion 3)', () => {
@@ -947,6 +1005,37 @@ describe('keyword command refusals before any request (brief criterion 3)', () =
       const out = makeOut();
       await expectInputError(command(makeCtx(paidArgs([task], { out }))), /location_code|location_name/);
       expect(manifestFiles(out)).toEqual([]);
+    }
+  });
+
+
+  test('both commands refuse a coordinate location by field name', async () => {
+    guardRuntime();
+    for (const [command, task] of [
+      [keywordIdeas, noLocationIdeas],
+      [searchVolume, noLocationVolume]
+    ] as const) {
+      const out = makeOut();
+      await expectInputError(
+        command(makeCtx(paidArgs([{ ...task, location_coordinate: '42.8864,-78.8784' }], { out }))),
+        /location_coordinate/
+      );
+      expect(manifestFiles(out)).toEqual([]);
+    }
+  });
+
+
+  test('a refused task later in the list stops the earlier valid tasks too', async () => {
+    guardRuntime();
+    for (const [command, valid, refused] of [
+      [keywordIdeas, KEYWORD_IDEAS_TASK, { ...KEYWORD_IDEAS_TASK, keywords: twentyOne }],
+      [keywordIdeas, KEYWORD_IDEAS_TASK, { ...noLocationIdeas, keywords: ['termite inspection'] }],
+      [searchVolume, SEARCH_VOLUME_TASK, { ...noLocationVolume, keywords: ['termite inspection'] }]
+    ] as const) {
+      const out = makeOut();
+      await expectInputError(command(makeCtx(paidArgs([valid, refused], { out }))), /20|location_code|location_name/);
+      expect(manifestFiles(out)).toEqual([]);
+      expect(answerFiles(out)).toEqual([]);
     }
   });
 });
@@ -969,5 +1058,33 @@ describe('keyword commands through the integration entry (brief criterion 4)', (
       expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/${ENDPOINTS[command]}`);
       expect(fs.readFileSync(path.join(out, answerFiles(out)[0]!), 'utf8')).toBe(fixtureText(fixture));
     });
+
+
+  test('a missing --max-cost is refused', async () => {
+    guardRuntime();
+    for (const [command, extra] of [
+      [serp, { 'max-cost': undefined }],
+      [contentParsing, { 'max-cost': true }],
+      [businessInfo, {}]
+    ] as const) {
+      const args = paidArgs([SERP_TASK]);
+      delete args['max-cost'];
+      Object.assign(args, extra);
+      await expectInputError(command(makeCtx(args)), /max-cost|--max-cost/);
+    }
+  });
+
+
+  test('a missing credential name is refused before any call', async () => {
+    guardRuntime();
+    for (const command of [serp, contentParsing, businessInfo] as const) {
+      const err = await expectThrow(
+        command(makeCtx(paidArgs([SERP_TASK]), { envValues: { DATAFORSEO_PASSWORD: PASSWORD } })),
+        /DATAFORSEO_LOGIN/
+      );
+      expect(err).toBeInstanceOf(DataforseoMissingEnvError);
+    }
+    expect(calls).toEqual([]);
+  });
   }
 });

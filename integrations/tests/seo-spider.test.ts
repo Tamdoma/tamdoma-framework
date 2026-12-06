@@ -954,6 +954,30 @@ describe('seo-spider pull and resolve', () => {
     expect(scpCalls).toEqual([]);
   });
 
+
+  test('pull --skip-crawl without a run id fails before any SSH call', async () => {
+    const sshCalls: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async ({ command }) => {
+        sshCalls.push(command);
+        return remoteExit('', '', 0);
+      }
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            'skip-crawl': true
+          }
+        })
+      )
+    ).rejects.toThrow('--skip-crawl requires a run id: --skip-crawl <run-id>');
+    expect(sshCalls).toEqual([]);
+  });
+
   test('pull --skip-crawl refuses a run whose local provenance differs and changes nothing', async () => {
     const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
     const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
@@ -1036,6 +1060,35 @@ describe('seo-spider pull and resolve', () => {
     expect(fs.existsSync(path.join(runDir, 'raw', 'internal_all.csv'))).toBe(true);
     expect(fs.existsSync(path.join(runDir, 'schema-values.json'))).toBe(true);
     expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(true);
+  });
+
+
+  test('pull --skip-crawl installs a run that has no local provenance', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    fs.mkdirSync(runDir, { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'schema-values.json'), '{}', 'utf8');
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath);
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': runId
+        }
+      })
+    );
+
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'provenance.json'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'manifest.json'))).toBe(true);
+    expect(fs.existsSync(path.join(runDir, 'schema-values.json'))).toBe(true);
   });
 
   test('pull strips downloaded project files and keeps every other remote file', async () => {
@@ -1525,6 +1578,71 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.structured_data_extraction).toBe('enabled');
   });
 
+
+  test('pull --config <approved> stops before any SSH call when the committed file digest differs', async () => {
+    const wrongDigest = '0'.repeat(64);
+    const sshCalls: string[] = [];
+    const scpUploads: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async ({ command }) => {
+        sshCalls.push(command);
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async ({ remotePath }) => {
+        scpUploads.push(remotePath);
+      }
+    });
+
+    let message = '';
+    try {
+      await pull(
+        makeContext({
+          args: { url: 'https://example.com', config: APPROVED_PROFILE },
+          settings: {
+            ...makeContext().settings,
+            approved_profiles: { [APPROVED_PROFILE]: wrongDigest }
+          }
+        })
+      );
+      throw new Error('Expected pull to throw');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toContain(wrongDigest);
+    expect(message).toContain(APPROVED_DIGEST);
+    expect(sshCalls).toEqual([]);
+    expect(scpUploads).toEqual([]);
+  });
+
+
+  test('pull --config <approved> stops before any SSH call when the profile file is missing', async () => {
+    const sshCalls: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async ({ command }) => {
+        sshCalls.push(command);
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async () => {},
+      scpDownload: async () => {}
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: { url: 'https://example.com', config: 'no-such-profile' },
+          settings: {
+            ...makeContext().settings,
+            approved_profiles: { 'no-such-profile': 'a'.repeat(64) }
+          }
+        })
+      )
+    ).rejects.toThrow(/no-such-profile/);
+    expect(sshCalls).toEqual([]);
+  });
+
   test('pull --config <unapproved> keeps the remote config-dir profile and marks extraction not_captured', async () => {
     const decoded: string[] = [];
     const scpUploads: string[] = [];
@@ -1567,6 +1685,36 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.structured_data_extraction).toBe('not_captured');
   });
 
+
+  test('pull with the approved profile marks extraction not_captured when a structured-data file is absent', async () => {
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async () => {},
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'), ['structured_data_all.csv']);
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: APPROVED_PROFILE,
+          config_sha256: APPROVED_DIGEST
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', config: APPROVED_PROFILE },
+        settings: approvedSettings()
+      })
+    );
+
+    const manifest = JSON.parse(fs.readFileSync((result.crawl as { manifestPath: string }).manifestPath, 'utf8'));
+    expect(manifest.structured_data_extraction).toBe('not_captured');
+  });
+
   test('pull with the approved profile marks extraction not_captured when the provenance digest is unapproved', async () => {
     setSeoSpiderRuntimeForTests({
       now: () => new Date('2026-04-04T12:00:00Z'),
@@ -1595,6 +1743,39 @@ describe('seo-spider pull and resolve', () => {
 
     const manifest = JSON.parse(fs.readFileSync((result.crawl as { manifestPath: string }).manifestPath, 'utf8'));
     expect(manifest.structured_data_extraction).toBe('not_captured');
+  });
+
+
+  test('pull --skip-crawl computes extraction state from the reused run provenance and files', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'));
+          copySdControlledBundle(path.join(localPath, 'crawl'));
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: APPROVED_PROFILE,
+          config_sha256: APPROVED_DIGEST
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', 'skip-crawl': runId },
+        settings: approvedSettings()
+      })
+    );
+
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    const manifest = JSON.parse(fs.readFileSync(path.join(runDir, 'manifest.json'), 'utf8'));
+    expect((result.crawl as { skippedCrawl: boolean }).skippedCrawl).toBe(true);
+    expect(manifest.structured_data_extraction).toBe('enabled');
   });
 
   test('pull --list uploads the file, crawls with --crawl-list and leaves latest.json byte-identical', async () => {
@@ -1659,6 +1840,51 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.crawl_list).toBe('urls.txt');
     expect(fs.readFileSync(latestPath, 'utf8')).toBe(latestBytes);
     expect(scratchResidue()).toEqual([]);
+  });
+
+
+  test('pull --list validates and uploads the caller-relative list path', async () => {
+    // Caller cwd differs from repoRoot: a relative --list must name one file for
+    // both statSync validation and the scp upload (real scp runs with cwd repoRoot()).
+    const callerDir = makeTempDir();
+    fs.mkdirSync(path.join(callerDir, 'exports'), { recursive: true });
+    const callerList = path.join(callerDir, 'exports', 'urls.txt');
+    fs.writeFileSync(callerList, 'https://example.com/a\n', 'utf8');
+    // A same-named file under repoRoot must not be picked up instead.
+    const decoyDir = path.join(projectRoot, 'exports');
+    fs.mkdirSync(decoyDir, { recursive: true });
+    fs.writeFileSync(path.join(decoyDir, 'urls.txt'), 'https://decoy.example/\n', 'utf8');
+
+    const scpUploads: Array<{ localPath: string; remotePath: string }> = [];
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async ({ localPath, remotePath }) => {
+        scpUploads.push({ localPath, remotePath });
+      },
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, { crawl_list: 'urls.txt' });
+      }
+    });
+
+    const originalCwd = process.cwd();
+    process.chdir(callerDir);
+    try {
+      const result = await pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            list: 'exports/urls.txt'
+          }
+        })
+      );
+      expect(result.ok).toBe(true);
+    } finally {
+      process.chdir(originalCwd);
+    }
+
+    expect(scpUploads).toHaveLength(1);
+    expect(scpUploads[0].localPath).toBe(callerList);
   });
 
   test('pull --skip-crawl moves latest.json only when the reused run names no list', async () => {
@@ -1797,6 +2023,58 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.files.map((file) => file.name)).toEqual(
       expect.arrayContaining(['internal_all.csv', 'url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv'])
     );
+  });
+
+  test('stream mode routes remote stdout and stderr to the parent stderr and keeps the buffers', async () => {
+    const stderrChunks: string[] = [];
+    const originalWrite = process.stderr.write.bind(process.stderr);
+    const spawned: Array<{ stdout: unknown; stderr: unknown }> = [];
+    const spawn = (args: string[], options: { cwd: string; stdout: string; stderr: string }) => {
+      spawned.push({ stdout: options.stdout, stderr: options.stderr });
+      return {
+        stdout: new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(new TextEncoder().encode('remote progress line\n'));
+            controller.close();
+          }
+        }),
+        stderr: new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(new TextEncoder().encode('remote warning line\n'));
+            controller.close();
+          }
+        }),
+        exited: Promise.resolve(0),
+        kill: () => {}
+      };
+    };
+    process.stderr.write = ((chunk: unknown, ...rest: unknown[]) => {
+      stderrChunks.push(String(chunk));
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      const outcome = await sshExec(
+        {
+          host: 'seo-vps',
+          user: 'crawlbot',
+          keyPath: 'C:/keys/id_ed25519',
+          command: 'echo hi',
+          stream: true
+        },
+        { spawn }
+      );
+      expect(outcome).toEqual({
+        kind: 'remote-exit',
+        stdout: 'remote progress line\n',
+        stderr: 'remote warning line\n',
+        exitCode: 0
+      });
+    } finally {
+      process.stderr.write = originalWrite;
+    }
+    expect(spawned).toEqual([{ stdout: 'pipe', stderr: 'pipe' }]);
+    expect(stderrChunks.join('')).toContain('remote progress line');
+    expect(stderrChunks.join('')).toContain('remote warning line');
   });
 });
 

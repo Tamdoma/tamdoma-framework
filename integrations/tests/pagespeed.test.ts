@@ -284,6 +284,13 @@ describe('pagespeed module shape', () => {
     expect(pagespeed.buildExchangePayload).toBeUndefined();
     expect(pagespeed.artifactScopedCommands).toBeUndefined();
   });
+
+
+  test('throws when the key is absent', async () => {
+    seedRun();
+    await expectThrow(collect(makeContext({ apiKey: null })), /PAGESPEED_API_KEY|api.?key/i);
+    expect(calls).toEqual([]);
+  });
 });
 
 describe('collect boundary validation', () => {

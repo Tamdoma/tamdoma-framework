@@ -271,8 +271,13 @@ describe('input validation (criterion 2)', () => {
     ['spamProtection', { spamProtection: 'BOTPOISON' }],
     ['workspaceId', { workspaceId: 'ws-other' }],
     ['an unknown field', { bogusField: true }],
+    ['null spam words', { customSpamWords: null }],
+    ['empty spam words', { customSpamWords: '' }],
+    ['whitespace spam words', { customSpamWords: '   ' }],
+    ['empty recipient list', { notificationEmails: [] }],
     ['an implausible recipient', { notificationEmails: ['not-an-email'] }],
-    ['spam words over the provider limit', { customSpamWords: 'x'.repeat(2561) }]
+    ['spam words over the provider limit', { customSpamWords: 'x'.repeat(2561) }],
+    ['over 100 recipients', { notificationEmails: Array.from({ length: 101 }, (_v, i) => `r${i}@example.com`) }]
   ])('a change with %s fails before any request', async (_label, change) => {
     const { repo, calls } = seededRepo();
     const result = await run(repo, updateArgs(repo, change));
@@ -700,7 +705,9 @@ describe('recipient multiset order', () => {
   });
 
   test.each([
-    ['a scalar string', 'c@example.com,d@example.com']
+    ['a scalar string', 'c@example.com,d@example.com'],
+    ['a numeric element', ['c@example.com', 7]],
+    ['null', null]
   ])('a remote notificationEmails of %s still reports a read-back mismatch', async (_label, remoteValue) => {
     const repo = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]);

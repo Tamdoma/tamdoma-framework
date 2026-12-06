@@ -257,6 +257,25 @@ test("workerGatePlan halts on an empty admin email before any call", () => {
   expect((error as DeployHalt).code).toBe("INVALID_CONFIG");
 });
 
+
+test("pathFreezePlan defaults publicProbes to the site root", () => {
+  const plan = pathFreezePlan(
+    "www.emdash-fixture.test",
+    ["/_emdash/admin"],
+    [],
+    ADMIN_EMAIL,
+    projectConfig("disable_after_config_sync"),
+  );
+  expect(plan).toEqual({
+    kind: "paths",
+    host: "www.emdash-fixture.test",
+    allowPaths: ["/_emdash/admin"],
+    bypassPaths: [],
+    adminEmail: ADMIN_EMAIL,
+    publicProbes: ["/"],
+  });
+});
+
 const captureSyncHalt = (run: () => unknown): DeployHalt => {
   try {
     run();
@@ -394,6 +413,32 @@ test("proveGate worker plan records the four N4 probes with manual redirects", a
   expect(record.proofs.prove).toEqual(proof);
 });
 
+
+test("proveGate polls gated expectations up to six attempts", async () => {
+  const calls: ProbeCall[] = [];
+  let rootAttempts = 0;
+  const fetch = gateFetch(calls, (call) => {
+    if (call.url.endsWith(".workers.dev/") && call.method === "GET" && call.headers["cf-access-client-id"] === undefined) {
+      rootAttempts += 1;
+      return rootAttempts < 3 ? { status: 200 } : { status: 302, location: "https://tamdoma.cloudflareaccess.com/login" };
+    }
+    if (call.headers["cf-access-client-id"] === undefined) {
+      return { status: 302, location: "https://tamdoma.cloudflareaccess.com/login" };
+    }
+    return { status: 200 };
+  });
+  const sleeps: number[] = [];
+  const proof = await proveGate(openRecord(WORKER_PLAN), { clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET }, await recordPath(), {
+    fetch,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+  });
+  expect(rootAttempts).toBe(3);
+  expect(sleeps).toHaveLength(2);
+  expect(proof.checks.filter((check) => check.url.endsWith("workers.dev/") && !check.authed)).toHaveLength(3);
+});
+
 test("proveGate halts ACCESS_PROOF_FAILED when a gated expectation never gates", async () => {
   const calls: ProbeCall[] = [];
   const fetch = gateFetch(calls, () => ({ status: 200 }));
@@ -403,6 +448,38 @@ test("proveGate halts ACCESS_PROOF_FAILED when a gated expectation never gates",
   );
   expect(error.code).toBe("ACCESS_PROOF_FAILED");
   expect(calls.filter((call) => call.url === "https://emdash-fixture.tamdoma.workers.dev/")).toHaveLength(6);
+});
+
+
+test("proveGate paths plan checks allow gated, bypass and public pass, authed pass", async () => {
+  const calls: ProbeCall[] = [];
+  const fetch = gateFetch(calls, (call) => {
+    const authed = call.headers["cf-access-client-id"] !== undefined;
+    if (authed) return { status: 200 };
+    const pathname = call.url.replace("https://", "");
+    if (pathname.includes("/_emdash/api/media/file")) return { status: 200 };
+    if (pathname.endsWith(".test/") ) return { status: 200 };
+    return { status: 302, location: "https://tamdoma.cloudflareaccess.com/login" };
+  });
+  const proof = await proveGate(openRecord(PATHS_PLAN), { clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET }, await recordPath(), {
+    fetch,
+    sleep: noSleep,
+  });
+  const authed = proof.checks.filter((check) => check.authed);
+  const anonymous = proof.checks.filter((check) => !check.authed);
+  expect(anonymous.map((check) => [check.method, check.url.replace("https://", ""), check.verdict])).toEqual([
+    ["GET", "www.emdash-fixture.test/_emdash/admin", "gated"],
+    ["GET", "www.emdash-fixture.test/_emdash/api", "gated"],
+    ["GET", "www.emdash-fixture.test/_emdash/api/media/file", "passed"],
+    ["GET", "www.emdash-fixture.test/_emdash/api/media/file/x", "passed"],
+    ["GET", "www.emdash-fixture.test/", "passed"],
+    ["GET", "www.emdash-fixture.test/_emdash/api/manifest", "gated"],
+    ["POST", "www.emdash-fixture.test/_emdash/api/content/pages", "gated"],
+  ]);
+  expect(authed.map((check) => [check.url, check.verdict])).toEqual([
+    ["https://www.emdash-fixture.test/_emdash/admin", "passed"],
+    ["https://www.emdash-fixture.test/_emdash/api/health", "passed"],
+  ]);
 });
 
 test.each([401, 403, 404])(
@@ -493,6 +570,18 @@ test("closeGate halts ACCESS_DELETE_UNPROVEN when the token id still lists", asy
   const recordFile = await recordPath();
   const error = await captureHalt(() => closeGate(client, openRecord(WORKER_PLAN), recordFile));
   expect(error.code).toBe("ACCESS_DELETE_UNPROVEN");
+});
+
+
+test("accessHeaders emits the two CF-Access headers; emdashHeadersValue newline-joins them", () => {
+  const credentials: AccessCredentials = { clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET };
+  expect(accessHeaders(credentials)).toEqual({
+    "CF-Access-Client-Id": FAKE_CLIENT_ID,
+    "CF-Access-Client-Secret": FAKE_CLIENT_SECRET,
+  });
+  expect(emdashHeadersValue(credentials)).toBe(
+    `CF-Access-Client-Id: ${FAKE_CLIENT_ID}\nCF-Access-Client-Secret: ${FAKE_CLIENT_SECRET}`,
+  );
 });
 
 test("credentials never leak into the record, proof, or captured logs", async () => {
@@ -822,4 +911,14 @@ test("a failed record rewrite preserves the last complete record", async () => {
   expect(preserved.app_ids).toEqual(["app-1"]);
   expect(preserved.closed_at).toBeNull();
   expect(preserved.proofs).toEqual({ prove: null, close: null });
+});
+
+
+test("workerGatePlan carries the worker tag, email, and probe base", () => {
+  expect(workerGatePlan("worker-tag-1", ADMIN_EMAIL, "https://w.test/")).toEqual({
+    kind: "worker",
+    workerTag: "worker-tag-1",
+    adminEmail: ADMIN_EMAIL,
+    baseUrl: "https://w.test/",
+  });
 });

@@ -126,6 +126,20 @@ test("one failing resolver does not stall a poll when the other answers", async 
   expect(calls.length).toBe(1);
 });
 
+
+test("liveness honors configured attempts across addresses", async () => {
+  let fetches = 0;
+  globalThis.fetch = (async () => {
+    fetches += 1;
+    throw new Error("cert provisioning");
+  }) as unknown as typeof fetch;
+  await expect(checkLiveness(input({ liveness_check_attempts: 2, liveness_check_backoff_seconds: 0 }), {
+    doh: settledDoh(),
+    sleep: noSleep,
+  })).rejects.toThrow("LIVENESS_CHECK_FAILED");
+  expect(fetches).toBe(2);
+});
+
 // Criterion 4: one attempt is a bounded round over every resolved address, so
 // liveness_check_attempts: 1 reaches a serving address after a failing one.
 
@@ -153,6 +167,19 @@ test("a settle round is capped by the deadline and no round launches after it", 
   expect(caps[0]).toBeLessThanOrEqual(1000);
 });
 
+
+test("a dead address round still halts LIVENESS_CHECK_FAILED instead of hanging", async () => {
+  const pinned: NonNullable<Parameters<typeof checkLiveness>[1]>["pinned"] = async () => {
+    throw new Error("connection refused");
+  };
+  const { doh } = dohOf(uniform({ addresses: ["203.0.113.1", "203.0.113.2"] }));
+  await expect(checkLiveness(input({ liveness_check_attempts: 1, liveness_check_backoff_seconds: 0 }), {
+    doh,
+    pinned,
+    sleep: noSleep,
+  })).rejects.toThrow("LIVENESS_CHECK_FAILED");
+});
+
 // Criterion 4: a redirect to another host is resolved through DoH and pinned.
 test("a redirect hop is resolved once through DoH and pinned", async () => {
   const pinnedCalls: { url: string; address: string }[] = [];
@@ -177,6 +204,26 @@ test("a redirect hop is resolved once through DoH and pinned", async () => {
   expect(hopResolves[0]?.signal).toBeDefined();
   const hopPin = pinnedCalls.find((call) => call.url.includes("hop.example.test"));
   expect(hopPin?.address).toBe("203.0.113.20");
+});
+
+test("liveness retries a transient 5xx through backoff until success", async () => {
+  const { pinned, calls } = statusPinned([500, 503, 200]);
+  const { sleep, waits } = recordingSleep();
+  const { doh } = dohOf(uniform({ addresses: ["203.0.113.1", "203.0.113.2"] }));
+  const callsAtBackoff: number[] = [];
+  const result = await checkLiveness(input({ liveness_check_backoff_seconds: 7 }), {
+    doh,
+    pinned,
+    sleep: async (ms) => {
+      await sleep(ms);
+      callsAtBackoff.push(calls.length);
+    },
+  });
+  expect(result.livenessCheck.skipped).toBe(false);
+  if (!result.livenessCheck.skipped) expect(result.livenessCheck.attempts).toBe(3);
+  expect(waits).toEqual([7000, 7000]);
+  expect(callsAtBackoff).toEqual([1, 2]);
+  expect(calls).toHaveLength(3);
 });
 
 // Retry criteria seams: a status-serving pinned double recording its calls,

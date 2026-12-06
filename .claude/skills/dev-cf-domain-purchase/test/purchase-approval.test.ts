@@ -142,6 +142,24 @@ test('checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when a site mode drift
   expect(!result.ok && result.error.code === 'PURCHASE_APPROVAL_STALE').toBe(true);
 });
 
+
+test('sitesNeedingPurchase and siteDomainReady split ready from pending surfaces', () => {
+  const config = configFixture(['site-1', 'site-2', 'site-3'], { 'site-3': 'existing' });
+  const ledger = ledgerFixture([
+    siteRow('site-1', 'new', 'approved'),
+    siteRow('site-2', 'new', 'domain_ready', 'purchased'),
+    siteRow('site-3', 'existing', 'approved')
+  ]);
+  const needing = sitesNeedingPurchase(ledger, config).map((site) => site.site_id);
+  expect(needing).toEqual(['site-1', 'site-2', 'site-3']);
+  expect(siteDomainReady(ledger.sites[0])).toBe(false);
+  expect(siteDomainReady(ledger.sites[1])).toBe(true);
+  expect(siteDomainReady(ledger.sites[2])).toBe(false);
+  const accounts = assignedHostingAccounts(config, ledger, needing);
+  expect(accounts.get('site-1')?.account_id).toBe('acct-a');
+  expect(accounts.get('site-2')?.account_id).toBe('acct-b');
+});
+
 test('the registrable step and caps step compose the pre-POST gate', () => {
   const entry = parseDomainCheckDomains({ result: { domains: [{ name: 'site-1.example', registrable: true, tier: 'standard', pricing: { registration_cost: '20', renewal_cost: '20', currency: 'USD' } }] } })[0];
   const ok = assertPlannedDomainRegistrable('site-1', entry, 'USD');

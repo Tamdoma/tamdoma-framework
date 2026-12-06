@@ -2565,6 +2565,66 @@ test("missing account token halts before external mutation", async () => {
   await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("MISSING_ENV");
 });
 
+
+test("REST dry run performs no fetch for mutating methods", async () => {
+  let fetches = 0;
+  globalThis.fetch = fixtureFetch(async () => {
+    fetches += 1;
+    return new Response("{}", { status: 500 });
+  });
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, true);
+  const status = await client.attachCustomDomain({
+    _schema_version: "4.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      repo_subdirectory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  }, "www.example.test", "zone-1");
+  await expect(client.deleteDnsRecord("zone-1", "dns-1")).resolves.toBe("dns-1");
+  await expect(client.createDnsRecord("zone-1", {
+    id: "dns-1",
+    name: "www.example.test",
+    type: "CNAME",
+    content: "fixture-site.tamdoma.workers.dev",
+    proxied: true,
+    ttl: 300,
+  })).resolves.toEqual({
+    id: "dns-1",
+    name: "www.example.test",
+    type: "CNAME",
+    content: "fixture-site.tamdoma.workers.dev",
+    proxied: true,
+    ttl: 300,
+  });
+  await expect(client.setTriggerBuildEnvironment("trigger-1", "https://www.example.test")).resolves.toBeUndefined();
+  expect(status).toBe("www.example.test");
+  expect(fetches).toBe(0);
+});
+
 test("REST DNS record mutation failures redact token-bearing response bodies", async () => {
   globalThis.fetch = fixtureFetch(async () =>
     new Response(JSON.stringify({

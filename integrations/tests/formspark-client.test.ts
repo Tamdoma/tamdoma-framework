@@ -149,6 +149,24 @@ describe('client.get', () => {
     expect(error.code).toBe('validation_error');
     expect(error.body).toBe(JSON.stringify(body));
   });
+
+
+  test('keeps code null and raw body when the error payload is not JSON', async () => {
+    stubFetch(() => new Response('upstream exploded', { status: 502 }));
+    const client = createClient(createContext());
+
+    let thrown: unknown = null;
+    try {
+      await client.get('/me');
+    } catch (error) {
+      thrown = error;
+    }
+
+    const error = thrown as FormsparkApiError;
+    expect(error.status).toBe(502);
+    expect(error.code).toBeNull();
+    expect(error.body).toBe('upstream exploded');
+  });
 });
 
 describe('client writes', () => {

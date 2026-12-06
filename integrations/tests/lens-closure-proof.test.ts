@@ -439,6 +439,27 @@ describe('Lens closure substance verifier', () => {
     expect(located).toContainEqual({ root: 'deliverable', path: 'src/data/pages/homepage.json' });
   });
 
+
+  test('retains edit_evidence.source_files of a built-site round instead of discarding them', () => {
+    // Repro for B F5: the durable parser must carry the provenance field the
+    // contract requires; discarding it makes a source edit indistinguishable
+    // from a direct derived-file edit.
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Now serving all of Western New York',
+      edit_evidence: {
+        paths: ['src/data/pages/homepage.json'],
+        present: ['Now serving all of Western New York'],
+        absent: ['Serving Buffalo since 2009'],
+        source_files: ['writer/pages/homepage.md']
+      }
+    }, ['src/data/pages/homepage.json']));
+    const entry = parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!;
+    expect((entry.edit_evidence as unknown as { source_files?: string[] })?.source_files).toEqual(['writer/pages/homepage.md']);
+  });
+
   test('the substance verifier refuses a present literal missing from the source root', () => {
     // Once the locations exist, the two-root rule must hold across them: the
     // literal occurring only in the derived file is the direct-edit fraud the
@@ -817,6 +838,29 @@ describe('Lens resolve closure boundary', () => {
       verifiedPaths: ['final.html', 'copy/home.md']
     });
     expect(result.servedSurface).toBeNull();
+  });
+
+
+  test('reports an unreachable served surface without converting a passing resolve into a failure', async () => {
+    const appliedAnnotationsPath = writeManifest();
+    globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith('https://served.example.com')) return Promise.reject(new Error('connect ECONNREFUSED'));
+      expect(init?.method).toBe('PATCH');
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    const result = await resolve(createContext(resolveArgs({
+      'applied-annotations': appliedAnnotationsPath,
+      'served-url': 'https://served.example.com/'
+    })));
+    expect(result.ok).toBe(true);
+    expect(result.servedSurface).toEqual({
+      url: 'https://served.example.com/',
+      reachable: false,
+      detail: 'connect ECONNREFUSED',
+      presentMissing: [],
+      absentPresent: []
+    });
   });
 
   test('passes one canonical resolve through the runner with PATCH proof', async () => {

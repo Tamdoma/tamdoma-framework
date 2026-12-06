@@ -200,6 +200,74 @@ test("a whole deploy with a failing edge still writes its log and ends live", as
   expect(writtenLog.edge_check).toEqual(log.edge_check);
 });
 
+test("single-site deploy reply names a failing edge and omits a passing one", async () => {
+  const failing = await createFixture("reply-edge-failing");
+  const logPath = path.join(failing.siteRoot, "09-deploy", "deploy.log");
+  await withFixtureWranglerRoot(failing, () => runPerSiteDeploy(failing.handoffPath));
+  const failingText = await readFile(logPath, "utf8");
+  expect(failingText).toContain("Edge: site-1.example.test");
+  expect(failingText).toContain("http 200");
+
+  const passing = await createFixture("reply-edge-passing");
+  const servingFetch = globalThis.fetch;
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === "api.cloudflare.com") return servingFetch(input, init);
+    if ((url.href === "http://site-1.example.test/" || url.href === "https://www.site-1.example.test/") && url.pathname === "/") {
+      return new Response("", { status: 301, headers: { location: "https://site-1.example.test/" } });
+    }
+    return servingFetch(input, init);
+  });
+  const passingLogPath = path.join(passing.siteRoot, "09-deploy", "deploy.log");
+  await withFixtureWranglerRoot(passing, () => runPerSiteDeploy(passing.handoffPath));
+  const passingText = await readFile(passingLogPath, "utf8");
+  expect(passingText).toContain("DONE");
+  expect(passingText).not.toContain("Edge:");
+});
+
+
+test("pitch deploy writes evidence without satellite ledger mutation", async () => {
+  const fixture = await createFixture("pitch-success");
+  const pitchRoot = path.join(fixture.root, "pitch", "audit");
+  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    id: "pages-deploy-core-h2",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "audit",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-audit-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "reports.example.test",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(log.pitch_id).toBe("audit");
+  expect(log.hosting_platform).toBe("cloudflare_workers");
+  expect(log.cf_worker_name).toBe("tamdoma-audit-pitch");
+  expect(log.live_url).toBe("https://reports.example.test/");
+  expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config")).toBe(true);
+  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as { compatibility_date: string };
+  expect(wranglerConfig.compatibility_date).toBe("2026-07-01");
+  expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
+  // deploy-edge-report criterion 2: a pitch deploy log holds no edge_check.
+  const pitchLog = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"), "utf8")) as Record<string, unknown>;
+  expect("edge_check" in pitchLog).toBe(false);
+  expect(ledger.sites[0].current_state).toBe("domain_ready");
+});
+
 // deploy-edge-report criterion 3: a single-site deploy names a failing edge
 // in its own reply text; a passing edge adds no Edge line.
 
@@ -502,6 +570,54 @@ test("denied scripts list halts deploy preflight before wrangler deploy", async 
   expect(deployError.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
 });
 
+
+test("malformed scripts envelope halts deploy preflight", async () => {
+  const fixture = await createFixture("access-malformed");
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: false, result: [{ id: "w-1" }], errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  });
+  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+
+test("scripts envelope missing success halts deploy preflight", async () => {
+  const fixture = await createFixture("access-missing-success");
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  });
+  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+
+test("non-array scripts result halts deploy preflight", async () => {
+  const fixture = await createFixture("access-non-array-result");
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: true, result: { id: "w-1" }, errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  });
+  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
 // Criterion 2 (ledger id): a recorded ledger cf_account_id differing from the
 // purchase-log id halts POOL_ACCOUNT_DRIFT naming both ids, before any
 // Cloudflare call. The sticky label is kept so the resume case is identical
@@ -630,6 +746,18 @@ test("an env-resolved account differing from the purchase id halts POOL_ACCOUNT_
   expect(apiUrls).toHaveLength(0);
 });
 
+
+test("wrangler deploy retries transient failure then succeeds", async () => {
+  const fixture = await createFixture("deploy-retry");
+  await writeWranglerWrapper(fixture, {
+    WRANGLER_DEPLOY_FAIL_ONCE: "1",
+    WRANGLER_SHIM_STATE: path.join(fixture.root, "shim-count.txt"),
+  });
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  const deployInvocations = log.wrangler_invocations.filter((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config");
+  expect(deployInvocations.map((invocation) => invocation.retry_index)).toEqual([0, 1]);
+});
+
 test("wrangler deploy retry exhaustion uses deploy halt code", async () => {
   const fixture = await createFixture("deploy-retry-exhausted");
   await writeWranglerWrapper(fixture, { WRANGLER_DEPLOY_FAIL_ALWAYS: "1" });
@@ -654,6 +782,16 @@ test("worker deploy writes wrangler config outside immutable dist", async () => 
   const deployInvocation = log.wrangler_invocations.find((invocation) => invocation.args[0] === "deploy");
   expect(deployInvocation?.args[2]).toContain("09-deploy");
   expect(deployInvocation?.args[2]).not.toContain("07-build");
+});
+
+
+test("worker deploy does not require deployment id evidence", async () => {
+  const fixture = await createFixture("deploy-no-id");
+  await writeWranglerWrapper(fixture, { WRANGLER_DEPLOY_NO_ID: "1" });
+  const log = await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(log._deployment_id).toBe(null);
+  expect(ledger.sites[0].current_state).toBe("live");
 });
 
 test("stale build and baseline drift halt during preflight", async () => {
@@ -714,6 +852,48 @@ test("domain readiness variants halt during preflight", async () => {
   const unparseable = await createFixture("domain-unparseable");
   await writeFile(path.join(unparseable.siteRoot, "08-domain", "purchase_log.json"), "{");
   await expect(withFixtureWranglerRoot(unparseable, () => runPerSiteDeploy(unparseable.handoffPath))).rejects.toThrow("DOMAIN_NOT_READY");
+});
+
+for (const [name, body, dropToken] of [
+  ["null-body", "null", false],
+  ["missing-id", JSON.stringify({ domain: "site-1.example.test", propagation_check: { all_resolved: true } }), true],
+  ["empty-id", JSON.stringify({ domain: "site-1.example.test", cf_assigned_hosting_account_id: "", propagation_check: { all_resolved: true } }), true],
+] as const) {
+  test(`invalid purchase log (${name}) halts DOMAIN_NOT_READY`, async () => {
+    const invalid = await createFixture(`domain-invalid-${name}`);
+    if (dropToken) delete process.env.CF_TEST_API_TOKEN;
+    await writeFile(path.join(invalid.siteRoot, "08-domain", "purchase_log.json"), body);
+    await expect(withFixtureWranglerRoot(invalid, () => runPerSiteDeploy(invalid.handoffPath))).rejects.toThrow("DOMAIN_NOT_READY");
+  });
+}
+
+
+test("workers api helper retries rate limit then succeeds", async () => {
+  const original = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = laneFetch(async () => {
+    attempts += 1;
+    if (attempts === 1) {
+      return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: "rate limited" }] }), {
+        status: 429,
+        headers: { "Retry-After": "30" },
+      });
+    }
+    return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+  });
+  try {
+    await requestCloudflareWorkersApi<{ result?: { status?: string } }>({
+      url: "https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts",
+      apiToken: "super-secret-token",
+      method: "GET",
+      retries: 1,
+      initialBackoffSeconds: 1,
+      maxBackoffSeconds: 0,
+    });
+    expect(attempts).toBe(2);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 // Criterion 3: structurally invalid purchase logs halt DOMAIN_NOT_READY at the
@@ -843,6 +1023,22 @@ test("corrupt deploy-index halts with deploy-index code", async () => {
     live_url: "https://site-1.example.test/",
   } as Parameters<typeof updateDeployIndex>[2];
   await expect(updateDeployIndex(run, "site-1/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
+});
+
+
+test("liveness rejects non-html success responses", async () => {
+  const fixture = await createFixture("liveness-non-html");
+  globalThis.fetch = laneFetch(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  await expect(withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath))).rejects.toThrow("LIVENESS_HTTP_ERROR");
 });
 
 test("atomic ledger updates preserve concurrent different-site patches", async () => {
@@ -987,6 +1183,82 @@ test("deploy-index update rejects unsupported schema versions", async () => {
   } as Parameters<typeof updateDeployIndex>[2];
 
   await expect(updateDeployIndex(run, "site-2/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
+});
+
+
+test("pitch deploy to matching workers.dev host enables workers_dev and clears routes", async () => {
+  const fixture = await createFixture("pitch-workers-dev-match");
+  const pitchRoot = path.join(fixture.root, "pitch", "wd-match");
+  const handoffPath = path.join(fixture.root, "pitch-wd-match-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    id: "pages-deploy-core-h6",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "wd-match",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-wd-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "tamdoma-wd-pitch.acme.workers.dev",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
+  expect(log.pitch_id).toBe("wd-match");
+  expect(log.live_url).toBe("https://tamdoma-wd-pitch.acme.workers.dev/");
+  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
+    workers_dev: boolean;
+    routes: Array<{ pattern: string; custom_domain: boolean }>;
+  };
+  expect(wranglerConfig.workers_dev).toBe(true);
+  expect(wranglerConfig.routes).toEqual([]);
+});
+
+
+test("pitch deploy to custom-domain host keeps workers_dev false with custom route", async () => {
+  const fixture = await createFixture("pitch-custom-domain");
+  const pitchRoot = path.join(fixture.root, "pitch", "custom-domain");
+  const handoffPath = path.join(fixture.root, "pitch-custom-domain-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    id: "pages-deploy-core-h7",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "custom-domain",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-wd-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "reports-wd.example.test",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  const log = await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
+  expect(log.pitch_id).toBe("custom-domain");
+  expect(log.live_url).toBe("https://reports-wd.example.test/");
+  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
+    workers_dev: boolean;
+    routes: Array<{ pattern: string; custom_domain: boolean }>;
+  };
+  expect(wranglerConfig.workers_dev).toBe(false);
+  expect(wranglerConfig.routes).toEqual([{ pattern: "reports-wd.example.test", custom_domain: true }]);
 });
 
 test("pitch deploy rejects workers.dev host whose first label differs from project name", async () => {
@@ -1477,5 +1749,53 @@ test("dry run touches no wrangler binary", async () => {
   expect(log.dry_run).toBe(true);
   expect(log.wrangler_invocations.length).toBeGreaterThan(0);
   expect(existsSync(path.join(fixture.binDir, "wrangler"))).toBe(false);
+});
+
+
+test("per-site deploy log resolves DONE through the dispatch-context reader", async () => {
+  const fixture = await createFixture("log-facts-site");
+  const logPath = path.join(fixture.siteRoot, "09-deploy", "deploy.log");
+  await seedDeployDispatchContext("per-site-done", logPath);
+  await withFixtureWranglerRoot(fixture, () => runPerSiteDeploy(fixture.handoffPath));
+  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+});
+
+
+test("per-pitch deploy log resolves DONE through the dispatch-context reader", async () => {
+  const fixture = await createFixture("log-facts-pitch");
+  const pitchRoot = path.join(fixture.root, "pitch", "audit");
+  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
+  const logPath = path.join(pitchRoot, "deploy", "done.log");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    id: "pages-deploy-core-h1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "audit",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-audit-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "reports.example.test",
+      cf_workers_compatibility_date: "2026-07-01",
+    },
+    outputs: {
+      log_path: logPath,
+    },
+  }, null, 2)}\n`);
+  await seedDeployDispatchContext("per-pitch-done", logPath);
+  await withFixtureWranglerRoot(fixture, () => runPerPitchDeploy(handoffPath));
+  const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
 });
 

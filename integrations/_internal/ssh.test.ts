@@ -168,4 +168,20 @@ describe('sshExec', () => {
     expect(stderrChunks.join('')).toContain('crawl progress');
     expect(stderrChunks.join('')).toContain('kex_exchange_identification');
   });
+
+
+  test('clears each attempt timer independently', async () => {
+    const harness = scriptedDeps([
+      { stdout: '', stderr: 'kex_exchange_identification: read: Connection reset by peer', exitCode: 255 },
+      { stdout: '', stderr: 'kex_exchange_identification: read: Connection reset by peer', exitCode: 255 },
+      { stdout: 'ok', stderr: '', exitCode: 0 }
+    ]);
+
+    const outcome = await sshExec({ ...baseOptions, timeoutMs: 5 }, harness.deps);
+    await Bun.sleep(10);
+
+    expect(outcome.kind).toBe('remote-exit');
+    expect(harness.spawnCount()).toBe(3);
+    expect(harness.killCalls).toEqual([]);
+  });
 });

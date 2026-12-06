@@ -264,6 +264,20 @@ describe('pull-client-credentials', () => {
     expect(fs.readdirSync(ctx.artifactDir)).toEqual([]);
   });
 
+
+  test('ignores empty --credential-id tokens', async () => {
+    const requests = mockFetch((url) => {
+      if (url.endsWith('/v1/auth/token')) return jsonResponse(exchangeFixture());
+      if (url.endsWith('/v1/clients/client-7/vault')) return jsonResponse(vaultList);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    const result = await pullClientCredentials(createContext({ args: { 'credential-id': ' , , ' } }));
+
+    expect(requests).toHaveLength(2);
+    expect(result).toEqual(vaultList);
+  });
+
   });
 
 describe('create-info-request', () => {

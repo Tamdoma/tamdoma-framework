@@ -232,7 +232,10 @@ describe('fatal inputs (criterion 1)', () => {
   });
 
   test.each([
-    ['invalid JSON', 'this is not json']
+    ['invalid JSON', 'this is not json'],
+    ['non-object JSON', '"a string"'],
+    ['missing client', JSON.stringify({ forms: [] })],
+    ['non-array forms', JSON.stringify({ client: 'Acme', forms: 'nope' })]
   ])('throws for %s', async (_label, content) => {
     const repo = makeRepo();
     fs.writeFileSync(path.join(repo, 'input.json'), content);

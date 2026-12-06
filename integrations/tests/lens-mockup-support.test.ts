@@ -102,6 +102,68 @@ describe('checkMockupSupport', () => {
     expect(gaps).toEqual([]);
     expect('.avif' in LENS_MOCKUP_CONTENT_TYPES).toBe(false);
   });
+
+
+  test('denied schema reports URL, status, and response with support unknown', async () => {
+    globalThis.fetch = mock(() => Promise.resolve(new Response('forbidden-body', { status: 403 }))) as typeof fetch;
+    let thrown: Error | null = null;
+    try {
+      await fetchLensSchema('https://lens.example.com', '/v1');
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).toBeInstanceOf(LensSchemaDiscoveryError);
+    expect(thrown!.message).toContain('https://lens.example.com/v1/schema');
+    expect(thrown!.message).toContain('403');
+    expect(thrown!.message).toContain('forbidden-body');
+    expect(thrown!.message).toContain('support unknown');
+  });
+
+
+  test('malformed body reports URL, status, and response with support unknown', async () => {
+    globalThis.fetch = mock(() => Promise.resolve(new Response('not-json{{{', { status: 200 }))) as typeof fetch;
+    let thrown: Error | null = null;
+    try {
+      await fetchLensSchema('https://lens.example.com', '/v1');
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).toBeInstanceOf(LensSchemaDiscoveryError);
+    expect(thrown!.message).toContain('https://lens.example.com/v1/schema');
+    expect(thrown!.message).toContain('not-json');
+    expect(thrown!.message).toContain('support unknown');
+  });
+
+
+  test('schema without type fields reports support unknown', async () => {
+    globalThis.fetch = mock(() =>
+      Promise.resolve(new Response(JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }), { status: 200 }))
+    ) as typeof fetch;
+    await expect(fetchLensSchema('https://lens.example.com', '/v1')).rejects.toThrow('support unknown');
+  });
+
+  test('non-string MIME leaves support unknown with discovery context', async () => {
+    mockDoctorFetch(malformedMimeResponse());
+    const result = await doctor(createSupportContext());
+    const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
+    const schema = steps.find((step) => step.name === 'schema')!;
+    const support = steps.find((step) => step.name === 'support')!;
+    expect(schema.ok).toBe(false);
+    expect(schema.detail).toContain('https://lens.example.com/v1/schema');
+    expect(schema.detail).toContain('200');
+    expect(schema.detail).toContain(await malformedMimeResponse().text().then((body: string): string => body.slice(0, 200)));
+    expect(support.ok).toBe(false);
+    expect(support.detail.toLowerCase()).toContain('support unknown');
+    expect(support.detail).toContain('repair access');
+  });
+
+
+  test('recorded live schema yields a passing support step', async () => {
+    mockDoctorFetch(new Response(JSON.stringify(liveSchemaBody()), { status: 200 }));
+    const result = await doctor(createSupportContext());
+    expect(result.ok).toBe(true);
+    expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'support')?.ok).toBe(true);
+  });
 });
 
 describe('fetchLensSchema discovery failures', () => {
@@ -168,5 +230,18 @@ describe('upload support gate', () => {
     expect(thrown!.message).toContain('.vtt');
     expect(thrown!.message).toContain('deploy Lens first');
     expect(methods).toEqual(['GET']);
+  });
+
+
+  test('schema lacking .vtt fails support naming the type and deploy Lens first', async () => {
+    const body = liveSchemaBody();
+    const { '.vtt': _dropped, ...rest } = body.mockupContentTypes;
+    mockDoctorFetch(new Response(JSON.stringify({ ...body, mockupContentTypes: rest }), { status: 200 }));
+    const result = await doctor(createSupportContext());
+    expect(result.ok).toBe(false);
+    const support = (result.steps as Array<{ name: string; ok: boolean; detail: string }>).find((step) => step.name === 'support')!;
+    expect(support.ok).toBe(false);
+    expect(support.detail).toContain('.vtt');
+    expect(support.detail).toContain('deploy Lens first');
   });
 });

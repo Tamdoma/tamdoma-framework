@@ -171,6 +171,39 @@ describe('assertKeyKind', () => {
     expect(error.message).toContain('partner');
     expect(error.message).toContain('client');
   });
+
+  test('reports both env vars missing and both sessions skipped when envValues is empty', async () => {
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/v1/schema')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ name: 'portal-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
+            { status: 200 }
+          )
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }) as typeof fetch;
+
+    const result = await doctor(
+      createContext({ apiKey: null, envValues: {}, missingCredentialEnv: 'PORTAL_CLIENT_API_KEY_PROD' })
+    );
+
+    const steps = result.steps as Array<{ name: string; ok: boolean; detail: string }>;
+    const step = (name: string) => steps.find((entry) => entry.name === name);
+
+    expect(result.ok).toBe(false);
+    expect(step('config')?.ok).toBe(true);
+    expect(step('env')?.ok).toBe(false);
+    expect(step('env')?.detail).toContain('PORTAL_CLIENT_API_KEY_PROD');
+    expect(step('env')?.detail).toContain('PORTAL_PARTNER_API_KEY_PROD');
+    expect(step('schema')?.ok).toBe(true);
+    expect(step('client-session')?.ok).toBe(false);
+    expect(step('client-session')?.detail).toContain('skipped');
+    expect(step('partner-session')?.ok).toBe(false);
+    expect(step('partner-session')?.detail).toContain('skipped');
+  });
 });
 
 describe('portal doctor', () => {

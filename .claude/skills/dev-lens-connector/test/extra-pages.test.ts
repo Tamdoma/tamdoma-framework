@@ -133,6 +133,60 @@ describe('criterion 1+2: loop round with extra_pages', (): void => {
       expect(readFileSync(join(f.out, 'pages/alpha.html'), 'utf8')).toBe(readFileSync(join(f.extraRoot, 'alpha.html'), 'utf8'));
     });
   });
+
+
+  test('gallery links final.html then the extra pages in input order', (): void => {
+    withFixture((root: string): void => {
+      const f: LoopFixture = makeLoopFixture(root);
+      const { gallery, index } = runLoopPipeline(f, f.extraPagesJson);
+      expect(gallery.status, gallery.stdout + gallery.stderr).toBe(0);
+      expect(cardLinks(index)).toEqual(['final.html', 'pages/zeta.html', 'pages/alpha.html']);
+    });
+  });
+
+
+  test('staged publish set holds exactly the gallery, final, extra pages at served paths, and layout deps', (): void => {
+    withFixture((root: string): void => {
+      const f: LoopFixture = makeLoopFixture(root, { fontNote: true });
+      const { staged } = runLoopPipeline(f, f.extraPagesJson);
+      expect(staged.status, staged.stdout + staged.stderr).toBe(0);
+      expect(stagedTree(f.out)).toEqual([
+        '_font-delivery.json',
+        'index.html',
+        'final.html',
+        'pages/alpha.html',
+        'pages/assets/a.css',
+        'pages/brand.svg',
+        'pages/zeta.html',
+        'shared/shared.svg'
+      ].sort());
+      expect(readFileSync(join(f.out, 'pages', 'assets', 'a.css'), 'utf8')).toContain('../brand.svg');
+    });
+  });
+
+
+  test('evidence files[] lists HTML pages in gallery order, then the rest sorted', (): void => {
+    withFixture((root: string): void => {
+      const f: LoopFixture = makeLoopFixture(root, { fontNote: true });
+      runLoopPipeline(f, f.extraPagesJson);
+      const checked: SpawnSyncReturns<string> = runEvidence(f);
+      expect(checked.status, checked.stdout + checked.stderr).toBe(0);
+      const result = JSON.parse(checked.stdout) as { review: string; files: Array<{ path: string }> };
+      expect(result.review).toBe('none (refine round)');
+      const htmlOrder: string[] = result.files.filter((file) => file.path.endsWith('.html') && file.path !== 'index.html').map((file) => file.path);
+      expect(htmlOrder).toEqual(['final.html', 'pages/zeta.html', 'pages/alpha.html']);
+      expect(result.files.map((file) => file.path)).toEqual([
+        'final.html',
+        'pages/zeta.html',
+        'pages/alpha.html',
+        '_font-delivery.json',
+        'index.html',
+        'pages/assets/a.css',
+        'pages/brand.svg',
+        'shared/shared.svg'
+      ]);
+    });
+  });
 });
 
 describe('criterion 2: restyle keeps extra pages and card order', (): void => {
