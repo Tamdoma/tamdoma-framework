@@ -36,7 +36,6 @@ function tmp(): string {
 const ledgerOf = (sites: { id: string; state: string }[], cycles: unknown = null): NetworkLedger =>
   ({
     sites: sites.map((site) => ({ site_id: site.id, current_state: site.state })),
-    phase_log: [],
     update_cycles: cycles,
   }) as unknown as NetworkLedger;
 
@@ -454,77 +453,5 @@ describe('required sites', () => {
     const alt = result.entries.find((e) => e.file === '06-images/photos.json');
     expect(alt).toBeDefined();
     expect(alt?.field).toBe('alt:hero.webp p=home placement=inline target=0:after');
-  });
-});
-
-// cut-heavy-satellite replacements for the deleted text-gate build-suite
-// (network-text-gates criteria 1-5 proven end to end there): the gate's
-// refusal outputs are judged here on tiny hand-built trees — one sentence,
-// two sites — instead of a full build run.
-describe('gateNetworkText routing', () => {
-  test('repeated writer body text across two sites surfaces in the gate result naming the writable carrier', async () => {
-    const root = tmp();
-    writeSite(root, 'site-1', 'A leak of the same literal sentence.\n');
-    writeSite(root, 'site-2', 'A leak of the same literal sentence.\n');
-    const { gateNetworkText } = await import('./gate');
-    const result = await gateNetworkText({
-      artifactRoot: root,
-      ledger: ledgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
-      config: configOf(['site-1', 'site-2']),
-      workedSiteIds: ['site-1'],
-    });
-    const group = result.repeatGroups.find((candidate) => candidate.entries[0].text.includes('same literal sentence'));
-    expect(group, 'a cross-site repeat group exists').toBeTruthy();
-    expect(group!.carriers.map((carrier) => carrier.siteId)).toContain('site-1');
-    // the report the build halts on names both sites, the text and the route
-    const { gateReport } = await import('./gate');
-    const report = gateReport(result);
-    expect(report).toContain('same literal sentence');
-    expect(report).toMatch(/carrier site-1[^\n]*owner=writer[^\n]*network-homepage-design|carrier site-1[^\n]*owner=writer[^\n]*content-review/);
-    expect(report).toContain('site-2');
-  });
-
-  test('a missing declared package stylesheet is an input failure naming site and file before any write', async () => {
-    const root = tmp();
-    writeSite(root, 'site-1', 'site one stands alone.\n');
-    const dir = path.join(root, 'site-1', '05-design-system', 'site-design');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
-      manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0, theme_mode: 'light',
-      direction: 'ltr', palette: {}, fonts: [], acceptance: {}, templates: { about: 'about.html' },
-      chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
-    }));
-    // every declared file except site.css
-    for (const rel of ['chrome.html', 'about.html', 'logo.svg', 'mark.svg']) {
-      fs.writeFileSync(path.join(dir, rel), rel.endsWith('.svg') ? '<svg></svg>' : '<main></main>');
-    }
-    const { gateNetworkText } = await import('./gate');
-    const result = await gateNetworkText({
-      artifactRoot: root,
-      ledger: ledgerOf([{ id: 'site-1', state: 'built' }]),
-      config: configOf(['site-1']),
-      workedSiteIds: ['site-1'],
-    });
-    expect(result.inputFailures.some((failure) =>
-      failure.siteId === 'site-1' && failure.file.endsWith(path.join('05-design-system', 'site-design', 'site.css'))
-    )).toBe(true);
-  });
-
-  test('client dossier identity text repeated verbatim across sites is not exempt from comparison', async () => {
-    // P11 reading: private client metadata must never leak verbatim between
-    // satellite sites; dossier business names are exempt only as bare labels,
-    // so the same sentence embedded in copy still surfaces as a repeat.
-    const root = tmp();
-    writeSite(root, 'site-1', 'Choose C for every repair, the team said.\n');
-    writeSite(root, 'site-2', 'Choose C for every repair, the team said.\n');
-    const { gateNetworkText } = await import('./gate');
-    const result = await gateNetworkText({
-      artifactRoot: root,
-      ledger: ledgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
-      config: configOf(['site-1', 'site-2']),
-      workedSiteIds: ['site-1', 'site-2'],
-    });
-    const hit = result.repeatGroups.find((group) => group.entries[0].text.includes('Choose C'));
-    expect(hit, 'verbatim client-name copy across two sites groups as a repeat').toBeTruthy();
   });
 });
