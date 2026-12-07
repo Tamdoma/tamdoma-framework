@@ -411,6 +411,28 @@ test("writeVarietyFindings refuses a worker payload judged on a capture that mov
 // capture_manifest_hashes may omit a site; the writer must refuse naming
 // the field and site, not crash formatting an undefined hash.
 
+test("writeVarietyFindings refuses an omitted site binding naming the field and site", async () => {
+  const { writeVarietyFindings } = await varietyRecords();
+  const root = mkdtempSync(join(tmpdir(), "variety-missing-hash-"));
+  try {
+    const dir = join(root, "site-1", "08-review", "capture");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "manifest.json"), "site-1 capture");
+    const dirTwo = join(root, "site-2", "08-review", "capture");
+    mkdirSync(dirTwo, { recursive: true });
+    writeFileSync(join(dirTwo, "manifest.json"), "site-2 capture");
+    const workerInput = {
+      ...VARIETY_FINDINGS,
+      capture_manifest_hashes: {
+        "site-1": createHash("sha256").update("site-1 capture").digest("hex"),
+      },
+    };
+    await expect(writeVarietyFindings(root, workerInput as never)).rejects.toThrow(/capture_manifest_hashes\.site-2/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // variety-pair-carry F2: two verdicts for one judged position — including
 // the pair listed in reverse order — must refuse the write, not collapse to
 // the last one. Duplicates at a carried position stay harmless: the merge

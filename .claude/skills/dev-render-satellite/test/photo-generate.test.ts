@@ -420,6 +420,28 @@ function jpegTamper(): Uint8Array {
 	return new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 }
 
+test("F2: the CLI prints the plan summary when the approval hash differs", () => {
+	const planHash: string = writePlan(P3_PLAN);
+	const wrongHash: string = sha256("superseded plan");
+	const result: SpawnSyncReturns<string> = spawnSync(
+		process.execPath,
+		[join(HERE, "../scripts/photo-generate.ts"), "--network", NETWORK, "--approve", wrongHash],
+		{ cwd: REPO, env: { ...process.env, CLAUDE_PROJECT_DIR: root }, encoding: "utf8" },
+	);
+	expect(result.status).toBe(1);
+	expect(result.stderr).toContain(wrongHash);
+	expect(result.stderr).toContain(planHash);
+	const summary: PhotoGenerateResult = JSON.parse(result.stdout) as PhotoGenerateResult;
+	expect(summary).toMatchObject({
+		jobs: 1,
+		model: "gpt-image-2.5-flare-2026-09-08",
+		size: "1536x1024",
+		quality: "medium",
+		max_requests: 2,
+		plan_hash: planHash,
+	});
+});
+
 test("F3: CLI failures retain redacted request parameters and the complete error body", () => {
 	const planHash: string = writePlan(P3_PLAN);
 	const errorBody: string = JSON.stringify({ error: { message: `${KEY} ${"x".repeat(2400)}`, detail: "diagnostic-tail" } });

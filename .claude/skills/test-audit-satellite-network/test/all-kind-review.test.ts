@@ -244,6 +244,69 @@ describe('design repair routing across walks', () => {
     expect(requests.size).toBe(0);
   });
 
+  test('check.fix F1: an open walk-holder takes the request even when an unused closed peer is listed first', () => {
+    // review-B check.review F1: a single-site walk opens for one member
+    // only; an outside peer holding by count is never served by design-prep,
+    // so it must not take the pair's request ahead of the open member.
+    const requests = mergeVarietyFindings(
+      pair('site-2', 'site-1'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 0, revision: 2 }],
+      ]),
+      new Map(),
+    );
+    expect(requests.has('site-1')).toBe(true);
+    expect(requests.has('site-2')).toBe(false);
+  });
+
+  test("check.fix round-2: an outside-only pair writes nothing while the open walk-holder takes the mixed pair", () => {
+    // review-B re-check F1 round 3: a single-site walk opens for site-3 only.
+    // design-prep serves only the walk's affected sites, so a request on
+    // site-1 or site-2 could never be converted this walk. The outside-only
+    // pair writes nothing at all — it stays in variety-findings.json and is
+    // surfaced through the pre-gate STATUS register
+    // (leftover-pairs-reach-gate) — and the mixed pair routes to the open
+    // holder.
+    const pairs = [
+      { sites: ['site-1', 'site-2'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      { sites: ['site-1', 'site-3'] as [string, string], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+    ];
+    const findings = parseVarietyFindings({
+      ...baseFinding(pairs),
+      sites: ['site-1', 'site-2', 'site-3'],
+      capture_manifest_hashes: { 'site-1': H('a'), 'site-2': H('b'), 'site-3': H('c') },
+      homepage_photos: notConverged(['site-1', 'site-2', 'site-3']),
+    });
+    const requests = mergeVarietyFindings(
+      findings,
+      new Map([
+        ['site-1', { repairs_used: 0, revision: 2 }],
+        ['site-2', { repairs_used: 0, revision: 2 }],
+        ['site-3', { repairs_used: 1, revision: 2, repair_cycle_id: 'c1', open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+      new Set(),
+      new Set(['site-3']),
+    );
+    expect(requests.has('site-3')).toBe(true);
+    expect(requests.get('site-3')?.pairs).toEqual([['site-1', 'site-3']]);
+    expect(requests.has('site-1')).toBe(false);
+    expect(requests.has('site-2')).toBe(false);
+  });
+
+  test('check.fix F3: a pair of a pooled peer beside a count-spent packaged member writes nothing', () => {
+    // review-B check.review F3: the cycle-free routing contract — a member
+    // absent from the map (no package) cannot rescue the spent packaged
+    // member, so no member holds and the pair writes nothing.
+    const requests = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([['site-2', { repairs_used: 1, revision: 2 }]]),
+      new Map(),
+    );
+    expect(requests.size).toBe(0);
+  });
+
   test('criterion 3 (leftover-pairs-reach-gate): a fresh member of the walk takes the pair even when the other member is spent', () => {
     // The holder still routes the one design-repair request: with one
     // member fresh below the count, the pair never dies.
