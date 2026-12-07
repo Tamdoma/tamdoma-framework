@@ -47,34 +47,15 @@ const PROVIDERS = {
   }
 };
 
-// Consent Mode v2 signal keys (consent-lifecycle.md). The folded runtime
-// state always reports all four; a key absent from every payload is denied.
-const CONSENT_SIGNALS = ['analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization'];
-const DENIED_MERGED = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
-const GRANTED_MERGED = { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' };
-const ANALYTICS_MERGED = { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
-
-// Evaluated in page context through `blepsis eval`. Reads the stored choice
-// from localStorage ('granted'/'denied' are the legacy analytics-scope
-// values), folds every array-like window.dataLayer entry whose [0] is
-// 'consent' and [1] is 'default' or 'update' by merging [2] payloads in
-// order, and prints JSON.stringify({choice, merged}) for the gate to parse.
-const CONSENT_STATE_EXPRESSION = "(function(){var v=localStorage.getItem('analytics_consent');var c=null;if(v==='granted'||v==='denied'){c=v==='granted'?'accept':'reject'}else if(v!==null){try{var p=JSON.parse(v);c=(p&&p.choice)||null}catch(e){c=null}}var ks=['analytics_storage','ad_storage','ad_user_data','ad_personalization'];var m={};for(var i=0;i<ks.length;i++){m[ks[i]]='denied'}var dl=window.dataLayer||[];for(var j=0;j<dl.length;j++){var e=dl[j];if(e&&typeof e.length==='number'&&e[0]==='consent'&&(e[1]==='default'||e[1]==='update')&&e[2]&&typeof e[2]==='object'){for(var k=0;k<ks.length;k++){if(e[2][ks[k]]!==undefined){m[ks[k]]=e[2][ks[k]]}}}}return JSON.stringify({choice:c,merged:m})})()";
-
-const BANNER_VISIBLE_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-accept]'); return (b && b.getClientRects().length > 0) ? 'visible' : 'hidden'})()";
-const consentAcceptExpression = (expected) => `(()=>{const b=document.querySelector('[data-consent-accept]');if(!b)return 'missing';const start=window.dataLayer.length;b.click();const expected=${JSON.stringify(expected)};return window.dataLayer.slice(start).some(e=>e&&e[0]==='consent'&&e[1]==='update'&&e[2]&&Object.entries(expected).every(([key,value])=>e[2][key]===value||(value==='denied'&&e[2][key]===undefined)))?'clicked':'no_update'})()`;
-// The external_cmp grant: dispatches the CMP decision the consent-lifecycle
-// contract names, then scans the dataLayer tail appended since the dispatch
-// for the consent update the bridge must forward. A bridge that never
-// applies it (or never receives it, e.g. a document listener) answers
-// 'no_update' and the gate refuses it.
-const consentDispatchExpression = (expected) => {
-  const payload = JSON.stringify(expected);
-  return `(()=>{const start=(window.dataLayer||[]).length;window.dispatchEvent(new CustomEvent('consent_update',{detail:${payload}}));const expected=${payload};return (window.dataLayer||[]).slice(start).some(e=>e&&e[0]==='consent'&&e[1]==='update'&&e[2]&&Object.entries(expected).every(([key,value])=>e[2][key]===value||(value==='denied'&&e[2][key]===undefined)))?'dispatched':'no_update'})()`;
-};
-const CONSENT_REJECT_EXPRESSION = "(()=>{const b=document.querySelector('[data-consent-reject]'); if(!b) return 'missing'; b.click(); return 'clicked'})()";
-const CONSENT_CLEAR_EXPRESSION = "(localStorage.removeItem('analytics_consent'), 'cleared')";
-const consentSeedExpression = (value) => `(localStorage.setItem('analytics_consent', ${JSON.stringify(value)}), 'seeded')`;
+// The consent verification decision boundary: shape selection, ordered
+// cases, expressions and outcome interpretation live in
+// lib/consent-verification.js. The gate supplies browser IO through blepsis;
+// the consent-ad-signals test drives the same boundary against an in-process
+// page double. No decision content lives in this file.
+const {
+  consentVerificationShape,
+  runConsentWalk
+} = require('./lib/consent-verification');
 
 function parseArgs(args) {
   const parsed = {
@@ -194,11 +175,6 @@ function listHtmlFiles(root) {
 function readConfig(configPath) {
   const content = fs.readFileSync(configPath, 'utf8');
   return yaml.load(content);
-}
-
-function mergedMatches(merged, expected) {
-  return typeof merged === 'object' && merged !== null
-    && CONSENT_SIGNALS.every((signal) => merged[signal] === expected[signal]);
 }
 
 function resolvePublicId(projectPath, container) {
@@ -365,27 +341,17 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
   }
 
   consentReport = { mode: consent.mode, default: consent.default };
-  // Deny-first sites need a grant before the provider polls; mode none or a
-  // granted default needs none. The framework's own provider instructions
-  // load the loader on first paint with denied defaults, so the grant is
-  // unconditional for deny-first rather than gated on a pre-grant check.
-  const denyFirst =
-    (consent.mode === 'simple_banner' || consent.mode === 'external_cmp')
-    && consent.default === 'denied';
-  // ad_signals true runs the ordered simple_banner consent cases from
-  // consent-lifecycle.md (accept through legacy_granted) instead of the
-  // single analytics-only grant; external_cmp forwarding is unchanged.
-  const adsOnConsent = denyFirst && consent.mode === 'simple_banner' && consent.ad_signals === true;
-  // mode none with a granted default: the default command alone must grant
-  // the offered scope (all four signals with ad_signals true, analytics only
-  // otherwise), checked as the folded consent state after load.
-  const grantedDefault = consent.mode === 'none' && consent.default === 'granted';
-  const grantedDefaultMerged = consent.ad_signals === true ? GRANTED_MERGED : ANALYTICS_MERGED;
-  const grantStep = adsOnConsent
-    ? 'consent cases'
-    : consent.mode === 'simple_banner'
-      ? 'click [data-consent-accept]'
-      : 'consent_update dispatch';
+  // The shape decision is the production boundary in
+  // lib/consent-verification.js: deny-first sites need a grant before the
+  // provider polls (unconditional, since the framework's own provider
+  // instructions load the loader on first paint with denied defaults);
+  // ad_signals true runs the ordered simple_banner consent cases instead of
+  // the single analytics-only grant; mode none with a granted default checks
+  // the default command's folded state after load.
+  const shape = consentVerificationShape(consent);
+  const denyFirst = shape.denyFirst;
+  const adsOnConsent = shape.adsOnConsent;
+  const grantStep = shape.grantStep;
   const id = resolvePublicId(projectPath, container);
   if (!id) {
     return finish(
@@ -490,244 +456,56 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       return null;
     };
 
-    const consentEvalFail = (stderr) => finish(
-      report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_EVAL_FAIL' }),
-      1,
-      `SCRIPT_EXECUTION_CONSENT_EVAL_FAIL: ${analyticsConfigPath}: ${stderr.trim().slice(0, 500)}`
-    );
-
-    const consentAcceptUpdateFail = () => finish(
-      report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: accept' }),
-      1,
-      `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: accept: ${analyticsConfigPath}: accept did not queue a consent update granting the offered scope`
-    );
-
-    const runConsentEval = async (expression) => {
-      const result = await runAdapter(['eval', target, expression]);
-      if (result.status !== 0) return { error: consentEvalFail(result.stderr || `eval exited ${result.status}`) };
-      return { output: result.stdout.trim() };
-    };
-
-    // blepsis prints the JSON.stringify result as one line; anything else
-    // (empty output, an error string) is a parse failure, not a case fail.
-    const readConsentState = async () => {
-      const stateEval = await runConsentEval(CONSENT_STATE_EXPRESSION);
-      if (stateEval.error !== undefined) return { error: stateEval.error };
-      try {
-        return { state: JSON.parse(stateEval.output) };
-      } catch (error) {
-        void error;
+    // The browser host for the production consent walk: evaluate through
+    // blepsis eval, navigate through the retry helper, compute the provider
+    // polls when the walk reaches them. Every decision — shape, case order,
+    // expectations, outcome interpretation — is the lib boundary's.
+    const host = {
+      evaluate: async (expression) => runAdapter(['eval', target, expression]),
+      navigate: async () => {
+        const navFailed = await navigateWithRetry();
+        if (navFailed !== null) return { hostExit: navFailed };
+        return null;
+      },
+      computePolls: async () => {
+        const deadline = clock.now() + POLL_DEADLINE_MS;
+        const globalResult = await pollContainerGlobal(target, provider.globalExpression(id), deadline);
+        const loaderResult = await pollLoaderRequest(target, (line) => provider.loaderMatch(line, id), deadline);
         return {
-          error: finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: 'CONSENT_CHOICE_PARSE_FAIL' }),
-            1,
-            `CONSENT_CHOICE_PARSE_FAIL: ${analyticsConfigPath}: consent eval did not return JSON: ${stateEval.output.slice(0, 300)}`
-          )
+          checks: { containerGlobal: globalResult.ok, loaderRequest: loaderResult.ok },
+          pollError: globalResult.error || loaderResult.error || null
         };
       }
     };
 
-    // One consent case assertion: the folded dataLayer state must match
-    // the case's expected signal map; the stored choice and the banner's
-    // DOM visibility are asserted when the case declares them. A saved
-    // case proves persistence through the stored choice — the folded
-    // restore alone cannot tell a re-shown banner from a hidden one.
-    const assertConsentCase = async (caseName, expected) => {
-      const read = await readConsentState();
-      if (read.error !== undefined) return read.error;
-      const state = read.state;
-      const merged = state && state.merged;
-      if (!mergedMatches(merged, expected.merged)) {
-        return finish(
-          report({ provider: container.type, id, url, verdict: 'fail', reason: `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: ${caseName}` }),
-          1,
-          `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: ${caseName}: ${analyticsConfigPath}: merged ${JSON.stringify(merged)} expected ${JSON.stringify(expected.merged)}`
-        );
-      }
-      if (expected.choice !== undefined) {
-        const choice = state && typeof state.choice === 'string' ? state.choice : null;
-        if (choice !== expected.choice) {
-          return finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: ${caseName}` }),
-            1,
-            `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: ${caseName}: ${analyticsConfigPath}: stored choice ${JSON.stringify(choice)} expected ${JSON.stringify(expected.choice)}`
-          );
-        }
-      }
-      if (expected.banner !== undefined) {
-        const banner = await runConsentEval(BANNER_VISIBLE_EXPRESSION);
-        if (banner.error !== undefined) return banner.error;
-        if (banner.output !== expected.banner) {
-          return finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: ${caseName}` }),
-            1,
-            `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: ${caseName}: ${analyticsConfigPath}: banner ${banner.output || 'unreadable'} expected ${expected.banner}`
-          );
-        }
-      }
-      (consentReport.cases = consentReport.cases || []).push(caseName);
-      return null;
-    };
-
+    // Deny-first grant: the declared path runs once, right after navigate
+    // (which waits for load) and before the poll deadline is set, so both
+    // first-paint and deferred loaders pass. ad_signals true instead runs
+    // the ordered consent cases; the provider polls follow at the walk's
+    // boundary inside runConsentWalk.
     const navigateFailed = await navigateWithRetry();
     if (navigateFailed !== null) return navigateFailed;
 
-    // Deny-first grant: the declared path runs once, right after navigate
-    // (which waits for load) and before the poll deadline is set, so both
-    // first-paint and deferred loaders pass. ad_signals: true instead runs
-    // the ordered consent cases; the provider polls still follow the
-    // accepted state.
-    if (denyFirst && !adsOnConsent) {
-      const grantExpression = consent.mode === 'simple_banner'
-        ? consentAcceptExpression(ANALYTICS_MERGED)
-        : consentDispatchExpression(ANALYTICS_MERGED);
-      const grantResult = await runAdapter(['eval', target, grantExpression]);
-      if (grantResult.status !== 0) {
-        return finish(
-          report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
-          1,
-          `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: ${grantResult.stderr.trim().slice(0, 500) || `eval exited ${grantResult.status}`}`
-        );
+    const walk = await runConsentWalk(consent, shape, host, analyticsConfigPath);
+    if (walk.hostExit !== undefined) return walk.hostExit;
+    if (!walk.ok) {
+      if (walk.report !== undefined) {
+        if (walk.report.grant !== undefined) consentReport.grant = walk.report.grant;
+        if (walk.report.cases !== undefined) consentReport.cases = walk.report.cases;
+        if (walk.report.coverage !== undefined) consentReport.coverage = walk.report.coverage;
       }
-      if (consent.mode === 'simple_banner') {
-        const grantOutcome = grantResult.stdout.trim();
-        consentReport.grant = { step: grantStep, result: grantOutcome };
-        if (grantOutcome === 'missing') {
-          return finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING' }),
-            1,
-            `SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING: ${analyticsConfigPath}: no [data-consent-accept] control`
-          );
-        }
-        if (grantOutcome === 'no_update') return consentAcceptUpdateFail();
-        if (grantOutcome !== 'clicked') {
-          return finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
-            1,
-            `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${grantOutcome.slice(0, 200)}`
-          );
-        }
-        // ads-off: the accept click must queue analytics_storage granted
-        // with every ad signal denied and hide the banner.
-        const acceptCase = await assertConsentCase('accept', { merged: ANALYTICS_MERGED, banner: 'hidden' });
-        if (acceptCase !== null) return acceptCase;
-      } else {
-        const grantOutcome = grantResult.stdout.trim();
-        consentReport.grant = { step: grantStep, result: grantOutcome };
-        if (grantOutcome === 'no_update') {
-          return finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge' }),
-            1,
-            `SCRIPT_EXECUTION_CONSENT_CASE_FAIL: bridge: ${analyticsConfigPath}: consent_update dispatch did not queue a consent update granting the offered scope`
-          );
-        }
-        if (grantOutcome !== 'dispatched') {
-          return finish(
-            report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
-            1,
-            `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${grantOutcome.slice(0, 200)}`
-          );
-        }
-        consentReport.coverage = 'bridge';
-      }
-    } else if (grantedDefault) {
-      const defaultCase = await assertConsentCase('default', { merged: grantedDefaultMerged });
-      if (defaultCase !== null) return defaultCase;
-    } else if (adsOnConsent) {
-      // accept: nothing stored shows the banner over an all-denied fold;
-      // the click grants the offered scope (all four signals) and hides it.
-      const cleared = await runConsentEval(CONSENT_CLEAR_EXPRESSION);
-      if (cleared.error !== undefined) return cleared.error;
-      const acceptReload = await navigateWithRetry();
-      if (acceptReload !== null) return acceptReload;
-      const acceptFresh = await assertConsentCase('accept', { merged: DENIED_MERGED, choice: null, banner: 'visible' });
-      if (acceptFresh !== null) return acceptFresh;
-      const acceptResult = await runConsentEval(consentAcceptExpression(GRANTED_MERGED));
-      if (acceptResult.error !== undefined) return acceptResult.error;
-      if (acceptResult.output === 'missing') {
-        return finish(
-          report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING' }),
-          1,
-          `SCRIPT_EXECUTION_CONSENT_ACCEPT_MISSING: ${analyticsConfigPath}: no [data-consent-accept] control`
-        );
-      }
-      if (acceptResult.output === 'no_update') return consentAcceptUpdateFail();
-      if (acceptResult.output !== 'clicked') {
-        return finish(
-          report({ provider: container.type, id, url, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
-          1,
-          `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${acceptResult.output.slice(0, 200)}`
-        );
-      }
-      consentReport.grant = { step: grantStep, result: 'clicked' };
-      const acceptCase = await assertConsentCase('accept', { merged: GRANTED_MERGED, banner: 'hidden' });
-      if (acceptCase !== null) return acceptCase;
-
-      // accept_saved: a fresh navigation must restore the stored accept and
-      // keep the banner hidden — a restored choice is not a fresh prompt.
-      const acceptSavedReload = await navigateWithRetry();
-      if (acceptSavedReload !== null) return acceptSavedReload;
-      const acceptSavedCase = await assertConsentCase('accept_saved', { merged: GRANTED_MERGED, choice: 'accept', banner: 'hidden' });
-      if (acceptSavedCase !== null) return acceptSavedCase;
+      const failureReport = { provider: container.type, id, url, verdict: 'fail', reason: walk.reason };
+      if (walk.checks !== undefined) failureReport.checks = walk.checks;
+      return finish(report(failureReport), 1, walk.message);
     }
-
-    const deadline = clock.now() + POLL_DEADLINE_MS;
-    const globalResult = await pollContainerGlobal(target, provider.globalExpression(id), deadline);
-    const loaderResult = await pollLoaderRequest(target, (line) => provider.loaderMatch(line, id), deadline);
-
-    const checks = { containerGlobal: globalResult.ok, loaderRequest: loaderResult.ok };
-    const pollError = globalResult.error || loaderResult.error || null;
-
-    if (adsOnConsent) {
-      // reject: nothing stored again, the reject control denies every
-      // signal and hides the banner; reject_saved restores it on reload.
-      const rejectClear = await runConsentEval(CONSENT_CLEAR_EXPRESSION);
-      if (rejectClear.error !== undefined) return rejectClear.error;
-      const rejectReload = await navigateWithRetry();
-      if (rejectReload !== null) return rejectReload;
-      const rejectResult = await runConsentEval(CONSENT_REJECT_EXPRESSION);
-      if (rejectResult.error !== undefined) return rejectResult.error;
-      if (rejectResult.output === 'missing') {
-        return finish(
-          report({ provider: container.type, id, url, checks, verdict: 'fail', reason: 'SCRIPT_EXECUTION_CONSENT_REJECT_MISSING' }),
-          1,
-          `SCRIPT_EXECUTION_CONSENT_REJECT_MISSING: ${analyticsConfigPath}: no [data-consent-reject] control`
-        );
-      }
-      if (rejectResult.output !== 'clicked') {
-        return finish(
-          report({ provider: container.type, id, url, checks, verdict: 'fail', reason: 'SCRIPT_EXECUTION_ADAPTER_FAILED' }),
-          1,
-          `SCRIPT_EXECUTION_ADAPTER_FAILED: grant ${grantStep}: unexpected eval result: ${rejectResult.output.slice(0, 200)}`
-        );
-      }
-      const rejectCase = await assertConsentCase('reject', { merged: DENIED_MERGED, banner: 'hidden' });
-      if (rejectCase !== null) return rejectCase;
-      const rejectSavedReload = await navigateWithRetry();
-      if (rejectSavedReload !== null) return rejectSavedReload;
-      const rejectSavedCase = await assertConsentCase('reject_saved', { merged: DENIED_MERGED, choice: 'reject', banner: 'hidden' });
-      if (rejectSavedCase !== null) return rejectSavedCase;
-
-      // Seeded stored choices assert the contract's restore rules on a
-      // fresh navigation: a stored reject never promotes on scope expand,
-      // a stored accept keeps only still-offered grants, and a legacy
-      // bare 'granted' reads as an analytics-scope accept.
-      for (const [caseName, seedValue, expectedMerged, expectedChoice] of [
-        ['reject_scope_expand', JSON.stringify({ scope: ['analytics_storage'], choice: 'reject' }), DENIED_MERGED, 'reject'],
-        ['accept_scope_change', JSON.stringify({ scope: ['analytics_storage'], choice: 'accept' }), ANALYTICS_MERGED, 'accept'],
-        ['legacy_granted', 'granted', ANALYTICS_MERGED, 'accept']
-      ]) {
-        const seeded = await runConsentEval(consentSeedExpression(seedValue));
-        if (seeded.error !== undefined) return seeded.error;
-        const seededReload = await navigateWithRetry();
-        if (seededReload !== null) return seededReload;
-        const seededCase = await assertConsentCase(caseName, { merged: expectedMerged, choice: expectedChoice, banner: 'visible' });
-        if (seededCase !== null) return seededCase;
-      }
-    }
+    if (walk.report.grant !== undefined) consentReport.grant = walk.report.grant;
+    if (walk.report.cases !== undefined) consentReport.cases = walk.report.cases;
+    if (walk.report.coverage !== undefined) consentReport.coverage = walk.report.coverage;
+    const checks = walk.checks;
+    const pollError = walk.pollError;
 
     const consentSuffix = denyFirst ? ` (consent step: ${grantStep})` : '';
-    if (globalResult.ok && loaderResult.ok) {
+    if (checks.containerGlobal && checks.loaderRequest) {
       return finish(
         report({ provider: container.type, id, url, checks, verdict: 'pass' }),
         0,
