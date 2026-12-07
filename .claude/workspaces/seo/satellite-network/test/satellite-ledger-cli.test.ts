@@ -119,7 +119,7 @@ test('every CLI command exits 0, prints the ledger path, and applies its mutatio
   expect(teardown.code === 0 && teardown.stdout === ledgerPath, 'write-teardown should print the ledger path, got: ' + teardown.code + ' ' + teardown.stderr).toBe(true);
   const written = readLedger();
   expect((written.teardown as { status: string }).status === 'requested', 'write-teardown should apply the field patch').toBe(true);
-}, { timeout: 60000 });
+});
 
 test('a halted helper exits 1 with the typed error and the arguments', async () => {
   writeFixture('0.4.0', [fixtureSite('site-1', 'built')]);
@@ -128,13 +128,13 @@ test('a halted helper exits 1 with the typed error and the arguments', async () 
   expect(result.stderr.includes('SATELLITE_ILLEGAL_SITE_TRANSITION'), 'stderr should carry the typed error, got: ' + result.stderr).toBe(true);
   expect(result.stderr.includes('built'), 'stderr should carry the arguments, got: ' + result.stderr).toBe(true);
   expect(readLedger().sites[0].current_state === 'built', 'a failed command must not write').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('an unknown site exits 1 with the typed error', async () => {
   writeFixture('0.4.0', [fixtureSite('site-1', 'building')]);
   const result = await runCli(['write-site-state', '--network', networkId, '--site', 'site-9', '--state', 'built']);
   expect(result.code === 1 && result.stderr.includes('SATELLITE_SITE_NOT_FOUND'), 'unknown site should exit 1 with SATELLITE_SITE_NOT_FOUND, got: ' + result.stderr).toBe(true);
-}, { timeout: 30000 });
+});
 
 test('--entry and --fields with malformed JSON exit 1 with LEDGER_CLI_INVALID_JSON naming the flag', async () => {
   writeFixture('0.4.0', [fixtureSite('site-1', 'building')]);
@@ -146,7 +146,7 @@ test('--entry and --fields with malformed JSON exit 1 with LEDGER_CLI_INVALID_JS
   expect(fields.code === 1, 'malformed --fields should exit 1, got: ' + fields.code).toBe(true);
   expect(fields.stderr.includes('LEDGER_CLI_INVALID_JSON'), 'stderr should carry the typed error, got: ' + fields.stderr).toBe(true);
   expect(fields.stderr.includes('--fields'), 'stderr should name the flag, got: ' + fields.stderr).toBe(true);
-}, { timeout: 30000 });
+});
 
 test('CLI commands preserve the recorded ledger version', async () => {
   for (const version of ['0.3.0', '0.4.0'] as const) {
@@ -157,7 +157,7 @@ test('CLI commands preserve the recorded ledger version', async () => {
     expect(network.code === 0, 'write-network-state should succeed on ' + version + ': ' + network.stderr).toBe(true);
     expect(readLedger()._schema_version === version, 'CLI writes must preserve ' + version).toBe(true);
   }
-}, { timeout: 60000 });
+});
 
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });

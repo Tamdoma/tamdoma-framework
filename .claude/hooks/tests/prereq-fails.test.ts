@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { linkEvidenceOutside, requireStage1Recording, tryCreateEscapeLinks } from './harness/prereq';
 
 /**
  * prereq-fails proof: the variant-count replay must fail with
@@ -25,7 +24,6 @@ import { linkEvidenceOutside, requireStage1Recording, tryCreateEscapeLinks } fro
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const BUN = process.execPath;
 
-const RUN_FIXTURES = path.join(ROOT, '.claude/skills/test-audit-satellite-network/test/run-fixtures.ts');
 const VARIANT_CHECK = path.join(ROOT, '.claude/workflow/scripts/check-variant-count-proofs.ts');
 const VARIANT_RECORDINGS = path.join(ROOT, '.claude/workflow/scripts/recordings/variant-count-proofs');
 
@@ -43,27 +41,9 @@ function missingPrereq(name: string): string {
   return `MISSING_PREREQ(${name})`;
 }
 
-/** PATH holding only git/bun/which/node plus an empty Playwright browsers dir, so no browser resolves anywhere. */
-function pathWithoutChrome(bin: string): NodeJS.ProcessEnv {
-  for (const tool of ['git', 'bun', 'which', 'node']) {
-    symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), path.join(bin, tool));
-  }
-  return { ...process.env, PATH: bin, CDP_BROWSER_BINARY: '', CHROME_PATH: '', PLAYWRIGHT_BROWSERS_PATH: path.join(bin, 'no-playwright-browsers') };
-}
-
-describe('required proofs fail naming the missing prerequisite', () => {
-  test('run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser', () => {
-    const bin: string = mkdtempSync(path.join(tmpdir(), 'prereq-fails-bin-'));
-    try {
-      const r = run([BUN, RUN_FIXTURES, '--only', 'headless chrome'], pathWithoutChrome(bin), 240_000);
-      expect(r.status).not.toBe(0);
-      expect(r.output).toContain(missingPrereq('headless Chrome'));
-    } finally {
-      rmSync(bin, { recursive: true, force: true });
-    }
-    expect(existsSync(bin)).toBe(false);
-  }, 240_000);
-});
+// The run-fixtures headless-chrome case is deleted with its runner
+// (cut-heavy-satellite F1): the audit fixtures runner is gone from the tree,
+// so a proof of its missing-browser refusal is obsolete.
 
 describe('variant-count replay names the missing prerequisite and runs green with it', () => {
   test('variant-count replay fails MISSING_PREREQ when recordings are absent', () => {

@@ -1,5 +1,8 @@
-import { afterAll, test, expect } from 'bun:test';
+import { afterAll, describe, test, expect } from 'bun:test';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as nodePath from 'node:path';
 import { dirname } from 'node:path';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
 import { networkControlRoot, networkLedgerPath } from '../lib/network-paths';
@@ -407,4 +410,112 @@ test('siteOwesDeploy: other failed entries neither create nor clear debt, and le
     { status: 'completed' },
     { site_id: 'site-2', error: RESET_MARKER }
   ]), 'site-1')).toBe(false);
+});
+
+// gateNetworkText routing cases (cut-heavy-satellite F2, moved verbatim from
+// the out-of-scope _shared file): replacements for the deleted text-gate
+// build-suite — the gate's refusal outputs are judged on tiny hand-built
+// trees, one sentence and two sites, instead of a full build run. They sit in
+// this file because what the gate compares is the ledger state and cycle
+// membership this suite already builds.
+
+const gateTmpRoots: string[] = [];
+afterAll(() => {
+  for (const root of gateTmpRoots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+function gateTmp(): string {
+  const root = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'network-text-gate-'));
+  gateTmpRoots.push(root);
+  return root;
+}
+
+const gateWriteSite = (root: string, siteId: string, body: string): void => {
+  const dir = nodePath.join(root, siteId, '04-content');
+  fs.mkdirSync(nodePath.join(dir, 'pages'), { recursive: true });
+  fs.writeFileSync(nodePath.join(dir, 'pages', 'home.md'),
+    '---\nslug: home\nkind: about\ntitle: Home\nmeta_description: Short meta.\n---\n\n' + body);
+  fs.writeFileSync(nodePath.join(dir, 'weave-manifest.json'),
+    JSON.stringify({ _schema_version: '1.0.0', site_id: siteId, placed_dilutor_urls: [], pages: [{ slug: 'home', kind: 'about' }] }));
+};
+
+const gateLedgerOf = (sites: { id: string; state: string }[], cycles: unknown = null): NetworkLedger =>
+  ({
+    sites: sites.map((site) => ({ site_id: site.id, current_state: site.state })),
+    phase_log: [],
+    update_cycles: cycles,
+  }) as unknown as NetworkLedger;
+
+const gateConfigOf = (siteIds: string[]): SatelliteNetworkConfig =>
+  ({
+    sites: siteIds.map((site_id) => ({ site_id, target_city: 'Tucson' })),
+    per_site_overrides: [],
+  }) as unknown as SatelliteNetworkConfig;
+
+describe('gateNetworkText routing', () => {
+  test('repeated writer body text across two sites surfaces in the gate result naming the writable carrier', async () => {
+    const root = gateTmp();
+    gateWriteSite(root, 'site-1', 'A leak of the same literal sentence.\n');
+    gateWriteSite(root, 'site-2', 'A leak of the same literal sentence.\n');
+    const { gateNetworkText } = await import('../../../../skills/_shared/libraries/network-text/gate');
+    const result = await gateNetworkText({
+      artifactRoot: root,
+      ledger: gateLedgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
+      config: gateConfigOf(['site-1', 'site-2']),
+      workedSiteIds: ['site-1'],
+    });
+    const group = result.repeatGroups.find((candidate) => candidate.entries[0].text.includes('same literal sentence'));
+    expect(group, 'a cross-site repeat group exists').toBeTruthy();
+    expect(group!.carriers.map((carrier) => carrier.siteId)).toContain('site-1');
+    // the report the build halts on names both sites, the text and the route
+    const { gateReport } = await import('../../../../skills/_shared/libraries/network-text/gate');
+    const report = gateReport(result);
+    expect(report).toContain('same literal sentence');
+    expect(report).toMatch(/carrier site-1[^\n]*owner=writer[^\n]*network-homepage-design|carrier site-1[^\n]*owner=writer[^\n]*content-review/);
+    expect(report).toContain('site-2');
+  });
+
+  test('a missing declared package stylesheet is an input failure naming site and file before any write', async () => {
+    const root = gateTmp();
+    gateWriteSite(root, 'site-1', 'site one stands alone.\n');
+    const dir = nodePath.join(root, 'site-1', '05-design-system', 'site-design');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(nodePath.join(dir, 'manifest.json'), JSON.stringify({
+      manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0, theme_mode: 'light',
+      direction: 'ltr', palette: {}, fonts: [], acceptance: {}, templates: { about: 'about.html' },
+      chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
+    }));
+    // every declared file except site.css
+    for (const rel of ['chrome.html', 'about.html', 'logo.svg', 'mark.svg']) {
+      fs.writeFileSync(nodePath.join(dir, rel), rel.endsWith('.svg') ? '<svg></svg>' : '<main></main>');
+    }
+    const { gateNetworkText } = await import('../../../../skills/_shared/libraries/network-text/gate');
+    const result = await gateNetworkText({
+      artifactRoot: root,
+      ledger: gateLedgerOf([{ id: 'site-1', state: 'built' }]),
+      config: gateConfigOf(['site-1']),
+      workedSiteIds: ['site-1'],
+    });
+    expect(result.inputFailures.some((failure) =>
+      failure.siteId === 'site-1' && failure.file.endsWith(nodePath.join('05-design-system', 'site-design', 'site.css'))
+    )).toBe(true);
+  });
+
+  test('client dossier identity text repeated verbatim across sites is not exempt from comparison', async () => {
+    // P11 reading: private client metadata must never leak verbatim between
+    // satellite sites; dossier business names are exempt only as bare labels,
+    // so the same sentence embedded in copy still surfaces as a repeat.
+    const root = gateTmp();
+    gateWriteSite(root, 'site-1', 'Choose C for every repair, the team said.\n');
+    gateWriteSite(root, 'site-2', 'Choose C for every repair, the team said.\n');
+    const { gateNetworkText } = await import('../../../../skills/_shared/libraries/network-text/gate');
+    const result = await gateNetworkText({
+      artifactRoot: root,
+      ledger: gateLedgerOf([{ id: 'site-1', state: 'built' }, { id: 'site-2', state: 'built' }]),
+      config: gateConfigOf(['site-1', 'site-2']),
+      workedSiteIds: ['site-1', 'site-2'],
+    });
+    const hit = result.repeatGroups.find((group) => group.entries[0].text.includes('Choose C'));
+    expect(hit, 'verbatim client-name copy across two sites groups as a repeat').toBeTruthy();
+  });
 });

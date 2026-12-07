@@ -21,6 +21,8 @@ import {
 } from "../scripts/variant-assignment";
 import { RENDERER_VERSION, resolveTargetVersions } from "../scripts/render-sites";
 import { loadProfilePool } from "../scripts/profiles";
+import { packageNav } from "../scripts/site-package-render";
+import type { SiteInputs } from "../scripts/site-dist";
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -1382,5 +1384,92 @@ describe("resolveVariantAssignment pinned version", () => {
 		await expect(
 			resolveVariantAssignment({ siteId: "pin-2", siteRoot: root, seed: "sitemap-seed" }),
 		).rejects.toBeInstanceOf(VariantAssignmentHalt);
+	});
+});
+
+// packageNav nav_routes selection (cut-heavy-satellite F2, moved verbatim
+// from the deleted new-file package-nav.test.ts): the deleted whole-site
+// chain test site-nav-routes.test.ts was the only proof that a chrome.json
+// nav_routes selection reaches the emitted menu in order, grouped under the
+// farthest selected non-home ancestor. packageNav is the pure function the
+// package renderer builds that menu from; these cases run it in-process on
+// the smallest input and fail on the same wrong outcomes.
+
+const navInputs = (
+	routes: string[],
+	labels: Record<string, string>,
+	pages: Array<{ url_path: string; parent_url_path: string | null; depth: number }>,
+): SiteInputs =>
+	({
+		chrome: { nav_routes: routes, nav_labels: labels },
+		sitemapPages: pages.map((page) => ({ ...page, page_kind: "article" })),
+	}) as unknown as SiteInputs;
+
+const NAV_PAGE_TABLE = [
+	{ url_path: "/", parent_url_path: null, depth: 0 },
+	{ url_path: "/services/", parent_url_path: "/", depth: 1 },
+	{ url_path: "/services/ants/", parent_url_path: "/services/", depth: 2 },
+	{ url_path: "/services/ants/carpenter/", parent_url_path: "/services/ants/", depth: 3 },
+	{ url_path: "/about/", parent_url_path: "/", depth: 1 },
+];
+
+describe("packageNav nav_routes selection", () => {
+	test("every selected route emits in nav_routes order with its label", () => {
+		const nav = packageNav(
+			navInputs(
+				["/", "/services/", "/about/"],
+				{ "/": "Home", "/services/": "Services", "/about/": "About" },
+				NAV_PAGE_TABLE,
+			),
+		);
+		expect(nav.map((entry) => [entry.urlPath, entry.title, entry.depth])).toEqual([
+			["/", "Home", 0],
+			["/services/", "Services", 0],
+			["/about/", "About", 0],
+		]);
+	});
+
+	test("a selected child anchors under its farthest selected non-home ancestor, never under home", () => {
+		const nav = packageNav(
+			navInputs(
+				["/", "/services/", "/services/ants/", "/services/ants/carpenter/"],
+				{
+					"/": "Home",
+					"/services/": "Services",
+					"/services/ants/": "Ants",
+					"/services/ants/carpenter/": "Carpenter ants",
+				},
+				NAV_PAGE_TABLE,
+			),
+		);
+		const services = nav.find((entry) => entry.urlPath === "/services/");
+		// carpenter's farthest selected ancestor is /services/, not its parent
+		// /services/ants/: both selected descendants flatten one level deep
+		// under the anchor in nav_routes order.
+		expect(services?.children.map((entry) => [entry.urlPath, entry.depth])).toEqual([
+			["/services/ants/", 1],
+			["/services/ants/carpenter/", 1],
+		]);
+	});
+
+	test("a selected grandchild with no selected intermediate parent anchors under the top selection", () => {
+		const nav = packageNav(
+			navInputs(
+				["/services/", "/services/ants/carpenter/"],
+				{ "/services/": "Services", "/services/ants/carpenter/": "Carpenter ants" },
+				NAV_PAGE_TABLE,
+			),
+		);
+		expect(nav).toHaveLength(1);
+		expect(nav[0]?.children.map((entry) => [entry.urlPath, entry.depth])).toEqual([
+			["/services/ants/carpenter/", 1],
+		]);
+	});
+
+	test("home never anchors children even when selected", () => {
+		const nav = packageNav(
+			navInputs(["/", "/services/"], { "/": "Home", "/services/": "Services" }, NAV_PAGE_TABLE),
+		);
+		expect(nav.find((entry) => entry.urlPath === "/")?.children).toEqual([]);
 	});
 });

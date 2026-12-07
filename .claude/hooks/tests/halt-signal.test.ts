@@ -87,7 +87,8 @@ const OWNED = [
   '.claude/hooks/posttool/posttool-core.ts',
   '.claude/skills/_shared/scripts/batch-lane.ts',
   '.claude/workflow/scripts/lib/satellite-trial-ledger.ts',
-  '.claude/skills/test-audit-satellite-network/test/run-fixtures.ts',
+  // The audit fixtures runner run-fixtures.ts is deleted (cut-heavy-satellite
+  // F1): a scan of its regex literals is obsolete with it.
 ];
 
 for (const rel of OWNED) {
