@@ -42,7 +42,6 @@ const FIXTURE: string = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/def
 const GATE_FILE: string = path.join(SOURCE_ROOT, SKILL_REL, 'verification-gates.json');
 const GATE_IDS: string[] = ['architecture-compliance', 'sitemap-shape', 'consent-lifecycle', 'schema-conformance'];
 const ROUTES: string[] = ['default', 'build-verify', 'page-assembly-finalize'];
-const SLOW: { timeout: number } = { timeout: 120000 };
 
 const liveGates: Gate[] = (JSON.parse(fs.readFileSync(GATE_FILE, 'utf8')) as { gates: Gate[] }).gates;
 const liveFour: Gate[] = GATE_IDS.map((id: string): Gate => {
@@ -236,7 +235,7 @@ test('correct build passes the four gates through the hook', (): void => {
   fs.rmSync(path.join(siteDir, 'dist'), { recursive: true, force: true });
   runHookCompletion('hook-pass');
   expect(getPendingVerificationGate()).toBeNull();
-}, SLOW);
+});
 
 test('correct build passes the four gates through the gate-list procedure', (): void => {
   fs.rmSync(path.join(siteDir, 'dist'), { recursive: true, force: true });
@@ -245,7 +244,7 @@ test('correct build passes the four gates through the gate-list procedure', (): 
   for (const run of runs) {
     expect(run.status, run.id + ' exit\n' + run.output).toBe(0);
   }
-}, SLOW);
+});
 
 const negatives: Array<{ id: string; finding: string; apply: () => void }> = [
   { id: 'architecture-compliance', finding: 'RichBlocks', apply: breakArch },
@@ -261,7 +260,7 @@ for (const negative of negatives) {
     const pending = getPendingVerificationGate();
     expect(pending?.gateId, 'pending gate').toBe(negative.id);
     expect(pending?.output, 'pending output').toContain(negative.finding);
-  }, SLOW);
+  });
 
   test('gate-list procedure fails only ' + negative.id + ' on its break', (): void => {
     negative.apply();
@@ -274,13 +273,13 @@ for (const negative of negatives) {
         expect(run.status, run.id + ' must stay green\n' + run.output).toBe(0);
       }
     }
-  }, SLOW);
+  });
 }
 
 test('stale populated build beside the published build keeps the hook green', (): void => {
   runHookCompletion('hook-two-builds');
   expect(getPendingVerificationGate()).toBeNull();
-}, SLOW);
+});
 
 test('hook follows the published build when it breaks', (): void => {
   breakSitemap();
@@ -288,7 +287,7 @@ test('hook follows the published build when it breaks', (): void => {
   const pending = getPendingVerificationGate();
   expect(pending?.gateId, 'pending gate').toBe('sitemap-shape');
   expect(pending?.output, 'pending output').toContain('SITEMAP_MISSING_ROUTE:/contact');
-}, SLOW);
+});
 
 test('pointing a gate at the stale build fails with the named build error', (): void => {
   const inputs: Record<string, string> = siteInputs();
@@ -304,4 +303,4 @@ test('pointing a gate at the stale build fails with the named build error', (): 
     expect(result.status, gate.id + ' must refuse the stale build').not.toBe(0);
     expect((result.stdout || '') + (result.stderr || ''), gate.id + ' names the error').toContain('DIST_ROOT_FOREIGN_BUILD');
   }
-}, SLOW);
+});

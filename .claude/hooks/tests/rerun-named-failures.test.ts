@@ -36,7 +36,7 @@ test('named rerun keeps both setup commands and filters only the final Bun test'
   }
 });
 
-test('a test title resolves to the lane script holding its file; a suite setup failure reruns the whole lane unfiltered (#1015)', () => {
+test('a test title resolves to the lane script holding its file; a suite setup failure reruns only the owning file, lane flags intact (#1015)', () => {
   const realManifest = JSON.parse(readFileSync(join(import.meta.dir, '../../../package.json'), 'utf8')) as {
     scripts: Record<string, string>;
   };
@@ -60,8 +60,15 @@ test('a test title resolves to the lane script holding its file; a suite setup f
       });
       test('loose probe case', () => {});
     `);
+    // an unrelated file in the same lane: a file-scoped setup retry must
+    // never execute it, or its own failures would decide this retry
+    writeFileSync(join(root, dir, 'unrelated.test.ts'), `
+      import { test } from 'bun:test';
+      import { writeFileSync } from 'node:fs';
+      test('unrelated case', () => { writeFileSync('unrelated-ran', 'yes'); });
+    `);
     execFileSync('git', ['init', '-q'], { cwd: root });
-    execFileSync('git', ['add', `${dir}/probe.test.ts`], { cwd: root });
+    execFileSync('git', ['add', `${dir}/probe.test.ts`, `${dir}/unrelated.test.ts`], { cwd: root });
 
     const script: string = join(import.meta.dir, '../scripts/rerun-named-failures.ts');
 
@@ -75,16 +82,23 @@ test('a test title resolves to the lane script holding its file; a suite setup f
       .toContain('rerun: bun run test:lane-emdash -t ');
     expect(filtered.stderr, filtered.stdout).not.toContain('no framework:verify bun test script');
 
-    // #1015: a suite > (unnamed) setup failure reruns the owning lane whole,
-    // with no -t filter (a beforeAll failure matches no case filter)
+    // #1015: a suite > (unnamed) setup failure reruns the owning file whole
+    // through the lane's own flags, no -t filter, and never the lane's other
+    // files (review F3: a whole-lane retry executed unrelated files)
     writeFileSync(names, 'probe suite > (unnamed)\n');
     const setup: SpawnSyncReturns<string> = spawnSync('bun', [script], {
       cwd: root, env: { ...process.env, AKROGON_RERUN_NAMES: names }, encoding: 'utf8',
     });
-    expect(setup.stdout, 'setup failure reruns the lane unfiltered')
-      .toContain('rerun: bun run test:lane-emdash\n');
-    expect(setup.stdout, 'no -t filter for a setup failure').not.toContain('test:lane-emdash -t');
+    expect(setup.stdout, 'setup failure reruns the owning file with the lane flags')
+      .toContain(`rerun: bun test --timeout=10000 --isolate --path-ignore-patterns=**/*.spec.* ${dir}/probe.test.ts\n`);
+    expect(setup.stdout, 'no -t filter for a setup failure').not.toContain(' -t');
+    expect(setup.stdout, 'the lane script itself is not rerun for a setup failure')
+      .not.toContain('rerun: bun run test:lane-emdash');
     expect(setup.stderr, setup.stdout).not.toContain('no framework:verify bun test script');
+    const unrelated: string | null = (() => {
+      try { return readFileSync(join(root, 'unrelated-ran'), 'utf8'); } catch { return null; }
+    })();
+    expect(unrelated, 'the unrelated lane file never executes in a file-scoped retry').toBeNull();
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
