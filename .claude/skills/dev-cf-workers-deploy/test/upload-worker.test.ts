@@ -287,13 +287,13 @@ class HTMLRewriterPassthrough {
 // (the wrapper copies it next to itself at deploy time). The in-process import
 // bundles the same seam so the tested module shape matches the deployed one.
 const reviewBundle = await Bun.build({
-  entrypoints: [new URL("../kit/lens-review-worker.mjs", import.meta.url).pathname],
+  entrypoints: [fileURLToPath(new URL("../kit/lens-review-worker.mjs", import.meta.url))],
   target: "bun",
   plugins: [{
     name: "review-csp-contract-resolution",
     setup(build): void {
       build.onResolve({ filter: /review-csp-contract\.ts$/ }, () => ({
-        path: new URL("../../../../integrations/lens/review-csp-contract.ts", import.meta.url).pathname,
+        path: fileURLToPath(new URL("../../../../integrations/lens/review-csp-contract.ts", import.meta.url)),
       }));
     },
   }],

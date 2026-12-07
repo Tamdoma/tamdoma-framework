@@ -33,8 +33,11 @@ interface Page {
 function extractInlineScripts(html: string): string[] {
   const scripts: string[] = [];
   const pattern = /<script>([\s\S]*?)<\/script>/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(html)) !== null) scripts.push(match[1]);
+  for (;;) {
+    const match: RegExpExecArray | null = pattern.exec(html);
+    if (match === null) break;
+    scripts.push(match[1]);
+  }
   return scripts;
 }
 
