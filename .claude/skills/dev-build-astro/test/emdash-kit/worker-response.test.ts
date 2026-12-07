@@ -65,7 +65,12 @@ const bundle = await Bun.build({
                 for (const [name, value] of Object.entries(spec.headers ?? {})) headers.set(name, value);
                 const response = new Response(spec.body ?? "<html></html>", { status: spec.status, headers });
                 if (spec.headers && spec.headers["X-Frozen"] === "yes") {
-                  Object.freeze(response.headers);
+                  // workerd immutable headers: mutation throws. Object.freeze
+                  // alone is silent in Bun, so the methods are replaced.
+                  const immutable = () => { throw new TypeError("Can't modify immutable headers."); };
+                  response.headers.set = immutable;
+                  response.headers.append = immutable;
+                  response.headers.delete = immutable;
                 }
                 return response;
               },
@@ -87,6 +92,19 @@ const workerSource = await bundle.outputs[0].text();
 // The JSON module imports inside the bundle resolve through Bun's loader at
 // import time; the fixture files are the conversion outputs the test site
 // carries, so the bundle must load with them as-is.
+// workerd answers Response.redirect with immutable headers; Bun leaves them
+// mutable. Patch the constructor before the bundle loads so a wrapper that
+// mutates the redirect's headers in place throws exactly as on the platform.
+const platformRedirect = Response.redirect.bind(Response);
+Response.redirect = ((url: string | URL, status?: number): Response => {
+  const response = platformRedirect(url, status);
+  const immutable = (): never => { throw new TypeError("Can't modify immutable headers."); };
+  response.headers.set = immutable;
+  response.headers.append = immutable;
+  response.headers.delete = immutable;
+  return response;
+}) as typeof Response.redirect;
+
 const moduleUrl = "data:text/javascript;base64," + Buffer.from(workerSource).toString("base64");
 const mod = (await import(moduleUrl)) as {
   default: new (ctx?: unknown, env?: unknown) => { fetch(request: Request): Promise<Response> };
