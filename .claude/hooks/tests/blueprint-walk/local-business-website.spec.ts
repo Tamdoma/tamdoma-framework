@@ -29,6 +29,10 @@ afterAll((): void => {
 test('local-business-website chain walks every phase through the real machinery', (): void => {
   const { records, finalState } = runWalkRow(row);
   for (const record of records) {
+    if (record.kind === 'skill') {
+      expect(record.outputRefusal?.completionCode).toBe('NO_LOG');
+      expect(record.outputRefusal?.advanceStatus).toBe('refused');
+    }
     console.log('[' + record.phase + ']', JSON.stringify({
       kind: record.kind,
       schemaValid: record.schemaValid,

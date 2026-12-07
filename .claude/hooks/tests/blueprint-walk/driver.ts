@@ -574,6 +574,8 @@ export function seedDispatch(handoffPath: string, logPath: string, skillName: st
 // ============================================================================
 
 export interface PhaseWalkRecord {
+  outputRefusal?: { completionCode: string; advanceStatus: string };
+  checkpointStopped?: boolean;
   phase: string;
   kind: 'manual-checkpoint' | 'skill';
   resolvedSkill: boolean;
