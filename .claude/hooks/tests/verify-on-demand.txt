@@ -55,7 +55,6 @@
 .claude/skills/dev-build-emdash/test/add-offer-publish.test.ts
 .claude/skills/dev-build-emdash/test/end-offer.test.ts
 .claude/skills/dev-build-emdash/test/launch-sequence.test.ts
-.claude/skills/dev-lens-connector/test/selection-rendered.test.ts
 .claude/skills/dev-render-satellite/scripts/renderer-sweep-gate.ts
 .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts
 .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts
@@ -89,7 +88,6 @@
 .claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts
 .claude/skills/dev-render-satellite/test/site-dist-photos.test.ts
 .claude/skills/dev-render-satellite/test/site-package-render.test.ts
-.claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
 .claude/skills/test-audit-satellite-network/test/run-fixtures.ts
 .claude/skills/test-verify/test/link-style-findings.test.ts
 .claude/skills/test-verify/test/site-capture-reuse.test.ts
