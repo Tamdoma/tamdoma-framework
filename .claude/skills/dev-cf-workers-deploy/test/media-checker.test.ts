@@ -286,7 +286,12 @@ function assetsStub(options: { etag?: string; contentLength?: boolean; frozen?: 
           request.method === "HEAD" ? null : MEDIA_BYTES.slice(),
           { status: 200, headers },
         );
-        if (options.frozen === true) Object.freeze(response.headers);
+        if (options.frozen === true) {
+          const immutable = (): never => { throw new TypeError("Can't modify immutable headers."); };
+          response.headers.set = immutable;
+          response.headers.append = immutable;
+          response.headers.delete = immutable;
+        }
         return response;
       },
     },
