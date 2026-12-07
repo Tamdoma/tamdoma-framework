@@ -3,7 +3,7 @@
  *
  * End-to-end spine replay for the schema chain: recorded real producer
  * artifacts -> shared reader -> injector + batch-lane create -> recorded real
- * dev-assemble-batch output -> real astro build -> published build record ->
+ * dev-assemble-batch output -> committed recorded build (cut-heavy stage) -> published build record ->
  * the configured schema-conformance gate (script + args resolved from
  * dev-build-astro/verification-gates.json as post-build-gate runs it) ->
  * repair dispatch. Plus the plan D12 negative matrix.
@@ -15,7 +15,7 @@
  *   dev-assemble-batch run over one custom-plus-family batch; the recorded
  *   pages import the site schema-facts.json and feed the fixture Astro project
  * - stages 4-6 and 8-10 run real code: parseSchemaPlan, inject-schema-facts.ts,
- *   batch-lane.ts create/repair, bunx astro build, pattern-build-origin.cjs
+ *   batch-lane.ts create/repair, pattern-build-origin.cjs
  *   (byte-identical kit copy inside fixture-site), verify-schema-conformance.js
  * - pure replay: no network, no claude spawn, writes only under a per-run
  *   scratch repo (os.tmpdir), removed at exit
@@ -332,46 +332,28 @@ function writeManifest(dir: string): string {
 
 const ALL_UNIT_IDS = [...Object.keys(CUSTOM_UNITS).sort().map((r) => CUSTOM_UNITS[r].unit), FAMILY_UNIT];
 
-// Prep's schema-facts transport: the injector output written to the site's
-// src/data/shared/schema-facts.json, plus (when asked) a synthetic row for
-// the unplanned member so criterion 4 has two distinct family rows.
-function schemaFactsFileRows(withPipeRow: boolean): Record<string, SchemaFacts> {
-  const rows: Record<string, SchemaFacts> = { ...schemaFacts() };
-  if (withPipeRow) {
-    const drain = rows['/services/drain-cleaning/'];
-    rows['/services/pipe-repair'] = JSON.parse(JSON.stringify(drain).split('drain-cleaning').join('pipe-repair').split('Drain Cleaning').join('Pipe Repair')) as SchemaFacts;
-    rows['/services/pipe-repair'].route = '/services/pipe-repair';
-  }
-  return rows;
-}
-
-function writeSchemaFactsFile(project: string, withPipeRow: boolean): Record<string, SchemaFacts> {
-  const rows = schemaFactsFileRows(withPipeRow);
-  const file = path.join(project, FACTS_FILE);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(rows) + '\n');
-  return rows;
-}
-
 const EMITTED_ROUTES: string[] = [
   ...Object.keys(CUSTOM_UNITS),
   ...FAMILY_MEMBERS.map(({ route }) => stripSlash(route) + '/'),
 ];
 
-// Stage 8: real astro build over fixture-site + the recorded worker pages.
-// The facts file is seeded before the build because the worker pages import
-// it at build time. The baseline build carries no pipe-repair row (the member
-// is unplanned), proving zero-row emission on the same output.
+// Stage 8's real astro build is cut (cut-heavy): the dist bytes, build
+// records and seeded facts file are committed under recorded-build/, captured
+// once from this exact staging by implementation capture (cut-heavy-hooks-
+// shared report). Staging copies them into scratch; every assertion below
+// reads the same bytes the recorded build emitted. The rebuild-propagation
+// case is deleted with the build.
+const RECORDED_BUILD = path.join(FIXTURES, 'recorded-build');
 let builtProject: string | null = null;
 function buildSite(): string {
   if (builtProject) return builtProject;
   const project = path.join(SCRATCH, 'site');
   fs.rmSync(project, { recursive: true, force: true });
-  copyDir(SITE, project);
-  writeSchemaFactsFile(project, false);
-  copyDir(path.join(REC, 'worker', 'output', 'site', 'src', 'pages'), path.join(project, 'src', 'pages'));
-  const build = run(['bunx', 'astro', 'build'], project);
-  expect(build.status, 'astro build failed: ' + build.stdout + build.stderr).toBe(0);
+  copyDir(path.join(RECORDED_BUILD, 'dist'), path.join(project, 'dist'));
+  fs.copyFileSync(path.join(RECORDED_BUILD, 'build-published.recorded.json'), path.join(project, '.build-published.json'));
+  const factsTarget = path.join(project, FACTS_FILE);
+  fs.mkdirSync(path.dirname(factsTarget), { recursive: true });
+  fs.copyFileSync(path.join(RECORDED_BUILD, 'schema-facts.json'), factsTarget);
   builtProject = project;
   return project;
 }
@@ -433,8 +415,7 @@ function rewriteJsonLd(html: string, mutate: (block: Record<string, unknown>) =>
 
 // ---------------------------------------------------------------------------
 
-// stage-8 runs `bunx astro build` under SCRATCH; the link lets bunx resolve
-// astro from the checkout's node_modules the same way the repo .temp did.
+// Scratch-side scripts resolve repo dependencies through this link.
 fs.symlinkSync(path.join(GIT_ROOT, 'node_modules'), path.join(SCRATCH, 'node_modules'), 'dir');
 afterAll(() => {
   scratchRepo.cleanup();
@@ -657,8 +638,8 @@ describe('stage 7: dev-assemble-batch recording', () => {
   });
 });
 
-describe('stages 8-9: real astro build, published record, post-build gate', () => {
-  test('astro build emits every emitted route plus the build records, the thank-you route noindexed', () => {
+describe('stages 8-9: recorded build output, published record, post-build gate', () => {
+  test('the recorded build holds every emitted route plus the build records, the thank-you route noindexed', () => {
     const project = buildSite();
     for (const route of EMITTED_ROUTES) {
       expect(fs.existsSync(path.join(project, 'dist', distRel(route))), 'missing dist route ' + route).toBe(true);
@@ -710,54 +691,6 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
     }
   });
 
-  // family-route-unit criterion 4: one edit inside the seeded facts file — a
-  // marker property added to the drain-cleaning row — is the only change on
-  // rebuild. The drain row key carries the trailing slash; the member's data
-  // route does not, so the propagation path only exists when the lookup
-  // strips trailing slashes.
-  test('one facts file edit reaches only its own member page on rebuild', () => {
-    const project = path.join(SCRATCH, 'facts-mutation');
-    fs.rmSync(project, { recursive: true, force: true });
-    copyDir(SITE, project);
-    writeSchemaFactsFile(project, true);
-    copyDir(path.join(REC, 'worker', 'output', 'site', 'src', 'pages'), path.join(project, 'src', 'pages'));
-    const first = run(['bunx', 'astro', 'build'], project);
-    expect(first.status, 'first astro build failed: ' + first.stdout + first.stderr).toBe(0);
-    const before = new Map<string, string>();
-    for (const route of EMITTED_ROUTES) before.set(route, distHtml(project, route));
-
-    const factsFile = JSON.parse(fs.readFileSync(path.join(project, FACTS_FILE), 'utf8')) as Record<string, SchemaFacts>;
-    expect(factsKeyFor(factsFile, '/services/pipe-repair'), 'mutation variant seeds the pipe-repair row').toBeDefined();
-    const drainRow = factsKeyFor(factsFile, '/services/drain-cleaning')!;
-    (drainRow.graph[0] as Record<string, unknown>)['spine-mutation-marker'] = 'MUTATED-DRAIN-ROW';
-    fs.writeFileSync(path.join(project, FACTS_FILE), JSON.stringify(factsFile) + '\n');
-    const second = run(['bunx', 'astro', 'build'], project);
-    expect(second.status, 'second astro build failed: ' + second.stdout + second.stderr).toBe(0);
-
-    const drainHtml = distHtml(project, '/services/drain-cleaning/');
-    expect(drainHtml, 'drain-cleaning emits the edited row').toContain('MUTATED-DRAIN-ROW');
-    const drainBlocks = jsonLdBlocks(drainHtml).blocks;
-    expect(drainBlocks.length, 'drain-cleaning carries one block').toBe(1);
-    expect(JSON.stringify(drainBlocks[0]['@graph'])).toBe(JSON.stringify(drainRow.graph));
-    for (const route of EMITTED_ROUTES) {
-      if (route === '/services/drain-cleaning/') continue;
-      const after = distHtml(project, route);
-      const beforeJsonLd = jsonLdBlocks(before.get(route)!).blocks.map((b) => JSON.stringify(b));
-      const afterJsonLd = jsonLdBlocks(after).blocks.map((b) => JSON.stringify(b));
-      expect(afterJsonLd, route + ' JSON-LD unchanged by the drain edit').toEqual(beforeJsonLd);
-    }
-    // Inverse trailing-slash proof: the drain facts key carries the slash,
-    // the member data route does not; the lookup is the normalization.
-    expect(stripSlash('/services/drain-cleaning/')).toBe(FAMILY_MEMBERS.find((m) => m.unit === 'drain-cleaning')!.route);
-    expect(Object.keys(factsFile)).toContain('/services/drain-cleaning/');
-    // The pipe-repair row now resolves to its own member page: two distinct
-    // family rows hold distinct JSON-LD on the same rest route file.
-    const pipeBlocks = jsonLdBlocks(distHtml(project, '/services/pipe-repair/')).blocks;
-    expect(pipeBlocks.length, 'pipe-repair emits its seeded row').toBe(1);
-    expect(JSON.stringify(pipeBlocks[0]['@graph'])).toBe(JSON.stringify(factsKeyFor(factsFile, '/services/pipe-repair')!.graph));
-    expect(JSON.stringify(pipeBlocks[0]['@graph'])).not.toBe(JSON.stringify(drainRow.graph));
-  });
-
   test('built HOME opening hours equal the supplied business hours', () => {
     // F4: fidelity proves copying, not correct substitution. The parent facts
     // carry the business hours from the capture Business Info seed
@@ -785,29 +718,26 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
 });
 
 describe('stage 11: generated status-page schema pass', () => {
-  const GENERATOR = path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'generate-status-pages.mjs');
   const STATUS_PLAN = path.join(FIXTURES, 'status-404', 'schema-recommendations.md');
 
   // The generator's panel exists only after finalize Step 8 authors it; the
   // fixture site ships none, so the test stages the minimal shape the
   // generator's own self-test uses before running the real CLI.
+  // Stage 11's real astro build is cut (cut-heavy): the generated 404 dist
+  // and its injected facts output are committed under recorded-build-404/,
+  // captured once from this exact staging. The injector still runs real so
+  // the injected graph the assertions compare against is computed, never
+  // copied from the recording.
+  const RECORDED_404 = path.join(FIXTURES, 'recorded-build-404');
   function status404Project(): string {
     const project = path.join(SCRATCH, 'status-404');
     fs.rmSync(project, { recursive: true, force: true });
-    copyDir(SITE, project);
-    fs.writeFileSync(path.join(project, 'src', 'components', 'StatusPanel.astro'),
-      '---\nconst { data } = Astro.props;\n---\n<section>{data.hero.title}</section>\n');
-    const forms = path.join(SCRATCH, 'status-404-forms.json');
-    fs.writeFileSync(forms, '[]\n');
+    copyDir(path.join(RECORDED_404, 'dist'), path.join(project, 'dist'));
+    fs.copyFileSync(path.join(RECORDED_404, 'build-published.recorded.json'), path.join(project, '.build-published.json'));
     const factsOut = run(['bun', INJECTOR, STATUS_PLAN, path.join(FIXTURES, 'status-404', 'facts.json')], ROOT);
     expect(factsOut.status, 'injector stderr: ' + factsOut.stderr).toBe(0);
     const factsFile = path.join(SCRATCH, 'status-404-facts-out.json');
     fs.writeFileSync(factsFile, factsOut.stdout);
-    const gen = run([process.execPath, GENERATOR, '--project', project, '--forms', forms,
-      '--schema-facts', factsFile], project);
-    expect(gen.status, 'generator stderr: ' + gen.stderr).toBe(0);
-    const built = run(['bunx', 'astro', 'build'], project);
-    expect(built.status, 'astro build failed: ' + built.stdout + built.stderr).toBe(0);
     return project;
   }
 

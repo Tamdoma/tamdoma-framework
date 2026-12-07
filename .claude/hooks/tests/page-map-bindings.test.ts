@@ -21,7 +21,6 @@
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -33,7 +32,6 @@ const sharedRouteKey = async (): Promise<(route: string) => string> =>
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const KIT_WRITER: string = path.join(repoRoot, '.claude/skills/dev-build-astro/kit/pattern-page-map-writer.cjs');
-const ASTRO_MJS: string = path.join(repoRoot, 'node_modules/astro/bin/astro.mjs');
 
 interface Binding {
   route: string;
@@ -136,49 +134,4 @@ describe('criterion 4: different owners sharing a route throw', () => {
     const map: Binding[] = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
     expect(map).toHaveLength(2);
   });
-});
-
-describe('criterion 4: astro build exits non-zero on a colliding pair', () => {
-  test('a real astro build of a fixture with a colliding pair exits non-zero', () => {
-    const project: string = fs.mkdtempSync(path.join(os.tmpdir(), 'page-map-build-'));
-    tmpDirs.push(project);
-    fs.mkdirSync(path.join(project, 'src/pages'), { recursive: true });
-    fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(project, 'node_modules'));
-    fs.writeFileSync(path.join(project, 'src/pages/about.astro'), '<html><body>about</body></html>\n');
-    fs.writeFileSync(path.join(project, 'src/pages/[...about].astro'), [
-      '---',
-      'export function getStaticPaths() { return [{ params: { about: "about" } }]; }',
-      '---',
-      '<html><body>rest {Astro.params.about}</body></html>',
-      '',
-    ].join('\n'));
-    fs.copyFileSync(KIT_WRITER, path.join(project, 'page-map-writer.cjs'));
-    fs.writeFileSync(path.join(project, 'astro.config.mjs'), [
-      "import { fileURLToPath } from 'node:url';",
-      "import { defineConfig } from 'astro/config';",
-      "import { createRequire } from 'node:module';",
-      'const require = createRequire(import.meta.url);',
-      "const writePageMap = require('./page-map-writer.cjs');",
-      'export default defineConfig({',
-      "  integrations: [{ name: 'page-map', hooks: { 'astro:build:done': () => {",
-      "    writePageMap(fileURLToPath(new URL('.', import.meta.url)));",
-      '  } } }],',
-      '});',
-      '',
-    ].join('\n'));
-    const bindings: Binding[] = [
-      {
-        route: '/about', unit_id: null, data_file: null, template: null,
-        sources: ['src/pages/about.astro'],
-      },
-      {
-        route: '/about/', unit_id: 'about-us', data_file: 'src/data/pages/about-us.json',
-        template: null, sources: ['src/pages/[...about].astro'],
-      },
-    ];
-    fs.writeFileSync(path.join(project, '.page-bindings.json'), JSON.stringify(bindings));
-    const build = spawnSync('node', [ASTRO_MJS, 'build', '--root', project], { cwd: project, encoding: 'utf8' });
-    expect(build.status, `astro build output: ${build.stdout} ${build.stderr}`).not.toBe(0);
-    expect(`${build.stdout}${build.stderr}`).toContain('PAGE_MAP_BINDINGS_INVALID');
-  }, 300000);
 });

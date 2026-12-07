@@ -117,7 +117,7 @@ for (const name of caseNames) {
   test(`criterion 1: recorded dispatch completes through the real hooks: ${name}`, () => {
     const notice = completeThroughHooks(readRecording(name));
     expect(notice.outcome, `completion notice: ${notice.line}`).toBe('passed');
-  }, { timeout: 120000 });
+  });
 }
 
 test('criterion 2: the no-change worker changed no file', () => {

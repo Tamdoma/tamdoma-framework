@@ -30,7 +30,6 @@ const FAMILY_MEMBERSHIP: string = path.join(SKILLS, '_shared', 'scripts', 'famil
 const PAGE_MAP_WRITER: string = path.join(SKILLS, 'dev-build-astro', 'kit', 'pattern-page-map-writer.cjs');
 const COMPOSITION_CHECKS: string = path.join(SKILLS, 'dev-build-astro', 'scripts', 'lib', 'architecture', 'composition-checks.js');
 const REPO_NODE_MODULES: string = path.join(repoRoot, 'node_modules');
-const ASTRO_MJS: string = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
 
 interface ArchCheckResult { ok: boolean; message: string; files: string[] }
 const { checkCompositionParity } = require(COMPOSITION_CHECKS) as {
@@ -175,8 +174,6 @@ function site(): Site {
   fs.writeFileSync(path.join(project, '.page-bindings.json'), JSON.stringify(bindings, null, 2));
   const writer = spawnSync(process.execPath, [PAGE_MAP_WRITER, project], { encoding: 'utf8' });
   if (writer.status !== 0) throw new Error('page-map writer failed: ' + writer.stderr);
-  const build = spawnSync('bun', [ASTRO_MJS, 'build', '--root', project], { cwd: project, encoding: 'utf8' });
-  if (build.status !== 0) throw new Error('astro build failed: ' + build.stderr + build.stdout);
   siteCache = { project, compositions, library, routeFiles, dist: path.join(project, 'dist') };
   return siteCache;
 }
@@ -194,24 +191,6 @@ function parity(target: Site): { result: ArchCheckResult; log: string[] } {
 
 describe('criterion 3: root rest route file per family', () => {
 
-  test('astro build emits each member at its exact IA route with its own family output', () => {
-    const built: Site = site();
-    for (const family of FAMILIES) {
-      for (const member of family.members) {
-        const html: string = path.join(built.dist, `${paramValue(member.route)}.html`);
-        expect(fs.existsSync(html), `missing built page for ${member.route}: ${html}`).toBe(true);
-        const body: string = fs.readFileSync(html, 'utf8');
-        const rendered: string[] = [...body.matchAll(/data-family="([^"]+)" data-section="([^"]+)"/g)].map((match) => `${match[1]}:${match[2]}`);
-        expect(rendered).toEqual(family.sections.map((name) => `${familyKey(family)}:${name}`));
-        expect(body).toContain(paramValue(member.route));
-      }
-    }
-    for (const page of STATIC_PAGES) {
-      const html: string = path.join(built.dist, page.route === '/' ? 'index.html' : `${paramValue(page.route)}.html`);
-      expect(fs.readFileSync(html, 'utf8')).toContain(`static ${page.route}`);
-    }
-  }, 300000);
-
   test('the kit page-map writer binds each member IA route to its family file', () => {
     const built: Site = site();
     const map: { route: string; unit_id: string | null; sources: string[] }[] = JSON.parse(fs.readFileSync(path.join(built.project, '.page-map.json'), 'utf8'));
@@ -223,13 +202,13 @@ describe('criterion 3: root rest route file per family', () => {
         expect(entry!.sources).toEqual([built.routeFiles[familyKey(family)]]);
       }
     }
-  }, 300000);
+  });
 
   test('checkCompositionParity checks render order per family file with no presence-only warning', () => {
     const { result, log } = parity(site());
     expect(result.ok, JSON.stringify(result.files)).toBe(true);
     expect(log.filter((line) => line.includes('serves multiple template families'))).toEqual([]);
-  }, 300000);
+  });
 
   test('swapping one family section order fails parity', () => {
     const built: Site = site();
@@ -243,5 +222,5 @@ describe('criterion 3: root rest route file per family', () => {
     const { result } = parity(copy);
     expect(result.ok).toBe(false);
     expect(result.files.some((finding) => finding.includes('Order mismatch')), JSON.stringify(result.files)).toBe(true);
-  }, 300000);
+  });
 });

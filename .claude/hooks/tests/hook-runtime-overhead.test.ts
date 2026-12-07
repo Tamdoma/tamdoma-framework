@@ -19,7 +19,7 @@ function test(name: string, fn: () => void): void {
     invalidateCache();
     fs.mkdirSync(STATE_DIR, { recursive: true });
     fn();
-  }, { timeout: 120000 });
+  });
 }
 
 function readRepoFile(relativePath: string): string {

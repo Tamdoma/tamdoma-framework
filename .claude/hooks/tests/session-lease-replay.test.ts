@@ -631,7 +631,7 @@ test('r5-c1: spawned refusal under a held lease leaves state untouched', () => {
   ).toBe(true);
   expect(leaseRawAt(), 'lease bytes unchanged after refusal').toBe(leaseBefore);
   expect(lockExists(), 'no lock file left by refused admission').toBe(false);
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Group 2: fork bind scoping (in-process)
@@ -679,7 +679,7 @@ test('r5-c2i: owner fork binds; refresh and non-scoped predicates never touch th
     expect(dispatches()[pos2Key]?.agent_id, 'positional bound under foreign lease').toBe('pos-agent-2');
     expect(leaseAt()?.session_id, 'non-scoped events never take the lease').toBe(SESSION_A);
   });
-}, { timeout: 30000 });
+});
 
 // ============================================================================
 // Group 3: late events from the released owner (in-process)
@@ -728,7 +728,7 @@ test('r5-c3i: after release and B take, A late bind/stop/admission do not bind o
       }
     }
   });
-}, { timeout: 30000 });
+});
 
 // ============================================================================
 // Group 4: lease admission per checkout (in-process)
@@ -770,7 +770,7 @@ test('r5-c4i: foreign lease refuses admission; take, re-take and per-checkout le
       setRepoRootOverride(TEMP_ROOT);
     }
   });
-}, { timeout: 30000 });
+});
 
 // ============================================================================
 // Group 5: refresh, throttle and the idle boundary (in-process)
@@ -803,7 +803,7 @@ test('r5-c5i: delayed refresh is inert; throttled last_seen holds 30m and frees 
     expect(free.status, 'C takes past 31 idle minutes').toBe('owner');
     expect(leaseAt()?.session_id).toBe(SESSION_C);
   });
-}, { timeout: 30000 });
+});
 
 // ============================================================================
 // Group 6: release races (spawned — the lock is cross-process)
@@ -857,7 +857,7 @@ test('r5-c6a: release races admission, binding and hook completion without deadl
   if (stateField('phase') === 'p2') {
     expect(dispatches()[dispatchKey(argsComp)]?.completed_at !== undefined, 'advanced completion finalized').toBe(true);
   }
-}, { timeout: 120000 });
+});
 
 test('r5-c6b: release races advance-phase and checkpoint approval', async () => {
   // advance-phase runs under the lease lock only; it finishes either way.
@@ -907,7 +907,7 @@ test('r5-c6b: release races advance-phase and checkpoint approval', async () => 
   expect(hookState().checkpoint_gate, 'gate resolved').toBe(undefined);
   expect(stateField('phase'), 'checkpoint phase advanced').toBe('p2');
   expect(lockExists(), 'no lock after approval race').toBe(false);
-}, { timeout: 120000 });
+});
 
 // c6d's mechanism in-process: a completed dispatch driven under the
 // admission-held lease lock advances progression (what reconcileOneInline
@@ -1000,7 +1000,7 @@ test('r5-c6di: dispatch completion under the admission lease lock drains pending
     expect(leaseAt()?.session_id, 'B holds the lease').toBe(SESSION_B);
     expect(lockExists(), 'no lock left').toBe(false);
   });
-}, { timeout: 30000 });
+});
 
 // ============================================================================
 // Group 7: post-release unowned and expired files (in-process)
@@ -1048,4 +1048,4 @@ test('r5-c7i: pre-take late ops are unowned; expired file runs zero callbacks', 
     refreshLease(SESSION_B, staleAt + LEASE_IDLE_MS + 1000);
     expect(leaseRawAt(), 'expired file neither renewed nor taken').toBe(staleRaw);
   });
-}, { timeout: 30000 });
+});

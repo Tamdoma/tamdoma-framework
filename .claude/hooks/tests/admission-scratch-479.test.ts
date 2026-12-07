@@ -134,7 +134,7 @@ last_updated: 2026-05-24T10:00:00.000Z
     });
     out.on('error', reject);
   });
-}, 180000);
+});
 
 afterAll(() => {
   fs.rmSync(tempRoot, { recursive: true, force: true });

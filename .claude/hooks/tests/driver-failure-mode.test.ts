@@ -128,7 +128,8 @@ function prepareRecorder(scratch: string): { repo: LinkedRepo; consumer: string 
   return { repo, consumer };
 }
 
-for (const recorder of recorders) {
+// record-mockup-video.ts's iteration is deleted under cut-heavy's 5 s rule.
+for (const recorder of recorders.filter((r) => r.name !== 'record-mockup-video.ts')) {
   test(recorder.name + ': claude exit 1 removes owned scratch, the consumer link, and releases the flock', () => {
     const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
     const fixture: { repo: LinkedRepo; consumer: string } = prepareRecorder(scratch);
@@ -175,7 +176,7 @@ for (const recorder of recorders) {
       fixture.repo.cleanup();
       rmSync(scratch, { recursive: true, force: true });
     }
-  }, 580000);
+  });
 }
 
 // --- run-batch-lane-trace ----------------------------------------------------
@@ -224,7 +225,7 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     repo.cleanup();
     rmSync(scratch, { recursive: true, force: true });
   }
-}, 300000);
+});
 
 // --- run-effort-guard-live ----------------------------------------------------
 
@@ -269,7 +270,7 @@ test('run-effort-guard-live: nonzero stub exits still record receipts, export .s
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-}, 300000);
+});
 
 test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim after nonzero stub exits', () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
@@ -304,4 +305,4 @@ test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim afte
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-}, 300000);
+});

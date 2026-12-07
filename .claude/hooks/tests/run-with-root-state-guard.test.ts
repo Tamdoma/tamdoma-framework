@@ -406,7 +406,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
-  }, 15000);
+  });
 }
 
 test('a stage child killed alone prints its signal line and exits non-zero', async () => {
@@ -432,7 +432,7 @@ test('a stage child killed alone prints its signal line and exits non-zero', asy
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
-}, 15000);
+});
 
 function laneTimelineScripts(stageName: string, mode: string, lanes: string[], sleepMs: number): Record<string, string> {
   const scripts: Record<string, string> = {};
@@ -472,7 +472,7 @@ test('parallel --no-exit-on-error waits for slow child and preserves failing exi
     expect(fs.existsSync(path.join(root, 'slow-done.txt')), '--no-exit-on-error should wait for slow child side effect').toBe(true);
     expect(result.stderr.includes('preservation violation'), '--no-exit-on-error run should not report state drift').toBe(false);
   });
-}, 20000);
+});
 
 function laneFixture(run: (root: string, scripts: Record<string, string>) => void): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lane-limit-'));
@@ -508,7 +508,7 @@ test('TAMDOMA_VERIFY_JOBS caps running lanes, runs every lane and preserves the 
       expect(fs.existsSync(path.join(root, `${lane}.txt`)), `${lane} should have run to completion`).toBe(true);
     }
   });
-}, 30000);
+});
 
 for (const bad of ['0', '-1', 'abc']) {
   test(`TAMDOMA_VERIFY_JOBS=${JSON.stringify(bad)} stops the run before any lane starts naming the variable and value`, () => {
@@ -528,7 +528,7 @@ for (const bad of ['0', '-1', 'abc']) {
       expect(fs.existsSync(path.join(root, 'lane-a.txt')), 'lane-a must not have started').toBe(false);
       expect(fs.existsSync(path.join(root, 'lane-b.txt')), 'lane-b must not have started').toBe(false);
     });
-  }, 15000);
+  });
 }
 
 test('without TAMDOMA_VERIFY_JOBS every parallel lane starts without waiting', () => {
@@ -541,7 +541,7 @@ test('without TAMDOMA_VERIFY_JOBS every parallel lane starts without waiting', (
     expect(result.status, 'unlimited run should pass').toBe(0);
     expect(lanePeak(root, lanes), 'unset should start every lane at once').toBe(3);
   });
-}, 30000);
+});
 
 test('TAMDOMA_VERIFY_JOBS runs a sequential stage one lane at a time in order', () => {
   laneFixture((root) => {
@@ -558,7 +558,7 @@ test('TAMDOMA_VERIFY_JOBS runs a sequential stage one lane at a time in order', 
     expect(fs.readFileSync(path.join(root, 'order.txt'), 'utf8'), 'lanes should run in declaration order').toBe('a\nb\n');
     expect(lanePeak(root, ['seq-a', 'seq-b']), 'sequential stage should run one lane at a time').toBeLessThanOrEqual(1);
   });
-}, 30000);
+});
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   for (const target of ['process-group', 'runner'] as const) {
@@ -606,7 +606,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
-  }, 15000);
+  });
   }
 }
 

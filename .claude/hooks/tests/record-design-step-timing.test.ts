@@ -282,7 +282,7 @@ test('the homepage caller pre-advance step logs live and attempt elapsed before 
     resetRepoRootCache();
     resetWorkspaceCache();
   }
-}, 120000);
+});
 
 // --- Full caller wiring: runDesignPhase writes step rows pre-advance -------
 
@@ -497,4 +497,4 @@ test('runDesignPhase writes design-step rows through its batch callback while th
     resetRepoRootCache();
     resetWorkspaceCache();
   }
-}, 120000);
+});

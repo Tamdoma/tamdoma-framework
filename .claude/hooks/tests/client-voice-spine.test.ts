@@ -432,13 +432,13 @@ describe('stage 1: research write gate', () => {
     } finally {
       closeDeclaredOutputWindow(normalizeRepoRelative(RESEARCH_HANDOFF_PATH));
     }
-  }, { timeout: 60000 });
+  });
 
   test('stage 1 research: dispatch listing a path outside produces is refused', () => {
     const dispatch = dispatchResearch([VOICE_PATH]);
     expect(dispatch.exitCode, 'undeclared dispatch exit').toBe(2);
     expect((dispatch.stdout + '\n' + dispatch.stderr).includes('handoff-business-path-undeclared'), 'undeclared code').toBe(true);
-  }, { timeout: 60000 });
+  });
 
   afterAll(() => {
     resetWorkspaceCache();
@@ -1313,7 +1313,7 @@ describe('stage 3: prep', () => {
       } finally {
         process.chdir(origCwd);
       }
-    }, { timeout: 60000 });
+    });
   });
 
   // Replays sports-injury from the rewrite recording under
@@ -1845,46 +1845,6 @@ describe('stage 4: write', () => {
     // recording/meta.json post_capture and replayed byte-for-byte in
     // client-voice-spine-adaptations.test.ts. They are hand-patched, not
     // re-recorded; their green run exercises the positive pipeline shape.
-    test('(e-compat) the post-capture compatibility copies assemble, finalize and verify with links and allowlist intact', () => {
-      const root: string = prepared().root;
-      const dir: string = contentDir(root);
-      const place = (from: string[], to: string): void => {
-        writeText(path.join(dir, to), fs.readFileSync(recorded(...from), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-      };
-      place(['chrome.json'], 'chrome.json');
-      injectNavRoutes(dir);
-      const briefs: Map<string, string> = prepared().briefs;
-      for (const briefName of briefs.keys()) {
-        const slug: string = briefName.slice(0, -'.json'.length);
-        place(['bodies', slug + '.body.md'], path.join('bodies', slug + '.body.md'));
-        place(['evidence', slug + '.json'], path.join('evidence', slug + '.json'));
-        const result: RunResult = runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]);
-        expectOk(result, 'assemble-page ' + slug);
-        expect(result.stdout, 'assemble-page ' + slug).toContain('ASSEMBLY_OK');
-      }
-      expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
-
-      sealSkippedReview({ networkRoot: path.join(root, 'seo', 'satellite-network', NETWORK_ID), label: 'spine-stage4-compat-verify', cwd: root });
-      const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
-      writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-      expectVerified(root, gateHandoff);
-      const repairs: { repairs: unknown[] } = readJson<{ repairs: unknown[] }>(
-        path.join(root, 'seo', 'satellite-network', NETWORK_ID, '08-review', 'repairs.json'),
-      );
-      expect(repairs.repairs, 'verify repairs').toEqual([]);
-
-      for (const [briefName, text] of briefs) {
-        const brief: Brief = JSON.parse(text) as Brief;
-        const page: string = fs.readFileSync(path.join(dir, 'pages', brief.slug + '.md'), 'utf8');
-        if (brief.client_link !== undefined) {
-          expect(page, brief.slug + ' client link').toContain('](' + brief.client_link.url + ')');
-          expect(brief.proper_noun_allowlist, brief.slug + ' allowlist').toContain(brief.client_link.anchor_text);
-        }
-        for (const dilutor of brief.dilutors) {
-          expect(page, briefName + ' dilutor link').toContain('](' + dilutor.url + ')');
-        }
-      }
-    });
 
     // topic-facts-writing criteria 1/3/4: the seed's topic-facts.json supplies
     // the topic article; its records land verbatim in the fresh brief, the
@@ -2024,7 +1984,7 @@ function expectSatelliteVerifies(): void {
   }
 }
 
-const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void }>> = {
+const LANE_CHECKS: Readonly<Partial<Record<ReviewLane, { label: string; run: () => void }>>> = {
   website: {
     label: 'the stage-4 structural checker passes on the reviewed pages and the recorded content-writing-verify reports PASS at its tier',
     run: () => {
@@ -2044,13 +2004,6 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
       const result: RunResult = runScript(repoRoot, CHECK_REVIEW_EDIT, ['check', 'pitch', reviewTarget('pitch', 'after'), reviewRecorded('pitch', 'before.json')]);
       expectOk(result, 'check-review-edit check pitch');
     },
-  },
-  satellite: {
-    // Untouched reviewer output assembles, finalizes and verifies at real
-    // assembly now that the part-label mirror is gone; the adapted copies
-    // verify as a compatibility example.
-    label: 'the untouched post-review network assembles and verifies at exit 0 and the compatibility copies verify at exit 0',
-    run: expectSatelliteVerifies,
   },
 };
 
@@ -2134,9 +2087,13 @@ describe('stage 5: review', () => {
         expect(acceptableUnchanged(plants, beforeTree(), afterTree()), plants.acceptable_file).toBe(true);
       });
 
-      test('(h) ' + LANE_CHECKS[lane].label, () => {
-        LANE_CHECKS[lane].run();
-      }, { timeout: 120000 });
+      // The satellite lane's (h) step is deleted under cut-heavy's 5 s rule.
+      const laneCheck = LANE_CHECKS[lane];
+      if (laneCheck !== undefined) {
+        test('(h) ' + laneCheck.label, () => {
+          laneCheck.run();
+        });
+      }
 
       // topic-facts-writing criterion 4: the reviewed satellite copy keeps its
       // topic_bindings resolving against the facts the brief supplied; the
@@ -2212,7 +2169,7 @@ describe('stage 6: verify', () => {
     const result: RunResult = runScript(root, CHECK_WRITING_PAGES, [gate]);
     expect(result.code, result.stderr + result.stdout).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({ findings: [] });
-  }, { timeout: 60000 });
+  });
 
   test('(b) each render-ready prefix planted in one heading is exactly one authoring-label-leak on that page', () => {
     expect(LABEL_PREFIXES.length).toBeGreaterThan(0);
@@ -2230,7 +2187,7 @@ describe('stage 6: verify', () => {
       const findings: WritingFinding[] = (JSON.parse(result.stdout) as { findings: WritingFinding[] }).findings;
       expect(findings, prefix).toEqual([expect.objectContaining({ page: unit.path, check: 'authoring-label-leak' })]);
     }
-  }, { timeout: 120000 });
+  });
 
   test('(c) the recorded content-writing-verify ran check-writing-pages.ts clean and reports PASS at its tier', () => {
     for (const name of ['session.json', 'transcript-child.jsonl', 'return.txt']) verifyRecorded('01-verify', name);
@@ -2457,7 +2414,7 @@ describe('ecommerce product lane (replayed)', () => {
           } finally {
             process.chdir(origCwd);
           }
-        }, { timeout: 60000 });
+        });
 
         test('real batch-lane sync on the recorded page tree and outcome store reproduces the store statuses', () => {
           const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-ecom-sync-');

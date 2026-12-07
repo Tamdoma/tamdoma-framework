@@ -208,7 +208,7 @@ repairs:
   // write-satellite-batch pins claude-sonnet-5-5/high -> sonnet-group slot 6.
   const pre = runPretool('meta-batch-slot-6', handoffRel, 'sess-repair-seo-c1');
   expect(pre.status, 'repair dispatch to the gate phase is admitted: ' + pre.stderr + pre.stdout).toBe(0);
-}, { timeout: 120000 });
+});
 
 test('content-verify slot dispatch still admits the phase own skill write-satellite-content', () => {
   seedSeo();
@@ -240,7 +240,7 @@ test('content-verify slot dispatch still admits the phase own skill write-satell
   writeFile('.temp/repair-skill-admission-test/providers.json', '{}\n');
   const pre = runPretool('meta-batch-slot-7', '/' + rel(handoffRel), 'sess-repair-seo-c2a');
   expect(pre.status, 'own-skill dispatch stays admitted: ' + pre.stderr + pre.stdout).toBe(0);
-}, { timeout: 120000 });
+});
 
 test('content-verify slot dispatch refuses a foreign batch skill naming both admitted skills', () => {
   seedSeo();
@@ -264,7 +264,7 @@ test('content-verify slot dispatch refuses a foreign batch skill naming both adm
   expect(pre.status, 'foreign batch skill must be refused').toBe(2);
   expect(combined.includes('write-satellite-content'), 'refusal names the phase skill: ' + combined).toBe(true);
   expect(combined.includes('write-satellite-batch'), 'refusal names the phase repairs_with: ' + combined).toBe(true);
-}, { timeout: 120000 });
+});
 
 // ---------------------------------------------------------------------------
 // website/local-business-website: site-client-review (checkpoint gate phase)
@@ -327,7 +327,7 @@ test('checkpoint gate refuses a repair handoff naming a gate phase later than th
   const combined = String(pre.stderr) + String(pre.stdout);
   expect(pre.status, 'later gate phase must be refused while the checkpoint is pending').toBe(2);
   expect(/checkpoint/i.test(combined), 'block comes from the checkpoint gate: ' + combined).toBe(true);
-}, { timeout: 120000 });
+});
 
 test('checkpoint gate admits a repair handoff naming the checkpoint own gate phase', () => {
   seedWebsite('site-client-review');
@@ -335,4 +335,4 @@ test('checkpoint gate admits a repair handoff naming the checkpoint own gate pha
   const handoffRel = emitReviewRepairHandoff('sarep-b');
   const pre = runPretool('meta-batch-slot-1', handoffRel, 'sess-repair-web-c6b');
   expect(pre.status, 'repair to the pending checkpoint own phase is admitted: ' + pre.stderr + pre.stdout).toBe(0);
-}, { timeout: 120000 });
+});

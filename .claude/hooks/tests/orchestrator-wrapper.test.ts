@@ -138,7 +138,7 @@ test('image bootstrap handoff inputs compose, dispatch, and deliver the exact fi
   expect(missingSiteError === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-2]', 'image handoff should fail with the named missing-site error').toBe(true);
 
   expect(existsSync(networkLedgerPath(networkId)), 'fixture ledger should remain available through assertions').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('ia handoff inputs compose, dispatch, and deliver the exact six fields', async () => {
   writeFixture();
@@ -172,7 +172,7 @@ test('ia handoff inputs compose, dispatch, and deliver the exact six fields', as
 
   const missingSiteError = captureThrownMessage(() => buildIaHandoffInputs(config, 'site-9', siteRoot, networkId));
   expect(missingSiteError === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-9]', 'ia handoff should fail with the named missing-site error').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('the network README names one satellite token home and rules out the scratch folder', () => {
   const readme = readRepoFile(SATELLITE_README);
@@ -276,7 +276,7 @@ test('content weave handoff inputs carry the network providers path', async () =
   expect(JSON.stringify(cliInputs) === JSON.stringify(built), 'runtime content-weave handoff command should emit the built inputs').toBe(true);
   expect(isAbsolute(built.providers_path), `providers_path should be absolute: ${built.providers_path}`).toBe(true);
   expect(built.providers_path.endsWith('00-network/providers.json'), `providers_path should carry the network dossier suffix: ${built.providers_path}`).toBe(true);
-}, { timeout: 30000 });
+});
 
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });

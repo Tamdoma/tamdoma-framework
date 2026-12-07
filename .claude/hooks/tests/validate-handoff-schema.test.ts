@@ -6281,7 +6281,7 @@ describe('blueprint-output-declarations', () => {
       expect(refusal.exitCode !== 0, `preparer must refuse invalid slug ${JSON.stringify(invalidSlug)}`).toBe(true);
       expect(stderr.includes(JSON.stringify({ received: invalidSlug })), `preparer refusal must name the received slug: ${stderr}`).toBe(true);
     }
-  }, { timeout: 120000 });
+  });
 
   test('every non-manual shipped phase has a complete canonical handoff encoding or an explicit sibling block', () => {
     fs.mkdirSync(SHARED_BUSINESS_DIR, { recursive: true });

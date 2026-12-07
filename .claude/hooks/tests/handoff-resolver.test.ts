@@ -1258,7 +1258,7 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
   expect(report.draft_handoff.inputs?.chosen_variant_path, 'Draft handoff should carry interpolated final path').toBe('/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html');
   expect(report.ambiguous_fields.length === 0, 'Real blueprint final path should not produce ambiguity').toBe(true);
   restoreWorkspace();
-}, { timeout: 120000 });
+});
 
 test('resolver CLI with no arguments exits non-zero and prints usage on stderr', () => {
   const projectFlag = '[--project <name>]';
@@ -1272,7 +1272,7 @@ test('resolver CLI with no arguments exits non-zero and prints usage on stderr',
   expect(result.status !== 0, 'CLI usage should fail without draft args').toBe(true);
   expect(result.stdout.trim(), 'CLI usage failure should not emit stdout JSON').toBe('');
   assertContains(result.stderr, projectFlag, 'CLI usage must expose --project');
-}, { timeout: 120000 });
+});
 
 test('page-assembly bare producer glob is ambiguous when multiple variants exist', () => {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
@@ -1921,7 +1921,7 @@ test('unknown overlay top-level key makes CLI exit non-zero without stdout JSON'
   expect(result.status !== 0, 'CLI should fail').toBe(true);
   expect(result.stdout.trim(), 'CLI should not emit JSON on stdout').toBe('');
   assertContains(result.stderr, 'Unknown overlay top-level key', 'CLI should explain unknown key');
-}, { timeout: 120000 });
+});
 
 test('CLI rejects a requested blueprint that differs from the active effective sequence', () => {
   setBlueprintState('global/fixture-extension-proof', 'fixture-base-start');
@@ -1944,7 +1944,7 @@ test('CLI rejects a requested blueprint that differs from the active effective s
   expect(result.status !== 0, 'CLI should reject blueprint identity mismatch').toBe(true);
   expect(result.stdout.trim(), 'CLI mismatch should not emit a draft handoff').toBe('');
   assertContains(result.stderr, 'Handoff blueprint mismatch', 'CLI should explain the blueprint identity mismatch');
-}, { timeout: 120000 });
+});
 
 test('path-security-invalid overlay output makes CLI exit non-zero', () => {
   const overlayPath = path.join(TEST_DIR, 'bad-output-overlay.json');
@@ -1961,7 +1961,7 @@ test('path-security-invalid overlay output makes CLI exit non-zero', () => {
 
   expect(result.status !== 0, 'CLI should fail').toBe(true);
   assertContains(result.stderr, 'absolute Windows paths not allowed', 'CLI should explain path security failure');
-}, { timeout: 120000 });
+});
 
 test('CLI rejects the removed --subroutines flag', () => {
   const result = spawnSync('bun', [
@@ -1980,7 +1980,7 @@ test('CLI rejects the removed --subroutines flag', () => {
 
   expect(result.status !== 0, 'CLI should fail').toBe(true);
   assertContains(result.stderr, '--subroutines is removed', 'CLI should explain the removal');
-}, { timeout: 120000 });
+});
 
 test('CLI rejects removed singular selected-target flag', () => {
   const result = spawnSync('bun', [
@@ -1999,7 +1999,7 @@ test('CLI rejects removed singular selected-target flag', () => {
 
   expect(result.status !== 0, 'CLI should fail').toBe(true);
   assertContains(result.stderr, '--subroutines is removed', 'CLI should explain the removal');
-}, { timeout: 120000 });
+});
 
 test('CLI accepts repeated --prior-log flags', () => {
   const result = spawnSync('bun', [
@@ -2019,7 +2019,7 @@ test('CLI accepts repeated --prior-log flags', () => {
   });
 
   expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
-}, { timeout: 120000 });
+});
 
 test('direct draft of the apply-change route on meta-mapping inputs resolves with nothing missing', () => {
   // meta-row-change done-criterion 1: route apply-change requires only
@@ -2058,7 +2058,7 @@ test('direct draft of the apply-change route on meta-mapping inputs resolves wit
   expect(report.draft_handoff.inputs?.meta_mapping_path, 'mapping input round-trips').toBe('.temp/handoff-resolver-tests/meta-row/meta-mapping.md');
   expect(report.draft_handoff.inputs?.scope, 'no scope is required or injected').toBe(undefined);
   expect(report.draft_handoff.outputs?.deliverable_dir, 'deliverable_dir is the mapping folder').toBe('.temp/handoff-resolver-tests/meta-row/');
-}, { timeout: 120000 });
+});
 
 test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
   setBlueprintState('seo/satellite-network-v2', 'network-deploy');
@@ -2082,7 +2082,7 @@ test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
   const report = JSON.parse(result.stdout) as ResolverReport;
   expect(report.draft_handoff.inputs?.deploy_mode, 'Should carry satellite deploy_mode').toBe('satellite-network');
   expect(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'blueprint_phase'), 'Should report blueprint phase source').toBe(true);
-}, { timeout: 120000 });
+});
 
 test('CLI carries pitch blueprint phase inputs into deploy handoff', () => {
   setBlueprintState('pitch/client-pitch-presentation', 'deploy');
@@ -2106,7 +2106,7 @@ test('CLI carries pitch blueprint phase inputs into deploy handoff', () => {
   const report = JSON.parse(result.stdout) as ResolverReport;
   expect(report.draft_handoff.inputs?.deploy_mode, 'Should carry pitch deploy_mode').toBe('pitch');
   expect(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'blueprint_phase'), 'Should report blueprint phase source').toBe(true);
-}, { timeout: 120000 });
+});
 
 test('CLI overlay overrides blueprint phase inputs for required keys', () => {
   setBlueprintState('pitch/client-pitch-presentation', 'deploy');
@@ -2141,7 +2141,7 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
   expect(!report.missing_fields.some(field => field.key === 'site_id'), 'site_id exists only in the SKILL.md manifest, not the receiving per-pitch manifest').toBe(true);
   expect(!report.missing_fields.some(field => field.key === 'pitch_id'), 'pitch variant lane must not fire when overlay sets satellite').toBe(true);
   expect(report.missing_fields.every(field => field.key.startsWith('outputs.')), 'only output keys may be missing under the receiving manifest').toBe(true);
-}, { timeout: 120000 });
+});
 
 for (const [phase, skill] of [['outline', 'dev-create-pitch'], ['pitch-copy', 'write-draft-pitch-copy']] as const) {
   test(`CLI carries shared business path into pitch ${phase} handoff`, () => {
@@ -2167,7 +2167,7 @@ for (const [phase, skill] of [['outline', 'dev-create-pitch'], ['pitch-copy', 'w
     const report = JSON.parse(result.stdout) as ResolverReport;
     expect(report.draft_handoff.inputs?.business_data_path, 'Should carry canonical business_data_path').toBe('/.spec/shared/business/');
     expect(report.resolved_fields.some(field => field.key === 'business_data_path' && field.source === 'shared_business'), 'Should report shared_business source').toBe(true);
-  }, { timeout: 120000 });
+  });
 }
 
 test('pitch-copy handoff without business_data_path fails schema validation', () => {
@@ -3602,4 +3602,4 @@ test('technical SEO audit bind lines resolve deliverable_dir for preflight, craw
       restoreWorkspace();
     }
   }
-}, { timeout: 120000 });
+});

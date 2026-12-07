@@ -45,4 +45,4 @@ test('concurrent runtime mints can sweep the same broken links', async (): Promi
     }
     rmSync(root, { recursive: true, force: true });
   }
-}, 30000);
+});

@@ -165,7 +165,7 @@ test('s8-c1+c2: nested call reuses the held context; unrelated call waits on the
 
   expect(heldRef!.active, 'context deactivated once the admission settled').toBe(false);
   expect(lockExists(), 'no lock file left after admission and contender').toBe(false);
-}, { timeout: 30000 });
+});
 
 test('s8-c3: rejected admission leaves no active context and no lock; next call acquires', async () => {
   let seen: HeldLease | null = null;

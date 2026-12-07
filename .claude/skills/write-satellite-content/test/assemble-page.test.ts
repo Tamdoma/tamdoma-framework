@@ -1440,7 +1440,7 @@ describe('criterion 4a: assembled titles carry the sourced display_title', () =>
     expect(frontmatterTitle('site-1', homePage.slug)).toBe(homePage.display_title);
     const homePersona = readJson<{ business_name: string }>(path.join(siteRoot('site-1'), '01-persona', 'persona.json'));
     expect(homePage.display_title).toBe(homePersona.business_name);
-  }, 240000);
+  });
 });
 
 describe('ranked-list rule on the planned top-N page', () => {

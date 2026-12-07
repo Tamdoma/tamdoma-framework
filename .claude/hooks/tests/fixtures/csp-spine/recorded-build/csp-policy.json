@@ -1,0 +1,270 @@
+{
+  "contributions": [
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "base-uri",
+      "source": "self",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "ga4",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "https://analytics.google.com",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "botpoison",
+      "origin": "forms.yaml",
+      "directive": "connect-src",
+      "source": "https://api.botpoison.com",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "clarity",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "https://c.bing.com",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "ga4",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "https://region1.google-analytics.com",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "clarity",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "https://www.clarity.ms",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "ga4",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "https://www.google-analytics.com",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "gtm",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "https://www.googletagmanager.com",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "analytics",
+      "origin": "analytics-config",
+      "directive": "connect-src",
+      "source": "self",
+      "request_kind": "fetch",
+      "applicability": "production"
+    },
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "default-src",
+      "source": "self",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "font-delivery:Inter",
+      "origin": "font-delivery",
+      "directive": "font-src",
+      "source": "https://fonts.gstatic.com",
+      "request_kind": "font",
+      "applicability": "production"
+    },
+    {
+      "producer": "font-delivery:Kit Serif",
+      "origin": "font-delivery",
+      "directive": "font-src",
+      "source": "https://use.typekit.net",
+      "request_kind": "font",
+      "applicability": "production"
+    },
+    {
+      "producer": "font-delivery",
+      "origin": "font-delivery",
+      "directive": "font-src",
+      "source": "self",
+      "request_kind": "font",
+      "applicability": "production"
+    },
+    {
+      "producer": "formspark",
+      "origin": "forms.yaml",
+      "directive": "form-action",
+      "source": "https://submit-form.com",
+      "request_kind": "form",
+      "applicability": "production"
+    },
+    {
+      "producer": "formspark",
+      "origin": "forms.yaml",
+      "directive": "form-action",
+      "source": "self",
+      "request_kind": "form",
+      "applicability": "production"
+    },
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "frame-ancestors",
+      "source": "none",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "gtm",
+      "origin": "analytics-config",
+      "directive": "frame-src",
+      "source": "https://www.googletagmanager.com",
+      "request_kind": "iframe",
+      "applicability": "production"
+    },
+    {
+      "producer": "embed:csp-embed-0.json",
+      "origin": "embed",
+      "directive": "frame-src",
+      "source": "https://www.youtube.com",
+      "request_kind": "iframe",
+      "applicability": "production"
+    },
+    {
+      "producer": "analytics",
+      "origin": "analytics-config",
+      "directive": "frame-src",
+      "source": "self",
+      "request_kind": "iframe",
+      "applicability": "production"
+    },
+    {
+      "producer": "ga4",
+      "origin": "analytics-config",
+      "directive": "img-src",
+      "source": "https://region1.google-analytics.com",
+      "request_kind": "image",
+      "applicability": "production"
+    },
+    {
+      "producer": "clarity",
+      "origin": "analytics-config",
+      "directive": "img-src",
+      "source": "https://www.clarity.ms",
+      "request_kind": "image",
+      "applicability": "production"
+    },
+    {
+      "producer": "ga4",
+      "origin": "analytics-config",
+      "directive": "img-src",
+      "source": "https://www.google-analytics.com",
+      "request_kind": "image",
+      "applicability": "production"
+    },
+    {
+      "producer": "gtm",
+      "origin": "analytics-config",
+      "directive": "img-src",
+      "source": "https://www.googletagmanager.com",
+      "request_kind": "image",
+      "applicability": "production"
+    },
+    {
+      "producer": "analytics",
+      "origin": "analytics-config",
+      "directive": "img-src",
+      "source": "self",
+      "request_kind": "image",
+      "applicability": "production"
+    },
+    {
+      "producer": "build-owner-baseline",
+      "origin": "baseline",
+      "directive": "object-src",
+      "source": "none",
+      "request_kind": "none",
+      "applicability": "production"
+    },
+    {
+      "producer": "botpoison",
+      "origin": "forms.yaml",
+      "directive": "script-src",
+      "source": "https://unpkg.com",
+      "request_kind": "script",
+      "applicability": "production"
+    },
+    {
+      "producer": "clarity",
+      "origin": "analytics-config",
+      "directive": "script-src",
+      "source": "https://www.clarity.ms",
+      "request_kind": "script",
+      "applicability": "production"
+    },
+    {
+      "producer": "gtm",
+      "origin": "analytics-config",
+      "directive": "script-src",
+      "source": "https://www.googletagmanager.com",
+      "request_kind": "script",
+      "applicability": "production"
+    },
+    {
+      "producer": "analytics",
+      "origin": "analytics-config",
+      "directive": "script-src",
+      "source": "self",
+      "request_kind": "script",
+      "applicability": "production"
+    },
+    {
+      "producer": "font-delivery:Inter",
+      "origin": "font-delivery",
+      "directive": "style-src",
+      "source": "https://fonts.googleapis.com",
+      "request_kind": "stylesheet",
+      "applicability": "production"
+    },
+    {
+      "producer": "font-delivery:Kit Serif",
+      "origin": "font-delivery",
+      "directive": "style-src",
+      "source": "https://use.typekit.net",
+      "request_kind": "stylesheet",
+      "applicability": "production"
+    },
+    {
+      "producer": "gtm",
+      "origin": "analytics-config",
+      "directive": "style-src",
+      "source": "https://www.googletagmanager.com",
+      "request_kind": "stylesheet",
+      "applicability": "production"
+    },
+    {
+      "producer": "analytics",
+      "origin": "analytics-config",
+      "directive": "style-src",
+      "source": "self",
+      "request_kind": "stylesheet",
+      "applicability": "production"
+    }
+  ],
+  "contributions_sha256": "5e06d00d688dcadcabecea2dd4fc00eddf013ac2b5020a6b1820223ebdc1d742",
+  "header": "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.clarity.ms https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://use.typekit.net https://www.googletagmanager.com; img-src 'self' https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com https://use.typekit.net; connect-src 'self' https://analytics.google.com https://api.botpoison.com https://c.bing.com https://region1.google-analytics.com https://www.clarity.ms https://www.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com https://www.youtube.com; form-action 'self' https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+}

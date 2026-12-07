@@ -13,10 +13,6 @@ stripped transcript.jsonl (envelope fields only); batch-lane evidence,
 hook-capture payloads and copied artifacts were dropped in the lean-tests trim
 as nothing reads them — a re-record restores them.
 
-Spec contract: evidence/mockup-bundle/walk.json; run via
-MOCKUP_BUNDLE_PROOF_DIR + MOCKUP_BUNDLE_WALK_JSON and
-npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs.
-
 delivery/: the recorded delivery the stage-4 replay consumes — sources/ is a
 verbatim copy of the recorded consumer .spec/shared/business/media/photos
 tree, assets/ the recorded staged assets tree (recorded provenance kept as

@@ -257,7 +257,7 @@ test('declared business output: live window allows the exact declared Write with
   withDeclaredWindow(() => {
     expectAllow(runWrite('.spec/shared/business/voc/research.md', '# research', 'test-agent-1'), 'declared Write');
   });
-}, { timeout: 60000 });
+});
 
 test('declared business output: undeclared sibling path, missing agent_id and closed window still refuse', () => {
   withDeclaredWindow(() => {
@@ -273,7 +273,7 @@ test('declared business output: undeclared sibling path, missing agent_id and cl
     'information-architecture',
     'closed window'
   );
-}, { timeout: 60000 });
+});
 
 test('declared business output: a symlinked parent created after dispatch is refused', () => {
   const linkTarget = path.join(tempRoot, 'symlink-target');
@@ -383,20 +383,20 @@ test('photo intake: optimizer window allows tree and map writes during info-gath
     expectAllow(runWrite('.spec/shared/business/media/web/photos/team/a.webp', 'bytes', 'photo-agent-1'), 'optimizer tree Write');
     expectAllow(runWrite('.spec/shared/business/media/web/photo-map.json', '{}', 'photo-agent-1'), 'optimizer map Write');
   });
-}, { timeout: 60000 });
+});
 
 test('photo intake: optimizer window refuses optimizer writes outside tree and map', () => {
   withPhotoWindow(() => {
     expectBusinessDeny(runWrite('.spec/shared/business/brand/voice.md', '# hello', 'photo-agent-1'), 'photo-intake-optimizer', 'optimizer sibling');
     expectBusinessDeny(runWrite('.spec/shared/business/media/photos/a.jpg', 'bytes', 'photo-agent-1'), 'photo-intake-optimizer', 'optimizer original');
   });
-}, { timeout: 60000 });
+});
 
 test('photo intake: unattributed writes unchanged during optimizer window', () => {
   withPhotoWindow(() => {
     expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'unattributed Write');
   });
-}, { timeout: 60000 });
+});
 
 const VIDEO_SKILL = 'test-video-intake';
 const VIDEO_HANDOFF_PATH = '/.spec/orchestrator/handoffs/video-intake.json';
@@ -451,20 +451,20 @@ test('video intake: optimizer window allows tree, map and uses writes during inf
     expectAllow(runWrite('.spec/shared/business/media/web/video-map.json', '{}', 'video-agent-1'), 'optimizer map Write');
     expectAllow(runWrite('.spec/shared/business/media/video-uses.json', '{}', 'video-agent-1'), 'optimizer uses Write');
   });
-}, { timeout: 60000 });
+});
 
 test('video intake: optimizer window refuses optimizer writes outside tree, map and uses', () => {
   withVideoWindow(() => {
     expectBusinessDeny(runWrite('.spec/shared/business/brand/voice.md', '# hello', 'video-agent-1'), 'video-intake-optimizer', 'optimizer sibling');
     expectBusinessDeny(runWrite('.spec/shared/business/media/videos/a.mp4', 'bytes', 'video-agent-1'), 'video-intake-optimizer', 'optimizer original');
   });
-}, { timeout: 60000 });
+});
 
 test('video intake: unattributed writes unchanged during optimizer window', () => {
   withVideoWindow(() => {
     expectAllow(runWrite('.spec/shared/business/brand/voice.md', '# hello'), 'unattributed Write');
   });
-}, { timeout: 60000 });
+});
 
 // U2 (plan D5): inside a live declared output window a worker may write text
 // deliverables but never binary bundle payload; bytes arrive via prep staging.
@@ -523,7 +523,7 @@ test('worker binary write: live window refuses binary payload, text passes', () 
       expectAllow(runWrite(WORKER_DELIVERABLE_ROOT + '/variant-01' + ext, 'content', 'worker-agent-1'), 'worker text ' + ext);
     }
   });
-}, { timeout: 120000 });
+});
 
 test('worker binary write: outside live windows keeps orchestrator-write block', () => {
   withWorkerDeliverableWindow(() => {

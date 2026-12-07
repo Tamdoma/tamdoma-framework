@@ -353,7 +353,7 @@ test('a failing second prepare still removes the first scratch root', async () =
   );
   expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
   expect(spawnCalls - spawnsAtStart, 'cleanup witness must not launch a capture driver').toBe(0);
-}, 120000);
+});
 
 test('a failed new-entries check still removes prepared roots', async () => {
   const spec: CaptureSpec = VERIFY_CAPTURE;
@@ -392,7 +392,7 @@ test('a failed new-entries check still removes prepared roots', async () => {
   );
   expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
   expect(spawnCalls - spawnsAtStart, 'cleanup witness must not launch a capture driver').toBe(0);
-}, 120000);
+});
 
 test(
   VERIFY_CAPTURE.name + ' keeps failure evidence at caller and default holders',

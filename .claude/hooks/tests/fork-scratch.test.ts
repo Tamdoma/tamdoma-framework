@@ -109,7 +109,7 @@ test('[ac1] four forks write the same name under their own dirs and all survive'
     const filePath = path.join(SCRATCH, fork.id, 'note.txt');
     expect(sha256(fs.readFileSync(filePath, 'utf8')), `hash ${fork.id}`).toBe(sha256(fork.content));
   }
-}, { timeout: 120000 });
+});
 
 test('[ac2] Write/Edit block shared root and sibling dir, allow own dir, across path shapes', () => {
   const own = path.join(SCRATCH_REAL, 'fork-a');
@@ -150,14 +150,14 @@ test('[ac2] Write/Edit block shared root and sibling dir, allow own dir, across 
       }
     }
   }
-}, { timeout: 120000 });
+});
 
 test('[ac3] block message names the writing fork own directory', () => {
   const result = runHook(forkPayload(FORK_WRITE, 'fork-c', path.join(SCRATCH, 'fork-d', 'note.txt')));
   expect(result.status).toBe(2);
   expect(output(result).includes(`ownDir=${path.join(SCRATCH_REAL, 'fork-c')}`), output(result)).toBe(true);
   expect(output(result).includes('caller=fork-c'), output(result)).toBe(true);
-}, { timeout: 120000 });
+});
 
 test('[ac4] subagent Write to parent-named shared path blocked; sibling subagent Edit of own-dir file blocked', () => {
   const parentNamed = path.join(SCRATCH, 'parent-shared-output.txt');
@@ -171,7 +171,7 @@ test('[ac4] subagent Write to parent-named shared path blocked; sibling subagent
 
   const edit = runHook(forkPayload(FORK_EDIT, 'fork-b', ownFile));
   expectBlocked(edit, 'sibling subagent Edit of fork-a file', path.join(SCRATCH_REAL, 'fork-b'));
-}, { timeout: 120000 });
+});
 
 test('[ac5] main-session Write/Edit to scratchpad_dir allowed; fork repo-path write passes this rule', () => {
   const mainFile = path.join(SCRATCH, 'main-note.txt');
@@ -197,7 +197,7 @@ test('[ac5] main-session Write/Edit to scratchpad_dir allowed; fork repo-path wr
   const repoFile = path.join(TEMP_ROOT, 'project', 'repo-note.txt');
   const repoWrite = runHook(forkPayload(FORK_WRITE, 'fork-a', repoFile));
   expectAllowed(repoWrite, 'fork Write repo path (outside scratchpad_dir)');
-}, { timeout: 120000 });
+});
 
 afterAll(() => {
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });

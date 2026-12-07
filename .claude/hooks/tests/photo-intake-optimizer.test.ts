@@ -187,7 +187,7 @@ describe('photo intake optimizer', () => {
       .webp({ quality: 80, alphaQuality: 100 })
       .toBuffer();
     expect(fs.readFileSync(path.join(specRoot, bigEntry.output_path))).toEqual(literalRecipe);
-  }, { timeout: 120000 });
+  });
 
   test('C2: same-stem sources get distinct stable output names', async () => {
     const specRoot = makeSpecRoot();
@@ -201,7 +201,7 @@ describe('photo intake optimizer', () => {
     await runPhotoIntake(specRoot);
     const map2 = readMap(specRoot);
     expect(map2).toEqual(map1);
-  }, { timeout: 120000 });
+  });
 
   test('C3: rerun holds exactly the current set; stale staging and prev recover', async () => {
     const specRoot = makeSpecRoot();
@@ -228,7 +228,7 @@ describe('photo intake optimizer', () => {
     expect(fs.existsSync(path.join(webDir, '.photo-map.json.new'))).toBe(false);
     expect(walkFiles(liveTree)).toEqual(
       readMap(specRoot).entries.map((e) => path.posix.relative(MANAGED_PHOTOS_REL, e.output_path)));
-  }, { timeout: 120000 });
+  });
 
   test('C5-detect: HEIC, animated GIF and multipage TIFF are excluded untouched', async () => {
     const specRoot = makeSpecRoot();
@@ -253,7 +253,7 @@ describe('photo intake optimizer', () => {
     for (const excl of map.excluded) expect(excl.action).toBe('export as JPEG');
     for (const [rel, hash] of before)
       expect(sha256Hex(fs.readFileSync(path.join(specRoot, SOURCE_PHOTOS_REL, rel)))).toBe(hash);
-  }, { timeout: 120000 });
+  });
 
   test('C5: APNG uploads are excluded even when sharp reports no pages', async () => {
     const specRoot: string = makeSpecRoot();
@@ -293,7 +293,7 @@ describe('photo intake optimizer', () => {
     expect(sha256Hex(fs.readFileSync(path.join(specRoot, entry.output_path)))).toBe(sha256Hex(brand));
     expect(entry.output_hash).toBe(sha256Hex(brand));
     expect(entry.source_hash).toBe(sha256Hex(brand));
-  }, { timeout: 120000 });
+  });
 
   test('B-F2: supplied README mapping stays readable and resolves to the derivative', async () => {
     const specRoot = makeSpecRoot();
@@ -313,7 +313,7 @@ describe('photo intake optimizer', () => {
     // The consumed inventory holds exactly the map-listed set (B-F3).
     expect(walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL))).toEqual(
       map.entries.map((e) => path.posix.relative(MANAGED_PHOTOS_REL, e.output_path)));
-  }, { timeout: 120000 });
+  });
 
   test('non-image files are ignored, not triaged', async () => {
     const specRoot = makeSpecRoot();
@@ -326,7 +326,7 @@ describe('photo intake optimizer', () => {
     const map = readMap(specRoot);
     expect(map.entries).toHaveLength(1);
     expect(map.excluded).toHaveLength(0);
-  }, { timeout: 120000 });
+  });
 
   test('map hashes detect post-run tampering', async () => {
     const specRoot = makeSpecRoot();
@@ -338,7 +338,7 @@ describe('photo intake optimizer', () => {
     tampered[Math.floor(tampered.length / 2)] = tampered[Math.floor(tampered.length / 2)] ^ 0xff;
     fs.writeFileSync(outAbs, tampered);
     expect(sha256Hex(fs.readFileSync(outAbs))).not.toBe(map.entries[0].output_hash);
-  }, { timeout: 120000 });
+  });
 });
 
 describe('photo intake publication boundaries (B-F1)', () => {
@@ -414,7 +414,7 @@ describe('photo intake publication boundaries (B-F1)', () => {
     expect(runKillerAt(specRoot, '        .toFile(tmpAbs);\n      fs.renameSync(tmpAbs, destAbs);')).toBe(77);
     assertPreviousReadable(specRoot, mapJson);
     await assertRerunCompletes(specRoot, oldRevision);
-  }, { timeout: 120000 });
+  });
 
   test('K2: kill after prepare, before the switch, leaves the previous revision fully readable', async () => {
     const { specRoot, mapJson } = await seedRevision();
@@ -422,7 +422,7 @@ describe('photo intake publication boundaries (B-F1)', () => {
     expect(runKillerAt(specRoot, "fs.writeFileSync(newMapPath, JSON.stringify(map, null, 2) + '\\n', 'utf8');")).toBe(77);
     assertPreviousReadable(specRoot, mapJson);
     await assertRerunCompletes(specRoot, oldRevision);
-  }, { timeout: 120000 });
+  });
 
   test('K4: changed bytes land under a new name; old bytes stay readable until the switch', async () => {
     const specRoot = makeSpecRoot();
@@ -436,7 +436,7 @@ describe('photo intake publication boundaries (B-F1)', () => {
     const afterKill = walkFiles(path.join(specRoot, MANAGED_PHOTOS_REL));
     expect(afterKill).toHaveLength(2);
     await assertRerunCompletes(specRoot, oldRevision);
-  }, { timeout: 120000 });
+  });
 
   test('K5: updated logo keeps old bytes readable until after the switch', async () => {
     const specRoot = makeSpecRoot();
@@ -454,7 +454,7 @@ describe('photo intake publication boundaries (B-F1)', () => {
     const newEntry = readMap(specRoot).entries[0];
     expect(newEntry.output_path).not.toBe((JSON.parse(mapJson) as PhotoMap).entries[0].output_path);
     expect(sha256Hex(fs.readFileSync(path.join(specRoot, newEntry.output_path)))).toBe(newEntry.output_hash);
-  }, { timeout: 120000 });
+  });
 
   test('K6: kill after the switch leaves the complete new revision including new logo bytes', async () => {
     const specRoot = makeSpecRoot();
@@ -473,7 +473,7 @@ describe('photo intake publication boundaries (B-F1)', () => {
     // approval until a rerun restores the exact set.
     expect(fs.existsSync(path.join(specRoot, oldEntry.output_path))).toBe(true);
     await assertRerunCompletes(specRoot, oldRevision);
-  }, { timeout: 120000 });
+  });
 
   test('K3: kill after the switch leaves the complete new revision; rerun restores the exact set', async () => {
     const { specRoot, mapJson } = await seedRevision();
@@ -482,5 +482,5 @@ describe('photo intake publication boundaries (B-F1)', () => {
     assertLiveCurrent(specRoot);
     expect(readMap(specRoot).revision).not.toBe(oldRevision);
     await assertRerunCompletes(specRoot, oldRevision);
-  }, { timeout: 120000 });
+  });
 });

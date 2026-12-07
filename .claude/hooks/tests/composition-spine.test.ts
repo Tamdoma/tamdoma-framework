@@ -1577,16 +1577,11 @@ describe('stage 9: action-function check', () => {
   });
 });
 
-// Stage 11 (fixture site build) + stage 12 (rendered typed-payload coverage)
-// share one scaffold builder: a tmp Astro project from the committed
-// stage11-site scaffold plus the recorded stage-10 pages and derived page-data,
-// built with the pinned repo Astro and published through dist-root-binding.
-// The real astro build runs once per process; the red lane mutates a copy of
-// the built dist instead of compiling a second project.
-const STAGE11_SCAFFOLD = path.join(FIXTURES, 'stage11-site');
-const REPO_NODE_MODULES = path.resolve(ROOT, '..', 'node_modules');
-const ASTRO_MJS = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
-const PAGE_MAP_WRITER = path.join(ROOT, 'skills', 'dev-build-astro', 'kit', 'pattern-page-map-writer.cjs');
+// Stage 11 (recorded fixture build) + stage 12 (rendered typed-payload
+// coverage) share one staging copy of the committed recorded-build fixture:
+// the build output of the stage11-site scaffold plus the recorded stage-10
+// pages and derived page-data, captured once. The red lane mutates a copy of
+// the recorded dist.
 const NORMALIZE_TRACE = 'normalized-pages.log';
 
 interface SpineBuild {
@@ -1594,72 +1589,18 @@ interface SpineBuild {
   dist: string;
 }
 
-let spineBuildCache: SpineBuild | undefined;
 
+// Stage 11's real astro build is cut (cut-heavy): the built project and its
+// dist bytes, composition maps, normalize trace and build records are
+// committed under fixtures/composition-spine/recorded-build/, captured once
+// from this exact staging. Staging copies them into scratch; every assertion
+// below reads the same bytes the recorded build emitted.
+const RECORDED_BUILD = path.join(FIXTURES, 'recorded-build');
+let spineBuildCache: SpineBuild | undefined;
 function spineBuild(): SpineBuild {
   if (spineBuildCache !== undefined) return spineBuildCache;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
-  fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
-  const readerDir: string = path.join(tmp, 'src', 'utils');
-  const reader: string = path.join(readerDir, 'section-content.ts');
-  const trace: string = path.join(tmp, NORMALIZE_TRACE);
-  fs.writeFileSync(trace, '');
-  // Record calls to the reader in the temporary build and preserve its result.
-  fs.renameSync(reader, path.join(readerDir, 'section-content-original.ts'));
-  fs.writeFileSync(reader, `
-import { appendFileSync } from 'node:fs';
-import { normalizePage as normalize, type Normalized } from './section-content-original';
-export * from './section-content-original';
-
-export function normalizePage<T extends object>(page: T): Normalized<T> {
-  const normalized: Normalized<T> = normalize(page);
-  appendFileSync(${JSON.stringify(trace)}, (page as T & { slug: string }).slug + '\\n');
-  return normalized;
-}
-`);
-  fs.mkdirSync(path.join(tmp, 'src', 'data', 'services'), { recursive: true });
-  for (const slug of ['plumbing', 'drain-cleaning']) {
-    const dataDest = path.join(tmp, 'src', 'data', 'services', slug + '.json');
-    fs.mkdirSync(path.dirname(dataDest), { recursive: true });
-    fs.copyFileSync(
-      path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'),
-      dataDest,
-    );
-  }
-  // Route file per family (build-routes Q1): the recorded root rest file.
-  const pageDest = path.join(tmp, 'src', 'pages', '[...service].astro');
-  fs.mkdirSync(path.dirname(pageDest), { recursive: true });
-  fs.copyFileSync(
-    path.join(STAGE10, 'output', 'site', 'src', 'pages', '[...service].astro'),
-    pageDest,
-  );
-  fs.symlinkSync(REPO_NODE_MODULES, path.join(tmp, 'node_modules'));
-  const writer = Bun.spawnSync([process.execPath, PAGE_MAP_WRITER, tmp]);
-  if (writer.exitCode !== 0) {
-    throw new Error('page-map-writer failed: ' + writer.stderr.toString().trim());
-  }
-  const build = spawnSync('bun', [ASTRO_MJS, 'build', '--root', tmp], { cwd: tmp, encoding: 'utf8' });
-  if (build.status !== 0) {
-    throw new Error('astro build failed: ' + (build.stderr ?? '') + (build.stdout ?? ''));
-  }
-  // The build's recorded composition maps are an input to render coverage
-  // (composition_maps_path); stage 12 reads binding.shown/consumer keys from
-  // them, never from a filesystem search.
-  const mapsDir = path.join(tmp, 'composition-maps', 'templates');
-  fs.mkdirSync(mapsDir, { recursive: true });
-  fs.copyFileSync(path.join(STAGE10, 'inputs', 'composition.json'), path.join(mapsDir, 'service.json'));
-  const buildRecord = {
-    site: 'https://example.com',
-    base: '/',
-    format: 'file',
-    trailing_slash: 'never',
-    built_root: 'dist',
-    build_id: 'composition-spine-stage-11',
-    built_at: new Date().toISOString(),
-    routes: ['/services/plumbing/', '/services/drain-cleaning/'],
-  };
-  fs.writeFileSync(path.join(tmp, '.build-published.json'), JSON.stringify(buildRecord, null, 2) + '\n');
-  fs.writeFileSync(path.join(tmp, 'dist', '.build-origin.json'), JSON.stringify(buildRecord, null, 2) + '\n');
+  fs.cpSync(RECORDED_BUILD, tmp, { recursive: true });
   spineBuildCache = { project: tmp, dist: path.join(tmp, 'dist') };
   return spineBuildCache;
 }
@@ -1757,14 +1698,14 @@ function insertBeforeBodyEnd(htmlPath: string, fragment: string): void {
 }
 
 describe('stage 11: fixture site build', () => {
-  test('real astro build emits both service pages', () => {
+  test('the recorded build emits both service pages', () => {
     const build = spineBuild();
     for (const slug of ['plumbing', 'drain-cleaning']) {
       const html = path.join(build.dist, 'services', slug, 'index.html');
       expect(fs.existsSync(html), 'missing built page: ' + html).toBe(true);
       expect(fs.readFileSync(html, 'utf8').length).toBeGreaterThan(500);
     }
-  }, 300000);
+  });
 
   test('dist publishes through the dist-root-binding record contract', () => {
     const build = spineBuild();
@@ -1778,7 +1719,7 @@ describe('stage 11: fixture site build', () => {
     const result = assertDistRoot(build.project, build.dist);
     expect(result.error, JSON.stringify(result.error)).toBeUndefined();
     expect(result.distRoot).toBe(build.dist);
-  }, 300000);
+  });
 });
 
 describe('stage 12: rendered typed-payload coverage', () => {
@@ -1803,7 +1744,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', ...labels]) {
       expect(matched, 'typed value missing from built HTML: ' + text).toContain(text);
     }
-  }, 300000);
+  });
 
   test('a scalar the page drops turns the spine red', () => {
     const report = spineCoverage(droppedScalarBuild());
@@ -1815,7 +1756,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
       const labels: string[] = statLabels(route.split('/')[2]);
       expect(labels.some((label) => missing.includes(label)), 'missing stat label on ' + route).toBe(true);
     }
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 1): canonical SectionImage metadata
   // (slot, src, alt, source, treatment.*) classed asset — none of it is
@@ -1841,7 +1782,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
       route.paragraphs.filter((paragraph) => paragraph.status !== 'MATCHED').map((paragraph) => paragraph.text));
     expect(report.unclassified).toEqual([]);
     expect(findings.some((text) => /composition|objectFit|aspectRatio/.test(text))).toBe(false);
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 2): a 'Label: body' typed value the
   // producer renders as two elements passes when both pieces are rendered,
@@ -1858,7 +1799,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     }));
     expect(report.status).toBe('pass');
     expect(report.failed_routes).toEqual([]);
-  }, 300000);
+  });
 
   test('synthetic: deleting the label-body body side still fails', () => {
     const report = spineCoverage(spineVariant((project, dist) => {
@@ -1874,7 +1815,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const missing = report.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
     expect(missing.some((text) => text.includes('parts stocked'))).toBe(true);
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 4): a component-specific prop the
   // composition records as shown under a noncanonical name is expected copy
@@ -1918,7 +1859,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const missing = failReport.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
     expect(missing.some((text) => text.includes('Fixture category label'))).toBe(true);
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 5): secondary archetype prose — deleting
   // the rendered body of a nonindexable page fails through the same
@@ -1968,7 +1909,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const failReport = spineCoverage(variant);
     expect(failReport.status).toBe('fail');
     expect(failReport.failed_routes).toContain('/thank-you/');
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 6): a data field outside the copy
   // projection and classed as neither link, asset nor structure is reported
@@ -1983,7 +1924,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.status).toBe('fail');
     const plumbingReport = report.reports.find((route) => route.route === '/services/plumbing/');
     expect(plumbingReport?.unclassified).toContain('slogan');
-  }, 300000);
+  });
 
   test('synthetic: an unknown root object reports its nested unclassified field', () => {
     const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
@@ -1995,7 +1936,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.status).toBe('fail');
     expect(report.unclassified).toContain('unmapped.slogan');
     expect(report.failed_routes).toContain('/services/plumbing/');
-  }, 300000);
+  });
 
   test('synthetic: a shown literal CTA target stays a link rather than visible copy', () => {
     const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
@@ -2010,7 +1951,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     }));
     expect(report.status).toBe('pass');
     expect(report.reports.flatMap((route) => route.paragraphs).some((paragraph) => paragraph.text === '/contact/')).toBe(false);
-  }, 300000);
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -44,20 +44,7 @@ const ALLOWLIST_PATHS = [
   '.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts',
   '.claude/skills/dev-build-astro/libraries/testing-setup.md',
   '.claude/hooks/infrastructure/pack-registry.ts',
-  // Sanctioned Playwright entrypoints: the package.json test:e2e:satellite-*
-  // allowance covers the satellite specs at runtime; mockup-bundle.spec.mjs is
-  // the mockup-asset-bundle criterion-1 proof driven by record-mockup-bundle.ts.
-  '.claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs',
-  '.claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs',
-  '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs',
-  // mockup-video-playback.spec.mjs is the mockup-video-delivery criterion-8
-  // proof driven by the U12 verification run over the recorded fixture.
-  '.claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs',
-  // playwright.config.ts is the launch surface those proofs run under
-  // (browser-dies-with-run tags its launchOptions env); listing the specs
-  // without their config left the lane unowned.
-  '.claude/workflow/scripts/e2e/playwright.config.ts',
-  // Documented exception (.claude/docs/browser-default.md#documented-exceptions):
+// Documented exception (.claude/docs/browser-default.md#documented-exceptions):
   // the hero first-paint gate needs a pre-page init-script hook and animation
   // playback control that the connector op surface does not yet expose.
   '.claude/skills/dev-build-astro/scripts/verify-first-paint.js',

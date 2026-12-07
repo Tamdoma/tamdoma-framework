@@ -593,30 +593,30 @@ afterAll(() => {
 });
 
 // Test 1: writeHookState aborts when lock cannot be acquired
-test('writeHookState aborts when lock held by another PID', () => {
+test('a timed-out foreign lock never permits a state write or releases its owner lock', () => {
   cleanLock();
-
-  // Create a lock file owned by a different PID
-  const fakePid = '999999';
-  fs.writeFileSync(LOCK_PATH, fakePid, { flag: 'wx' });
-
-  // Write a known state to the file first
-  const knownState = { test_marker: 'before_lock_test' };
-  // Direct write (bypass locking to set baseline)
-  fs.writeFileSync(STATE_PATH, JSON.stringify(knownState, null, 2));
-
+  const before: string = JSON.stringify({ test_marker: 'before_lock_test' });
+  const owner: string = '999999';
+  fs.writeFileSync(STATE_PATH, before);
+  fs.writeFileSync(LOCK_PATH, owner, { flag: 'wx' });
+  const realNow: typeof Date.now = Date.now;
+  const realWait: typeof Atomics.wait = Atomics.wait;
+  let now: number = realNow();
+  Date.now = (): number => now;
+  Atomics.wait = (): 'timed-out' => {
+    now += 5000;
+    return 'timed-out';
+  };
   try {
-    expect(
-      () => hookStateModule.writeHookState({ test_marker: 'overwrite_attempt' }),
-      'write under a foreign lock should abort instead of overwriting'
-    ).toThrow();
-    const persisted = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { test_marker?: string };
-    expect(persisted.test_marker, 'aborted write must not overwrite state').toBe('before_lock_test');
-    expect(fs.readFileSync(LOCK_PATH, 'utf8').trim(), 'foreign lock should remain owned by its PID').toBe(fakePid);
+    expect(() => hookStateModule.writeHookState({ test_marker: 'overwrite_attempt' })).toThrow();
+    expect(fs.readFileSync(STATE_PATH, 'utf8')).toBe(before);
+    expect(fs.readFileSync(LOCK_PATH, 'utf8')).toBe(owner);
   } finally {
-    fs.unlinkSync(LOCK_PATH);
+    Date.now = realNow;
+    Atomics.wait = realWait;
+    cleanLock();
   }
-}, 15000);
+});
 
 // Test 3: Concurrent writers produce valid state (not corrupted)
 test('concurrent writers produce valid JSON state', async () => {
@@ -670,7 +670,7 @@ test('concurrent writers produce valid JSON state', async () => {
     finalState.writer === 'writer-A' || finalState.writer === 'writer-B',
     `State writer should be A or B, got: ${finalState.writer}`
   ).toBe(true);
-}, 30000);
+});
 
 // Test 4: writeHookState removes a stale lock and persists
 test('writeHookState clears a stale lock and writes', () => {
@@ -749,7 +749,7 @@ test('concurrent locked mutations preserve both fields', async () => {
   } finally {
     cleanLock();
   }
-}, 30000);
+});
 });
 
 

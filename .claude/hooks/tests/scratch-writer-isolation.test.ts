@@ -224,7 +224,7 @@ console.log(JSON.stringify({ session_id: session }));
     if (run.child.exitCode === null) run.child.kill('SIGKILL');
     rmSync(scratch, { recursive: true, force: true });
   }
-}, 120000);
+});
 
 // The run-gate-receipts-live consumer-route proof is deleted
 // (selftest-reruns): a 4 s stub-claude drive to watch one TMPDIR holder; its

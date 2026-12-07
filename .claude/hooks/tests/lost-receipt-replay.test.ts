@@ -692,7 +692,7 @@ test('criterion 1: selector completes the never-bound batch, unit outcomes land,
   const close = advance(['--from', 'units', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('units -> done');
-}, 90000);
+});
 
 test('criterion 1: --step alone picks the unfinished batch over the passed sibling', () => {
   resetAll();
@@ -709,7 +709,7 @@ test('criterion 1: --step alone picks the unfinished batch over the passed sibli
   expect(r.status, r.stdout + r.stderr).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
   expect(dispatches()[seed.key].completion_outcome).toBe('passed');
-}, 90000);
+});
 
 // ============================================================================
 // Criterion 2: every refusal prints its reason and adds nothing — no claim,
@@ -742,7 +742,7 @@ test('criterion 2: a record with no tool_use_id refuses naming it', () => {
   expect(r.stdout + r.stderr).toMatch(/refused|unresolved/);
   expect(r.stdout + r.stderr).toContain('no tool_use_id on record');
   expectUnfinished(key);
-}, 90000);
+});
 
 test('criterion 2: a record with no caller transcript refuses naming it', () => {
   resetAll();
@@ -760,7 +760,7 @@ test('criterion 2: a record with no caller transcript refuses naming it', () => 
   expect(r.stdout + r.stderr).toMatch(/refused|unresolved/);
   expect(r.stdout + r.stderr).toContain('no caller transcript on record');
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 test('criterion 2: a caller transcript without the tool_result refuses (the call has not returned)', () => {
   resetAll();
@@ -772,7 +772,7 @@ test('criterion 2: a caller transcript without the tool_result refuses (the call
   expect(r.stdout + r.stderr).toMatch(/refused|unresolved/);
   expect(r.stdout + r.stderr).toContain('no tool_result for tool_use_id');
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 test('criterion 2: a tool_result stamped to another session refuses', () => {
   resetAll();
@@ -784,7 +784,7 @@ test('criterion 2: a tool_result stamped to another session refuses', () => {
   expect(r.stdout + r.stderr).toMatch(/refused|unresolved/);
   expect(r.stdout + r.stderr).toContain('belongs to session');
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 test('criterion 2: a non-fork tool_result refuses', () => {
   resetAll();
@@ -796,7 +796,7 @@ test('criterion 2: a non-fork tool_result refuses', () => {
   expect(r.stdout + r.stderr).toMatch(/refused|unresolved/);
   expect(r.stdout + r.stderr).toContain('not a forked receipt');
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 test('criterion 2: a ledger start after the untimed transcript refuses still running', () => {
   resetAll();
@@ -813,7 +813,7 @@ test('criterion 2: a ledger start after the untimed transcript refuses still run
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toContain('still running');
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 test('criterion 2: a worker start after the latest stop refuses', () => {
   resetAll();
@@ -825,7 +825,7 @@ test('criterion 2: a worker start after the latest stop refuses', () => {
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toMatch(/still running/);
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 // ============================================================================
 // close-lost-stop (#865): a finished worker whose ledger holds only its
@@ -871,7 +871,7 @@ test('lost-stop c1: an unbound record whose ledger holds only its start complete
   const close = advance(['--from', 'units', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('units -> done');
-}, 90000);
+});
 
 test.each(['handback', 'final reply'] as const)('lost-stop c1: a claimed start-only record completes on a %s', (ending) => {
   resetAll();
@@ -907,7 +907,7 @@ test.each(['handback', 'final reply'] as const)('lost-stop c1: a claimed start-o
   const close = advance(['--from', 'units', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('units -> done');
-}, 90000);
+});
 
 test.each(['unbound', 'claimed'] as const)('lost-stop c1: a %s start-only record completes on a never-offered final reply with a hook_cancelled trailer (#533 shape)', (binding) => {
   resetAll();
@@ -937,7 +937,7 @@ test.each(['unbound', 'claimed'] as const)('lost-stop c1: a %s start-only record
   const close = advance(['--from', 'review', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('review -> done');
-}, 90000);
+});
 
 test('lost-stop c1: a ledger entry with no events needs no timestamp and completes', () => {
   resetAll();
@@ -968,7 +968,7 @@ test('lost-stop c1: a ledger entry with no events needs no timestamp and complet
   const close = advance(['--from', 'units', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('units -> done');
-}, 90000);
+});
 
 test('lost-stop c2: a start at the terminal millisecond refuses, and a start after the terminal in [start,stop,start] refuses', () => {
   resetAll();
@@ -993,7 +993,7 @@ test('lost-stop c2: a start at the terminal millisecond refuses, and a start aft
   expect(r2.status, r2.stdout + r2.stderr).toBe(1);
   expect(r2.stdout + r2.stderr).toContain('still running');
   expectUnfinished(seed2.key);
-}, 90000);
+});
 
 test('lost-stop c2: a start-only ledger whose transcript ends on a tool call or holds an open launch refuses', () => {
   resetAll();
@@ -1018,7 +1018,7 @@ test('lost-stop c2: a start-only ledger whose transcript ends on a tool call or 
   expect(r2.stdout + r2.stderr).toContain('unresolved');
   expect(r2.stdout + r2.stderr).toContain('recorded launches still open');
   expectUnfinished(seed2.key);
-}, 90000);
+});
 
 test('lost-stop c2: a start-only ledger with an open async Agent launch refuses without binding', () => {
   resetAll();
@@ -1035,7 +1035,7 @@ test('lost-stop c2: a start-only ledger with an open async Agent launch refuses 
   expect(r.stdout + r.stderr).toContain('recorded launches still open: Agent child toolu-ffr-launch');
   expect(dispatches()[seed.key].agent_id).toBeUndefined();
   expectUnfinished(seed.key);
-}, 90000);
+});
 
 test('lost-stop c2: a ledger event appended between the judged read and the write refuses the bind-claim', () => {
   resetAll();
@@ -1076,7 +1076,7 @@ test('lost-stop c2: a ledger event appended between the judged read and the writ
   });
   expect(write2.status, JSON.stringify(write2)).toBe('bound-claimed');
   expect(dispatches()[seed2.key].agent_id).toBe(seed2.worker);
-}, 90000);
+});
 
 test('lost-stop c2: a resumed worker racing the claim keeps its claim atomic and keeps the concurrent stop evidence', async () => {
   // B check.review F1/F6 (#865): a file-mode SubagentStart that publishes
@@ -1160,7 +1160,7 @@ test('lost-stop c2: a resumed worker racing the claim keeps its claim atomic and
   expect(after.suspended_stop, 'the concurrent stop evidence survived the claim').toBeDefined();
   const events = readLedgerForTest(SESSION, seed.worker)?.events.map((e) => e.kind) ?? [];
   expect(events).toEqual(['start', 'start', 'stop']);
-}, 120000);
+});
 
 test('lost-stop c2: a claim waiting on the state lock holds no append lock; a live resume refuses the stale read', async () => {
   // B check.review round 4 F1 (#865): a claimant that held the append
@@ -1219,7 +1219,7 @@ test('lost-stop c2: a claim waiting on the state lock holds no append lock; a li
   const after = dispatches()[seed.key];
   expect(after.agent_id).toBeUndefined();
   expect(after.claimed_at).toBeUndefined();
-}, 90000);
+});
 
 test('lost-stop c2: backup recovery during cleanup never cycles the locks and never drops the pinned ledger', async () => {
   // B check.review round 5 F10 (#865): the claimant holds hook state
@@ -1329,7 +1329,7 @@ test('lost-stop c2: backup recovery during cleanup never cycles the locks and ne
   const entry = readLedgerForTest(SESSION, seed.worker);
   expect(entry?.events.map((e) => e.kind), 'the ledger named by the dispatch in the backup survived cleanup').toEqual(['start']);
   expect(dispatches()[seed.key]).toBeDefined();
-}, 120000);
+});
 
 test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
   resetAll();
@@ -1356,7 +1356,7 @@ test('lost-stop c3: closing the first attempt after a second attempt passed keep
   const close = advance(['--from', 'units', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('units -> done');
-}, 90000);
+});
 
 test('criterion 2: a suspended latest stop with launched shells and no task snapshot refuses', () => {
   resetAll();
@@ -1391,7 +1391,7 @@ test('criterion 2: a suspended latest stop with launched shells and no task snap
   expect(r2.stdout + r2.stderr).toContain('task snapshot');
   expectUnfinished(seed2.key);
   expect(dispatches()[seed2.key].agent_id).toBe('agent-bound-shell');
-}, 90000);
+});
 
 test('criterion 2: a receipt naming a different worker than the bound agent refuses', () => {
   resetAll();
@@ -1408,7 +1408,7 @@ test('criterion 2: a receipt naming a different worker than the bound agent refu
   expect(r.stdout + r.stderr).toContain('another agent');
   expectUnfinished(seed.key);
   expect(dispatches()[seed.key].agent_id).toBe('agent-other');
-}, 90000);
+});
 
 test('criterion 2: a second completer adds nothing — sequential and concurrent', async () => {
   resetAll();
@@ -1445,7 +1445,7 @@ test('criterion 2: a second completer adds nothing — sequential and concurrent
   const statuses = [a.status, b.status].sort();
   expect(statuses, a.stdout + a.stderr + ' | ' + b.stdout + b.stderr).toEqual([0, 1]);
   expect(dispatches()[seed2.key].completion_outcome).toBe('passed');
-}, 120000);
+});
 
 // ============================================================================
 // forked-final-reply (Tamdoma/tamdoma-framework#533): a never-bound forked
@@ -1657,7 +1657,7 @@ test('forked-final-reply criterion 1: a no-ledger forked attempt ending on a fin
   const close = advance(['--from', 'review', '--manifest', manifest]);
   expect(close.status, close.stdout + close.stderr).toBe(0);
   expect(close.stdout + close.stderr).toContain('review -> done');
-}, 120000);
+});
 
 function expectRefused(label: string, reason: string, opts: Omit<FfrSeedOpts, 'units' | 'manifestRef'>): void {
   resetAll();
@@ -1676,27 +1676,27 @@ function expectRefused(label: string, reason: string, opts: Omit<FfrSeedOpts, 'u
 
 test('forked-final-reply criterion 2: an offered worker without a handback stays unresolved', () => {
   expectRefused('offered', 'worker was offered SubagentHandback and has not handed back', { offer: 'offered' });
-}, 90000);
+});
 
 test('forked-final-reply criterion 2: an unattributed offer entry stays unresolved', () => {
   expectRefused('unattributed offer entry', 'handback offer evidence unreadable', { offer: 'unknown' });
-}, 90000);
+});
 
 test('forked-final-reply criterion 2: an unreadable worker transcript stays unresolved', () => {
   expectRefused('unreadable transcript', 'handback offer evidence unreadable', { writeWorkerTranscript: false });
-}, 90000);
+});
 
 test('forked-final-reply criterion 2: a transcript ending on a tool call stays unresolved', () => {
   expectRefused('tool call', 'worker transcript does not end on a handback or final reply', { ending: 'tool-call' });
-}, 90000);
+});
 
 test('forked-final-reply criterion 2: a harness-ended transcript stays unresolved', () => {
   expectRefused('ended', 'worker transcript ended without a final reply or handback', { ending: 'ended' });
-}, 90000);
+});
 
 test('forked-final-reply criterion 2: an open background launch stays unresolved', () => {
   expectRefused('open launch', 'recorded launches still open', { openLaunch: 'Bash' });
-}, 90000);
+});
 
 test('B-F1: an expired direct replay refuses without replacing or claiming the attempt', () => {
   for (const bound of [false, true]) {
@@ -1733,7 +1733,7 @@ test('B-F1: an expired direct replay refuses without replacing or claiming the a
     expect(result.status, result.stdout + result.stderr).toBe(1);
     expect(hookState()).toEqual(before);
   }
-}, 90000);
+});
 
 // B-F2: the after-read competing-completer outcome criterion 2 names. The
 // judged read is the snapshot the fork route carries into its one write;
@@ -1806,7 +1806,7 @@ test('criterion 2: a competing claim or completion after the judged read stands 
   expect(afterDone.completion_outcome).toBe('passed');
   expect(afterDone.agent_id).toBe('agent-c2k-winner');
   expect(pendingStops()[SESSION + ':' + seed2.stopAgentId]).toBeDefined();
-}, 90000);
+});
 
 // ============================================================================
 // inline-dispatch-finish: an inline handoff skill's Return completes its own
@@ -1836,7 +1836,7 @@ test('inline replay: open direct record completes once through its own recheck c
   expect(again.status, again.stdout + again.stderr).toBe(1);
   expect(again.stdout + again.stderr).toContain('completion already passed');
   expect(dispatches()[seed.key].completion_outcome).toBe('passed');
-}, 90000);
+});
 
 test('inline replay: missing log finishes killed-blocked and a landed log re-judges to passed', () => {
   resetAll();
@@ -1860,7 +1860,7 @@ test('inline replay: missing log finishes killed-blocked and a landed log re-jud
   const again = runScript(script, args);
   expect(again.status).toBe(1);
   expect(again.stdout + again.stderr).toContain('completion already passed');
-}, 90000);
+});
 
 test('inline replay: the step gates run before the claim and unrun gates block', () => {
   resetAll();
@@ -1874,7 +1874,7 @@ test('inline replay: the step gates run before the claim and unrun gates block',
   expect(runs.map((run) => run.gateId), 'the step gate executed').toContain('log-evidence');
   expect(runs.find((run) => run.gateId === 'log-evidence')?.outcome?.kind).toBe('passed');
   expect(dispatches()[seed.key].completion_outcome).toBe('passed');
-}, 90000);
+});
 
 test('inline replay: a plain blueprint phase completes and advances; a rerun names the unknown step', () => {
   resetAll();
@@ -1895,7 +1895,7 @@ test('inline replay: a plain blueprint phase completes and advances; a rerun nam
   const again = runScript(script, args);
   expect(again.status).toBe(1);
   expect(again.stdout + again.stderr).toContain("unknown step 'convert'");
-}, 90000);
+});
 
 test('inline replay: a checkpoint phase arms the gate, keeps the record and refuses a second pass', () => {
   resetAll();
@@ -1917,7 +1917,7 @@ test('inline replay: a checkpoint phase arms the gate, keeps the record and refu
   expect(again.status, again.stdout + again.stderr).toBe(1);
   expect(again.stdout + again.stderr).toContain('completion already passed');
   expect(dispatches()[seed.key].completion_outcome).toBe('passed');
-}, 90000);
+});
 
 test('inline replay past one hour: direct prunes and refuses; blueprint keeps the record and completes', () => {
   // Direct mode: an admitted record aged past the one-hour TTL prunes on the
@@ -1951,4 +1951,4 @@ test('inline replay past one hour: direct prunes and refuses; blueprint keeps th
   const r = runRecheck(['--step', 'convert']);
   expect(r.status, r.stdout + r.stderr).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
-}, 90000);
+});

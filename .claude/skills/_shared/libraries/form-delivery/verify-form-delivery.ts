@@ -176,6 +176,39 @@ const bodyCarriesBotpoison = (body: string | null): boolean =>
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+// Submit-settle decision as pure functions so the classifier is provable
+// without a browser: the live loop below feeds the same observations in real
+// time. A poll iteration is one observation of the wire state at a moment;
+// `advance` answers whether the wait is over.
+export interface SettleObservation {
+  elapsedMs: number;
+  posts: number;
+  botpoisonInflight: number;
+  msSinceBotpoisonActivity: number;
+  quietMs: number;
+}
+
+export function settleDone(observation: SettleObservation): boolean {
+  if (observation.posts >= 2) return true;
+  if (observation.posts === 1 && observation.quietMs >= POST_QUIET_MS) return true;
+  if (
+    observation.posts === 0
+    && observation.elapsedMs >= NO_POST_SETTLE_MS
+    && observation.botpoisonInflight === 0
+    && observation.msSinceBotpoisonActivity >= 1000
+  ) return true;
+  return observation.elapsedMs >= SUBMIT_TIMEOUT_MS;
+}
+
+// The zero-post branches order on the elapsed clock first: a run that reached
+// the deadline is a timeout whatever else settled, a run that settled early
+// is no_post (or form_action_blocked when the policy ate the POST).
+export function classifyZeroPost(elapsedMs: number, formActionViolation: boolean): 'submit_timeout' | 'form_action_blocked' | 'no_post' {
+  if (elapsedMs >= SUBMIT_TIMEOUT_MS) return 'submit_timeout';
+  if (formActionViolation) return 'form_action_blocked';
+  return 'no_post';
+}
+
 interface ScannedSkip {
   skip: string;
 }
@@ -509,24 +542,27 @@ export async function verifyFormDelivery(distRoot: string): Promise<FormDelivery
         const submitStart = Date.now();
         let quietSince = 0;
         for (;;) {
-          if (posts.length >= 2) break;
           const now = Date.now();
-          if (posts.length === 1) {
-            if (quietSince === 0) quietSince = now;
-            if (now - quietSince >= POST_QUIET_MS) break;
-          } else if (now - submitStart >= NO_POST_SETTLE_MS && botpoisonInflight === 0 && now - lastBotpoisonActivity >= 1000) {
-            // Submit cycle settled with nothing on the wire (a completed
-            // preventDefault path). Still under the deadline -> no_post.
-            break;
-          }
-          if (now - submitStart >= SUBMIT_TIMEOUT_MS) break;
+          if (posts.length === 1 && quietSince === 0) quietSince = now;
+          const done = settleDone({
+            elapsedMs: now - submitStart,
+            posts: posts.length,
+            botpoisonInflight,
+            msSinceBotpoisonActivity: now - lastBotpoisonActivity,
+            quietMs: quietSince === 0 ? 0 : now - quietSince,
+          });
+          if (done) break;
           await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
         }
 
         if (posts.length === 0) {
-          if (Date.now() - submitStart >= SUBMIT_TIMEOUT_MS) {
+          const zeroReason = classifyZeroPost(
+            Date.now() - submitStart,
+            pageViolations.some((violation) => violation.violatedDirective.includes('form-action')),
+          );
+          if (zeroReason === 'submit_timeout') {
             addFinding(route, formIndex, action, 'submit_timeout', 'no POST observed within ' + SUBMIT_TIMEOUT_MS + 'ms of requestSubmit', pageViolations);
-          } else if (pageViolations.some((violation) => violation.violatedDirective.includes('form-action'))) {
+          } else if (zeroReason === 'form_action_blocked') {
             addFinding(route, formIndex, action, 'form_action_blocked', 'the submit POST was blocked by a form-action policy', pageViolations);
           } else {
             addFinding(route, formIndex, action, 'no_post', 'submit fired but no POST reached the wire', pageViolations);

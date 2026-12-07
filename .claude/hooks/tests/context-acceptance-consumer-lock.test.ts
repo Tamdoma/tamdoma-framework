@@ -88,7 +88,7 @@ test('concurrent builders preserve exclusive consumer use after a stale PID lock
     }
   }
   expect(active.size).toBe(0);
-}, 60000);
+});
 
 test('killing the holder releases the consumer lock for its waiting successor', async (): Promise<void> => {
   const f: Fixture = fixture('interrupted');
@@ -102,7 +102,7 @@ test('killing the holder releases the consumer lock for its waiting successor', 
   expect(await successor.exited).toBe(0);
   const events: string[] = fs.readFileSync(f.events, 'utf8').trim().split('\n');
   expect(events).toEqual(['enter ' + holder.pid, 'enter ' + successor.pid, 'exit ' + successor.pid]);
-}, 15000);
+});
 
 
 test('consumer archive excludes every judge tree committed in the source', async (): Promise<void> => {
@@ -158,7 +158,7 @@ test('consumer archive excludes every judge tree committed in the source', async
   fs.writeFileSync(path.join(consumer.root, 'probe.test.ts'), 'import { test, expect } from "bun:test";\ntest("preload loads", () => expect(1).toBe(1));\n');
   execFileSync(process.execPath, ['test', '--isolate', './probe.test.ts'], { cwd: consumer.root, env: process.env });
   consumer.dispose();
-}, 30000);
+});
 
 test('a stale excluded file under the destination is gone after the rebuild', async (): Promise<void> => {
   const f: Fixture = fixture('stale-excluded');
@@ -169,7 +169,7 @@ test('a stale excluded file under the destination is gone after the rebuild', as
   expect(fs.existsSync(stale)).toBe(false);
   expect(fs.existsSync(path.join(consumer.root, 'package.json'))).toBe(true);
   consumer.dispose();
-}, 30000);
+});
 
 test('dispose empties the consumer dir, frees the lane lock and is idempotent', async (): Promise<void> => {
   const f: Fixture = fixture('disposer');
@@ -185,7 +185,7 @@ test('dispose empties the consumer dir, frees the lane lock and is idempotent', 
   expect(fs.readdirSync(f.consumer)).toEqual([]);
   const second = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
   second.dispose();
-}, 30000);
+});
 
 test('checkConsumerTrust holds before build and after dispose', async (): Promise<void> => {
   const f: Fixture = fixture('trust');
@@ -193,7 +193,7 @@ test('checkConsumerTrust holds before build and after dispose', async (): Promis
   const consumer = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
   consumer.dispose();
   checkConsumerTrust(f.consumer, f.trust);
-}, 30000);
+});
 
 test('a failed bun install rethrows, empties the consumer dir and frees the lane lock', async (): Promise<void> => {
   const f: Fixture = fixture('install-failure');
@@ -204,7 +204,7 @@ test('a failed bun install rethrows, empties the consumer dir and frees the lane
   fs.writeFileSync(path.join(f.root, 'bin', 'bun'), '#!/bin/sh\nsleep 0.01\n', { mode: 0o755 });
   const second = await createAcceptanceConsumer({ root: f.source, consumerRoot: f.consumer, claudeJsonPath: f.trust, env: f.env });
   second.dispose();
-}, 30000);
+});
 
 test('sweepAbandonedLanes empties only free-flocked lanes and skips non-lane siblings', async (): Promise<void> => {
   const parent: string = fs.mkdtempSync(path.join(scratch, 'sweep-'));
@@ -244,7 +244,7 @@ test('sweepAbandonedLanes empties only free-flocked lanes and skips non-lane sib
   expect([...sweptAfter].sort()).toEqual(['laneB']);
   expect(fs.readdirSync(path.join(parent, 'laneB'))).toEqual([]);
   expect(sweepAbandonedLanes(path.join(parent, 'missing'))).toEqual([]);
-}, 15000);
+});
 
 test("different lanes at the same revision cannot unlink each other's archive", async (): Promise<void> => {
   const f: Fixture = fixture('parallel-lanes');
@@ -288,7 +288,7 @@ test("different lanes at the same revision cannot unlink each other's archive", 
   expect(statuses, errors.join('\n')).toEqual([0, 0]);
   expect(fs.readdirSync(laneA)).toEqual([]);
   expect(fs.readdirSync(laneB)).toEqual([]);
-}, 15000);
+});
 
 // F3: the consumer lane flock plus claimConsumerScratch's real reset/exit
 // cleanup, run in two real processes. Recorders hold their rebuilt lane
@@ -339,4 +339,4 @@ test('a second recorder waits on the consumer lock and its scratch link is remov
   const successorRoot: string = events[2].split(' ')[2];
   expect(fs.existsSync(successorRoot)).toBe(false);
   expect(() => fs.lstatSync(link)).toThrow();
-}, 15000);
+});

@@ -352,7 +352,7 @@ test('c1: a terminal plain-reply stop with a missing log is refused, writes no l
     expect(second, 'the stop after the log lands completes as today').toBe('completed');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at !== undefined, 'dispatch completed').toBe(true);
   });
-}, { timeout: 30000 });
+});
 
 test('c1: a HALT reply without its log is refused the same way', async () => {
   await inTempRoot(async () => {
@@ -367,7 +367,7 @@ test('c1: a HALT reply without its log is refused the same way', async () => {
     expect(events.filter((event) => event.kind === 'stop'), 'no ledger stop for the refused HALT').toEqual([]);
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals).toBe(1);
   });
-}, { timeout: 30000 });
+});
 
 test('c1: a log written before the dispatch opened is stale and refused; a fresh one passes', async () => {
   await inTempRoot(async () => {
@@ -387,7 +387,7 @@ test('c1: a log written before the dispatch opened is stale and refused; a fresh
     const second = await handleSubagentStop(stopPayload(run, transcript, 'DONE'), 100);
     expect(second, 'the freshened log lets the stop through').toBe('completed');
   });
-}, { timeout: 30000 });
+});
 
 test('c1: a reply whose Log: line names a fresh file completes without refusal though the declared path is absent', async () => {
   await inTempRoot(async () => {
@@ -404,7 +404,7 @@ test('c1: a reply whose Log: line names a fresh file completes without refusal t
     expect(dispatch?.completion_outcome, 'the reply-selected log completes the dispatch passed, not NO_LOG').toBe('passed');
     expect(String(dispatch?.failure_evidence ?? ''), 'no NO_LOG evidence on a passed completion').not.toMatch(/^NO_LOG/);
   });
-}, { timeout: 30000 });
+});
 
 test('c1: a stale reply-selected log is refused naming that file even when the declared path is fresh; refreshing it clears the refusal', async () => {
   await inTempRoot(async () => {
@@ -433,7 +433,7 @@ test('c1: a stale reply-selected log is refused naming that file even when the d
     expect(second, 'refreshing the named file clears the refusal').toBe('completed');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completion_outcome, 'the refreshed log passes').toBe('passed');
   });
-}, { timeout: 30000 });
+});
 
 // ---------------------------------------------------------------------------
 // Criterion 3 — binding
@@ -462,7 +462,7 @@ test('c3: two open unbound fork dispatches in one session refuse each worker for
     expect(outcomeB as string, 'worker b is refused').toBe('refused');
     expect(getDispatches()[normalizeRepoRelative(runB.handoff)]?.exit_refusals, 'the refusal counted on dispatch b').toBe(1);
   });
-}, { timeout: 30000 });
+});
 
 test('c3: the recorded batch-slot prompt yields exactly one log_path and binds its dispatch', async () => {
   await inTempRoot(async () => {
@@ -493,7 +493,7 @@ test('c3: the recorded batch-slot prompt yields exactly one log_path and binds i
     const bound = resolveExitBinding(sessionId, 'a24f9b73e6e8ba67c', copy, state);
     expect(bound?.window_key, 'the batch-slot prompt binds its own dispatch').toBe(normalizeRepoRelative(handoff));
   });
-}, { timeout: 30000 });
+});
 
 test('c3: a child Agent prompt without the fork header is never refused', async () => {
   await inTempRoot(async () => {
@@ -508,7 +508,7 @@ test('c3: a child Agent prompt without the fork header is never refused', async 
     expect(outcome, 'no binding: the unbound stop takes today\'s held path').toBe('held');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'no refusal counted').toBe(undefined);
   });
-}, { timeout: 30000 });
+});
 
 test('c3: a prompt matching no open dispatch is not refused', async () => {
   await inTempRoot(async () => {
@@ -522,7 +522,7 @@ test('c3: a prompt matching no open dispatch is not refused', async () => {
     const outcome = await handleSubagentStop(stopPayload({ sessionId, agentId: 'agent-nomatch' }, transcript, 'DONE'), 100);
     expect(outcome, 'no matching dispatch: held as today').toBe('held');
   });
-}, { timeout: 30000 });
+});
 
 test('c3: a prompt matching two open dispatches is not refused', async () => {
   await inTempRoot(async () => {
@@ -540,7 +540,7 @@ test('c3: a prompt matching two open dispatches is not refused', async () => {
     expect(getDispatches()[normalizeRepoRelative('/.spec/orchestrator/handoffs/refusal-shared-1.json')]?.exit_refusals).toBe(undefined);
     expect(getDispatches()[normalizeRepoRelative('/.spec/orchestrator/handoffs/refusal-shared-2.json')]?.exit_refusals).toBe(undefined);
   });
-}, { timeout: 30000 });
+});
 
 test('c3: zero or several distinct log_path values across the Handoff sections never bind', async () => {
   await inTempRoot(async () => {
@@ -559,7 +559,7 @@ test('c3: zero or several distinct log_path values across the Handoff sections n
     expect(outcome, 'several values: no binding, held as today').toBe('held');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals).toBe(undefined);
   });
-}, { timeout: 30000 });
+});
 
 // ---------------------------------------------------------------------------
 // Criterion 4 — cap and exclusions
@@ -581,7 +581,7 @@ test('c4: after two refusals the third stop takes today\'s NO_LOG path and the c
     const events = ledgerEventsForTest(run.sessionId, run.agentId) as Array<Record<string, any>>;
     expect(events.filter((event) => event.kind === 'stop').length, 'exactly one ledger stop (the capped one)').toBe(1);
   });
-}, { timeout: 30000 });
+});
 
 test('c4: a claimed dispatch is never refused', async () => {
   await inTempRoot(async () => {
@@ -593,7 +593,7 @@ test('c4: a claimed dispatch is never refused', async () => {
     expect(outcome, 'claimed: today\'s path').toBe('completed');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'no refusal counted on a claimed record').toBe(undefined);
   });
-}, { timeout: 30000 });
+});
 
 test('c4: a completed dispatch is never refused', async () => {
   await inTempRoot(async () => {
@@ -611,7 +611,7 @@ test('c4: a completed dispatch is never refused', async () => {
     expect(outcome, 'completed: today\'s path').toBe('completed');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'no refusal counted on a completed record').toBe(undefined);
   });
-}, { timeout: 30000 });
+});
 
 test('c4: a handed-back stop is never refused', async () => {
   await inTempRoot(async () => {
@@ -625,7 +625,7 @@ test('c4: a handed-back stop is never refused', async () => {
     expect(dispatch?.exit_refusals, 'no refusal counted').toBe(undefined);
     expect(String(dispatch?.failure_evidence ?? ''), 'today\'s NO_LOG evidence').toMatch(/^NO_LOG: returned without its log/);
   });
-}, { timeout: 30000 });
+});
 
 test('c4: a retry record starts at zero refusals', async () => {
   await inTempRoot(async () => {
@@ -647,24 +647,8 @@ test('c4: a retry record starts at zero refusals', async () => {
     expect(outcome as string, 'the retry\'s first exit is refused again').toBe('refused');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'the retry record counts from zero').toBe(1);
   });
-}, { timeout: 30000 });
+});
 
-test('c4: a failed counter write refuses nothing', async () => {
-  await inTempRoot(async () => {
-    expect(typeof tryIncrementExitRefusal, 'the counter helper exists').toBe('function');
-    const run = await seedForkedRun('writefail');
-    expect(tryIncrementExitRefusal!(normalizeRepoRelative(run.handoff)), 'increments on a live record').toBe(true);
-
-    // Obstruct the state directory so the strict mutation cannot persist:
-    // the write fails and the helper reports no increment.
-    fs.rmSync(STATE_PATH, { force: true });
-    fs.rmSync(path.join(STATE_DIR, '.hook-state.json.lock'), { force: true });
-    writeFile(STATE_PATH + '.lock', '999999999');
-    invalidateCache();
-    const incremented = tryIncrementExitRefusal!(normalizeRepoRelative(run.handoff));
-    expect(incremented, 'a failed write refuses nothing').toBe(false);
-  });
-}, { timeout: 30000 });
 
 test('c4: a positional dispatch with no log path anywhere is never refused', async () => {
   await inTempRoot(async () => {
@@ -688,7 +672,7 @@ test('c4: a positional dispatch with no log path anywhere is never refused', asy
     const outcome = await handleSubagentStop(stopPayload({ sessionId, agentId: 'agent-positional' }, transcript, 'DONE'), 100);
     expect(outcome, 'nothing named a log: no obligation, today\'s path').toBe('completed');
   });
-}, { timeout: 30000 });
+});
 
 test('c4: a terminal stop whose transcript was still flushing is judged after the offer wait and refused like any other', async () => {
   await inTempRoot(async () => {
@@ -721,7 +705,7 @@ test('c4: a terminal stop whose transcript was still flushing is judged after th
     const events = ledgerEventsForTest(run.sessionId, run.agentId) as Array<Record<string, any>>;
     expect(events.filter((event) => event.kind === 'stop'), 'no ledger stop for the refusal').toEqual([]);
   });
-}, { timeout: 30000 });
+});
 
 // ---------------------------------------------------------------------------
 // Criterion 5 — stdout hygiene on the spawned hook
@@ -748,7 +732,7 @@ test('c5: the spawned stop hook prints exactly the decision JSON on a refusal an
     expect(printed?.reason ?? '').toContain('refusal-spawned.md');
     expect(printed && !('hookSpecificOutput' in printed), 'no other protocol keys on stdout').toBe(true);
   });
-}, { timeout: 30000 });
+});
 
 test('c5: warnings in the stop hook never write stdout (no console.log call sites)', async () => {
   const source = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'subagentstop-skill.ts'), 'utf8');

@@ -187,7 +187,7 @@ test('C4: stale results refuse, naming membership, source hash, recipe version a
     bytes[0] = bytes[0] ^ 0xff;
     fs.writeFileSync(out, bytes);
   }, /output hash/, 'tampered output');
-}, { timeout: 120000 });
+});
 
 test('C4: current result approves and advances', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -200,7 +200,7 @@ test('C4: current result approves and advances', async () => {
   expect(hookState.getCheckpointGate()).toBeNull();
   const fm = fs.readFileSync(wsStatePath('website'), 'utf8');
   expect(fm).toContain(`phase: ${blueprintPhaseAfter('local-business-website', 'info-gathering')}`);
-}, { timeout: 120000 });
+});
 
 test('C4: explicit no-photo result approves an empty intake', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -210,7 +210,7 @@ test('C4: explicit no-photo result approves an empty intake', async () => {
   runPrompt('approve');
   const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string };
   expect(result.status).toBe('resolved');
-}, { timeout: 120000 });
+});
 
 test('C3: unfinished run refuses approval and keeps the previous revision', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -229,7 +229,7 @@ test('C3: unfinished run refuses approval and keeps the previous revision', asyn
   expect(result.status).toBe('invalid-gate');
   expect(result.message ?? '').toMatch(/stale|missing/);
   expect(fs.readdirSync(treeDir).filter((f) => !f.startsWith('.partial-')).sort()).toEqual(beforeOutputs);
-}, { timeout: 120000 });
+});
 
 test('F4: post-switch interruption refuses approval until retired outputs are removed', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -260,7 +260,7 @@ test('F4: post-switch interruption refuses approval until retired outputs are re
   } finally {
     fs.rmSync(killerPath);
   }
-}, { timeout: 120000 });
+});
 
 test('C5: unsupported upload holds approval until the operator answers', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -281,7 +281,7 @@ test('C5: unsupported upload holds approval until the operator answers', async (
   runPrompt('approve');
   const released = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string };
   expect(released.status).toBe('resolved');
-}, { timeout: 120000 });
+});
 
 test('C5: a fix answer holds until the pool is repaired and rerun', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -300,7 +300,7 @@ test('C5: a fix answer holds until the pool is repaired and rerun', async () => 
   armInfoGate('local-business-website');
   runPrompt('approve');
   expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string }).status).toBe('resolved');
-}, { timeout: 120000 });
+});
 
 test('C5: an unsupported-only pool never passes as an empty-intake success', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -316,7 +316,7 @@ test('C5: an unsupported-only pool never passes as an empty-intake success', asy
   armInfoGate('local-business-website');
   runPrompt('approve');
   expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string }).status).toBe('resolved');
-}, { timeout: 120000 });
+});
 
 // ----------------------------------------------------------------------------
 // undersized-photo-hold leaf: a photo entry whose longest side is under the
@@ -360,7 +360,7 @@ test('DC1: undersized photo holds info-gathering approval in all four blueprints
     expect(map.entries[0].source_path).toBe('.spec/shared/business/media/photos/a.png');
     expect(fs.existsSync(path.join(tempRoot, map.entries[0].output_path)), `${blueprint} keeps the derivative`).toBe(true);
   }
-}, { timeout: 240000 });
+});
 
 test('DC2: fix keeps the hold, a replaced photo asks again and an unchanged photo keeps its proceed', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -391,7 +391,7 @@ test('DC2: fix keeps the hold, a replaced photo asks again and an unchanged phot
   armInfoGate('local-business-website');
   runPrompt('approve');
   expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string }).status).toBe('resolved');
-}, { timeout: 240000 });
+});
 
 test('DC2: an unchanged photo keeps its proceed answer across intake reruns', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -408,7 +408,7 @@ test('DC2: an unchanged photo keeps its proceed answer across intake reruns', as
   armInfoGate('local-business-website');
   runPrompt('approve');
   expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string }).status, 'unchanged photo keeps its answer').toBe('resolved');
-}, { timeout: 240000 });
+});
 
 test('DC3: no size hold at the floor at 1920, for a portrait photo or for a logo of any size', async () => {
   activateWorkspace('website', 'local-business-website');
@@ -431,7 +431,7 @@ test('DC3: no size hold at the floor at 1920, for a portrait photo or for a logo
   armInfoGate('local-business-website');
   runPrompt('approve');
   expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof: stampedGateProof() }) as { status: string }).status, 'rest resolves after the one proceed').toBe('resolved');
-}, { timeout: 240000 });
+});
 
 test('DC4: a map whose entries lack width, height or kind refuses as a failed result', async () => {
   for (const field of ['width', 'height', 'kind'] as const) {
@@ -451,4 +451,4 @@ test('DC4: a map whose entries lack width, height or kind refuses as a failed re
     expect(result.message ?? '', `missing ${field} says rerun`).toMatch(/rerun the photo intake optimizer/);
     expect(result.message ?? '', `missing ${field} is a failed result`).toMatch(/failed/);
   }
-}, { timeout: 240000 });
+});

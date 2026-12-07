@@ -309,7 +309,7 @@ test('c2: the recorded p10 call passes with no output — delivery failed and it
     expect(outcome, 'shell closed, log obligation dropped: the call passes').toBe('allowed');
     expect(out, 'passing prints nothing').toEqual([]);
   });
-}, { timeout: 30000 });
+});
 
 test('c2: with the completion notice removed the same call is denied for the open shell only', async () => {
   await inTempRoot(async () => {
@@ -326,7 +326,7 @@ test('c2: with the completion notice removed the same call is denied for the ope
     expect(reason, 'delivery failed: the log obligation is dropped').not.toContain('gate-p10-open.md');
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'the refusal counted on the dispatch').toBe(1);
   });
-}, { timeout: 30000 });
+});
 
 for (const status of ['failed', 'killed', 'stopped']) {
   test('c2: a ' + status + ' notice closes the shell the same way', async () => {
@@ -343,7 +343,7 @@ for (const status of ['failed', 'killed', 'stopped']) {
       expect(outcome, 'a ' + status + ' notice closes the shell').toBe('allowed');
       expect(out, 'passing prints nothing').toEqual([]);
     });
-  }, { timeout: 30000 });
+  });
 }
 
 test('c2: a TaskStop result for the task id closes the shell', async () => {
@@ -375,7 +375,7 @@ test('c2: a TaskStop result for the task id closes the shell', async () => {
     expect(outcome, 'the TaskStop result closes the shell').toBe('allowed');
     expect(out, 'passing prints nothing').toEqual([]);
   });
-}, { timeout: 30000 });
+});
 
 test('c2: a delivery-passing worker with a missing log is denied naming the log path', async () => {
   await inTempRoot(async () => {
@@ -387,7 +387,7 @@ test('c2: a delivery-passing worker with a missing log is denied naming the log 
     const printed = JSON.parse(out[0] ?? 'null') as { hookSpecificOutput?: { permissionDecisionReason?: string } } | null;
     expect(printed?.hookSpecificOutput?.permissionDecisionReason ?? '', 'the denial names the log path').toContain('gate-logdeny.md');
   });
-}, { timeout: 30000 });
+});
 
 test('c2: a fresh log or a fresh reply Log: line passes with no output', async () => {
   await inTempRoot(async () => {
@@ -407,7 +407,7 @@ test('c2: a fresh log or a fresh reply Log: line passes with no output', async (
     const second = captureStdout(() => handleHandbackPretool(gatePayload(run, 'DONE\nLog: ' + altLog + '\nCoverage complete')));
     expect(second.result, 'the reply Log: line resolves first').toBe('allowed');
   });
-}, { timeout: 30000 });
+});
 
 test('c2: a stale reply-selected log is denied naming that file even when the declared path is fresh; refreshing it passes silently', async () => {
   await inTempRoot(async () => {
@@ -434,7 +434,7 @@ test('c2: a stale reply-selected log is denied naming that file even when the de
     expect(second.result, 'refreshing the named file passes silently').toBe('allowed');
     expect(second.out, 'passing prints nothing').toEqual([]);
   });
-}, { timeout: 30000 });
+});
 
 test('c2: two open shells are both named in one denial', async () => {
   await inTempRoot(async () => {
@@ -459,7 +459,7 @@ test('c2: two open shells are both named in one denial', async () => {
     expect(reason, 'the first shell is named').toContain('TaskStop ' + P10_SHELL);
     expect(reason, 'the second shell is named').toContain('TaskStop zzshelltwo');
   });
-}, { timeout: 30000 });
+});
 
 test('c2: a handback with no binding passes as today', async () => {
   await inTempRoot(async () => {
@@ -467,7 +467,7 @@ test('c2: a handback with no binding passes as today', async () => {
     const outcome = handleHandbackPretool(gatePayload({ sessionId: 'sess-nothing', agentId }));
     expect(outcome, 'no dispatch anywhere: silent pass').toBe('allowed');
   });
-}, { timeout: 30000 });
+});
 
 // ---------------------------------------------------------------------------
 // Criterion 4 — the cap is shared across both exits
@@ -515,7 +515,7 @@ test('c4: one stop refusal plus one gate denial cap the dispatch; the next gate 
     expect(out, 'the capped pass prints nothing').toEqual([]);
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.exit_refusals, 'the counter never exceeds two').toBe(2);
   });
-}, { timeout: 30000 });
+});
 
 // ---------------------------------------------------------------------------
 // Criterion 5 — the spawned hook's stdout
@@ -553,7 +553,7 @@ test('c5: the spawned gate hook prints exactly the denial JSON on a refusal and 
     expect(passed.status, 'pass exits 0: ' + passed.stderr).toBe(0);
     expect(passed.stdout, 'a passing call prints nothing').toBe('');
   });
-}, { timeout: 30000 });
+});
 
 afterAll(() => {
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });

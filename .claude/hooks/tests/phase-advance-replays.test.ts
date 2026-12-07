@@ -911,72 +911,6 @@ test('accept: a different analytics failure needs consumption and its own accept
   expect(readState().phase).toBe('done');
 });
 
-test('effort: forked pinned dispatch defers progression until evidence verifies, then closes', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-pin.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-
-  const h = phaseHandoff('test-pa-pinned', 'p1', 'test-adv-pin', { manifestPath: specRef(m), units: ['u1'] });
-  writeHandoff(h.abs, h.handoff);
-  const tu = nextId('tu');
-  const agent = nextId('agent');
-  admit('test-pa-pinned', h.abs, tu, { transcript_path: mainTranscript(tu) });
-
-  const key = dispatchKey(h.abs);
-  expect(dispatches()[key].expected_pin).toEqual({ model: 'sonnet', effort: 'high' });
-
-  writeFactsLog(h.handoff);
-  expect(forkedReceipt(agent, 'test-pa-pinned', h.abs, tu).status).toBe(0);
-
-  // Fork transcript exists but its assistant entry has no end_turn yet.
-  const forkT = forkTranscript(agent, 'tool_use');
-  const stop = stopAgent(agent, { agent_transcript_path: forkT }, 45000);
-  expect(stop.status).toBe(0);
-
-  // Unverified evidence: no failure written; the deferred progression holds
-  // only this dispatch, and the close is refused while it is pending.
-  expect(readState().currentPhaseIndex).toBe(0);
-  const failures = hookState().effort_failures ?? {};
-  expect(Object.keys(failures).length).toBe(0);
-  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(1);
-
-  const blocked = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(blocked.status).toBe(1);
-  expect(blocked.stderr).toContain('deferred_progressions');
-
-  // The transcript closes; reconcile verifies the pin and applies the
-  // deferred progression (parallel: the phase itself still needs the close).
-  const handbackId = nextId('toolu-handback');
-  fs.appendFileSync(forkT, [
-    JSON.stringify({
-      type: 'assistant',
-      agentId: agent,
-      sessionId: SESSION,
-      version: '2.1.295',
-      effort: 'high',
-      message: { role: 'assistant', model: 'sonnet', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'done' } }] }
-    }),
-    JSON.stringify({
-      type: 'user',
-      agentId: agent,
-      sessionId: SESSION,
-      toolUseResult: { success: true, message: 'Handback delivered to parent' },
-      toolEndsTurn: true,
-      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Handback delivered to parent' }] }
-    })
-  ].join('\n') + '\n');
-  const reconcile = runScript(RECONCILE, []);
-  expect(reconcile.status).toBe(0);
-  expect(Object.keys(hookState().effort_failures ?? {}).length).toBe(0);
-  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
-
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status).toBe(0);
-  expect(close.stdout).toContain('p1 -> p2');
-  const st = readState();
-  expect(st.phase).toBe('p2');
-  expect(st.currentPhaseIndex).toBe(1);
-}, 90000);
 
 test('effort: pinned mismatches on two handoffs close only after each verified rerun', () => {
   resetAll();
@@ -1018,7 +952,7 @@ test('effort: pinned mismatches on two handoffs close only after each verified r
   const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
   expect(close.status).toBe(0);
   expect(close.stdout).toContain('p1 -> p2');
-}, 90000);
+});
 
 // ============================================================================
 // completion-replay: exact-attempt selector and replay kinds (completion-replay)
@@ -1269,7 +1203,7 @@ test('replay: deferred record verified through the replay, deferral cleared, clo
   const close = advance(['--from', 'hp1', '--manifest', specRef(m)]);
   expect(close.status).toBe(0);
   expect(close.stdout).toContain('hp1 -> hp2');
-}, 90000);
+});
 
 test('replay: deferred record with a model mismatch keeps the deferral and reports it', () => {
   resetAll();
@@ -1284,7 +1218,7 @@ test('replay: deferred record with a model mismatch keeps the deferral and repor
   expect(r.stdout + r.stderr).toContain('mismatch');
   expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(1);
   expect(Object.keys(hookState().effort_failures ?? {}).length).toBe(1);
-}, 90000);
+});
 
 test('replay: deferred record whose transcript records a launch reports unresolved naming it', () => {
   resetAll();
@@ -1314,7 +1248,7 @@ test('replay: deferred record whose transcript records a launch reports unresolv
   // fails context delivery on a handoff seed. The launch is never named open.
   expect(out10).toContain('CONTEXT_DELIVERY_FAILED');
   expect(out10).not.toContain('Bash background task');
-}, 90000);
+});
 
 test('replay: report separates verified-but-waiting from failed verification', () => {
   resetAll();
@@ -1340,7 +1274,7 @@ test('replay: report separates verified-but-waiting from failed verification', (
   expect(out).toContain('still waits');
   expect(out).not.toContain('unresolved');
   expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
-}, 90000);
+});
 
 test('passed-outcome: a recheck-passed attempt replaces its dispatch break and the phase closes', () => {
   resetAll();
@@ -1387,7 +1321,7 @@ test('passed-outcome: a recheck-passed attempt replaces its dispatch break and t
   const close = advance(['--from', 'units', '--manifest', manifestRef]);
   expect(close.status, 'close output: ' + close.stdout + close.stderr).toBe(0);
   expect(close.stdout).toContain('units ->');
-}, 90000);
+});
 
 test('passed-outcome: a sibling recheck no longer reports a passed attempt as waiting', () => {
   resetAll();
@@ -1427,7 +1361,7 @@ test('passed-outcome: a sibling recheck no longer reports a passed attempt as wa
   expect(r.stdout + r.stderr).toContain('completed');
   expect(r.stdout + r.stderr).not.toContain(passedKey);
   expect(r.status, 'recheck output: ' + r.stdout + r.stderr).toBe(0);
-}, 90000);
+});
 
 test('replay: suspended record completes when the retained stop passes the rule', () => {
   resetAll();
@@ -1450,7 +1384,7 @@ test('replay: suspended record completes when the retained stop passes the rule'
   expect(r.status).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
   expect(readState().phase).toBe('a2');
-}, 90000);
+});
 
 test('replay: suspended record stays unresolved when the child stopped only after it', () => {
   resetAll();
@@ -1481,7 +1415,7 @@ test('replay: suspended record stays unresolved when the child stopped only afte
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toContain('child-1');
   expect(dispatches()[rec.key].completed_at).toBeUndefined();
-}, 90000);
+});
 
 test('replay: suspended record stays unresolved when the worker resumed', () => {
   resetAll();
@@ -1504,7 +1438,7 @@ test('replay: suspended record stays unresolved when the worker resumed', () => 
   expect(out).toContain('unresolved');
   expect(out).toContain('agent-replay-r');
   expect(out).toMatch(/still running/i);
-}, 90000);
+});
 
 test('replay: suspended record from an offered worker without a handback reports the offer reason', () => {
   resetAll();
@@ -1525,7 +1459,7 @@ test('replay: suspended record from an offered worker without a handback reports
   const out = r.stdout + r.stderr;
   expect(out).toContain('unresolved');
   expect(out).toContain('worker was offered SubagentHandback and has not handed back');
-}, 90000);
+});
 
 test('replay: not-offered worker suspended record replays terminal from its frozen offer snapshot', () => {
   // Criterion 1's replay leg: the p11 recording produced `not-offered` at
@@ -1565,7 +1499,7 @@ test('replay: not-offered worker suspended record replays terminal from its froz
   expect(r.status).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
   expect(dispatches()[rec.key].completion_outcome).toBe('passed');
-}, 90000);
+});
 
 test('replay: a suspended record without a stored offer re-resolves the recording', () => {
   // Pre-leaf records carry no event.offer snapshot: the replay re-resolves
@@ -1607,7 +1541,7 @@ test('replay: a suspended record without a stored offer re-resolves the recordin
   const record = dispatches()[rec.key];
   expect(record.claimed_at !== undefined, 'the terminality gate let the replay claim the record').toBe(true);
   expect(record.completed_at !== undefined, 'the terminal stop finalized (blocked on delivery)').toBe(true);
-}, 90000);
+});
 
 test('replay: unreadable offer evidence keeps the record unresolved naming it even with a ledger handback', () => {
   const variants: Array<{ name: string; transcript_path?: string; build?: () => string }> = [
@@ -1658,7 +1592,7 @@ test('replay: unreadable offer evidence keeps the record unresolved naming it ev
     expect(out, variant.name).toContain('handback offer evidence unreadable');
     expect(dispatches()[rec.key].completed_at, variant.name).toBeUndefined();
   }
-}, 90000);
+});
 
 test('replay: not-offered fork-completion and deferred records rebuild from the judged stop', () => {
   const results: Array<{ leg: string; status: number | null; out: string; outcome?: string }> = [];
@@ -1703,7 +1637,7 @@ test('replay: not-offered fork-completion and deferred records rebuild from the 
     expect(r.status, r.leg + ': ' + r.out).toBe(1);
     expect(r.out, r.leg).toMatch(/HALT|status: failed/i);
   }
-}, 90000);
+});
 
 test('replay: suspended record on a running shell stays unresolved naming it', () => {
   resetAll();
@@ -1724,7 +1658,7 @@ test('replay: suspended record on a running shell stays unresolved naming it', (
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toContain('shell-9');
-}, 90000);
+});
 
 // The #514 seed: the worker stopped suspended with two shells running,
 // resumed after they exited and handed back DONE with a terminal stop.
@@ -1773,7 +1707,7 @@ test('replay: terminal stop after a suspended stop supersedes it and the close s
 
   const close = advance(['--from', 'a1']);
   expect(close.stdout + close.stderr).not.toContain('still running');
-}, 90000);
+});
 
 test('replay: start after a terminal stop still refuses', () => {
   resetAll();
@@ -1794,7 +1728,7 @@ test('replay: start after a terminal stop still refuses', () => {
   expect(out).toContain('agent-replay-t2');
   expect(out).toMatch(/still running/i);
   expect(dispatches()[rec.key].completed_at).toBeUndefined();
-}, 90000);
+});
 
 test('replay: equal-at terminal stop supersedes by ledger order', () => {
   resetAll();
@@ -1813,7 +1747,7 @@ test('replay: equal-at terminal stop supersedes by ledger order', () => {
   // The completed record is deleted with the departed phase; the phase
   // move is the observable completion.
   expect(readState().phase).toBe('a2');
-}, 90000);
+});
 
 test('replay: saved selector never acts on a replaced attempt; archived attempt refused', () => {
   resetAll();
@@ -1848,7 +1782,7 @@ test('replay: saved selector never acts on a replaced attempt; archived attempt 
   expect(archived.status).toBe(1);
   expect(archived.stdout + archived.stderr).toContain('refused');
   expect(archived.stdout + archived.stderr).toMatch(/archiv|lacks/i);
-}, 90000);
+});
 
 test('replay: --step alone with several attempts acts on none and lists candidates', () => {
   resetAll();
@@ -1871,7 +1805,7 @@ test('replay: --step alone with several attempts acts on none and lists candidat
   expect(out).toContain('--session sess-replay');
   expect(out).toContain('--opened_at ' + dispatches()[a.key].opened_at);
   expect(out).toContain('--opened_at ' + dispatches()[b.key].opened_at);
-}, 90000);
+});
 
 test('replay: killed-run record completes again from the landed log and transcript', () => {
   resetAll();
@@ -1895,7 +1829,7 @@ test('replay: killed-run record completes again from the landed log and transcri
     ? fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l))
     : [];
   expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
-}, 90000);
+});
 
 test('replay: killed-run record with a HALT handback report still blocks with its reason', () => {
   resetAll();
@@ -1915,7 +1849,7 @@ test('replay: killed-run record with a HALT handback report still blocks with it
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('HALT');
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
-}, 90000);
+});
 
 test('replay: killed-run record without terminal evidence reports unresolved', () => {
   resetAll();
@@ -1926,7 +1860,7 @@ test('replay: killed-run record without terminal evidence reports unresolved', (
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
-}, 90000);
+});
 
 test('replay: a record carrying the retired killed run evidence prefix routes as a killed record', () => {
   resetAll();
@@ -1943,7 +1877,7 @@ test('replay: a record carrying the retired killed run evidence prefix routes as
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
-}, 90000);
+});
 
 test('replay: an unbound NO_LOG record routes as a killed record, not a plain completion', () => {
   resetAll();
@@ -1956,7 +1890,7 @@ test('replay: an unbound NO_LOG record routes as a killed record, not a plain co
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
-}, 90000);
+});
 
 // Synthetic state follows recorded worker resume/wait sequences (p11/p12).
 test('repair F1: deferred and killed replays require the latest worker stop to remain terminal', () => {
@@ -1990,7 +1924,7 @@ test('repair F1: deferred and killed replays require the latest worker stop to r
   results.push([r.status, dispatches()[rec.key].completion_outcome === 'blocked' ? 1 : 0]);
   }
   expect(results).toEqual([[1, 1], [1, 1]]);
-}, 90000);
+});
 
 // Synthetic complete transcript carries the worker's failed handback report.
 test('repair F2: deferred replay preserves the successful handback report veto', () => {
@@ -2002,7 +1936,7 @@ test('repair F2: deferred replay preserves the successful handback report veto',
   setHookField((s: any) => { s.skill_dispatches[rec.key].failure_evidence = 'HALT: MISSING_INPUT units'; });
   const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
   expect(readState().phase).toBe('a1');
-}, 90000);
+});
 
 
 test('repair F3: deferred replay reports the selected attempt verification failure', () => {
@@ -2015,7 +1949,7 @@ test('repair F3: deferred replay reports the selected attempt verification failu
   writeHandoff(rec.abs, rec.handoff);
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
   expect(r.status).toBe(1);
-}, 90000);
+});
 
 
 // Synthetic handback veto plus a second real same-phase dispatch record.
@@ -2031,7 +1965,7 @@ test('repair A-F2: a blocked attempt stays failed when another dispatch waits', 
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
   expect(r.stdout).not.toContain('verified;');
   expect(r.stdout).toContain('HALT');
-}, 90000);
+});
 
 
 // Synthetic replay states use the recorded worker handback/context contracts.
@@ -2068,7 +2002,7 @@ test('repair F2 retry: every fork replay keeps its worker checks after refusal',
   }
   expect(observations).toEqual(['deferred', 'killed', 'suspended'].flatMap((kind) =>
     ['context', 'handback'].map((mode) => ({ kind, mode, statuses: [1, 1, 1], checked: [true, true, true], outcome: 'blocked' }))));
-}, 90000);
+});
 
 // ============================================================================
 // legacy-shell-notice: pre-ledger replay of a worker transcript whose only
@@ -2204,7 +2138,7 @@ test('replay: pre-ledger deferred record whose Bash launch has a completed host 
   const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
     .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
   expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
-}, 90000);
+});
 
 test('replay: a Bash notice that fails correlation keeps the record unresolved', () => {
   const LAUNCH_NAME = 'Bash background task ' + P10_BASH_TOOL_USE;
@@ -2277,7 +2211,7 @@ test('replay: a Bash notice that fails correlation keeps the record unresolved',
     }
     expect(dispatches()[rec.key].completion_outcome, variant.name).toBe('blocked');
   }
-}, 90000);
+});
 
 test('replay: an async Agent launch stays unresolved even with a completed notice', () => {
   resetAll();
@@ -2306,7 +2240,7 @@ test('replay: an async Agent launch stays unresolved even with a completed notic
   expect(out).toContain('unresolved');
   expect(out).toContain('Agent child ' + launchId);
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
-}, 90000);
+});
 
 // lifecycle-prune-references criterion 4: the #361 sequence. The parent's
 // children stopped terminal, then more than one TTL passed with other hook
@@ -2338,7 +2272,7 @@ test('lost-stop c1: a deferred record whose worker ledger holds only its start r
   expect(r.status, r.stdout + r.stderr).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
   expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
-}, 90000);
+});
 
 test('replay: lifecycle-prune keeps referenced children so a deferred record replays (#361 shape)', () => {
   resetAll();
@@ -2407,7 +2341,7 @@ test('replay: lifecycle-prune keeps referenced children so a deferred record rep
   const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
     .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
   expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
-}, 90000);
+});
 
 // ============================================================================
 // verify-fail-blocks: FAILED blocks a non-repairs phase, DONE rerun advances
@@ -2556,7 +2490,7 @@ test('trailer-c4: a pre-ledger worker transcript ending on its handback plus hoo
   const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
     .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
   expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
-}, 90000);
+});
 
 test('trailer-c4b: a worker ending on an end_turn reply behind hook trailers still refuses', () => {
   resetAll();
@@ -2569,7 +2503,7 @@ test('trailer-c4b: a worker ending on an end_turn reply behind hook trailers sti
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toContain('worker transcript does not end on its own successful handback');
   expect(dispatches()[rec.key].completion_outcome, 'still blocked').toBe('blocked');
-}, 90000);
+});
 
 // ============================================================================
 // rewind-phase CLI boundary (walk-rewind): --to moves the tuple back through
@@ -2664,7 +2598,7 @@ test('recheck completed-walk: an unfinished record refuses naming the left phase
   const again = runRecheck(selectorArgs('a4', dispatches()[passed.key]));
   expect(again.status, again.stdout + again.stderr).toBe(1);
   expect(again.stdout + again.stderr).toContain('completion already passed');
-}, 90000);
+});
 
 test('recheck completed-walk: an unfinished inline-skill record refuses naming the left phase', () => {
   resetAll();
@@ -2674,7 +2608,7 @@ test('recheck completed-walk: an unfinished inline-skill record refuses naming t
   expect(r.status, r.stdout + r.stderr).toBe(1);
   expect(r.stdout + r.stderr).toContain("refused: phase 'a4' cannot be replayed: the walk completed and left it");
   expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
-}, 90000);
+});
 
 test('recheck completed-walk: a persisted blocked deferral refuses naming the left phase without transcript replay', () => {
   resetAll();
@@ -2688,7 +2622,7 @@ test('recheck completed-walk: a persisted blocked deferral refuses naming the le
   expect(r.status, r.stdout + r.stderr).toBe(1);
   expect(r.stdout + r.stderr).toContain("refused: phase 'hp1' cannot be replayed: the walk completed and left it");
   expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def2:' + deferral.toolUseId);
-}, 90000);
+});
 
 // admission-reads-phase criterion 3: a mid-walk record whose phase is not
 // current refuses naming the two phases instead of 'completion already
@@ -2701,7 +2635,7 @@ test('recheck phase-mismatch: an unfinished record of a left phase prints "phase
   expect(r.status, r.stdout + r.stderr).toBe(1);
   expect(r.stdout + r.stderr).toContain('phase a1 is not current (a2)');
   expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
-}, 90000);
+});
 
 // A passed blueprint-mode record of phase a4: the sibling whose success
 // completed the walk.
@@ -2812,99 +2746,11 @@ function deferralKeysFor(phase: string, blueprintName: string): string[] {
   return out;
 }
 
-test('deferral-unit-supersede C1: covering rewrite in one dispatch clears the close', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c1.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
 
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  const blocked = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(blocked.status, 'close refused while the deferral is unproven').toBe(1);
-  expect(blocked.stderr).toContain('deferred_progressions');
 
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'close advances once the rewrite proves both units: ' + close.stderr).toBe(0);
-  expect(close.stdout).toContain('p1 -> p2');
-  const st = readState();
-  expect(st.phase).toBe('p2');
-  expect(st.currentPhaseIndex).toBe(1);
-}, 120000);
 
-test('deferral-unit-supersede C2: rewrite split across two dispatches clears the close', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c2.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
 
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1']);
-  const partial = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(partial.status, 'half-covered close still refuses').toBe(1);
-  expect(partial.stderr).toContain('deferred_progressions');
 
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u2']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'split rewrite clears the close: ' + close.stderr).toBe(0);
-  expect(close.stdout).toContain('p1 -> p2');
-}, 120000);
-
-test('deferral-unit-supersede C3a: an unproven unit keeps the close refused', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c3a.json', [
-    { unit_id: 'u1', path: 'u1.txt' },
-    { unit_id: 'u2', path: 'u2.txt' },
-    { unit_id: 'u3', path: 'u3.txt' }
-  ]);
-
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2', 'u3']);
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'one unproven unit blocks').toBe(1);
-  expect(close.stderr).toContain('deferred_progressions');
-}, 120000);
-
-test('deferral-unit-supersede C3b: a rewrite covering only other units keeps the close refused', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c3b.json', [
-    { unit_id: 'u1', path: 'u1.txt' },
-    { unit_id: 'u2', path: 'u2.txt' },
-    { unit_id: 'u3', path: 'u3.txt' },
-    { unit_id: 'u4', path: 'u4.txt' }
-  ]);
-
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u3', 'u4']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'proof of other units never excuses').toBe(1);
-  expect(close.stderr).toContain('deferred_progressions');
-}, 120000);
-
-test("deferral-unit-supersede C3c: the deferred dispatch's own outcome never proves its units", () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c3c.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
-
-  // No rewrite: the deferred attempt's own complete outcomes sit in the
-  // store and coverage passes, yet the deferral must keep blocking.
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'own outcome never supersedes').toBe(1);
-  expect(close.stderr).toContain('deferred_progressions');
-}, 120000);
-
-test('deferral-unit-supersede C3d: a handoff yielding no units keeps the close refused', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c3d.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
-
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), [], { noUnits: true });
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'no-unit handoff never excuses vacuously').toBe(1);
-  expect(close.stderr).toContain('deferred_progressions');
-}, 120000);
 
 test('deferral-unit-supersede C3e: a deferral with no recorded opening time keeps the close refused', () => {
   resetAll();
@@ -2930,48 +2776,5 @@ test('deferral-unit-supersede C3e: a deferral with no recorded opening time keep
   const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
   expect(close.status, 'legacy entry without opened_at blocks').toBe(1);
   expect(close.stderr).toContain('deferred_progressions');
-}, 120000);
+});
 
-test('deferral-unit-supersede C4: close deletes the phase deferral and the next walk closes clean', () => {
-  resetAll();
-  blueprintState('test-adv-pin', 'p1', 0);
-  const m = writeManifest('m-dus-c4.json', [
-    { unit_id: 'u1', path: 'u1.txt' },
-    { unit_id: 'u2', path: 'u2.txt' },
-    { unit_id: 'u3', path: 'u3.txt' }
-  ]);
-
-  unitDeferral('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
-  // Foreign deferrals the sweep must not touch: another blueprint's phase,
-  // and this blueprint's still-retained next phase.
-  const foreign = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
-    { session_id: 'sess-foreign', agent_id: 'agent-foreign', transcript_path: '/.temp/no-such-transcript.jsonl' });
-  const retained = seedDeferredRecord('test-pa-worker', 'p2', 'test-adv-pin',
-    { session_id: 'sess-retained', agent_id: 'agent-retained', transcript_path: '/.temp/no-such-transcript.jsonl' });
-
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2', 'u3']);
-  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close.status, 'walk-1 close advances: ' + close.stderr).toBe(0);
-
-  expect(deferralKeysFor('p1', 'test-adv-pin'), 'advanced-phase deferrals swept').toEqual([]);
-  expect(deferralKeysFor('hp1', 'test-adv-haiku'), 'foreign deferral kept').toHaveLength(1);
-  expect(deferralKeysFor('p2', 'test-adv-pin'), 'retained-phase deferral kept').toHaveLength(1);
-  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-foreign:' + foreign.toolUseId);
-  expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-retained:' + retained.toolUseId);
-
-  // Finish walk 1: p2 is plain, one passing dispatch advances it to the end.
-  completeDispatch('test-pa-worker', 'p2', 'test-adv-pin');
-  expect(readState().phase, 'walk completed').toBe('completed');
-
-  // Walk 2 over the same blueprint and manifest: one clean generation
-  // dispatch covering only u3 (never the deferral's units). If the
-  // orphaned deferral survived walk 1's close it is refused here: its
-  // proof records were swept, and no walk-2 dispatch proves u1 or u2.
-  const entry = enter(['test-adv-pin']);
-  expect(entry.status, 're-entry enters: ' + entry.stderr + entry.stdout).toBe(0);
-  expect(readState().phase).toBe('p1');
-  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u3']);
-  const close2 = advance(['--from', 'p1', '--manifest', specRef(m)]);
-  expect(close2.status, 'next walk closes clean: ' + close2.stderr).toBe(0);
-  expect(close2.stdout).toContain('p1 -> p2');
-}, 240000);

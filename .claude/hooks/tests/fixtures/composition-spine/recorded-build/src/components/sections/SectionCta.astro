@@ -1,0 +1,20 @@
+---
+import { md } from '../../utils/markdown';
+
+interface Props {
+  className?: string;
+  heading?: string;
+  headline?: string;
+  body?: string;
+  ctaText?: string;
+  ctaHref?: string;
+}
+
+const { className, heading, headline, body, ctaText, ctaHref } = Astro.props;
+---
+<section class={className}>
+  <slot />
+  {(heading ?? headline) && <h2>{heading ?? headline}</h2>}
+  {body && <div set:html={md(body)} />}
+  {ctaHref && <a href={ctaHref}>{ctaText ?? ctaHref}</a>}
+</section>
