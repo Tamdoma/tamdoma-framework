@@ -332,6 +332,16 @@ test('T40 paired_check record path missing fires paired-check-record-missing', (
   expectSkillFinding(report, 'paired-check-record-missing');
 });
 
+test('T41 paired_check record file empty fires paired-check-record-empty', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    {},
+    { '.spec/paired/fix-skill.md': '   \n' }
+  );
+  expectSkillFinding(report, 'paired-check-record-empty');
+});
+
 test('T42 new skill not in the oracle pinned low fires non-medium-without-basis', () => {
   const report = effortFixture(
     { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
@@ -432,6 +442,27 @@ test('T54 blueprint phase on a routed skill missing route fires phase-route-miss
   ).toBe(true);
 });
 
+test('T55 extension.yaml phase missing route fires phase-route-missing', () => {
+  const report = routeReport(
+    [{ name: 'alpha', skill: 'manual' }, { name: 'beta', skill: 'manual' }],
+    {
+      '.claude/extensions/fixture-ext/extension.yaml': extensionManifest([
+        { name: 'ext-phase', skill: 'routed-skill' }
+      ]),
+      '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] })
+    }
+  );
+  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-route-missing').toBe(true);
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-missing'
+      && finding.path === '.claude/extensions/fixture-ext/extension.yaml'
+      && finding.message.includes('ext-phase')
+    )),
+    `Expected phase-route-missing naming extension.yaml and ext-phase, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
 test('T56 blueprint phase with unknown route fires phase-route-unknown', () => {
   const report = routeReport(
     [{ name: 'alpha', skill: 'routed-skill', route: 'nope' }, { name: 'beta', skill: 'manual' }],
@@ -445,6 +476,26 @@ test('T56 blueprint phase with unknown route fires phase-route-unknown', () => {
       && finding.message.includes('alpha')
     )),
     `Expected phase-route-unknown naming file and phase alpha, got ${JSON.stringify(report.coverageFindings)}`
+  ).toBe(true);
+});
+
+test('T57 extension.yaml phase with unknown route fires phase-route-unknown', () => {
+  const report = routeReport(
+    [{ name: 'alpha', skill: 'manual' }, { name: 'beta', skill: 'manual' }],
+    {
+      '.claude/extensions/fixture-ext/extension.yaml': extensionManifest([
+        { name: 'ext-phase', skill: 'routed-skill', route: 'nope' }
+      ]),
+      '.claude/skills/routed-skill/SKILL.md': routedSkillFile('routed-skill', { default: ['sub-a'] })
+    }
+  );
+  expect(
+    report.coverageFindings.some((finding) => (
+      finding.kind === 'phase-route-unknown'
+      && finding.path === '.claude/extensions/fixture-ext/extension.yaml'
+      && finding.message.includes('ext-phase')
+    )),
+    `Expected phase-route-unknown naming extension.yaml and ext-phase, got ${JSON.stringify(report.coverageFindings)}`
   ).toBe(true);
 });
 
