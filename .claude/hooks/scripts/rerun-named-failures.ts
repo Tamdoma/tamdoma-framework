@@ -132,7 +132,7 @@ function main(): number {
       // unrelated work whose failures must not decide this retry. The lane's
       // own bun test flags (timeout, isolation, ignores) carry over verbatim.
       for (const owner of ownersForTitle(suite, candidates, files)) {
-        const argv = ['test', ...owner.script.flags, owner.file];
+        const argv = ['test', ...owner.script.flags, `./${owner.file}`];
         const key = argv.join('\0');
         if (!fileScoped.has(key)) fileScoped.set(key, argv);
       }
