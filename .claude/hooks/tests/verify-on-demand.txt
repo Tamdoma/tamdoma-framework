@@ -21,8 +21,3 @@
 .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/verify-fixtures.ts
 .claude/skills/cast-draft-changelog/test/run-fixtures.ts
 .claude/workflow/scripts/test-satellite-network-blueprint.ts
-# media-range live proof: a one-time L1 proof run under another leaf's grant G3b (2026-10); merge verify never deploys outside services, and the in-merge checker logic stays covered browser-free by media-checker.test.ts. Never re-run as a recurring test (F6).
-.claude/skills/dev-cf-workers-deploy/test/live/media-range-live.test.ts
-# text-contrast measurement: browser-bound end-to-end proofs of measure-text-contrast.ts; merge verify never drives a browser (L1, F5). Their fast measurements were failure-fast times, not pass times; the land run proved the browser launch. Operator runs carry an explicit --timeout on the CLI.
-.claude/skills/test-verify/test/link-style-findings.test.ts
-.claude/skills/test-verify/test/text-contrast-reuse.test.ts
