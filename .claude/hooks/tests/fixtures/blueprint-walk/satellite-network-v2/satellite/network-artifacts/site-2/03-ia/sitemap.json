@@ -1,0 +1,229 @@
+{
+  "_schema_version": "0.1.0",
+  "geography": {
+    "city": "Tucson",
+    "country": "US",
+    "region": "AZ"
+  },
+  "niche": "plumbing",
+  "pages": [
+    {
+      "depth": 0,
+      "display_title": "County Keystone Answers Ratings",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "slug": "home",
+      "url_path": "/"
+    },
+    {
+      "depth": 1,
+      "display_title": "Leak Detection Services",
+      "group": "Leak Detection",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "providers": [
+        "Cottonwood Plumbing & Drain",
+        "Copper State Rooter",
+        "Sonoran Flow Works",
+        "Desert Line Plumbing",
+        "Catalina Pipe Services",
+        "Old Pueblo Drain Co",
+        "Saguaro Mechanical",
+        "Mission District Plumbing"
+      ],
+      "record_id": "leak-detection-services",
+      "slug": "leak-detection-services",
+      "subject": "leak detection service comparison",
+      "url_path": "/leak-detection-services"
+    },
+    {
+      "depth": 1,
+      "display_title": "Tank Water Heater Sizing Guide",
+      "group": "Water Heater Sizing",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "providers": [
+        "Cottonwood Plumbing & Drain",
+        "Copper State Rooter",
+        "Sonoran Flow Works",
+        "Desert Line Plumbing",
+        "Catalina Pipe Services",
+        "Old Pueblo Drain Co",
+        "Saguaro Mechanical",
+        "Mission District Plumbing"
+      ],
+      "record_id": "tank-water-heater-sizing",
+      "slug": "tank-water-heater-sizing",
+      "subject": "tank water heater sizing roundup",
+      "url_path": "/tank-water-heater-sizing"
+    },
+    {
+      "depth": 1,
+      "display_title": "Water Heater Installers in Town",
+      "group": "Water Heater Installers",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "providers": [
+        "Cottonwood Plumbing & Drain",
+        "Copper State Rooter",
+        "Sonoran Flow Works",
+        "Desert Line Plumbing",
+        "Catalina Pipe Services",
+        "Old Pueblo Drain Co",
+        "Saguaro Mechanical",
+        "Mission District Plumbing"
+      ],
+      "record_id": "water-heater-installers",
+      "slug": "water-heater-installers",
+      "subject": "water heater installer comparison",
+      "url_path": "/water-heater-installers"
+    },
+    {
+      "depth": 1,
+      "display_title": "Drain Specialists Ranked",
+      "group": "Drain Specialists",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "providers": [
+        "Cottonwood Plumbing & Drain",
+        "Copper State Rooter",
+        "Sonoran Flow Works",
+        "Desert Line Plumbing",
+        "Catalina Pipe Services",
+        "Old Pueblo Drain Co",
+        "Saguaro Mechanical",
+        "Mission District Plumbing"
+      ],
+      "record_id": "drain-specialists",
+      "slug": "drain-specialists",
+      "subject": "drain specialist comparison",
+      "url_path": "/drain-specialists"
+    },
+    {
+      "depth": 2,
+      "display_title": "Cottonwood Plumbing & Drain",
+      "page_kind": "provider_review",
+      "parent_url_path": "/drain-specialists",
+      "provider_name": "Cottonwood Plumbing & Drain",
+      "slug": "cottonwood-plumbing-drain",
+      "url_path": "/drain-specialists/cottonwood-plumbing-drain"
+    },
+    {
+      "depth": 2,
+      "display_title": "Copper State Rooter",
+      "page_kind": "provider_review",
+      "parent_url_path": "/leak-detection-services",
+      "provider_name": "Copper State Rooter",
+      "slug": "copper-state-rooter",
+      "url_path": "/leak-detection-services/copper-state-rooter"
+    },
+    {
+      "depth": 2,
+      "display_title": "Sonoran Flow Works",
+      "page_kind": "provider_review",
+      "parent_url_path": "/water-heater-installers",
+      "provider_name": "Sonoran Flow Works",
+      "slug": "sonoran-flow-works",
+      "url_path": "/water-heater-installers/sonoran-flow-works"
+    },
+    {
+      "depth": 2,
+      "display_title": "Desert Line Plumbing",
+      "page_kind": "provider_review",
+      "parent_url_path": "/tank-water-heater-sizing",
+      "provider_name": "Desert Line Plumbing",
+      "slug": "desert-line-plumbing",
+      "url_path": "/tank-water-heater-sizing/desert-line-plumbing"
+    },
+    {
+      "depth": 2,
+      "display_title": "Catalina Pipe Services",
+      "page_kind": "provider_review",
+      "parent_url_path": "/drain-specialists",
+      "provider_name": "Catalina Pipe Services",
+      "slug": "catalina-pipe-services",
+      "url_path": "/drain-specialists/catalina-pipe-services"
+    },
+    {
+      "depth": 2,
+      "display_title": "Old Pueblo Drain Co",
+      "page_kind": "provider_review",
+      "parent_url_path": "/leak-detection-services",
+      "provider_name": "Old Pueblo Drain Co",
+      "slug": "old-pueblo-drain-co",
+      "url_path": "/leak-detection-services/old-pueblo-drain-co"
+    },
+    {
+      "depth": 2,
+      "display_title": "Saguaro Mechanical",
+      "page_kind": "provider_review",
+      "parent_url_path": "/water-heater-installers",
+      "provider_name": "Saguaro Mechanical",
+      "slug": "saguaro-mechanical",
+      "url_path": "/water-heater-installers/saguaro-mechanical"
+    },
+    {
+      "depth": 2,
+      "display_title": "Mission District Plumbing",
+      "page_kind": "provider_review",
+      "parent_url_path": "/tank-water-heater-sizing",
+      "provider_name": "Mission District Plumbing",
+      "slug": "mission-district-plumbing",
+      "url_path": "/tank-water-heater-sizing/mission-district-plumbing"
+    },
+    {
+      "depth": 2,
+      "display_title": "Standard vs High Efficiency Heaters",
+      "group": "Water Heater Installers",
+      "page_kind": "comparison",
+      "parent_url_path": "/water-heater-installers",
+      "record_id": "standard-vs-high-efficiency-heaters",
+      "slug": "standard-vs-high-efficiency-heaters",
+      "subject": "heater efficiency matchup",
+      "url_path": "/water-heater-installers/standard-vs-high-efficiency-heaters"
+    },
+    {
+      "depth": 2,
+      "display_title": "Acoustic vs Infrared Leak Detection",
+      "group": "Leak Detection",
+      "page_kind": "comparison",
+      "parent_url_path": "/leak-detection-services",
+      "record_id": "acoustic-vs-infrared-leak-detection",
+      "slug": "acoustic-vs-infrared-leak-detection",
+      "subject": "leak finder matchup",
+      "url_path": "/leak-detection-services/acoustic-vs-infrared-leak-detection"
+    },
+    {
+      "depth": 1,
+      "display_title": "How We Handle Situations That Do Not Fit The Guide",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "slug": "licensed-bonded-and-insured",
+      "url_path": "/licensed-bonded-and-insured"
+    },
+    {
+      "contact_pair": {
+        "field_profile": "detailed",
+        "layout": "stacked"
+      },
+      "depth": 1,
+      "display_title": "Talk to us",
+      "page_kind": "contact",
+      "parent_url_path": "/",
+      "slug": "contact",
+      "url_path": "/contact"
+    },
+    {
+      "depth": 2,
+      "display_title": "Thank You",
+      "noindex": true,
+      "page_kind": "thank_you",
+      "parent_url_path": "/contact",
+      "slug": "thank-you",
+      "url_path": "/contact/thank-you"
+    }
+  ],
+  "seed": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43|site-2",
+  "site_id": "plumbing-tucson-az-90485e8472d853c8",
+  "site_type": "review_or_comparison"
+}

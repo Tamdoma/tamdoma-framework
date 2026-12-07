@@ -1,0 +1,68 @@
+{
+  "slug": "kitchen-plumbing",
+  "meta_description": "Five kitchen sink and disposal questions in one place, with Environmental Protection Agency and PHCC National Association notes on what keeps a kitchen working.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "b1fbea140218762c",
+      "passage": "The Environmental Protection Agency says kitchen plumbing concentrates the busiest water use in the house: a faucet aerator, a tight supply set, and a clean drain arm prevent the leaks and slow drains that show up first under the sink."
+    },
+    {
+      "fact_id": "4efc29f5fba51d5f",
+      "passage": "The PHCC National Association says a garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "How to prevent my kitchen sink from getting clogged?",
+      "target_url": "/kitchen-plumbing/how-to-prevent-my-kitchen-sink-from-getting-clogged",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "Why is there water under my kitchen sink?",
+      "target_url": "/kitchen-plumbing/why-is-there-water-under-my-kitchen-sink",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "How do I prevent a smelly kitchen sink?",
+      "target_url": "/kitchen-plumbing/how-do-i-prevent-a-smelly-kitchen-sink",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "What to do if kitchen sink is leaking from the faucet base?",
+      "target_url": "/kitchen-plumbing/what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "What can go into the garbage disposal?",
+      "target_url": "/kitchen-plumbing/what-can-go-into-the-garbage-disposal",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code title."
+    },
+    {
+      "anchor_text": "NMSU: Water Conservation",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor is the linked page title and the sentence calls it a water-use reference."
+    }
+  ],
+  "anchor_judgments_body_sha256": "31ed426589f055a643448dfbc6f97366890738ba48781caaf5bf32f8819bdb16",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "31ed426589f055a643448dfbc6f97366890738ba48781caaf5bf32f8819bdb16"
+  }
+}

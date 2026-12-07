@@ -1,0 +1,84 @@
+{
+  "anchor_summary": {
+    "branded": 0,
+    "exact_match": 0,
+    "naked": 0,
+    "partial_match": 1
+  },
+  "client_url": "https://cottonwood-plumbing.example/",
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "mode": "production",
+  "pages": [
+    {
+      "client_link": {
+        "anchor_text": "plumbing",
+        "anchor_type": "partial_match",
+        "body_link_planning": {
+          "context_hint": "Place in the homepage body only.",
+          "suggested_anchor": "plumbing",
+          "suggested_anchor_type": "partial_match",
+          "target_slug": "home"
+        },
+        "position": "body",
+        "url": "https://cottonwood-plumbing.example/"
+      },
+      "cross_links": [],
+      "page_kind": "home",
+      "slug": "home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "service",
+      "slug": "water-heater-services"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "service",
+      "slug": "appliance-installation"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "service",
+      "slug": "plumbing-installation-services"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "service_city",
+      "slug": "iron-horse"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "service_city",
+      "slug": "poets-square"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "about",
+      "slug": "awards-and-recognition"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "contact",
+      "slug": "contact"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "blog_post",
+      "slug": "why-you-should-consider-plumbing-as-a-career"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "blog_post",
+      "slug": "roto-rooter-jingle-turns-67"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "thank_you",
+      "slug": "thank-you"
+    }
+  ],
+  "schema_version": "0.2.0",
+  "site_id": "site-1",
+  "site_placement": "home",
+  "total_pages": 11
+}

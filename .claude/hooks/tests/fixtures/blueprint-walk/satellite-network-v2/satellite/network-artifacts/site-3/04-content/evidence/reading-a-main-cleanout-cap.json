@@ -1,0 +1,46 @@
+{
+  "slug": "reading-a-main-cleanout-cap",
+  "meta_description": "What a main cleanout cap is, where it sits, and how to read a quote's lines for opening the line.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "9db6671236d48a02",
+      "passage": "The main cleanout is a capped fitting on the building drain near the foundation or property line, and the cap threads off counterclockwise to open the line for a sewer auger."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "IPC overview at ICC",
+      "verdict": "YES",
+      "rationale": "Offered as code background for plumbing work; the sentence makes no claim about the page's subject."
+    },
+    {
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO Codes",
+      "verdict": "YES",
+      "rationale": "Named as a reference for plumbing rule wording; no claim about its contents."
+    },
+    {
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "anchor_text": "fixing a leaking toilet, as This Old House walks through it",
+      "verdict": "YES",
+      "rationale": "Cited as an example of a separate fixture repair walkthrough; the sentence says only that such repairs are separate lines."
+    },
+    {
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "anchor_text": "City of Tucson residential permits page",
+      "verdict": "YES",
+      "rationale": "Cited as an example of how one city publishes permit information; no claim about requirements."
+    }
+  ],
+  "anchor_judgments_body_sha256": "0592424b640eae23528fb6e827789142dade97c6d121fd3b26efe5eabb8819b3",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "0592424b640eae23528fb6e827789142dade97c6d121fd3b26efe5eabb8819b3"
+  }
+}

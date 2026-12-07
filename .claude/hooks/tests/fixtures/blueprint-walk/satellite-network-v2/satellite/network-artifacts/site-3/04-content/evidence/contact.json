@@ -1,0 +1,41 @@
+{
+  "slug": "contact",
+  "meta_description": "An invitation to bring questions about quote lines, hidden fees, and gaps between quotes and final bills.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "IPC overview at ICC",
+      "verdict": "YES",
+      "rationale": "Listed as a code reference; no claim about its contents."
+    },
+    {
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO Codes",
+      "verdict": "YES",
+      "rationale": "Listed as a code reference; no claim about its contents."
+    },
+    {
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "anchor_text": "This Old House on fixing a leaking toilet",
+      "verdict": "YES",
+      "rationale": "Listed as one example of a repair walkthrough; no claim beyond its subject."
+    },
+    {
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "anchor_text": "City of Tucson residential permits page",
+      "verdict": "YES",
+      "rationale": "Listed as one example of how a city publishes permit information; no claim about requirements."
+    }
+  ],
+  "anchor_judgments_body_sha256": "e3c6b8c9eba7930858d6351422403e4b7aca3fb0917b6961f4a07cb60ea64af4",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "e3c6b8c9eba7930858d6351422403e4b7aca3fb0917b6961f4a07cb60ea64af4"
+  }
+}

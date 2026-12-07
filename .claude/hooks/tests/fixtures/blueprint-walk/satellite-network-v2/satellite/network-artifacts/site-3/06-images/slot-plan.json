@@ -1,0 +1,582 @@
+{
+  "_schema_version": "1.0.0",
+  "geography": "Tucson, AZ",
+  "pages": [
+    {
+      "kind": "service",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/appliance-installation/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "4:3",
+          "dimensions_min": {
+            "height": 600,
+            "width": 800
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/appliance-installation/inline_1.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "inline_1"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/appliance-installation/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "appliance-installation"
+    },
+    {
+      "kind": "about",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/awards-and-recognition/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/awards-and-recognition/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "awards-and-recognition"
+    },
+    {
+      "kind": "contact",
+      "slots": [
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/contact/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "contact"
+    },
+    {
+      "kind": "home",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/home/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "4:3",
+          "dimensions_min": {
+            "height": 600,
+            "width": 800
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/home/inline_1.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "inline_1"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/home/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "home"
+    },
+    {
+      "kind": "service_city",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/iron-horse/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "4:3",
+          "dimensions_min": {
+            "height": 600,
+            "width": 800
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/iron-horse/inline_1.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "inline_1"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/iron-horse/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "iron-horse"
+    },
+    {
+      "kind": "service",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/plumbing-installation-services/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "4:3",
+          "dimensions_min": {
+            "height": 600,
+            "width": 800
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/plumbing-installation-services/inline_1.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "inline_1"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/plumbing-installation-services/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "plumbing-installation-services"
+    },
+    {
+      "kind": "service_city",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/poets-square/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "4:3",
+          "dimensions_min": {
+            "height": 600,
+            "width": 800
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/poets-square/inline_1.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "inline_1"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/poets-square/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "poets-square"
+    },
+    {
+      "kind": "blog_post",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/roto-rooter-jingle-turns-67/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/roto-rooter-jingle-turns-67/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "roto-rooter-jingle-turns-67"
+    },
+    {
+      "kind": "thank_you",
+      "slots": [
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/thank-you/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "thank-you"
+    },
+    {
+      "kind": "service",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/water-heater-services/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "4:3",
+          "dimensions_min": {
+            "height": 600,
+            "width": 800
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/water-heater-services/inline_1.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "inline_1"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/water-heater-services/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "water-heater-services"
+    },
+    {
+      "kind": "blog_post",
+      "slots": [
+        {
+          "aspect_ratio": "16:9",
+          "dimensions_min": {
+            "height": 675,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 900,
+            "width": 1600
+          },
+          "drop_path": "06-images/pages/why-you-should-consider-plumbing-as-a-career/hero.webp",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "webp",
+          "reference_path": "06-images/background.svg",
+          "slot_id": "hero"
+        },
+        {
+          "aspect_ratio": "1200:630",
+          "dimensions_min": {
+            "height": 630,
+            "width": 1200
+          },
+          "dimensions_target": {
+            "height": 630,
+            "width": 1200
+          },
+          "drop_path": "06-images/pages/why-you-should-consider-plumbing-as-a-career/og_card.png",
+          "exif_required": "stripped",
+          "format_fallback": "jpg",
+          "format_preferred": "png",
+          "reference_path": "06-images/og-card-template.svg",
+          "slot_id": "og_card",
+          "text_safe_area": {
+            "height": 438,
+            "width": 960,
+            "x": 120,
+            "y": 96
+          }
+        }
+      ],
+      "slug": "why-you-should-consider-plumbing-as-a-career"
+    }
+  ],
+  "persona_id": "4d4f178eaedca733",
+  "site_id": "plumbing-tucson-az-4d4f178eaedca733"
+}

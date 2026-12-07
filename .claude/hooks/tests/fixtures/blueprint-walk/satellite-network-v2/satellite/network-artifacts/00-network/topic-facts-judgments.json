@@ -1,0 +1,452 @@
+{
+  "pages": [
+    {
+      "site_id": "site-1",
+      "slug": "why-you-should-consider-plumbing-as-a-career",
+      "facts": [
+        {
+          "excerpt": "Plumbing offers a licensed trade career with steady demand: apprentices earn while they train under a journeyman, licensed journeymen run service calls independently, and master plumbers can bid and sign their own work.",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-2-6"
+        }
+      ]
+    },
+    {
+      "site_id": "site-1",
+      "slug": "roto-rooter-jingle-turns-67",
+      "facts": [
+        {
+          "excerpt": "The Roto-Rooter jingle, first broadcast in the nineteen fifties, remains one of the longest-running advertising slogans in the trades and still opens the company ads today.",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-2-6"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "water-heater-upkeep-hub",
+      "facts": [
+        {
+          "excerpt": "The anode rod is a sacrificial magnesium or aluminum rod suspended in the tank that corrodes in place of the steel lining, and it should be inspected about every three years.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        },
+        {
+          "excerpt": "Flushing a tank water heater once a year clears sediment that insulates the burner or element, restores efficiency, and quiets the rumbling that scale causes.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "drain-and-sewer-care-hub",
+      "facts": [
+        {
+          "excerpt": "Enzyme and bacteria drain cleaners work slowly but are safe for pipes and septic systems, while chemical openers generate heat that can soften plastic traps and corrode older metal lines.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        },
+        {
+          "excerpt": "The main cleanout is a capped fitting on the building drain near the foundation or property line, and the cap threads off counterclockwise to open the line for a sewer auger.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "draining-scale-fast",
+      "facts": [
+        {
+          "excerpt": "Flushing a tank water heater once a year clears sediment that insulates the burner or element, restores efficiency, and quiets the rumbling that scale causes.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "decoding-gurgle-sounds",
+      "facts": [
+        {
+          "excerpt": "A gurgling drain usually means the vent is blocked: the fixture pulls air through its own trap instead of the vent stack, and the glugging sound is the trap seal giving way.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "calibrating-a-heater-thermostat",
+      "facts": [
+        {
+          "excerpt": "Calibrating a heater thermostat means comparing the dial setting to a thermometer reading at the tap after a full heat cycle, then adjusting until the delivered temperature holds near one hundred twenty degrees.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "choosing-a-safer-drain-cleaner",
+      "facts": [
+        {
+          "excerpt": "Enzyme and bacteria drain cleaners work slowly but are safe for pipes and septic systems, while chemical openers generate heat that can soften plastic traps and corrode older metal lines.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "removing-hair-from-a-shower-trap",
+      "facts": [
+        {
+          "excerpt": "Hair caught in a shower trap comes out with a plastic drain strip or a bent wire hook fed past the stopper, pulled out a few inches at a time until the drain runs free.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "bleeding-the-radiant-loop",
+      "facts": [
+        {
+          "excerpt": "Bleeding a radiant heating loop means opening the bleed valve at the high point of each zone with the circulator off until water runs without air sputter.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "reading-a-main-cleanout-cap",
+      "facts": [
+        {
+          "excerpt": "The main cleanout is a capped fitting on the building drain near the foundation or property line, and the cap threads off counterclockwise to open the line for a sewer auger.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "testing-high-limit-switch",
+      "facts": [
+        {
+          "excerpt": "The high-limit switch cuts power to the elements when tank temperature climbs past roughly one hundred seventy degrees, and repeated trips point to a failed thermostat or a grounded element.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "cleaning-the-pop-up-stopper",
+      "facts": [
+        {
+          "excerpt": "A pop-up stopper cleans by lifting it out of the drain body or releasing the pivot rod under the sink, then scrubbing the accumulated hair and soap from the rocker arm.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-3",
+      "slug": "testing-the-pressure-relief-valve",
+      "facts": [
+        {
+          "excerpt": "The pressure relief valve is tested by lifting its lever until water discharges through the drain tube, then releasing it to confirm the valve reseats without dripping.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "water-heaters",
+      "facts": [
+        {
+          "excerpt": "A tankless water heater heats water on demand through a high-output heat exchanger instead of storing it, so it never runs out mid-shower but can throttle when several fixtures run at once.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        },
+        {
+          "excerpt": "Tank-style water heaters usually last eight to twelve years, while tankless models can run twenty years or more when the heat exchanger is descaled on schedule.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "kitchen-plumbing",
+      "facts": [
+        {
+          "excerpt": "Kitchen plumbing concentrates the busiest water use in the house: a faucet aerator, a tight supply set, and a clean drain arm prevent the leaks and slow drains that show up first under the sink.",
+          "source_url": "https://www.epa.gov/plumbing-note-site-1-41"
+        },
+        {
+          "excerpt": "A garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber.",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-1-6"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "maintenance-and-prevention",
+      "facts": [
+        {
+          "excerpt": "A plumbing system stays ahead of problems with a yearly walk-through: exercising every shutoff valve, checking supply lines for bulges and corrosion, flushing the water heater, and filling seldom-used traps.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        },
+        {
+          "excerpt": "Most plumbing leaks are prevented by replacing aging supply lines on a schedule, keeping water pressure inside its rated range, and catching slow seeps at fittings before they spread.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "corrales",
+      "facts": [
+        {
+          "excerpt": "Corrales is a village in Sandoval County inside the Albuquerque metro, where plumbing permits run through the village inspection office and many older properties still carry well and septic service.",
+          "source_url": "https://www.fema.gov/plumbing-note-site-1-10"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "bosque-farms",
+      "facts": [
+        {
+          "excerpt": "Bosque Farms is a Valencia County village of irrigated acre lots where plumbing work often involves well pressure tanks and long service laterals between the meter and the house.",
+          "source_url": "https://www.fema.gov/plumbing-note-site-1-10"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "torrance-county",
+      "facts": [
+        {
+          "excerpt": "Torrance County plumbing work runs under New Mexico residential code through the state construction industries division, and the east-mountain elevation means deeper frost lines on buried service lines.",
+          "source_url": "https://www.fema.gov/plumbing-note-site-1-10"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "whats-the-importance-of-water-pressure-maintenance",
+      "facts": [
+        {
+          "excerpt": "Steady water pressure in the rated range keeps regulators, valves, and appliance connections from the surge damage and premature wear that overpressure causes.",
+          "source_url": "https://www.nibs.org/plumbing-note-site-1-8"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "whats-the-best-way-to-thaw-frozen-pipes",
+      "facts": [
+        {
+          "excerpt": "Frozen pipes thaw safest with gentle heat: open the faucet fed by the frozen section, warm the pipe with a hair dryer or heat tape starting nearest the faucet and working back, and never use an open flame.",
+          "source_url": "https://www.cpsc.gov/plumbing-note-site-1-3"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "what-are-the-signs-of-a-hidden-water-leak",
+      "facts": [
+        {
+          "excerpt": "A hidden water leak announces itself through a meter that keeps moving with every fixture off, warm spots on a slab floor, musty odors, or staining that grows without a visible drip.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "what-is-the-anode-rod-in-a-water-heater",
+      "facts": [
+        {
+          "excerpt": "The anode rod is a sacrificial magnesium or aluminum rod suspended in the tank that corrodes in place of the steel lining, and it should be inspected about every three years.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "what-are-some-tips-to-conserve-water-at-home",
+      "facts": [
+        {
+          "excerpt": "The cheapest water conservation upgrades are faucet aerators, a 1.28-gallon toilet, and fixing the silent leaks that a dye test in the tank finds.",
+          "source_url": "https://www.epa.gov/plumbing-note-site-1-1"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-to-prevent-my-kitchen-sink-from-getting-clogged",
+      "facts": [
+        {
+          "excerpt": "A kitchen sink stays clear when grease never goes down the drain, food scraps stay in the strainer, and hot water runs after each use to carry soap through the line.",
+          "source_url": "https://www.epa.gov/plumbing-note-site-1-41"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-can-i-prevent-foul-odors-from-my-drains",
+      "facts": [
+        {
+          "excerpt": "Foul drain odors stay away when traps hold water, tailpieces are brushed clean of biofilm, and vents keep sewer gas moving out the roof instead of into the room.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-often-should-i-flush-my-tankless-water-heater",
+      "facts": [
+        {
+          "excerpt": "A tankless water heater flushes once a year in hard-water areas, circulating vinegar or a descaling solution through the service valves for about an hour.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
+      "facts": [
+        {
+          "excerpt": "A water heater lasts longest when the anode is replaced before it depletes, the tank is flushed yearly, and the expansion tank keeps thermal pressure off the lining.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-do-i-shut-off-the-water-supply-to-my-house",
+      "facts": [
+        {
+          "excerpt": "The house water supply shuts off at the main valve, usually beside the meter, on a basement wall near the street side, or at the water heater inlet, and every occupant should find it before an emergency.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-to-maintain-my-plumbing-system-to-prevent-issues",
+      "facts": [
+        {
+          "excerpt": "A plumbing system stays ahead of problems with a yearly walk-through: exercising every shutoff valve, checking supply lines for bulges and corrosion, flushing the water heater, and filling seldom-used traps.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal",
+      "facts": [
+        {
+          "excerpt": "A garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber.",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-1-6"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "why-is-there-water-under-my-kitchen-sink",
+      "facts": [
+        {
+          "excerpt": "Water under a kitchen sink usually comes from a loose trap slip joint, a weeping supply connection, or the garbage disposal discharge gasket, each found by drying the cabinet and watching where the first drop forms.",
+          "source_url": "https://www.epa.gov/plumbing-note-site-1-41"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "should-i-turn-off-the-water-for-vacations",
+      "facts": [
+        {
+          "excerpt": "Shutting the water off before a vacation is cheap insurance: close the main, open a tap to relieve pressure, and set the water heater to vacation mode or switch off its breaker.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-do-i-prevent-a-smelly-kitchen-sink",
+      "facts": [
+        {
+          "excerpt": "A sink that smells bad usually has a dry or dirty trap: running water refills the P-trap, and biofilm on the tailpiece or overflow cleans out with a brush and mild cleaner.",
+          "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "what-to-do-if-kitchen-sink-is-leaking-from-the-faucet-base",
+      "facts": [
+        {
+          "excerpt": "A faucet leaking at its base is almost always a failed O-ring or cartridge seal letting water ride down the shank, fixed by replacing the seal kit matched to that model.",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-1-6"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "why-do-i-not-have-hot-water",
+      "facts": [
+        {
+          "excerpt": "An electric water heater that delivers no hot water at all has usually tripped the high-limit reset, lost an element, or failed an upper thermostat, checked in that order with the breaker off.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "why-is-my-water-heater-making-strange-noises",
+      "facts": [
+        {
+          "excerpt": "Rumbling, popping, or banging from a water heater is sediment boiling on the tank bottom, and a flush usually quiets it; a hiss or snap on electric units can be scale cooking off the elements.",
+          "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "how-can-i-prevent-plumbing-leaks",
+      "facts": [
+        {
+          "excerpt": "Most plumbing leaks are prevented by replacing aging supply lines on a schedule, keeping water pressure inside its rated range, and catching slow seeps at fittings before they spread.",
+          "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+        }
+      ]
+    },
+    {
+      "site_id": "site-4",
+      "slug": "what-can-go-into-the-garbage-disposal",
+      "facts": [
+        {
+          "excerpt": "A garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber.",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-1-6"
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "slug": "standard-vs-high-efficiency-heaters",
+      "facts": [
+        {
+          "excerpt": "A standard gas storage water heater carries a uniform energy factor near 0.6, so about forty cents of every fuel dollar leaves through the vent and standby losses.",
+          "source_url": "https://www.energy.gov/plumbing-note-heater-comparison"
+        },
+        {
+          "excerpt": "High efficiency condensing units reach uniform energy factors of 0.9 or higher by drawing extra heat from the exhaust before it vents.",
+          "source_url": "https://www.energy.gov/plumbing-note-heater-comparison"
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "slug": "acoustic-vs-infrared-leak-detection",
+      "facts": [
+        {
+          "excerpt": "Acoustic detection listens for the hiss of escaping water through amplified ground microphones, and it pinpoints pressurized line leaks well when the pipe path is known.",
+          "source_url": "https://www.epa.gov/plumbing-note-leak-detection-comparison"
+        },
+        {
+          "excerpt": "Infrared scanning reads surface temperature differences, so it maps radiant-loop and hot-water leaks behind walls without exact pipe locations but cannot confirm pressure loss.",
+          "source_url": "https://www.epa.gov/plumbing-note-leak-detection-comparison"
+        }
+      ]
+    }
+  ]
+}

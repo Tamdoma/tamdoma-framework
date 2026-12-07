@@ -1,6 +1,8 @@
 // satellite-network-v2 row of the blueprint-essentials walk (leaf blueprint-walk).
 
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import {
   prepareWalkRoot,
   finishWalkRoot,
@@ -9,12 +11,37 @@ import {
   type WalkRoot
 } from './driver';
 
-const NETWORK_ID = 'walk-net';
+const NETWORK_ID = 'walk-net-2026-q1';
 
 const row: WalkRowDef = {
   workspace: 'seo',
   blueprint: 'satellite-network-v2',
-  bindings: { network_id: NETWORK_ID }
+  bindings: { network_id: NETWORK_ID },
+  inputs: {
+    // The recorded fixture network is the producer output: control (config
+    // and ledger), the 00-network artifact tree and the per-site trees land
+    // where the real pipeline wrote them.
+    'write-satellite-content:*:network_config_path': { fixtureDir: 'satellite/control', as: '/.spec/workspaces/seo/satellite-network/' + NETWORK_ID + '/', subpath: 'satellite-network-config.json' },
+    'write-satellite-content:*:network_root': { fixtureDir: 'satellite/network-artifacts', as: '/seo/satellite-network/' + NETWORK_ID + '/' },
+    'write-satellite-content:prep:network_root': { fixtureDir: 'satellite/network-artifacts', as: '/seo/satellite-network/' + NETWORK_ID + '/' },
+    '*:*:network_id': NETWORK_ID
+  },
+  plant: {
+    // The photo gate proves this visit's targets record postdates phase
+    // entry and each affected site's photos.json is fresh; the walk plants
+    // the visit record and rewrites the recorded photos the way the real
+    // photo pass would have rewritten them this visit.
+    'network-photo-gate': {
+      'seo/satellite-network/walk-net-2026-q1/00-network/photo-gate-targets.json': JSON.stringify({
+        network_id: 'walk-net-2026-q1',
+        site_ids: ['site-1', 'site-2', 'site-3', 'site-4']
+      }),
+      ...Object.fromEntries(['site-1', 'site-2', 'site-3', 'site-4'].map((site): [string, string] => [
+        'seo/satellite-network/walk-net-2026-q1/' + site + '/06-images/photos.json',
+        fs.readFileSync(path.join(__dirname, '../fixtures/blueprint-walk/satellite-network-v2/satellite/network-artifacts', site, '06-images/photos.json'), 'utf8')
+      ]))
+    }
+  }
 };
 
 let walk: WalkRoot;

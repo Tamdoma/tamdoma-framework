@@ -1,0 +1,47 @@
+{
+  "slug": "licenses-certifications-and-insurance",
+  "meta_description": "What to check on a plumbing price before relying on it, and where the figures on Albuquerque Plumbing Answers come from.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code title."
+    },
+    {
+      "anchor_text": "water conservation guidance from NMSU",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor describes the linked page, titled NMSU: Water Conservation, and names its publisher; the sentence presents it as water-use context."
+    },
+    {
+      "anchor_text": "home page",
+      "target_url": "/",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Water Heaters",
+      "target_url": "/water-heaters",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    },
+    {
+      "anchor_text": "Kitchen Plumbing",
+      "target_url": "/kitchen-plumbing",
+      "verdict": "YES",
+      "rationale": "Internal link whose anchor names the destination page title and sits in a sentence pointing readers to that page."
+    }
+  ],
+  "anchor_judgments_body_sha256": "45f8bd256663e2fdb62cecdc9240c583212faf8b96ea3ea15f34da9f89179dcd",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "45f8bd256663e2fdb62cecdc9240c583212faf8b96ea3ea15f34da9f89179dcd"
+  }
+}

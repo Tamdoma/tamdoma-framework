@@ -1,0 +1,55 @@
+{
+  "criterion": "google_rating",
+  "label": "Google rating",
+  "direction": "desc",
+  "evidence": [
+    {
+      "provider": "Cottonwood Plumbing & Drain",
+      "value": 4.9,
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Copper State Rooter",
+      "value": 4.6,
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Sonoran Flow Works",
+      "value": 4.5,
+      "source_url": "https://maps.example/biz/sonoran-flow-works",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Desert Line Plumbing",
+      "value": 4.4,
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Catalina Pipe Services",
+      "value": 4.3,
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Old Pueblo Drain Co",
+      "value": 4.2,
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Saguaro Mechanical",
+      "value": 4.1,
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "provider": "Mission District Plumbing",
+      "value": 4,
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ]
+}

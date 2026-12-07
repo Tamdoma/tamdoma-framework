@@ -1,0 +1,40 @@
+{
+  "slug": "whats-the-best-way-to-thaw-frozen-pipes",
+  "meta_description": "How to thaw frozen pipes with gentle heat, starting at the faucet and never using an open flame, per the Consumer Product Safety Commission.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "8e468d40ecaf590b",
+      "passage": "The Consumer Product Safety Commission says frozen pipes thaw safest with gentle heat: open the faucet fed by the frozen section, warm the pipe with a hair dryer or heat tape starting nearest the faucet and working back, and never use an open flame."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code document."
+    },
+    {
+      "anchor_text": "NMSU water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked rebate page title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "c5a25fa70ccdbcdae045a6d2f67ac6c263a25c52e09b20094bd8db0b7a5eda3c",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "c5a25fa70ccdbcdae045a6d2f67ac6c263a25c52e09b20094bd8db0b7a5eda3c"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "meta_description": "A familiar plumbing jingle is a cue to plan ahead: record your starting point, note changes, and ask what comes next before later work.",
+  "anchor_judgments_body_sha256": "6d511795ed72a9f1798b6bede4ac31088195c4323404e05701908989adc207f6",
+  "anchor_judgments": [
+    {
+      "anchor_text": "standard on drinking water system components and health effects",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "The anchor matches the linked standard's title and sits beside the record line for new parts and their stated standards."
+    },
+    {
+      "anchor_text": "agency researchers share ways to identify lead service lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "The anchor restates the linked page's title in the pipe material entry for the line bringing water to the home."
+    },
+    {
+      "anchor_text": "rules, forms, and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "The anchor matches the page title and sits in a paragraph about onsite wastewater design rules."
+    },
+    {
+      "anchor_text": "reach us through the contact page",
+      "target_url": "/contact",
+      "verdict": "YES",
+      "rationale": "The anchor plainly names the contact route as the next step for a remaining question."
+    }
+  ],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "5ad6d517a6ea5edf",
+      "passage": "According to PHCC Trade Journal, the Roto-Rooter jingle was first broadcast in the nineteen fifties and still opens the company ads today. The same journal calls it one of the longest-running advertising slogans in the trades."
+    }
+  ],
+  "applied_ideas": [],
+  "refusals": [],
+  "_schema_version": "1.0.0",
+  "slug": "roto-rooter-jingle-turns-67",
+  "generation": {
+    "source": "session",
+    "body_sha256": "6d511795ed72a9f1798b6bede4ac31088195c4323404e05701908989adc207f6",
+    "brief": "briefs/repairs/roto-rooter-jingle-turns-67.json"
+  }
+}

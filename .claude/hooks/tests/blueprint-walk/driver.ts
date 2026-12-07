@@ -103,6 +103,10 @@ export interface WalkRowDef {
   // 'skill:input_key'; the fixture file or directory's bytes land at the
   // pinned path instead of the walk's placeholder output.
   canonicalContent?: Record<string, string>;
+  // Files planted at step start, keyed phase name then repo-relative path to
+  // utf8 content. Proves visit-timed artifacts some gates require (the
+  // satellite photo gate's targets record must postdate phase entry).
+  plant?: Record<string, Record<string, string>>;
 }
 
 export function rowDataFolder(row: WalkRowDef): string {
@@ -242,7 +246,9 @@ function lookupPatch(row: WalkRowDef, skillName: string, route: string | null, i
   const patches = row.inputs ?? {};
   const exact = patches[patchKey(skillName, route, inputKey)];
   if (exact !== undefined) return exact;
-  return patches[patchKey(skillName, '*', inputKey)];
+  const skillWide = patches[patchKey(skillName, '*', inputKey)];
+  if (skillWide !== undefined) return skillWide;
+  return patches['*:*:' + inputKey];
 }
 
 /**
@@ -273,6 +279,9 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
     const rel = spec.fixtureDir;
     const source = path.join(ctx.dataDir, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
     if (!fs.existsSync(source)) throw new Error('row fixture dir missing: ' + source);
+    // A subpath copy inside an 'as' destination keeps its leaf name under
+    // the destination dir; the handed path already carries the subpath.
+
     // '..' segments name siblings in the shared fixtures root; the handed
     // path normalizes to a stable copy name without traversal.
     const relNormalized = rel.replace(/\.\.\//g, '_up_');
@@ -300,7 +309,15 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
     // Project and business destinations accumulate across phases: earlier
     // phases' producer outputs stay readable by later phases' gates.
     if (!intoProject && !intoBusiness) fs.rmSync(dest, { recursive: true, force: true });
-    fs.cpSync(source, dest, { recursive: true });
+    // A subpath copy inside an 'as' destination brings the subpath's whole
+    // parent dir: the canonical control/artifact roots are one directory of
+    // producer outputs (config beside ledger), and the handed input path
+    // still pins the subpath file itself.
+    const subpathLeaf = typeof spec.subpath === 'string' && typeof spec.as === 'string';
+    const copySource = subpathLeaf && fs.statSync(source).isFile() ? path.dirname(source) : source;
+    const copyTarget = dest;
+    if (copyTarget !== dest && fs.statSync(source).isFile()) fs.mkdirSync(path.dirname(copyTarget), { recursive: true });
+    fs.cpSync(copySource, copyTarget, { recursive: true });
     // A staged project copy republishes its build record at stage time:
     // dist_root binding refuses records predating the dispatch window, and
     // the fixture's frozen timestamp would otherwise always be foreign.
@@ -754,6 +771,12 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     dataDir: rowDataFolder(row),
     staged: new Map()
   };
+  const plants = row.plant?.[phase.name] ?? {};
+  for (const [rel, content] of Object.entries(plants)) {
+    const abs = path.join(process.cwd(), rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+  }
   const inputs = synthesizeInputs(ctx, manifest);
   const outputs = synthesizeOutputs(row, phase, inputs);
   for (const [key, value] of Object.entries(row.outputsPatches ?? {})) {
@@ -821,7 +844,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     // The completer supersedes reviewed pages from the review's before
     // file; an empty website-lane record supersedes nothing.
     const beforePath = logAbs.slice(0, logAbs.length - path.extname(logAbs).length) + '.before.json';
-    fs.writeFileSync(beforePath, JSON.stringify({ lane: 'website', pages: {} }));
+    fs.writeFileSync(beforePath, JSON.stringify({ lane: phase.route === 'satellite' ? 'satellite' : 'website', pages: {} }));
   }
 
   const dispatch = seedDispatch(handoffPath, logRel, phase.skill);

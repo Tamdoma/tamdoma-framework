@@ -1,0 +1,99 @@
+{
+  "slug": "drain-specialists",
+  "meta_description": "Tucson plumbing providers ranked sixth through eighth by Google rating, for readers looking for a drain specialist.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "Cottonwood Plumbing & Drain leads the full order with a 4.9 Google rating according to maps.example, which places it outside this window.",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "ranking_evidence",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Old Pueblo Drain Co has a 4.2 Google rating from 264 reviews, per maps.example.",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Old Pueblo Drain Co has a 4.2 Google rating from 264 reviews, per maps.example.",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "maps.example shows Saguaro Mechanical with a 4.1 Google rating from 233 reviews.",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "maps.example shows Saguaro Mechanical with a 4.1 Google rating from 233 reviews.",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Mission District Plumbing is last in the order, with a 4.0 Google rating from 201 reviews on maps.example.",
+      "provider": "Mission District Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Mission District Plumbing is last in the order, with a 4.0 Google rating from 201 reviews on maps.example.",
+      "provider": "Mission District Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "tankless or demand-type water heaters",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "verdict": "YES",
+      "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+    },
+    {
+      "anchor_text": "EPA revising its specification for WaterSense-labeled faucets",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "verdict": "YES",
+      "rationale": "The sentence names the publisher and describes the linked page by its title, so the anchor tells the reader where the link goes."
+    }
+  ],
+  "anchor_judgments_body_sha256": "2a1d89fd1eab6fdb51c2c122c9925ba3e812f6c319ae94b7d9d0c974c2745399",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "2a1d89fd1eab6fdb51c2c122c9925ba3e812f6c319ae94b7d9d0c974c2745399"
+  }
+}

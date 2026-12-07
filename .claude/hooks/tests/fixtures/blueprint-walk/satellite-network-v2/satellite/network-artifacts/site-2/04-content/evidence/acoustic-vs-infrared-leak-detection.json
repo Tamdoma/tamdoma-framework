@@ -1,0 +1,165 @@
+{
+  "meta_description": "Compare acoustic and infrared leak detection, with Environmental Protection Agency descriptions and questions to ask Tucson providers.",
+  "claim_bindings": [
+    {
+      "claim": "The leading entry, Cottonwood Plumbing & Drain, stands at a 4.9 score on Google, and maps.example reports the same figure.",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "ranking_evidence",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "In first place, Cottonwood Plumbing & Drain carries a 4.9 rating from 612 Google reviews.",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "In first place, Cottonwood Plumbing & Drain carries a 4.9 rating from 612 Google reviews.",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Copper State Rooter is second with a 4.6 rating across 431 reviews.",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Copper State Rooter is second with a 4.6 rating across 431 reviews.",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Third place goes to Sonoran Flow Works and its 4.5 rating on 388 reviews.",
+      "provider": "Sonoran Flow Works",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Third place goes to Sonoran Flow Works and its 4.5 rating on 388 reviews.",
+      "provider": "Sonoran Flow Works",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Desert Line Plumbing completes this group with a 4.4 rating from 356 reviews.",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "Desert Line Plumbing completes this group with a 4.4 rating from 356 reviews.",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [
+    {
+      "fact_id": "53b55d723d7e7ec5",
+      "passage": "The Environmental Protection Agency describes acoustic detection as listening through amplified ground microphones for the hiss of escaping water. It says the method pinpoints pressurized line leaks well when the pipe path is known."
+    },
+    {
+      "fact_id": "4b5c157266168e37",
+      "passage": "Infrared scanning reads surface temperature differences, according to the Environmental Protection Agency. That lets it map radiant-loop and hot-water leaks behind walls without exact pipe locations, though it cannot confirm pressure loss."
+    }
+  ],
+  "applied_ideas": [],
+  "anchor_judgments_body_sha256": "e556ff3795e2141d64d223c8d467430c04d0d3197bcf294618ed72edd571b2f2",
+  "anchor_judgments": [
+    {
+      "anchor_text": "Department of Energy page about tankless or demand-type water heaters",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "verdict": "YES",
+      "rationale": "The anchor names the target's publisher and topic and is marked as reading beyond leaks."
+    },
+    {
+      "anchor_text": "ASPE Pipeline article on revisions to the U.S. EPA faucet specification",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "verdict": "YES",
+      "rationale": "The anchor matches the target headline and is marked as a separate fixture topic."
+    },
+    {
+      "anchor_text": "4.9 score on Google",
+      "target_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+      "verdict": "YES",
+      "rationale": "The score links to the Google profile that records it."
+    },
+    {
+      "anchor_text": "4.9 rating from 612 Google reviews",
+      "target_url": "https://www.google.com/maps/place/Synthetic-cottonwood-plumbing-drain-tucson",
+      "verdict": "YES",
+      "rationale": "The figures link to the Google profile that records them."
+    },
+    {
+      "anchor_text": "4.6 rating across 431 reviews",
+      "target_url": "https://www.google.com/maps/place/Synthetic-copper-state-rooter-tucson",
+      "verdict": "YES",
+      "rationale": "The figures link to the Google profile that records them."
+    },
+    {
+      "anchor_text": "4.5 rating on 388 reviews",
+      "target_url": "https://www.google.com/maps/place/Synthetic-sonoran-flow-works-tucson",
+      "verdict": "YES",
+      "rationale": "The figures link to the Google profile that records them."
+    },
+    {
+      "anchor_text": "4.4 rating from 356 reviews",
+      "target_url": "https://www.google.com/maps/place/Synthetic-desert-line-plumbing-tucson",
+      "verdict": "YES",
+      "rationale": "The figures link to the Google profile that records them."
+    },
+    {
+      "anchor_text": "leak detection services page",
+      "target_url": "/leak-detection-services",
+      "verdict": "YES",
+      "rationale": "The anchor names the internal leak detection page as the next step."
+    }
+  ],
+  "refusals": [],
+  "_schema_version": "1.0.0",
+  "slug": "acoustic-vs-infrared-leak-detection",
+  "generation": {
+    "source": "session",
+    "body_sha256": "e556ff3795e2141d64d223c8d467430c04d0d3197bcf294618ed72edd571b2f2",
+    "brief": "briefs/repairs/acoustic-vs-infrared-leak-detection.json"
+  }
+}

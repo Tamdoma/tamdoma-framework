@@ -1,0 +1,109 @@
+{
+  "_schema_version": "0.1.0",
+  "geography": {
+    "city": "Tucson",
+    "country": "US",
+    "region": "AZ"
+  },
+  "niche": "plumbing",
+  "pages": [
+    {
+      "depth": 0,
+      "display_title": "Local Column Column Alder Works",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "slug": "home",
+      "url_path": "/"
+    },
+    {
+      "depth": 1,
+      "display_title": "Water Heater Services",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "slug": "water-heater-services",
+      "url_path": "/water-heater-services"
+    },
+    {
+      "depth": 1,
+      "display_title": "Appliance Installation",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "slug": "appliance-installation",
+      "url_path": "/appliance-installation"
+    },
+    {
+      "depth": 1,
+      "display_title": "Plumbing Installation Services",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "slug": "plumbing-installation-services",
+      "url_path": "/plumbing-installation-services"
+    },
+    {
+      "city": "Iron Horse",
+      "depth": 2,
+      "display_title": "Iron Horse",
+      "page_kind": "service_city",
+      "parent_url_path": "/water-heater-services",
+      "slug": "iron-horse",
+      "url_path": "/water-heater-services/iron-horse"
+    },
+    {
+      "city": "Poets Square",
+      "depth": 2,
+      "display_title": "Poets Square",
+      "page_kind": "service_city",
+      "parent_url_path": "/plumbing-installation-services",
+      "slug": "poets-square",
+      "url_path": "/plumbing-installation-services/poets-square"
+    },
+    {
+      "depth": 1,
+      "display_title": "How We Plan For Each Stage",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "slug": "awards-and-recognition",
+      "url_path": "/awards-and-recognition"
+    },
+    {
+      "contact_pair": {
+        "field_profile": "split_message",
+        "layout": "two-column"
+      },
+      "depth": 1,
+      "display_title": "Contact",
+      "page_kind": "contact",
+      "parent_url_path": "/",
+      "slug": "contact",
+      "url_path": "/contact"
+    },
+    {
+      "depth": 1,
+      "display_title": "Why You Should Consider Plumbing As A Career",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "slug": "why-you-should-consider-plumbing-as-a-career",
+      "url_path": "/why-you-should-consider-plumbing-as-a-career"
+    },
+    {
+      "depth": 1,
+      "display_title": "Roto Rooter Jingle Turns 67",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "slug": "roto-rooter-jingle-turns-67",
+      "url_path": "/roto-rooter-jingle-turns-67"
+    },
+    {
+      "depth": 2,
+      "display_title": "Thank You",
+      "noindex": true,
+      "page_kind": "thank_you",
+      "parent_url_path": "/contact",
+      "slug": "thank-you",
+      "url_path": "/contact/thank-you"
+    }
+  ],
+  "seed": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43|site-1",
+  "site_id": "plumbing-tucson-az-4d4f178eaedca733",
+  "site_type": "partner_business"
+}

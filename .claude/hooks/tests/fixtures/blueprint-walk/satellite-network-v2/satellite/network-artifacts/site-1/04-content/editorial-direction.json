@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "reader_purpose": "A reader planning work in site-1 can judge providers and next steps.",
+  "required_facts": [
+    "the local pricing range for site-1"
+  ],
+  "section_intents": {
+    "about": [
+      "open on the reader problem about poses for site-1",
+      "show the evidence site-1 gathered for about",
+      "close on the next step a site-1 reader takes"
+    ],
+    "blog_post": [
+      "open on the reader problem blog_post poses for site-1",
+      "show the evidence site-1 gathered for blog_post",
+      "close on the next step a site-1 reader takes"
+    ],
+    "home": [
+      "open on the reader problem home poses for site-1",
+      "show the evidence site-1 gathered for home",
+      "close on the next step a site-1 reader takes"
+    ],
+    "service": [
+      "open on the reader problem service poses for site-1",
+      "show the evidence site-1 gathered for service",
+      "close on the next step a site-1 reader takes"
+    ],
+    "service_city": [
+      "open on the reader problem service_city poses for site-1",
+      "show the evidence site-1 gathered for service_city",
+      "close on the next step a site-1 reader takes"
+    ]
+  }
+}

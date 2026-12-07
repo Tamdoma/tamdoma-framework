@@ -1,0 +1,20 @@
+{
+  "_schema_version": "1.0.0",
+  "_purchase_run_id": "fixture-purchase-site-4",
+  "network_id": "walk-net-2026-q1",
+  "site_id": "site-4",
+  "domain": "abqplumbinganswers.example",
+  "cf_assigned_hosting_account_id": "acct-fixture-site-4",
+  "cf_assigned_hosting_account_label": "cf-fixture-a",
+  "slug_generation_seed": "d7bb4c01b30ec9b603065683057f5eb2ff922500c50ec62d23d8abfe3a604dac",
+  "slug_type": "operator-supplied",
+  "status": "domain_ready",
+  "approval": {
+    "approved_at": "2026-05-10T12:00:00.000Z",
+    "approved_by": "fixture-operator",
+    "registration_cost": 10.44,
+    "currency": "USD"
+  },
+  "candidates_filtered_pre_approval": [],
+  "phase_log": []
+}

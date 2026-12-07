@@ -1,0 +1,28 @@
+{
+  "slug": "contact",
+  "meta_description": "Name your stage, what has changed, and what you are planning for, with two published references on the standards behind a stage.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+    },
+    {
+      "anchor_text": "rules, forms, and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+    }
+  ],
+  "anchor_judgments_body_sha256": "ed7b7a4664e966a81b631469366ae2b47d4c1f9233ce3d7cd3ebde2bae29f067",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "ed7b7a4664e966a81b631469366ae2b47d4c1f9233ce3d7cd3ebde2bae29f067"
+  }
+}

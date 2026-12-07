@@ -1,0 +1,485 @@
+{
+  "_identity_binding_hash": "8cfa5164ee59fae570ff39f289eebc8b0151f086366a085f265217e28d18d3e2",
+  "_schema_version": "0.1.0",
+  "pages": {
+    "appliance-installation": {
+      "entities": [
+        "LocalBusiness",
+        "Service",
+        "WebPage"
+      ],
+      "page_kind": "service",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/appliance-installation#service",
+          "@type": "Service",
+          "areaServed": "Tucson, AZ",
+          "description": {
+            "$ref": "content-weaver:service_description"
+          },
+          "name": "Appliance Installation",
+          "provider": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/appliance-installation#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/appliance-installation#service"
+          },
+          "description": {
+            "$ref": "content-weaver:service_description"
+          },
+          "name": "Appliance Installation",
+          "url": "https://valleyrouteplumbing.example/appliance-installation"
+        }
+      ],
+      "template_id": "partner-business-service"
+    },
+    "awards-and-recognition": {
+      "entities": [
+        "LocalBusiness",
+        "AboutPage"
+      ],
+      "page_kind": "about",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/awards-and-recognition#webpage",
+          "@type": "AboutPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          },
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "How We Plan For Each Stage",
+          "url": "https://valleyrouteplumbing.example/awards-and-recognition"
+        }
+      ],
+      "template_id": "partner-business-about"
+    },
+    "contact": {
+      "entities": [
+        "LocalBusiness",
+        "ContactPage"
+      ],
+      "page_kind": "contact",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/contact#webpage",
+          "@type": "ContactPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          },
+          "description": {
+            "$ref": "content-weaver:contact_body"
+          },
+          "name": "Contact",
+          "url": "https://valleyrouteplumbing.example/contact"
+        }
+      ],
+      "template_id": "partner-business-contact"
+    },
+    "home": {
+      "entities": [
+        "LocalBusiness",
+        "WebPage",
+        "FAQPage"
+      ],
+      "page_kind": "home",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "geo": {
+            "latitude": "32.2362",
+            "longitude": "-110.8931"
+          },
+          "name": "Local Column Column Alder Works",
+          "openingHours": "Mo-Fr 07:00-18:00 Sa 08:00-14:00",
+          "priceRange": "$$",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Local Column Column Alder Works",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/#faq",
+          "@type": "FAQPage",
+          "mainEntity": {
+            "$ref": "content-weaver:faq_pairs"
+          }
+        }
+      ],
+      "template_id": "partner-business-home"
+    },
+    "iron-horse": {
+      "entities": [
+        "LocalBusiness",
+        "Service",
+        "WebPage"
+      ],
+      "page_kind": "service_city",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/water-heater-services/iron-horse#service",
+          "@type": "Service",
+          "areaServed": "Iron Horse, AZ",
+          "description": {
+            "$ref": "content-weaver:service_city_description"
+          },
+          "name": "Iron Horse",
+          "provider": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/water-heater-services/iron-horse#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/water-heater-services/iron-horse#service"
+          },
+          "description": {
+            "$ref": "content-weaver:service_city_description"
+          },
+          "name": "Iron Horse",
+          "url": "https://valleyrouteplumbing.example/water-heater-services/iron-horse"
+        }
+      ],
+      "template_id": "partner-business-service-city"
+    },
+    "plumbing-installation-services": {
+      "entities": [
+        "LocalBusiness",
+        "Service",
+        "WebPage"
+      ],
+      "page_kind": "service",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/plumbing-installation-services#service",
+          "@type": "Service",
+          "areaServed": "Tucson, AZ",
+          "description": {
+            "$ref": "content-weaver:service_description"
+          },
+          "name": "Plumbing Installation Services",
+          "provider": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/plumbing-installation-services#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/plumbing-installation-services#service"
+          },
+          "description": {
+            "$ref": "content-weaver:service_description"
+          },
+          "name": "Plumbing Installation Services",
+          "url": "https://valleyrouteplumbing.example/plumbing-installation-services"
+        }
+      ],
+      "template_id": "partner-business-service"
+    },
+    "poets-square": {
+      "entities": [
+        "LocalBusiness",
+        "Service",
+        "WebPage"
+      ],
+      "page_kind": "service_city",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/plumbing-installation-services/poets-square#service",
+          "@type": "Service",
+          "areaServed": "Poets Square, AZ",
+          "description": {
+            "$ref": "content-weaver:service_city_description"
+          },
+          "name": "Poets Square",
+          "provider": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/plumbing-installation-services/poets-square#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/plumbing-installation-services/poets-square#service"
+          },
+          "description": {
+            "$ref": "content-weaver:service_city_description"
+          },
+          "name": "Poets Square",
+          "url": "https://valleyrouteplumbing.example/plumbing-installation-services/poets-square"
+        }
+      ],
+      "template_id": "partner-business-service-city"
+    },
+    "roto-rooter-jingle-turns-67": {
+      "entities": [
+        "LocalBusiness",
+        "BlogPosting",
+        "WebPage"
+      ],
+      "page_kind": "blog_post",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "name": "Local Column Column Alder Works",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/roto-rooter-jingle-turns-67#blogposting",
+          "@type": "BlogPosting",
+          "articleBody": {
+            "$ref": "content-weaver:blog_post_body"
+          },
+          "author": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          },
+          "headline": "Roto Rooter Jingle Turns 67",
+          "publisher": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/roto-rooter-jingle-turns-67#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/roto-rooter-jingle-turns-67#blogposting"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Roto Rooter Jingle Turns 67",
+          "url": "https://valleyrouteplumbing.example/roto-rooter-jingle-turns-67"
+        }
+      ],
+      "template_id": "partner-business-blog-post"
+    },
+    "thank-you": {
+      "entities": [
+        "Organization",
+        "WebPage"
+      ],
+      "page_kind": "thank_you",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#publisher",
+          "@type": "Organization",
+          "name": "Local Column Column Alder Works",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/contact/thank-you#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example#publisher"
+          },
+          "name": "Thank You",
+          "url": "https://valleyrouteplumbing.example/contact/thank-you"
+        }
+      ],
+      "template_id": "partner-business-thank-you"
+    },
+    "water-heater-services": {
+      "entities": [
+        "LocalBusiness",
+        "Service",
+        "WebPage"
+      ],
+      "page_kind": "service",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "address": {
+            "addressCountry": "US",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "streetAddress": "4411 E Speedway Blvd"
+          },
+          "name": "Local Column Column Alder Works",
+          "telephone": "+15205550117",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/water-heater-services#service",
+          "@type": "Service",
+          "areaServed": "Tucson, AZ",
+          "description": {
+            "$ref": "content-weaver:service_description"
+          },
+          "name": "Water Heater Services",
+          "provider": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/water-heater-services#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/water-heater-services#service"
+          },
+          "description": {
+            "$ref": "content-weaver:service_description"
+          },
+          "name": "Water Heater Services",
+          "url": "https://valleyrouteplumbing.example/water-heater-services"
+        }
+      ],
+      "template_id": "partner-business-service"
+    },
+    "why-you-should-consider-plumbing-as-a-career": {
+      "entities": [
+        "LocalBusiness",
+        "BlogPosting",
+        "WebPage"
+      ],
+      "page_kind": "blog_post",
+      "payload": [
+        {
+          "@id": "https://valleyrouteplumbing.example#organization",
+          "@type": "LocalBusiness",
+          "name": "Local Column Column Alder Works",
+          "url": "https://valleyrouteplumbing.example/"
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/why-you-should-consider-plumbing-as-a-career#blogposting",
+          "@type": "BlogPosting",
+          "articleBody": {
+            "$ref": "content-weaver:blog_post_body"
+          },
+          "author": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          },
+          "headline": "Why You Should Consider Plumbing As A Career",
+          "publisher": {
+            "@id": "https://valleyrouteplumbing.example#organization"
+          }
+        },
+        {
+          "@id": "https://valleyrouteplumbing.example/why-you-should-consider-plumbing-as-a-career#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://valleyrouteplumbing.example/why-you-should-consider-plumbing-as-a-career#blogposting"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Why You Should Consider Plumbing As A Career",
+          "url": "https://valleyrouteplumbing.example/why-you-should-consider-plumbing-as-a-career"
+        }
+      ],
+      "template_id": "partner-business-blog-post"
+    }
+  },
+  "site_id": "plumbing-tucson-az-4d4f178eaedca733",
+  "site_type": "partner_business"
+}

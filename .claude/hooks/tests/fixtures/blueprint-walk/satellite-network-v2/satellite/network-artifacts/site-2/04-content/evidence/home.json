@@ -1,0 +1,76 @@
+{
+  "slug": "home",
+  "meta_description": "Tucson plumbing guidance for messy situations where a leak, a drain and a water heater overlap, with public sources and ranked local companies.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "tankless or demand-type water heaters",
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "verdict": "YES",
+      "rationale": "The sentence names Energy.gov as the publisher and the anchor matches the linked page title, so the reader knows where the link goes."
+    },
+    {
+      "anchor_text": "EPA revising its specification for WaterSense-labeled faucets",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "verdict": "YES",
+      "rationale": "The sentence names ASPE Pipeline as the publisher and the anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "WaterSense labeled bathroom sink faucets and accessories",
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "verdict": "YES",
+      "rationale": "The sentence names US EPA as the publisher and the anchor matches the linked factsheet title."
+    },
+    {
+      "anchor_text": "lead in drinking water",
+      "target_url": "https://www.epa.gov/lead/lead-drinking-water",
+      "verdict": "YES",
+      "rationale": "The sentence names US EPA as the publisher and the anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "leak detection services",
+      "target_url": "/leak-detection-services",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the internal page it links to."
+    },
+    {
+      "anchor_text": "tank water heater sizing",
+      "target_url": "/tank-water-heater-sizing",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the internal page it links to."
+    },
+    {
+      "anchor_text": "water heater installers",
+      "target_url": "/water-heater-installers",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the internal page it links to."
+    },
+    {
+      "anchor_text": "drain specialists",
+      "target_url": "/drain-specialists",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the internal page it links to."
+    },
+    {
+      "anchor_text": "how we handle situations that do not fit the guide",
+      "target_url": "/licensed-bonded-and-insured",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the title of the internal page it links to."
+    },
+    {
+      "anchor_text": "contact page",
+      "target_url": "/contact",
+      "verdict": "YES",
+      "rationale": "The anchor describes the contact page it links to."
+    }
+  ],
+  "anchor_judgments_body_sha256": "5f17661c11bbf2cdf89a72586ac31009c279caed103b012979d36d2bd3c2524b",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "5f17661c11bbf2cdf89a72586ac31009c279caed103b012979d36d2bd3c2524b"
+  }
+}

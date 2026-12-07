@@ -1,0 +1,45 @@
+{
+  "_schema_version": "1.0.0",
+  "binding": {
+    "captures_sha256": "94d9d6f6b7bfd2c8041925ba99ec68dd6a713f0fecee8165f4507a19ad34ae7b",
+    "citations_sha256": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
+    "config_sha256": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43",
+    "pages_sha256": "368a9cf23acb8b5dc36edbb0bcf4202a04ed08fb8664a684525eb41459b9c217"
+  },
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "network_id": "homepage-chain-2026-q4",
+  "pages": [
+    {
+      "display_title": "Why You Should Consider Plumbing As A Career",
+      "facts": [
+        {
+          "capture_sha256": "0067f1749aabbd45507cd5c5207723924e2bf52a1ba77eec12a495322f59d863",
+          "excerpt": "Plumbing offers a licensed trade career with steady demand: apprentices earn while they train under a journeyman, licensed journeymen run service calls independently, and master plumbers can bid and sign their own work.",
+          "id": "5f91f07fb7eaf002",
+          "observed_at": "2026-05-10T12:00:00.000Z",
+          "publisher": "PHCC Trade Journal",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-2-6"
+        }
+      ],
+      "page_kind": "blog_post",
+      "site_id": "site-1",
+      "slug": "why-you-should-consider-plumbing-as-a-career"
+    },
+    {
+      "display_title": "Roto Rooter Jingle Turns 67",
+      "facts": [
+        {
+          "capture_sha256": "0067f1749aabbd45507cd5c5207723924e2bf52a1ba77eec12a495322f59d863",
+          "excerpt": "The Roto-Rooter jingle, first broadcast in the nineteen fifties, remains one of the longest-running advertising slogans in the trades and still opens the company ads today.",
+          "id": "5ad6d517a6ea5edf",
+          "observed_at": "2026-05-10T12:00:00.000Z",
+          "publisher": "PHCC Trade Journal",
+          "source_url": "https://www.phccweb.org/plumbing-note-site-2-6"
+        }
+      ],
+      "page_kind": "blog_post",
+      "site_id": "site-1",
+      "slug": "roto-rooter-jingle-turns-67"
+    }
+  ]
+}

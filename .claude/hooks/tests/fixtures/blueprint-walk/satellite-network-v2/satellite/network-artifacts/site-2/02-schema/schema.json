@@ -1,0 +1,595 @@
+{
+  "_identity_binding_hash": "9ec53e50335c445941cafa592f021ac29aa6f549d8dba32ac322890f860a3676",
+  "_schema_version": "0.1.0",
+  "pages": {
+    "acoustic-vs-infrared-leak-detection": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "comparison",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/acoustic-vs-infrared-leak-detection#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Acoustic vs Infrared Leak Detection",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/acoustic-vs-infrared-leak-detection"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/acoustic-vs-infrared-leak-detection#comparison",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:comparison_table"
+          }
+        }
+      ],
+      "template_id": "review-comparison"
+    },
+    "catalina-pipe-services": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/catalina-pipe-services#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Catalina Pipe Services",
+            "url": "https://catalinapipeservices.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Catalina Pipe Services",
+          "url": "https://tucsonplumbingscout.example/drain-specialists/catalina-pipe-services"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "contact": {
+      "entities": [
+        "Organization",
+        "ContactPage"
+      ],
+      "page_kind": "contact",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/contact#webpage",
+          "@type": "ContactPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:contact_body"
+          },
+          "name": "Contact",
+          "url": "https://tucsonplumbingscout.example/contact"
+        }
+      ],
+      "template_id": "review-contact"
+    },
+    "copper-state-rooter": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/copper-state-rooter#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Copper State Rooter",
+            "url": "https://copperstaterooter.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Copper State Rooter",
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/copper-state-rooter"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "cottonwood-plumbing-drain": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/cottonwood-plumbing-drain#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Cottonwood Plumbing & Drain",
+            "url": "https://cottonwoodplumbingdrain.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Cottonwood Plumbing & Drain",
+          "url": "https://tucsonplumbingscout.example/drain-specialists/cottonwood-plumbing-drain"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "desert-line-plumbing": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/tank-water-heater-sizing/desert-line-plumbing#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Desert Line Plumbing",
+            "url": "https://desertlineplumbing.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Desert Line Plumbing",
+          "url": "https://tucsonplumbingscout.example/tank-water-heater-sizing/desert-line-plumbing"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "drain-specialists": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Drain Specialists Ranked",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/drain-specialists"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    },
+    "home": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "home",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "County Keystone Answers Ratings",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/#providers",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-home"
+    },
+    "leak-detection-services": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Leak Detection Services",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/leak-detection-services"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    },
+    "licensed-bonded-and-insured": {
+      "entities": [
+        "Organization",
+        "AboutPage"
+      ],
+      "page_kind": "about",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/licensed-bonded-and-insured#webpage",
+          "@type": "AboutPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "How We Handle Situations That Do Not Fit The Guide",
+          "url": "https://tucsonplumbingscout.example/licensed-bonded-and-insured"
+        }
+      ],
+      "template_id": "review-about"
+    },
+    "mission-district-plumbing": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/tank-water-heater-sizing/mission-district-plumbing#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Mission District Plumbing",
+            "url": "https://missiondistrictplumbing.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Mission District Plumbing",
+          "url": "https://tucsonplumbingscout.example/tank-water-heater-sizing/mission-district-plumbing"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "old-pueblo-drain-co": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/old-pueblo-drain-co#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Old Pueblo Drain Co",
+            "url": "https://oldpueblodrainco.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Old Pueblo Drain Co",
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/old-pueblo-drain-co"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "saguaro-mechanical": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers/saguaro-mechanical#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Saguaro Mechanical",
+            "url": "https://saguaromechanical.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Saguaro Mechanical",
+          "url": "https://tucsonplumbingscout.example/water-heater-installers/saguaro-mechanical"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "sonoran-flow-works": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers/sonoran-flow-works#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Sonoran Flow Works",
+            "url": "https://sonoranflowworks.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Sonoran Flow Works",
+          "url": "https://tucsonplumbingscout.example/water-heater-installers/sonoran-flow-works"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "standard-vs-high-efficiency-heaters": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "comparison",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers/standard-vs-high-efficiency-heaters#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Standard vs High Efficiency Heaters",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/water-heater-installers/standard-vs-high-efficiency-heaters"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers/standard-vs-high-efficiency-heaters#comparison",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:comparison_table"
+          }
+        }
+      ],
+      "template_id": "review-comparison"
+    },
+    "tank-water-heater-sizing": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/tank-water-heater-sizing#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Tank Water Heater Sizing Guide",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/tank-water-heater-sizing"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/tank-water-heater-sizing#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    },
+    "thank-you": {
+      "entities": [
+        "Organization",
+        "WebPage"
+      ],
+      "page_kind": "thank_you",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/contact/thank-you#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "name": "Thank You",
+          "url": "https://tucsonplumbingscout.example/contact/thank-you"
+        }
+      ],
+      "template_id": "review-thank-you"
+    },
+    "water-heater-installers": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "County Keystone Answers Ratings",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Water Heater Installers in Town",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/water-heater-installers"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    }
+  },
+  "site_id": "plumbing-tucson-az-90485e8472d853c8",
+  "site_type": "review_or_comparison"
+}

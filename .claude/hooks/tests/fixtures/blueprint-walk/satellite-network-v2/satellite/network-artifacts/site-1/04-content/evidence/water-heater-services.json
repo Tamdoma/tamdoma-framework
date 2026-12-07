@@ -1,0 +1,34 @@
+{
+  "slug": "water-heater-services",
+  "meta_description": "Water heater services read stage by stage: what to expect now, which signs show change, and how to plan ahead, with outside references.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+    },
+    {
+      "anchor_text": "approaches to identify lead service lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+    },
+    {
+      "anchor_text": "rules, forms, and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+    }
+  ],
+  "anchor_judgments_body_sha256": "cd1dbd966c1bf3b27b36ebace134fd0ae74106170dd7a888d6e0cff69f7bed6e",
+  "_schema_version": "1.0.0",
+  "topic_bindings": [],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "cd1dbd966c1bf3b27b36ebace134fd0ae74106170dd7a888d6e0cff69f7bed6e"
+  }
+}

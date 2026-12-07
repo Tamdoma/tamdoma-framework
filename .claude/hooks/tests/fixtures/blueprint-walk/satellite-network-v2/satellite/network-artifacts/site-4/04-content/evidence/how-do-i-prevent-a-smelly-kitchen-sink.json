@@ -1,0 +1,40 @@
+{
+  "meta_description": "Prevent a smelly kitchen sink by running water into it and brushing the tailpiece and overflow, then know what to ask about a quote if the odor stays.",
+  "anchor_judgments_body_sha256": "d92998587cf57a70c0b124e43bbbc9a363bcf14f16741da1542a7ef294300b37",
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 edition of the International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "The anchor names the document and edition given in the target title."
+    },
+    {
+      "anchor_text": "NMSU's page on water conservation",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "The anchor names the publisher and subject given in the target title."
+    },
+    {
+      "anchor_text": "rebates for efficient washing machines",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "The anchor names the target subject, and the sentence marks it as water use beyond the kitchen."
+    }
+  ],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "818fd08dcb59306c",
+      "passage": "According to the ASHRAE Plumbing Guide, a sink that smells bad usually has a dry or dirty trap. The same guide says running water refills the P-trap, and biofilm on the tailpiece or overflow cleans out with a brush and mild cleaner."
+    }
+  ],
+  "applied_ideas": [],
+  "refusals": [],
+  "_schema_version": "1.0.0",
+  "slug": "how-do-i-prevent-a-smelly-kitchen-sink",
+  "generation": {
+    "source": "session",
+    "body_sha256": "d92998587cf57a70c0b124e43bbbc9a363bcf14f16741da1542a7ef294300b37",
+    "brief": "briefs/repairs/how-do-i-prevent-a-smelly-kitchen-sink.json"
+  }
+}

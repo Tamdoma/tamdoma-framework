@@ -1,0 +1,35 @@
+{
+  "slug": "thank-you",
+  "meta_description": "A pricing-reading tip on comparing a ballpark figure with a firm quote, plus three public water pages.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code; the sentence says only that the ICC publishes it online."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title; the sentence presents it as a read on household water use."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor restates the linked page title about efficient washing machine rebates from the water utility."
+    }
+  ],
+  "anchor_judgments_body_sha256": "6c51fd6263a27b94a5dc22ce84cac82e6b519f79435987194294cc2c66f80b63",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "6c51fd6263a27b94a5dc22ce84cac82e6b519f79435987194294cc2c66f80b63"
+  }
+}
