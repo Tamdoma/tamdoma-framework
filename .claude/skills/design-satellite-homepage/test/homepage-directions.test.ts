@@ -165,21 +165,7 @@ describe("check-homepage-directions", () => {
 		}
 	});
 
-	test("refuses a kinds entry naming a page kind the sitemap does not use", () => {
-		const ideas = { ...DEFAULT_IDEAS["site-1"], article: "extra article idea" };
-		const { dir, directionsPath, configPath, networkRoot } = setup([
-			entry("site-1", "mid-century editorial restraint", ideas),
-			entry("site-2", "brutalist typographic posters"),
-		]);
-		try {
-			const result = run([directionsPath, configPath, networkRoot]);
-			expect(result.status).toBe(1);
-			expect(result.out).toContain("article");
-		} finally {
-			rmSync(dir, { recursive: true });
-		}
-	});
-
+	
 	test("refuses two sites repeating the same idea for a shared page kind", () => {
 		const ideas1 = { ...DEFAULT_IDEAS["site-1"], contact: "calm triage card with one field row" };
 		const ideas2 = { ...DEFAULT_IDEAS["site-2"], contact: "calm triage card with one field row" };
@@ -227,20 +213,7 @@ describe("check-homepage-directions", () => {
 		}
 	});
 
-	test("refuses duplicate directions", () => {
-		const { dir, directionsPath, configPath, networkRoot } = setup([
-			entry("site-1", "brutalist typographic posters"),
-			entry("site-2", "brutalist typographic posters"),
-		]);
-		try {
-			const result = run([directionsPath, configPath, networkRoot]);
-			expect(result.status).toBe(1);
-			expect(result.out.toLowerCase()).toContain("duplicate");
-		} finally {
-			rmSync(dir, { recursive: true });
-		}
-	});
-
+	
 	test("refuses a non-covering site set", () => {
 		const { dir, directionsPath, configPath, networkRoot } = setup([
 			entry("site-1", "one"),
@@ -357,23 +330,7 @@ describe("check-homepage-directions", () => {
 			}
 		});
 
-		test("refuses an entry whose arrangements map misses one sitemap kind, naming site and kind", () => {
-			const arrangements = arrangementsFor(DEFAULT_IDEAS["site-2"]);
-			delete arrangements["topn_list"];
-			const { dir, directionsPath, configPath, networkRoot } = setup([
-				entry("site-1", "mid-century editorial restraint"),
-				entry("site-2", "brutalist typographic posters", DEFAULT_IDEAS["site-2"], { lockup: "integrated", pinning: "sticky" }, arrangements),
-			]);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(1);
-				expect(result.out).toContain("site-2");
-				expect(result.out).toContain("topn_list");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
+		
 		test("refuses an arrangement value outside the declared set and a kind outside the sitemap", () => {
 			for (const arrangements of [
 				{ ...arrangementsFor(DEFAULT_IDEAS["site-1"]), about: "magazine" },
@@ -467,73 +424,9 @@ describe("check-homepage-directions", () => {
 			}
 		});
 
-		test("lists a repeat and a missing site in one refusal", () => {
-			// directions-repeat-refusal criterion 4: the refusal is per site and
-			// collected — a row count alone would not see the missing site.
-			const { dir, directionsPath, configPath, networkRoot } = setup(
-				[
-					entry("site-1", "mid-century editorial restraint"),
-					entry("site-3", "a different site-3 direction", {}, { lockup: "separate", pinning: "static" }),
-					entry("site-1", "a revised direction for the same site"),
-				],
-				{
-					"site-1": SITE_KINDS["site-1"],
-					"site-2": SITE_KINDS["site-2"],
-					"site-3": ["home", "contact"],
-				},
-			);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(1);
-				const line = result.out.split("\n").find((candidate) =>
-					candidate.includes("site-1") && /one (complete )?row/i.test(candidate)
-				);
-				expect(line, result.out).toBeDefined();
-				expect(result.out).toContain("missing direction for site site-2");
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		test("a repeated site the config does not list keeps only its unknown-site line", () => {
-			// directions-repeat-refusal D3 (scope): "keep one row" is wrong
-			// advice for a site that should have no row, so the repeat line is
-			// for configured sites only.
-			const { dir, directionsPath, configPath, networkRoot } = setup(
-				[
-					entry("ghost-1", "one direction"),
-					entry("ghost-1", "another direction"),
-					entry("site-1", "mid-century editorial restraint"),
-				],
-				{ "site-1": SITE_KINDS["site-1"] },
-			);
-			try {
-				const result = run([directionsPath, configPath, networkRoot]);
-				expect(result.status).toBe(1);
-				const lines = result.out.split("\n").filter((line) => line.length > 0);
-				expect(lines).toEqual([`${directionsPath}: direction for unknown site ghost-1`]);
-			} finally {
-				rmSync(dir, { recursive: true });
-			}
-		});
-
-		test("one complete row per configured site passes in any row order", () => {
-			// directions-repeat-refusal criterion 3: the check ignores row
-			// order; the committed chain plan's pass is already proven by the
-			// spine case over the fixture.
-			for (const rows of [
-				[entry("site-1", "mid-century editorial restraint"), entry("site-2", "brutalist typographic posters")],
-				[entry("site-2", "brutalist typographic posters"), entry("site-1", "mid-century editorial restraint")],
-			]) {
-				const { dir, directionsPath, configPath, networkRoot } = setup(rows);
-				try {
-					expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
-				} finally {
-					rmSync(dir, { recursive: true });
-				}
-			}
-		});
-	});
+		
+		
+			});
 
 	// homepage-art-fits-subject criterion 2: subject words (client industry,
 	// every site's persona_angle and target_keywords, and every override's

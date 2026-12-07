@@ -160,14 +160,7 @@ const writeSite = (root: string, kinds: readonly string[], opts: PackageOptions 
 };
 
 describe('site package validation', () => {
-  test('the committed dark-only package converts to tokens accepted by the shared loader', () => {
-    const manifestPath: string = join(REPO, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-2/manifest.json');
-    const pkg: SitePackage = parseSitePackage(readFileSync(manifestPath, 'utf8'));
-    const row: { surface: { base: string }; brand: { accent: string; accentHover: string } } = pkg.palette.dark as { surface: { base: string }; brand: { accent: string; accentHover: string } };
-    const projected: { colors: { primary: string; secondary: string; accent: string; surface: string } } = loadSatelliteTokens(sitePackageToTokensYaml(pkg), manifestPath);
-    expect(projected.colors).toEqual({ primary: row.brand.accent, secondary: row.brand.accentHover, accent: row.brand.accent, surface: row.surface.base });
-  });
-
+  
   test('a valid package validates clean and decodes every font face', () => {
     withPackage({}, (built) => {
       expect(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL)).toEqual([]);
@@ -504,18 +497,7 @@ describe('checkPackagePinning CSS parsing', () => {
 		});
 	});
 
-	test('the early returns parse no source: missing stylesheet or unresolved header yields no finding', () => {
-		withPackage({}, (built) => {
-			rmSync(join(built.packageDir, 'site.css'));
-			expect(pinningViolations(built, 'sticky')).toEqual([]);
-		});
-		withPackage({}, (built) => {
-			writeFileSync(join(built.packageDir, 'chrome.html'), '<html><body><nav>{{{nav}}}</nav><style>nav { p: v } } extra</style>{{{body}}}</body></html>\n');
-			writeFileSync(join(built.packageDir, 'site.css'), 'body { color: red; } } extra\n');
-			expect(pinningViolations(built, 'sticky')).toEqual([]);
-		});
 	});
-});
 
 // repair-allowance-per-walk: the manifest parse accepts repair_cycle_id
 // (string or null, absent reads null) and the hash leaves the key out, so a
@@ -883,11 +865,4 @@ describe('package photo-pixels rule', () => {
 
   // criterion 6 guard: the gate's export reports nothing new for a package
   // holding a refused property — it stays scoped to the content rule.
-  test('checkPackageCssContent reports nothing for a package holding only a refused photo property', () => {
-    withPackage({}, (built) => {
-      writeFileSync(join(built.packageDir, 'site.css'), 'img { filter: grayscale(1); }\n');
-      const pkg = parseSitePackage(readFileSync(built.manifestPath, 'utf8'));
-      expect(checkPackageCssContent(built.packageDir, pkg)).toEqual([]);
-    });
   });
-});

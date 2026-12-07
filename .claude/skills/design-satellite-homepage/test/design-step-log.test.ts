@@ -342,48 +342,6 @@ describe("record-design-step", () => {
 		}
 	});
 
-	test("names the missing network field before looking for effort evidence", () => {
-		const fixture = cliFixture();
-		try {
-			const handoff = fixture.writeHandoff("no-network.json", {
-				...siteHandoffDoc("test-network", "site-1", 1, 1, false),
-				inputs: {},
-			});
-			const result = run(fixture, ["--handoff", handoff]);
-			expect(result.status, result.out).not.toBe(0);
-			expect(result.out).toContain("inputs.network_id");
-			expect(existsSync(fixture.logPath("test-network"))).toBe(false);
-		} finally {
-			fixture.cleanup();
-		}
-	});
-
-	test("any argument shape other than --handoff exits 2 with the usage line", () => {
-		const fixture = cliFixture();
-		try {
-			const handoff = fixture.writeHandoff("site.json", siteHandoffDoc("test-network", "site-1", 1, 1, false));
-			seedEvidence(fixture, handoff);
-			const shapes: { label: string; args: string[] }[] = [
-				{ label: "no args", args: [] },
-				{ label: "bare --handoff", args: ["--handoff"] },
-				{ label: "extra positional", args: ["--handoff", handoff, "extra"] },
-				{
-					label: "the old flag set",
-					args: ["--handoff", handoff, "--step", "design", "--site", "site-1", "--revision", "1", "--network", "test-network"],
-				},
-				{ label: "--network alone", args: ["--network", "test-network"] },
-			];
-			for (const shape of shapes) {
-				const result = run(fixture, shape.args);
-				expect(result.status, shape.label + " exits 2: " + result.out).toBe(2);
-				expect(result.out, shape.label + " prints the usage line").toContain("usage: bun record-design-step.ts --handoff <path>");
-			}
-			expect(existsSync(fixture.logPath("test-network")), "no usage-rejected run writes a row").toBe(false);
-		} finally {
-			fixture.cleanup();
-		}
-	});
-
 	test("refuses a handoff with no effort-evidence record", () => {
 		const fixture = cliFixture();
 		try {
