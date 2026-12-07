@@ -1122,6 +1122,7 @@ function receiptsCategory(row: WalkRowDef, phase: BlueprintPhaseRow): string {
 export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
   const phases = readBlueprintPhases(row.workspace, row.blueprint);
   const records: PhaseWalkRecord[] = [];
+  const rejectedInputs: PhaseWalkRecord[] = [];
   let seeded = false;
 
   for (let index = 0; index < phases.length; index++) {
@@ -1161,6 +1162,20 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
       continue;
     }
 
+    if (rejectedInputs.length === 0) {
+      const before = readHookState(true);
+      const rejected = walkSkillPhase({
+        ...row,
+        inputs: { ...row.inputs, [patchKey(phase.skill, phase.route ?? null, 'business_data_path')]: '../foreign-business/' }
+      }, phase, index, opts);
+      assert.equal(rejected.schemaValid, false, row.blueprint);
+      assert.ok(rejected.schemaErrors.some((error) => error.includes('business_data_path')), row.blueprint);
+      assert.equal(rejected.completionOutcome, null, row.blueprint);
+      const after = readHookState(true);
+      assert.deepEqual(after.skill_dispatches, before.skill_dispatches, row.blueprint);
+      assert.deepEqual(after.gate_runs, before.gate_runs, row.blueprint);
+      rejectedInputs.push(rejected);
+    }
     const record = walkSkillPhase(row, phase, index, opts);
     records.push(record);
     if (record.completionOutcome !== 'passed') continue;
@@ -1210,7 +1225,7 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
     }
   }
 
-  return { records, rejectedInputs: [], finalState: readWalkState(row) };
+  return { records, rejectedInputs, finalState: readWalkState(row) };
 }
 
 // ============================================================================
