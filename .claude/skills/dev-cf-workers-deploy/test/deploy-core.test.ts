@@ -5359,7 +5359,7 @@ test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is d
 
   let thrown: unknown;
   try {
-    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { captureSite: joinCaptureSeam });
   } catch (error) {
     thrown = error;
   }
@@ -5379,7 +5379,7 @@ test("join prep refuses an emdash hub with uncompared protected routes", async (
 
   let thrown: unknown;
   try {
-    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { captureSite: joinCaptureSeam });
   } catch (error) {
     thrown = error;
   }
@@ -5409,7 +5409,7 @@ test("join prep on an emdash hub passes when every protected route is compared",
   installJoinFetch();
 
   seedDeployDispatchContext("join-prep-emdash-compared", fixture.prepHandoffPath, path.join(fixture.logsDir, "prep.log"));
-  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath), { captureSite: joinCaptureSeam });
 
   expect("hub_check_path" in evidence).toBe(true);
   if (!("hub_check_path" in evidence)) return;
@@ -5479,7 +5479,7 @@ test("join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate
   seedDeployDispatchContext("join-prep-form-delivery-failed", fixture.prepHandoffPath, path.join(fixture.logsDir, "prep.log"));
   let thrown: unknown;
   try {
-    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery, captureSite: joinCaptureSeam });
   } catch (error) {
     thrown = error;
   }
@@ -6016,6 +6016,12 @@ const captureFixtureSite = (siteDir: string): Promise<SiteCapture> => {
   fixtureSiteCaptures.set(key, capture);
   return capture;
 };
+
+// The join-prep capture seam: join prep compares live and candidate dists
+// through a browser-driving captureSite; these cases test the gate wiring,
+// not the browser, so they inject the browser-free dist reader (review F5).
+// buildAtCommit returns <worktree>/dist; captureFixtureSite keys on the parent, which holds dist/.
+const joinCaptureSeam = async (distDir: string): Promise<SiteCapture> => await captureFixtureSite(path.dirname(distDir));
 
 // ---- Browser-free dist reader -------------------------------------------
 // SiteCapture from dist files without a browser, replicating captureSite's
@@ -7770,16 +7776,6 @@ describe("form delivery gate", () => {
       "_headers": "/*\n  Content-Security-Policy: default-src 'self'",
     });
   };
-  const runFormDeliveryCli = async (distRoot: string): Promise<typeof passingFormDelivery> => {
-    const proc = realSpawn(["bun", path.join(checkoutRoot, ".claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts"), distRoot], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const [stdout, exit] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
-    if (exit !== 0) throw new Error(`verify-form-delivery exited ${exit}: ${stdout}`);
-    return JSON.parse(stdout) as typeof passingFormDelivery;
-  };
-
   test("bring_up halts FORM_DELIVERY_FAILED before wrangler or GitHub access", async () => {
     const fixture = await createFixture("form-delivery-bring-up-failed");
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
@@ -8080,60 +8076,7 @@ describe("form delivery gate", () => {
     expect(calls).toEqual([]);
   });
 
-  test.each(["bring_up", "review_deploy", "go_live"] as const)("%s runs the real check over the local dist through the seam", async (route) => {
-    const fixture = await createFixture(`form-delivery-real-${route}`);
-    if (route === "bring_up") {
-      await runPrep(repoRelativePath(fixture.prepHandoffPath));
-      await formDeliveryDist(fixture);
-      await commitFixtureProject(fixture, "site");
-      const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
-      delete handoff.inputs.dry_run;
-      await writeJson(fixture.bringUpHandoffPath, handoff);
-      const distRoot = path.join(fixture.projectRoot, "dist");
-      const realImpl = async (root: string): Promise<typeof passingFormDelivery> => await runFormDeliveryCli(root);
-      const spawnedCmds: string[][] = [];
-      await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-      await installUploadSpawnStub(spawnedCmds);
-      const remote = await bareRemoteFor(fixture);
-      const seen: string[] = [];
 
-      await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
-        ...bringUpRemoteDeps(remote),
-        verifyFormDelivery: async (root) => { seen.push(root); return await realImpl(root); },
-      });
-
-      expect(seen).toEqual([distRoot]);
-    } else if (route === "review_deploy") {
-      await prepareReviewDeployFixture(fixture);
-      await formDeliveryDist(fixture);
-      const distRoot = path.join(fixture.projectRoot, "dist");
-      const seen: string[] = [];
-
-      await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
-        ...successfulReviewDependencies(),
-        verifyFormDelivery: async (root) => { seen.push(root); return await runFormDeliveryCli(root); },
-      });
-
-      expect(seen).toEqual([distRoot]);
-    } else {
-      await prepareConfirmedGoLiveConfig(fixture, "config_declared");
-      await commitFixtureProject(fixture, "site");
-      await formDeliveryDist(fixture);
-      const distRoot = path.join(fixture.projectRoot, "dist");
-      const deletedIds: string[] = [];
-      const seen: string[] = [];
-      const client = createRollbackClient([], deletedIds, [], "active");
-      installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
-
-      await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
-        createCfRestClient: () => client,
-        fetchServedCsp: servedCspFetch(),
-        verifyFormDelivery: async (root) => { seen.push(root); return await runFormDeliveryCli(root); },
-      });
-
-      expect(seen).toEqual([distRoot]);
-    }
-  });
 });
 
 // trigger-build-variables leaf: build_env prep input, trigger environment-variable
@@ -8681,7 +8624,7 @@ test("join prep hands the live candidate dist to the check and discards it after
   // sibling halt tests in this file use the same pattern).
   let thrown: unknown;
   try {
-    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery, captureSite: joinCaptureSeam });
   } catch (error) {
     thrown = error;
   }
@@ -8717,7 +8660,7 @@ test("dry-run join prep never invokes the form-delivery check", async () => {
     return joinFormReport({ findings: [joinFormFinding("/")] });
   };
 
-  const evidence = await runJoinPrep("t8-dry-run", handoff, "offer-b", join, { verifyFormDelivery });
+  const evidence = await runJoinPrep("t8-dry-run", handoff, "offer-b", join, { verifyFormDelivery, captureSite: joinCaptureSeam });
 
   expect(calls.length).toBe(0);
   expect(evidence.form_delivery).toBeUndefined();

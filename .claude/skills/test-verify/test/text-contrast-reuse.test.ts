@@ -128,7 +128,7 @@ test("reuse: an unchanged rebuild runs 0 routes and still reports every route", 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 300_000);
+});
 
 test("reuse: an HTML-only change runs only that page", () => {
   const root = mkdtempSync(join(tmpdir(), "contrast-reuse-"));
@@ -163,7 +163,7 @@ test("reuse: an HTML-only change runs only that page", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 300_000);
+});
 
 test("reuse: shared dist, attribution or dependsOn changes run every route", () => {
   const root = mkdtempSync(join(tmpdir(), "contrast-reuse-"));
@@ -238,7 +238,7 @@ test("reuse: shared dist, attribution or dependsOn changes run every route", () 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 300_000);
+});
 
 test("reuse: a route with a failing finding is not stored and is measured next run", () => {
   const root = mkdtempSync(join(tmpdir(), "contrast-reuse-"));
@@ -262,7 +262,7 @@ test("reuse: a route with a failing finding is not stored and is measured next r
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 300_000);
+});
 
 test("reuse: aliases of the same file keep separate verdicts and findings", () => {
   const root = mkdtempSync(join(tmpdir(), "contrast-reuse-"));
@@ -290,4 +290,4 @@ test("reuse: aliases of the same file keep separate verdicts and findings", () =
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 300_000);
+});

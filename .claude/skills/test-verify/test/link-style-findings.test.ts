@@ -96,4 +96,4 @@ test('link finding: only non-underlined low-contrast body links fail', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 300_000);
+});

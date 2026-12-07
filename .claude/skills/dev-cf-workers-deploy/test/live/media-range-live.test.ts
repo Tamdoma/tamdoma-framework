@@ -57,5 +57,5 @@ describe("media-range-live live proof (grant G3b)", () => {
       expect(report.checker.planted).toBe("MEDIA_RANGE_FAILED");
       expect(report.absence.status).toBe(404);
       expect(report.absence.codes).toContain(10007);
-  }, 15 * 60 * 1000);
+  });
 });

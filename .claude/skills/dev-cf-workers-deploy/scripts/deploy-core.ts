@@ -2163,11 +2163,17 @@ export const runJoinPrep = async (
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
-    const { chromium } = await import("@playwright/test");
-    const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
-    captureBrowser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
-    live = await captureSite({ distDir: liveDist, browser: captureBrowser });
-    candidate = await captureSite({ distDir: candidateDist, browser: captureBrowser });
+    if (dependencies.captureSite !== undefined) {
+      const seam = dependencies.captureSite;
+      live = await seam(liveDist);
+      candidate = await seam(candidateDist);
+    } else {
+      const { chromium } = await import("@playwright/test");
+      const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+      captureBrowser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
+      live = await captureSite({ distDir: liveDist, browser: captureBrowser });
+      candidate = await captureSite({ distDir: candidateDist, browser: captureBrowser });
+    }
     candidateRoutes = Object.keys(candidate.routes);
     gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
     if (handoff.inputs.dry_run !== true && (config.worker.runtime ?? "static") === "static") {
@@ -2408,7 +2414,14 @@ export const runJoinGoLive = async (
   return evidence;
 };
 
-export type PrepDependencies = { verifyFormDelivery?: VerifyFormDelivery };
+export type PrepDependencies = {
+  verifyFormDelivery?: VerifyFormDelivery;
+  // A capture seam beside verifyFormDelivery: join prep compares live and
+  // candidate dists through captureSite, which drives a real browser. Tests
+  // inject a browser-free dist reader here; production callers leave it
+  // unset and the real browser capture runs.
+  captureSite?: (distDir: string) => Promise<SiteCapture>;
+};
 
 export const runPrep = async (handoffPath: string, dependencies: PrepDependencies = {}): Promise<PrepEvidence | JoinPrepEvidence> => {
   const runId = deployRunId("prep");
