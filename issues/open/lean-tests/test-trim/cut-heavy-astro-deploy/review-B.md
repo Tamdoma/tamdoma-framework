@@ -653,3 +653,65 @@ No existing expectation was widened. No test was skipped, deleted or filtered. T
 F3 and F6 are repaired in separate commits. F7 is the only open Fix, handed to A as the code-plus-proof pair recorded at the start of this round. The final postcut nomination and cut/time closeout must reflect that final consent proof shape before leaf completion, as already requested. No operator-only action is open. No branch-wide verify ran, as the skill requires for a check.fix handoff. The branch is clean and its repair diff passes git diff --check.
 
 Test-Change: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts cut-heavy-astro-deploy F3, brief criterion 4 and design only-catcher 3: add the real config site-expression proof for committed canonical input, missing SITE refusal and NODE_ENV=test selection; no existing case or expectation changed
+
+
+## 2026-12-07 — check.review re-check of F7
+
+Verdict: ready.
+
+Prior reviewed base: efd22dd76cf0bd5ebb5bd8e65df269635f617055.
+Prior repair handoff head: 304c399e5a62a2af6adc5fac89f79f436736cf7c.
+Reviewed head: f59f9ecc02b3af8801b106e8308980bc0c8d3831.
+Reviewed repair range: 304c399e5a62a2af6adc5fac89f79f436736cf7c..f59f9ecc02b3af8801b106e8308980bc0c8d3831, one commit, four paths. No branch refresh or rebase is recorded, so no range-diff is required. The worktree remains clean. git diff --check passes.
+
+### F7 accepted
+
+The new daemon/HTTP adapter file is deleted. The existing consent test invokes consentVerificationShape and runConsentWalk from scripts/lib/consent-verification.js directly. The real verify-script-execution gate invokes those same functions with its blepsis evaluate, navigation and provider-poll operations. The VM page double executes the fixture scripts and production expressions. It supplies page IO rather than another consent decision implementation. No runner, dispatcher, session pool, new executable test file, dependency or lockfile is added. This is the small product boundary requested in the F7 handoff.
+
+The extraction retains the denial, grant, stored-choice, banner, scope-change, legacy and granted-default decisions. The provider polls remain between accepted persistence and rejection for the ordered walk. The unchanged gate fixtures exercise the actual gate integration, including grant recording, adapter failures and operation order. No documented behavior changed. The relevant consent-lifecycle and post-build-gate documentation was inspected. No AREA.md or lesson file changes occur in this repair.
+
+Current proofs, with configured frozen setup first:
+
+- check rereview-consent-boundary: 0 implementation/check-rereview-consent-boundary-1796639241274-658062.log. On reviewed HEAD, the complete configured consent lane runs 16 cases, 39 assertions, all green in 25 ms. The configured script-execution-gate self-test also passes all fixtures. The browser-launch failure messages are expected injected fixture outcomes, not live launches or failed checks. An observer reads zero remaining cas-* roots inside the run's private TMPDIR.
+- check rereview-consent-boundary-plant: 1 implementation/check-rereview-consent-boundary-plant-1796639299663-661327.log. A fresh temporary tree copies the committed test, unchanged fixture inputs and production boundary. Only the production adsOnConsent assignment is forced false. The complete same 16 cases run, with 8 pass and 8 fail. This refreshes A's pre-format plant against the final committed test. The temporary tree is removed in the context-manager teardown and absence is read back as true. The source worktree is never mutated. Both kept logs were read with akrogon log, and both own hc terminals were removed.
+
+This deliberate red is expected leaf proof evidence and needs no main-red disposition. No test is skipped, filtered or disabled. Earlier accepted F1–F6 proofs remain valid for their unchanged inputs. F6's teardown remains afterAll and registers the scratch root before fixture copy. The fresh current observer confirms cleanup after this rewrite.
+
+### Trailers and final closeout
+
+The repair commit carries exactly the two required test-path trailers:
+
+Test-Change: .claude/skills/dev-build-astro/test/consent-ad-signals.test.ts cut-heavy-astro-deploy F7, brief criterion 4 and design only-catcher 2: drive the production consent-verification boundary with an in-process page double instead of a spawned gate behind new dispatcher machinery
+Test-Change: .claude/skills/dev-build-astro/test/consent-ad-signals/blepsis-vm-adapter.mjs cut-heavy-astro-deploy F7: remove the daemon/HTTP proof dispatcher the review rejected
+
+Both match the actual paths and the F7 handoff. No new test file requires a new-file justification. The added lib path is production code consumed by the real gate.
+
+implementation/postcut-closeout.md records the final heavy-call inventory, the motion helper deletion outside test/, cut counts and time attribution, retained proof shape and limits. It closes the outstanding request for the final postcut inventory after the consent rewrite. Earlier accepted deletion and motion evidence stands. The report's before times are lane measurements with the shared-lane attribution caveat, not claimed owned-case totals.
+
+Configured checks on the exact committed head are already green: verify pass ba3fc20a-2e04-4afb-b862-02c8310135a0, sha f59f9ecc02b3af8801b106e8308980bc0c8d3831, status 0. Its output records setup 0 and cheap 0, with implementation/check-cheap-1796639089516-644989.log. The receipt and kept output were read. No code change or configured-check concern requires a repeat, and the full merge suite is left to the command-owned land run.
+
+F1–F7 are resolved. No open Fix, Nit, operator action, paid operation or cleanup blocker remains. No branch file was edited or committed during this review. Request merge with verdict ready.
+
+Phase result: `akrogon phase cut-heavy-astro-deploy merge --slot B --verdict ready` recorded ready and moved to merge, then the command-owned land run returned the leaf to check.repair with merge_exit.reason=conflict and base=bbe12070d9ee0fa5098a5744ca2a638b9d705db3. No merge completion is claimed. Next seat is B check.repair for the recorded conflict exit.
+
+
+## 2026-12-07 — check.repair, merge conflict exit
+
+Incoming merge_exit: reason=conflict, base=bbe12070d9ee0fa5098a5744ca2a638b9d705db3. No run, refusal, base_verdict or top fields were supplied or recorded for this conflict exit. Prior reviewed head: f59f9ecc02b3af8801b106e8308980bc0c8d3831, prior base: efd22dd76cf0bd5ebb5bd8e65df269635f617055. The latest review has no open behavior Fix or Nit. This pass repairs only the recorded rebase conflict.
+
+Fetched origin successfully. origin/main equals the recorded target bbe12070d9ee0fa5098a5744ca2a638b9d705db3. Rebased all 16 leaf commits onto that target. Resolved head: f23a137e5e092bbda666810212edde51f8cd90a0.
+
+The sole content conflict was in .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts while replaying f2f142e933. Main's cut-heavy-satellite commit 4b188d1abc already removed the standalone runner and its unused runPhases/executeSteps helpers. Main's 9dbab84fc7 restored the network trap for the still-wired appended-page-records-e2e consumer. The old leaf patch retained a second, obsolete helper tail at the end of the file. The resolution takes main's file exactly, preserving its retained library and the restored trap without restoring the removed runner helpers. A byte diff against the target base is empty for this file. No fixture, assertion or recorded expected output was changed by the resolution. The port-contract missing-file messages came from Git's rerere processing of a previously deleted path, not another live content conflict. Rebase completed with no unmerged paths.
+
+Evidence:
+
+- check repair-rebase: 1 implementation/check-repair-rebase-1796639426459-672120.log records the conflict on the original reviewed head.
+- check repair-rebase-continue: 0 implementation/check-repair-rebase-continue-1796639454258-673238.log records successful replay and branch update after the specific resolution.
+- check repair-range-diff: 0 implementation/check-repair-range-diff-1796639468260-673970.log records `git range-diff efd22dd76cf0bd5ebb5bd8e65df269635f617055..f59f9ecc02b3af8801b106e8308980bc0c8d3831 bbe12070d9ee0fa5098a5744ca2a638b9d705db3..f23a137e5e092bbda666810212edde51f8cd90a0`. The first cut commit differs only in the on-demand-list context changed by main. The second no longer modifies run-fixture-network.ts because main already carries the cut. The remaining 14 patches are equal, including every F1–F7 repair. All prior Test-Change trailers are retained. The owned Astro and CF Workers trees, lockfile and relevant Bun configuration are unchanged from the reviewed head, so prior deliberate-break proofs remain valid.
+- check repair-retired-lines: 0 implementation/check-repair-retired-lines-1796639468431-674049.log. Ran the installed lessons.ts re-removal helper using origin/main, HEAD and ORIG_HEAD as the skill requires. Result: none. There are no resurrected lines to remove or commit.
+- check repair-rebased-area-lanes: 0 implementation/check-repair-rebased-area-lanes-1796639523112-675467.log. Configured frozen setup, complete appended-page-records-e2e file, then the configured emdash-kit, cf-workers-deploy, consent-ad-signals, version-migration, script-execution-gate and sb-motion-astro commands. The retained satellite trap consumer passes its one case in 986.84 ms. EmDash kit: 110 pass in 3.82 s. CF Workers: 400 pass in 11.77 s. Consent: 16 pass in 28 ms. No failure title appears. Slowest individual owned case: 1476.29 ms. The version-migration command prints its passing lifecycle-events proof and the pre-existing Bun summary of 0 test cases. The gate and motion fixture self-tests pass. Expected injected browser-error messages are successful fixture negatives, not live browser activity. The final observer reads zero remaining consent scratch roots.
+- `akrogon verify` on committed head f23a137e5e092bbda666810212edde51f8cd90a0: green, run 180c2ebb-370b-4bc6-9301-48444e13b169. Setup 0: implementation/check-setup-1796639513496-677594.log. Cheap 0: implementation/check-cheap-1796639523504-677594.log. Only configured checks ran. The full merge suite remains command-owned.
+
+Kept logs were read with akrogon log. Both own proof/verify hc terminals were removed after exit. git diff --check passes and the worktree is clean. No temporary helper or scratch worktree was introduced, no new test or product change was made, and no separate resolution commit is needed beyond the rebased commit. No paid operation, operator action, open Fix or reusable Nit remains. Return to merge.
+
+Phase result: `akrogon phase cut-heavy-astro-deploy merge --slot B` exited 0 and printed `moved merge`. The phase-command hc terminal was removed. Command-owned merge is now responsible for land verification and completion.

@@ -128,3 +128,8 @@ No existing expectation was widened. No test was skipped, deleted or filtered. T
 F3 and F6 are repaired in separate commits. F7 is the only open Fix, handed to A as the code-plus-proof pair recorded at the start of this round. The final postcut nomination and cut/time closeout must reflect that final consent proof shape before leaf completion, as already requested. No operator-only action is open. No branch-wide verify ran, as the skill requires for a check.fix handoff. The branch is clean and its repair diff passes git diff --check.
 
 Test-Change: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts cut-heavy-astro-deploy F3, brief criterion 4 and design only-catcher 3: add the real config site-expression proof for committed canonical input, missing SITE refusal and NODE_ENV=test selection; no existing case or expectation changed
+
+
+## 2026-12-07 — B merge-conflict repair
+
+Refreshed the branch from reviewed head f59f9ecc02b3af8801b106e8308980bc0c8d3831 (base efd22dd76cf0bd5ebb5bd8e65df269635f617055) onto the recorded merge target bbe12070d9ee0fa5098a5744ca2a638b9d705db3. Resolved head: f23a137e5e092bbda666810212edde51f8cd90a0. The satellite fixture-runner conflict preserves main's already-landed runner removal and restored network trap. No Astro/Workers source or test differs from the accepted head. The range-diff, conflict trace, retirement helper result (none), current lane proofs (527 Bun cases pass, plus migration/gate/motion self-tests), cleanup readback and green configured verify receipt are recorded in review-B.md under “check.repair, merge conflict exit”. No proof is skipped, no expected result changes, and no action is handed to A.
