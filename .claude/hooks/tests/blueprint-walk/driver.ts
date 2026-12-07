@@ -26,6 +26,21 @@ import { mutateHookStateStrict, readHookState, type SkillDispatch } from '../../
 import { leasePath, withLeaseLock } from '../../infrastructure/session-lease';
 import { normalizeRepoRelative } from '../../infrastructure/paths';
 import type { InputManifest, ManifestEntry } from '../../infrastructure/subroutine-registry';
+import { loadSubroutineOutputsWrittenResult, substituteTemplateSegments } from '../../infrastructure/subroutine-registry';
+
+// The route-verdicts store is a plain CJS helper inside the skills tree; the
+// walk pre-seeds reused passes for browser-bound gates so they execute their
+// real scripts and exit through the reuse path without a browser.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const routeVerdicts = require('../../../skills/_shared/libraries/route-verdicts/index.cjs') as {
+  openRouteVerdicts: (opts: {
+    checker: string;
+    projectPath: string;
+    distRoot: string;
+    dependsOn: string[];
+    settings: unknown;
+  }) => { pass: (htmlRel: string, data?: unknown) => void; save: () => void };
+};
 
 export const SOURCE_ROOT: string = path.resolve(__dirname, '..', '..', '..', '..');
 export const FIXTURES_ROOT: string = path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'blueprint-walk');
@@ -52,6 +67,8 @@ export interface PlantSpec {
 export interface WalkRowDef {
   workspace: string;
   blueprint: string;
+  // Blueprint bindings the state carries (satellite rows bind network_id).
+  bindings?: Record<string, string>;
   // Input values the synthesizer cannot invent, keyed
   // `${skill}:${route ?? '-'}:${inputKey}`. Each value is either a plain
   // scalar or {fixture: '<path inside the row data folder>'}: fixture files
@@ -59,6 +76,23 @@ export interface WalkRowDef {
   // handed over. Keys may also use '*' as the route wildcard.
   inputs?: Record<string, unknown>;
   plant?: PlantSpec;
+  // Gate ids the row asserts binding for without executing (no reuse path;
+  // they cannot run under the browser-refusal seat).
+  assertGatesBindOnly?: string[];
+  // Browser gates with route-verdict reuse: seed reused passes before the
+  // gates execute so their real scripts exit through the reuse branch with
+  // no browser. Keys are input keys on the handoff; dependsOn/settings must
+  // mirror the gate script's own openRouteVerdicts call.
+  verdictSeeds?: Record<string, {
+    projectKey: string;
+    distKey?: string;
+    dependsOn: string[];
+    settings: unknown;
+  }>;
+  // Approval evidence some checkpoint approvals require (photo-map intake,
+  // satellite readiness): files planted before approval, repo-relative path
+  // to utf8 content.
+  checkpointEvidence?: Record<string, Record<string, string>>;
 }
 
 export function rowDataFolder(row: WalkRowDef): string {
@@ -134,7 +168,11 @@ export function seedWalkPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index: 
   });
   const statePath = path.join(rootSpecDir(), 'workspaces', row.workspace, 'orchestrator', 'state.md');
   const content = fs.readFileSync(statePath, 'utf8');
-  fs.writeFileSync(statePath, content.replace('selected_extension_ids:', 'phase_entered_at: 1\nselected_extension_ids:'));
+  const bindings = row.bindings ?? {};
+  const bindingsYaml = Object.keys(bindings).length === 0
+    ? 'blueprint_bindings: {}\n'
+    : 'blueprint_bindings:\n' + Object.entries(bindings).map(([key, value]) => '  ' + key + ': "' + value + '"').join('\n') + '\n';
+  fs.writeFileSync(statePath, content.replace('selected_extension_ids:', 'phase_entered_at: 1\n' + bindingsYaml + 'selected_extension_ids:'));
   resetWorkspaceCache();
   // Entry into a manual checkpoint phase arms its gate; the seed replays
   // entry, so the gate is armed the same way.
@@ -200,13 +238,19 @@ function lookupPatch(row: WalkRowDef, skillName: string, route: string | null, i
  */
 function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknown {
   if (typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { fixture?: unknown }).fixture === 'string') {
-    const rel = (value as { fixture: string }).fixture;
-    const source = path.join(ctx.dataDir, rel);
+    const spec = value as { fixture: string; subpath?: string };
+    const rel = spec.fixture;
+    const source = path.join(ctx.dataDir, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
     if (!fs.existsSync(source)) throw new Error('row fixture missing: ' + source);
-    const dest = path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, rel);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(source, dest);
-    const specRel = '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + rel;
+    const base = path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
+    if (fs.statSync(source).isDirectory()) {
+      fs.rmSync(base, { recursive: true, force: true });
+      fs.cpSync(source, base, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(base), { recursive: true });
+      fs.copyFileSync(source, base);
+    }
+    const specRel = '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + rel + (typeof spec.subpath === 'string' ? '/' + spec.subpath : '');
     ctx.staged.set(inputKey, specRel);
     return specRel;
   }
@@ -254,6 +298,10 @@ export function synthesizeInputs(ctx: SynthContext, manifest: InputManifest | nu
       inputs[entry.key] = stageValue(ctx, entry.key, patched);
       continue;
     }
+    if (entry.key === 'workspace') {
+      inputs[entry.key] = ctx.row.workspace;
+      continue;
+    }
     if (entry.type === 'path') {
       inputs[entry.key] = materializePath(ctx, entry);
       continue;
@@ -271,13 +319,101 @@ export function synthesizeInputs(ctx: SynthContext, manifest: InputManifest | nu
       inputs[inputKey] = stageValue(ctx, inputKey, value);
     }
   }
+  // Template keys the route's outputs_written reference must resolve: give
+  // each a stable project-rooted value so obligations bind the same files
+  // the completion proves.
+  const writtenTemplates = outputsWrittenTemplates(ctx.skillName, ctx.route);
+  for (const template of writtenTemplates) {
+    for (const key of templateKeys(template)) {
+      if (key === 'deliverable_dir') continue;
+      if (inputs[key] !== undefined) continue;
+      if (key === 'workspace') {
+        inputs[key] = ctx.row.workspace;
+        continue;
+      }
+      const isPrefix = writtenTemplates.some((candidate) => candidate.includes('[' + key + ']/'));
+      const patched = lookupPatch(ctx.row, ctx.skillName, ctx.route, key);
+      if (patched !== undefined) {
+        inputs[key] = stageValue(ctx, key, patched);
+      } else if (isPrefix) {
+        inputs[key] = materializePath(ctx, { key, type: 'path', path_class: 'workspace-artifact-root' } as ManifestEntry);
+      } else if (key === 'project_name' || key === 'project_slug' || key === 'offer_slug' || key === 'business_slug') {
+        inputs[key] = 'walk-proj';
+      } else {
+        inputs[key] = materializePath(ctx, { key, type: 'path' } as ManifestEntry);
+      }
+    }
+  }
+  // Variant-required inputs: variants conditioned on this blueprint (or on
+  // input keys already synthesized) contribute required entries exactly as
+  // the real validator's activeVariantInputs does.
+  for (const variant of manifest?.variants ?? []) {
+    if (!variant.when || !Array.isArray(variant.required)) continue;
+    const matches = Object.entries(variant.when).every(([key, expected]) => {
+      const resolved = inputs[key] !== undefined ? inputs[key] : key === 'blueprint' ? ctx.row.blueprint : undefined;
+      const pool = [ctx.row.blueprint, ctx.row.workspace + '/' + ctx.row.blueprint];
+      return Array.isArray(expected)
+        ? expected.includes(String(resolved)) || (key === 'blueprint' && pool.some((candidate) => expected.includes(candidate)))
+        : resolved === expected;
+    });
+    if (!matches) continue;
+    for (const entry of variant.required) {
+      if (inputs[entry.key] !== undefined) continue;
+      const patched = lookupPatch(ctx.row, ctx.skillName, ctx.route, entry.key);
+      if (patched !== undefined) {
+        inputs[entry.key] = stageValue(ctx, entry.key, patched);
+      } else if (entry.type === 'path') {
+        inputs[entry.key] = materializePath(ctx, entry);
+      } else {
+        inputs[entry.key] = scalarDefault(entry);
+      }
+    }
+  }
+  // one_of groups: satisfy any_of/at_least_one groups with their first key,
+  // typed as the manifest entry declares (path keys materialize).
+  for (const group of manifest?.one_of ?? []) {
+    if (!Array.isArray(group.keys) || group.keys.length === 0) continue;
+    const present = group.keys.some((key) => inputs[key] !== undefined && inputs[key] !== null);
+    if (present) continue;
+    const key = group.keys[0];
+    const entry = [...(manifest?.required ?? []), ...(manifest?.optional ?? [])].find((candidate) => candidate.key === key);
+    if (entry !== undefined && entry.type === 'path') {
+      inputs[key] = materializePath(ctx, entry);
+    } else if (entry !== undefined) {
+      inputs[key] = scalarDefault(entry);
+    } else {
+      inputs[key] = materializePath(ctx, { key, type: 'path' } as ManifestEntry);
+    }
+  }
   return inputs;
 }
 
+function templateKeys(template: string): string[] {
+  return [...template.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1].trim());
+}
+
+/** Every outputs_written path declared across the route's entries. */
+export function outputsWrittenTemplates(skillName: string, route: string | null): string[] {
+  const skill = getSkillByName(skillName);
+  const entries = route !== null && skill?.routes?.[route] ? skill.routes[route] : [];
+  const written: string[] = [];
+  for (const entry of entries) {
+    const result = loadSubroutineOutputsWrittenResult(skillName, entry);
+    if (result.status === 'present') {
+      for (const item of result.entries) {
+        if (typeof item.path === 'string') written.push(item.path);
+      }
+    }
+  }
+  return written;
+}
+
 function materializePath(ctx: SynthContext, entry: ManifestEntry): string {
-  // Workspace artifact roots point inside <repo>/<workspace>/; everything
-  // else is a tiny file under the row's spec input tree.
-  if (entry.path_class === 'workspace-artifact-root') {
+  // Keys the route's written outputs use as a directory prefix materialize
+  // as real project directories so parity coverage can bind beneath them.
+  const isPrefix = outputsWrittenTemplates(ctx.skillName, ctx.route)
+    .some((template) => template.includes('[' + entry.key + ']/'));
+  if (entry.path_class === 'workspace-artifact-root' || isPrefix) {
     const rel = ctx.row.workspace + '/walk-proj';
     fs.mkdirSync(path.join(process.cwd(), rel), { recursive: true });
     return rel;
@@ -389,6 +525,115 @@ import { parseEffectivePhases } from '../../infrastructure/phase-actor';
 import { parseWorkspaceStateSnapshot } from '../../infrastructure/phase-actor';
 import { decide as advanceDecide } from '../../../workflow/scripts/advance-phase';
 
+
+/** Canonical outputs for one phase handoff, following the resolver's own
+ * shapes: log_path through skillLogPath, deliverable_dir under the workspace
+ * deliverables tree for skills that are not output-type log. The directory
+ * is created with a tiny written file so deliverable verification finds
+ * non-empty output. */
+export function synthesizeOutputs(row: WalkRowDef, phase: BlueprintPhaseRow, inputs?: Record<string, unknown>): Record<string, unknown> {
+  const id = 'walk-' + row.blueprint + '-' + phase.name;
+  const canonical = skillLogPath(phase.skill, row.workspace, id);
+  const logRel = (canonical ?? '/.spec/workspaces/' + row.workspace + '/logs/development/' + phase.skill + '/2026-12-07-' + phase.name + '.md').replace(/^\//, '');
+  const outputs: Record<string, unknown> = { log_path: logRel };
+  const skillInfo = getSkillByName(phase.skill);
+  if (skillInfo !== null && skillInfo.outputType !== 'log') {
+    const route = typeof phase.route === 'string' ? phase.route : null;
+    const written = outputsWrittenTemplates(phase.skill, route)
+      .map((template) => substituteTemplateSegments(template, { workspace: row.workspace, ...(inputs ?? {}) }).replace(/^\//, ''))
+      .filter((resolved) => !resolved.includes('['));
+    // Covering dir: the longest shared directory prefix of the route's
+    // written outputs, or the phase deliverables lane when there are none.
+    let dirRel: string | null = null;
+    if (written.length > 0) {
+      const segments = written.map((writtenPath) => writtenPath.split('/').slice(0, -1));
+      const shared: string[] = [];
+      for (let index = 0; index < segments[0].length; index++) {
+        if (segments.every((candidate) => candidate[index] === segments[0][index])) {
+          shared.push(segments[0][index]);
+        } else break;
+      }
+      if (shared.length > 0) dirRel = '/' + shared.join('/') + '/';
+    }
+    if (dirRel === null) {
+      const category = skillInfo.category === 'uncategorized' ? 'development' : skillInfo.category;
+      dirRel = '/.spec/workspaces/' + row.workspace + '/deliverables/' + category + '/walk-proj-' + phase.name + '/';
+    }
+    const dirAbs = path.join(process.cwd(), dirRel.replace(/^\//, ''));
+    fs.mkdirSync(dirAbs, { recursive: true });
+    fs.writeFileSync(path.join(dirAbs, 'deliverable.md'), '# walk deliverable for ' + phase.name + '\n');
+    outputs.deliverable_dir = dirRel;
+  }
+  return outputs;
+}
+
+
+/** Resolve sentinel strings inside verdict-seed settings against the machine
+ * the test runs on, mirroring the gate scripts' own resolution. */
+function resolveSeedSettings(settings: unknown): unknown {
+  if (typeof settings === 'string') {
+    if (settings === '$playwrightVersion') {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      return require('@playwright/test/package.json').version as string;
+    }
+    if (settings === '$lighthouseVersion') {
+      const { createRequire } = require('node:module') as typeof import('node:module');
+      const frameworkRequire = createRequire(path.join(SOURCE_ROOT, 'package.json'));
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      return frameworkRequire('lighthouse/package.json').version as string;
+    }
+    if (settings === '$chromeVersion') {
+      const { execFileSync } = require('node:child_process') as typeof import('node:child_process');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { chromium } = require('@playwright/test') as { chromium: { executablePath: () => string } };
+      return execFileSync(chromium.executablePath(), ['--version'], { encoding: 'utf8' }).trim();
+    }
+    return settings;
+  }
+  if (Array.isArray(settings)) return settings.map((entry) => resolveSeedSettings(entry));
+  if (typeof settings === 'object' && settings !== null) {
+    return Object.fromEntries(Object.entries(settings as Record<string, unknown>).map(([key, value]) => [key, resolveSeedSettings(value)]));
+  }
+  return settings;
+}
+
+/**
+ * Pre-seed route-verdict reuse passes for one checker against the staged
+ * project: every dist HTML route passes at its current key, so the gate's
+ * own reuse branch exits before any browser launch. DependsOn/settings must
+ * match the gate script's own openRouteVerdicts call exactly; the row data
+ * carries them in the seeding spec.
+ */
+export function seedRouteVerdicts(opts: {
+  checker: string;
+  projectPath: string;
+  distRoot: string;
+  dependsOn: string[];
+  settings: unknown;
+}): number {
+  const verdicts = routeVerdicts.openRouteVerdicts({
+    checker: opts.checker,
+    projectPath: opts.projectPath,
+    distRoot: opts.distRoot,
+    dependsOn: opts.dependsOn,
+    settings: opts.settings
+  });
+  const routes: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const absolute = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(absolute);
+      else if (entry.isFile() && entry.name.endsWith('.html')) routes.push(absolute);
+    }
+  };
+  walk(opts.distRoot);
+  for (const htmlFile of routes) {
+    verdicts.pass(path.relative(opts.distRoot, htmlFile).split(path.sep).join('/'));
+  }
+  verdicts.save();
+  return routes.length;
+}
+
 /**
  * The generic per-phase walk step: synthesize inputs, write the handoff,
  * validate it against the real schema, execute the phase's route-bound gates
@@ -432,21 +677,15 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     staged: new Map()
   };
   const inputs = synthesizeInputs(ctx, manifest);
-  const id = 'walk-' + row.blueprint + '-' + phase.name;
-  const canonical = skillLogPath(phase.skill, row.workspace, id);
-  const logRel = (canonical ?? '/.spec/workspaces/' + row.workspace + '/logs/development/' + phase.skill + '/2026-12-07-' + phase.name + '.md').replace(/^\//, '');
-  const outputs: Record<string, unknown> = { log_path: logRel };
-  if (route !== null) {
-    // Batch skills close on deliverable_dir; phase routes that declare
-    // written outputs resolve their obligations through handoff.outputs.
-  }
-  const { handoffPath, handoff } = writeHandoffFile(ctx, inputs, outputs);
+  const outputs = synthesizeOutputs(row, phase, inputs);
+  const { handoffPath, handoff } = writeHandoffFile(ctx, inputs, outputs, route !== null ? { route } : {});
 
   const validation = validateHandoffSchema(handoff as never, phase.skill);
   record.schemaValid = validation.valid;
   record.schemaErrors = validation.errors;
   if (!validation.valid) return record;
 
+  const logRel = String(outputs.log_path);
   const logAbs = path.join(process.cwd(), logRel);
   fs.mkdirSync(path.dirname(logAbs), { recursive: true });
   fs.writeFileSync(logAbs,
@@ -482,7 +721,35 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     .map((gate) => String(gate.id));
   if (bindingGateIds.length > 0) record.notes.push('gates present: ' + bindingGateIds.join(','));
 
-  if (bindingGateIds.length > 0 && !(opts?.assertGatesBindOnly ?? []).includes(phase.name)) {
+  // Route-verdict seeding: reuse passes for browser gates, so their real
+  // scripts measure nothing and exit through the reuse branch.
+  for (const [gateId, seed] of Object.entries(row.verdictSeeds ?? {})) {
+    if (!bindingGateIds.includes(gateId)) continue;
+    const projectInput = inputs[seed.projectKey];
+    if (typeof projectInput !== 'string') continue;
+    const projectAbs = path.resolve(process.cwd(), projectInput);
+    const distAbs = seed.distKey !== undefined && typeof inputs[seed.distKey] === 'string'
+      ? path.resolve(process.cwd(), String(inputs[seed.distKey]))
+      : path.join(projectAbs, 'dist');
+    if (!fs.existsSync(distAbs)) continue;
+    const dependsOn = seed.dependsOn.map((dep) => path.isAbsolute(dep) ? dep : path.join(SOURCE_ROOT, dep));
+    const settings = resolveSeedSettings(seed.settings);
+    const seeded = seedRouteVerdicts({
+      checker: gateId,
+      projectPath: projectAbs,
+      distRoot: distAbs,
+      dependsOn,
+      settings
+    });
+    record.notes.push('verdicts seeded: ' + gateId + ' x' + seeded);
+  }
+
+  const bindOnly = new Set([...(opts?.assertGatesBindOnly ?? []), ...(row.assertGatesBindOnly ?? [])]);
+  const executableGateIds = bindingGateIds.filter((id) => !bindOnly.has(id));
+  if (bindingGateIds.length > executableGateIds.length) {
+    record.notes.push('gates bind-only: ' + bindingGateIds.filter((id) => bindOnly.has(id)).join(','));
+  }
+  if (executableGateIds.length > 0 && !bindOnly.has(phase.name)) {
     const execution = executeVerificationGates({
       skillName: phase.skill,
       handoff: handoff as never,
@@ -511,15 +778,25 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
  * approval path resolves it and the chain moves on.
  */
 export function walkCheckpointPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index: number): PhaseWalkRecord {
+  // A checkpointed skill phase completes like any skill phase first; the
+  // completer arms the checkpoint instead of advancing, then the stop,
+  // refusal and approval play out the same as a manual checkpoint.
+  let skillRecord: PhaseWalkRecord | null = null;
+  if (phase.skill !== 'manual') {
+    skillRecord = walkSkillPhase(row, phase, index);
+    if (skillRecord.schemaValid !== true || skillRecord.completionOutcome !== 'passed') {
+      return { ...skillRecord, kind: 'manual-checkpoint' };
+    }
+  }
   const record: PhaseWalkRecord = {
     phase: phase.name,
     kind: 'manual-checkpoint',
     resolvedSkill: true,
-    schemaValid: true,
-    schemaErrors: [],
-    completionOutcome: null,
+    schemaValid: skillRecord?.schemaValid ?? true,
+    schemaErrors: skillRecord?.schemaErrors ?? [],
+    completionOutcome: skillRecord?.completionOutcome ?? null,
     advancedTo: null,
-    notes: []
+    notes: [...(skillRecord?.notes ?? [])]
   };
   const gate = getCheckpointGate();
   if (gate === null || gate.phase !== phase.name) {
@@ -539,6 +816,14 @@ export function walkCheckpointPhase(row: WalkRowDef, phase: BlueprintPhaseRow, i
     return record;
   }
   record.notes.push('advance refused naming checkpoint rule');
+
+  // Plant the approval evidence the row declares (an empty intake map, a
+  // readiness file) exactly where the approval path reads it.
+  for (const [rel, content] of Object.entries(row.checkpointEvidence?.[phase.name] ?? {})) {
+    const dest = path.join(process.cwd(), rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+  }
 
   // Approve as the operator surface does: stamp the gate, resolve it.
   const stamped = { ...gate, prompt_stamp: { key: 'walk-stamp-' + phase.name, at: Date.now(), text: 'approved' } };
