@@ -151,9 +151,7 @@ if (stages.length === 0) {
 // spawned from another directory still gets the refusal surface.
 const k1StubDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'k1-stubs');
 process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER = '1';
-if (!(process.env.PATH ?? '').split(':').includes(k1StubDir)) {
-  process.env.PATH = `${k1StubDir}:${process.env.PATH ?? ''}`;
-}
+process.env.PATH = `${k1StubDir}:${process.env.PATH ?? ''}`;
 
 const laneLimit = parseLaneLimit(process.env.TAMDOMA_VERIFY_JOBS);
 
