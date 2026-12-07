@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { fileURLToPath } from "node:url";
 import worker from "../kit/upload-worker.mjs";
 import settings from "../kit/upload-settings.json";
 
