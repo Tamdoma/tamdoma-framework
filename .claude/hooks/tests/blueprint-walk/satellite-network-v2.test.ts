@@ -76,4 +76,22 @@ test('satellite-network-v2 chain walks every phase through the real machinery', 
     }));
   }
   expect(finalState.phase).toBe('completed');
+  // Chain essentials the walk must show: the gate stopped awaiting the
+  // operator, advance refused the checkpoint, and purchase plus deploy ran
+  // strictly after the operator answered. site-4's halt rides in the
+  // ledger the rejection wrote.
+  const gateRecord = records.find((r) => r.phase === 'network-human-gate');
+  expect(gateRecord?.notes.some((n) => n.includes('gate awaiting_user'))).toBe(true);
+  expect(gateRecord?.notes.some((n) => n.includes('advance refused naming checkpoint rule'))).toBe(true);
+  const order = records.map((r) => r.phase);
+  expect(order.indexOf('network-human-gate')).toBeLessThan(order.indexOf('per-site-domain-purchase'));
+  expect(order.indexOf('per-site-domain-purchase')).toBeLessThan(order.indexOf('network-deploy'));
+  const ledger = JSON.parse(fs.readFileSync(
+    path.join(process.cwd(), '.spec/workspaces/seo/satellite-network/walk-net-2026-q1/ledger.json'), 'utf8')
+  ) as { sites: { site_id: string; current_state: string; halt_reason?: string }[] };
+  const halted = ledger.sites.find((site) => site.site_id === 'site-4');
+  expect(halted?.current_state).toBe('halted');
+  expect(halted?.halt_reason).toBe('walk rejection of site-4');
+  const live = ledger.sites.find((site) => site.site_id === 'site-1');
+  expect(live?.current_state).not.toBe('halted');
 });
