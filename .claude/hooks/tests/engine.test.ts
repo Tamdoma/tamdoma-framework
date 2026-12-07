@@ -147,6 +147,13 @@ for (const variant of FAILURE_VARIANTS) {
   });
 }
 
+test('pretool-skill exits 2 naming the missing registered rule file on stderr', () => {
+  const rulesDir = makeRegisteredRulesDir({ 'checkpoint-gate.ts': null });
+  const result = runPretoolSkill(rulesDir);
+  expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+  expect(result.stderr).toContain('checkpoint-gate.ts');
+});
+
 // ============================================================================
 // Shipped-folder membership tests
 // ============================================================================
@@ -166,3 +173,9 @@ test('every shipped rules file is a registered rule', () => {
   expect(unregistered, 'shipped .ts files with no RULE_PRIORITIES entry: ' + unregistered.join(', ')).toEqual([]);
 });
 
+test('the shipped-folder check fails on a planted rules/stray.ts in a copy', () => {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-shipped-copy-'));
+  fs.cpSync(SHIPPED_RULES_DIR, copy, { recursive: true });
+  fs.writeFileSync(path.join(copy, 'stray.ts'), "module.exports = { id: 'stray', appliesTo: {}, run: () => null };\n");
+  expect(unregisteredRuleFiles(copy)).toEqual(['stray.ts']);
+});
