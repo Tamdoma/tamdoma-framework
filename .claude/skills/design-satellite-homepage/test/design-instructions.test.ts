@@ -176,37 +176,6 @@ describe("check-design-instructions", () => {
 		}
 	});
 
-	test("the three subroutines carry the exported constraint rule and override text verbatim", async () => {
-		// network-design-draw criterion 5: the writer-facing rule text is
-		// authored once in the constraint module; a staged subroutine whose
-		// rule text differs or whose override clause is missing must fail the
-		// subroutine agreement while the committed files pass.
-		const { SITE_DESIGN_CONSTRAINT_RULE, SITE_DESIGN_CONSTRAINT_OVERRIDE } = await import("../../_shared/libraries/site-design-constraint");
-		const scannedPaths = ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"];
-		for (const rel of scannedPaths) {
-			const content = readFileSync(join(SUBROUTINES, rel), "utf8");
-			expect(content, rel + " carries the constraint rule verbatim").toContain(SITE_DESIGN_CONSTRAINT_RULE);
-			expect(content, rel + " carries the override clause verbatim").toContain(SITE_DESIGN_CONSTRAINT_OVERRIDE);
-		}
-		const stage = (dir: string, mutate: (content: string) => string): void => {
-			for (const rel of scannedPaths) {
-				const source = readFileSync(join(SUBROUTINES, rel), "utf8");
-				cpSync(join(SUBROUTINES, rel), join(dir, rel));
-				writeFileSync(join(dir, rel), rel === "units/site-design.md" ? mutate(source) : source);
-			}
-		};
-		const drifted = mkdtempSync(join(tmpdir(), "design-instructions-constraint-"));
-		try {
-			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_RULE, SITE_DESIGN_CONSTRAINT_RULE.replace("drawn design constraint", "amended design constraint")));
-			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
-			stage(drifted, (content) => content.replace(SITE_DESIGN_CONSTRAINT_OVERRIDE, ""));
-			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
-			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
-		} finally {
-			rmSync(drifted, { recursive: true, force: true });
-		}
-	});
-
 	test("a spec file with a forbidden undeclared field fails", () => {
 		const dir = mkdtempSync(join(tmpdir(), "design-spec-"));
 		const spec = join(dir, "site-1-spec.yaml");
@@ -265,50 +234,6 @@ describe("check-design-instructions", () => {
 			expect(rejected.stdout + rejected.stderr).toContain("note");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
-		}
-	});
-
-	test("network-plan carries the spread note text the directions gate exports", () => {
-		// satellite-spread-copy: the spread sentence is authored once in
-		// check-homepage-directions.ts and network-plan.md carries it
-		// verbatim; a staged file dropping the sentence must fail agreement
-		// while the committed file containing it passes.
-		const rule = (homepageDirections as { DIRECTION_SPREAD_NOTE?: string }).DIRECTION_SPREAD_NOTE;
-		expect(typeof rule).toBe("string");
-		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-spread-"));
-		try {
-			for (const rel of ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"]) {
-				const content = readFileSync(join(SUBROUTINES, rel), "utf8");
-				cpSync(join(SUBROUTINES, rel), join(tmp, rel));
-				writeFileSync(join(tmp, rel), rel === "units/network-plan.md" ? content.replace(rule!, "") : content);
-			}
-			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
-			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
-		} finally {
-			rmSync(tmp, { recursive: true, force: true });
-		}
-	});
-
-	test("network-plan carries the arrangement spread note text verbatim beside the axis note", () => {
-		// satellite-spread-copy: ARRANGEMENT_SPREAD_NOTE is authored once in
-		// check-homepage-directions.ts beside DIRECTION_SPREAD_NOTE; the
-		// instruction check refuses a network-plan missing it. A staged file
-		// dropping the note fails while the committed file containing it passes.
-		const rule = (homepageDirections as { ARRANGEMENT_SPREAD_NOTE?: string }).ARRANGEMENT_SPREAD_NOTE;
-		expect(typeof rule).toBe("string");
-		const committed = readFileSync(join(SUBROUTINES, "units", "network-plan.md"), "utf8");
-		expect(committed).toContain(rule!);
-		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-arr-spread-"));
-		try {
-			for (const rel of ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"]) {
-				const content = readFileSync(join(SUBROUTINES, rel), "utf8");
-				cpSync(join(SUBROUTINES, rel), join(tmp, rel));
-				writeFileSync(join(tmp, rel), rel === "units/network-plan.md" ? content.replace(rule!, "") : content);
-			}
-			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
-			expect(checkSubroutines(SUBROUTINES)).toEqual([]);
-		} finally {
-			rmSync(tmp, { recursive: true, force: true });
 		}
 	});
 

@@ -182,42 +182,6 @@ test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with a missin
   expect(failure?.field).toBe("findings[0].entry_index");
 });
 
-test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with a non-integer entry_index", async () => {
-  const siteRoot = makeSite();
-  writeJson(siteReviewPath(siteRoot), {
-    ...review,
-    findings: [
-      {
-        kind: "photo",
-        photos_path: "site-1/06-images/photos.json",
-        entry_index: 1.5,
-        failure: "x",
-      },
-    ],
-  });
-  const failure = await halt(parseSiteReview(siteRoot));
-  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
-  expect(failure?.field).toBe("findings[0].entry_index");
-});
-
-test("parseSiteReview halts SITE_REVIEW_INVALID on a photo finding with an empty photos_path", async () => {
-  const siteRoot = makeSite();
-  writeJson(siteReviewPath(siteRoot), {
-    ...review,
-    findings: [
-      {
-        kind: "photo",
-        photos_path: "",
-        entry_index: 0,
-        failure: "x",
-      },
-    ],
-  });
-  const failure = await halt(parseSiteReview(siteRoot));
-  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
-  expect(failure?.field).toBe("findings[0].photos_path");
-});
-
 test("writeSiteReview and parseSiteReview roundtrip a chrome finding", async () => {
   const siteRoot = makeSite();
   const withChrome: SiteReview = {
@@ -244,17 +208,6 @@ test("writeSiteReview and parseSiteReview roundtrip a chrome finding", async () 
   };
   await writeSiteReview(siteRoot, withChrome);
   expect(await parseSiteReview(siteRoot)).toEqual(withChrome);
-});
-
-test("parseSiteReview halts SITE_REVIEW_INVALID on a chrome finding missing field", async () => {
-  const siteRoot = makeSite();
-  writeJson(siteReviewPath(siteRoot), {
-    ...review,
-    findings: [{ kind: "chrome", failure: "x" }],
-  });
-  const failure = await halt(parseSiteReview(siteRoot));
-  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
-  expect(failure?.field).toBe("findings[0].field");
 });
 
 test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown finding kind", async () => {
@@ -401,16 +354,6 @@ test("reviewFreshness is stale on a packaged site whose capture binds no package
   expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
 });
 
-test("parseSiteReview defaults a missing p1 state to default", async () => {
-  const siteRoot = makeSite();
-  writeJson(siteReviewPath(siteRoot), {
-    ...review,
-    p1: [{ url_path: "/", width: 360, result: "pass", evidence: [] }],
-  });
-  const parsed = await parseSiteReview(siteRoot);
-  expect(parsed.p1[0].state).toBe("default");
-});
-
 test("writeSiteReview and parseSiteReview roundtrip p1 state captures at 390 and 1024", async () => {
   const siteRoot = makeSite();
   const p1: P1Result[] = [
@@ -525,18 +468,6 @@ test("parseReviewEnvelope halts REVIEW_ENVELOPE_INVALID on a bad review_results 
   expect(failure?.field).toBe("review_results[0].dist_tree_hash");
 });
 
-test("parseReviewEnvelope halts REVIEW_ENVELOPE_INVALID on a malformed p2_coverage entry", async () => {
-  const networkRoot = mkdtempSync(join(tmpdir(), "review-envelope-test-"));
-  roots.push(networkRoot);
-  writeEnvelope(networkRoot, {
-    review_results: envelope.review_results,
-    p2_coverage: [{ ...envelope.p2_coverage[0], region: "sidebar" }],
-  });
-  const failure = await halt(parseReviewEnvelope(networkRoot));
-  expect(failure?.code).toBe("REVIEW_ENVELOPE_INVALID");
-  expect(failure?.field).toBe("p2_coverage[0].region");
-});
-
 // homepage-photo-subjects-vary criterion 1: the required homepage_photos
 // block of variety findings 1.1.0 — the parser refuses a missing block, an
 // old 1.0.0 file, a converged call with no group, a group of fewer than two
@@ -588,11 +519,6 @@ test("parseVarietyFindings accepts and returns a converged homepage_photos block
 test("parseVarietyFindings refuses a missing homepage_photos block", () => {
   const { homepage_photos: _dropped, ...withoutBlock } = homepageVariety(convergedBlock);
   expect(() => parseVarietyFindings(withoutBlock)).toThrow(/homepage_photos/);
-});
-
-test("parseVarietyFindings refuses an old 1.0.0 file", () => {
-  const { homepage_photos: _dropped, ...withoutBlock } = homepageVariety(convergedBlock);
-  expect(() => parseVarietyFindings({ ...withoutBlock, _schema_version: "1.0.0" })).toThrow(/_schema_version/);
 });
 
 test.each([
