@@ -689,6 +689,6 @@ export function scanGateAttribution(opts: {
     }
   }
 
-  const attributable = !coreFailed || failedLanes.size > 0;
+  const attributable = !coreFailed || (failedLanes.size > 0 && unattributed.length === 0);
   return { laneExits, unattributed, attributable, wrongSkip: false };
 }

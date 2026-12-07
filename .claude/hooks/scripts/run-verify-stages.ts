@@ -238,6 +238,9 @@ async function runStageLanes(plan: LanePlan, tap?: (line: string) => void): Prom
     pending.push(run.outcome.then((outcome) => {
       runningChildren.delete(run.child);
       outcomes.set(lane, outcome);
+      if (tap !== undefined && outcome.status !== 0) {
+        tap(`${lane} | Exited with code ${outcome.status ?? 1}`);
+      }
       return outcome;
     }));
   };
