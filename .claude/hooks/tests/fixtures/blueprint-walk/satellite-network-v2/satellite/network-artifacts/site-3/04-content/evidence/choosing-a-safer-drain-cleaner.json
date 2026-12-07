@@ -1,0 +1,46 @@
+{
+  "slug": "choosing-a-safer-drain-cleaner",
+  "meta_description": "How enzyme and bacteria drain cleaners differ from chemical openers, and which to choose first.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "8c6f9d4c613861cf",
+      "passage": "Enzyme and bacteria drain cleaners work slowly but are safe for pipes and septic systems, while chemical openers generate heat that can soften plastic traps and corrode older metal lines."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "the International Plumbing Code page from ICC",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "This Old House on fixing a leaking toilet",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "the City of Tucson's residential permits page",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    }
+  ],
+  "anchor_judgments_body_sha256": "e941676f21a29e1657a5d81a7f056f291b75117dc338b549c1d0149857e16c24",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "e941676f21a29e1657a5d81a7f056f291b75117dc338b549c1d0149857e16c24"
+  }
+}

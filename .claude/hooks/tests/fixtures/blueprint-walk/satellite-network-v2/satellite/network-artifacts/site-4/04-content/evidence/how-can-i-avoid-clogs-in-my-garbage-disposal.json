@@ -1,0 +1,40 @@
+{
+  "slug": "how-can-i-avoid-clogs-in-my-garbage-disposal",
+  "meta_description": "What a garbage disposal handles, what belongs in the trash, and the habits that prevent clogs.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "0ae7fcbcbb9f43ff",
+      "passage": "The PHCC National Association notes that a garbage disposal handles soft food scraps in small batches with cold water running, while fibrous peels, bones, grease, coffee grounds, and expandable starches belong in the trash, not the grind chamber."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    },
+    {
+      "anchor_text": "rebates for efficient washing machines",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Points to the local water utility's efficient washing machine rebate page, matching its title and the surrounding wording."
+    }
+  ],
+  "anchor_judgments_body_sha256": "a8c3d1e6903a6e209e2ee6b3c83164100815dad27b327aac6ef79a6527935b75",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "a8c3d1e6903a6e209e2ee6b3c83164100815dad27b327aac6ef79a6527935b75"
+  }
+}

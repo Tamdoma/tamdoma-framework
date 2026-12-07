@@ -1,0 +1,46 @@
+{
+  "slug": "whats-the-importance-of-water-pressure-maintenance",
+  "meta_description": "Why steady water pressure in the rated range protects regulators, valves, and appliance connections, per the National Institute of Building Sciences.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "4134bdf8ed04a769",
+      "passage": "According to the National Institute of Building Sciences, steady water pressure in the rated range keeps regulators, valves, and appliance connections from the surge damage and premature wear that overpressure causes."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code document."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked rebate page title."
+    },
+    {
+      "anchor_text": "NMSU water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "household septic system",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked guide title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "5e8b02f8922a109130488172cf798913d5b7e29dcc126382683269f1ec015bc8",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "5e8b02f8922a109130488172cf798913d5b7e29dcc126382683269f1ec015bc8"
+  }
+}

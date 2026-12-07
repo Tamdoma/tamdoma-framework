@@ -1,0 +1,120 @@
+{
+  "anchor_summary": {
+    "branded": 1,
+    "exact_match": 0,
+    "naked": 0,
+    "partial_match": 0
+  },
+  "client_url": "https://cottonwood-plumbing.example/",
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "mode": "production",
+  "pages": [
+    {
+      "cross_links": [],
+      "page_kind": "home",
+      "slug": "home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "leak-detection-services"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "tank-water-heater-sizing"
+    },
+    {
+      "client_link": {
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "anchor_type": "branded",
+        "body_link_planning": {
+          "context_hint": "Place on the client item in the ranked list only.",
+          "suggested_anchor": "Cottonwood Plumbing & Drain",
+          "suggested_anchor_type": "branded",
+          "target_slug": "water-heater-installers"
+        },
+        "position": "body",
+        "url": "https://cottonwood-plumbing.example/"
+      },
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "water-heater-installers"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "drain-specialists"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "cottonwood-plumbing-drain"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "copper-state-rooter"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "sonoran-flow-works"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "desert-line-plumbing"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "catalina-pipe-services"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "old-pueblo-drain-co"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "saguaro-mechanical"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "mission-district-plumbing"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "comparison",
+      "slug": "standard-vs-high-efficiency-heaters"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "comparison",
+      "slug": "acoustic-vs-infrared-leak-detection"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "about",
+      "slug": "licensed-bonded-and-insured"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "contact",
+      "slug": "contact"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "thank_you",
+      "slug": "thank-you"
+    }
+  ],
+  "rank_topn_slug": "water-heater-installers",
+  "schema_version": "0.2.0",
+  "site_id": "site-2",
+  "site_placement": "rank",
+  "total_pages": 18
+}

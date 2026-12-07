@@ -1,0 +1,135 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:0d03b4ff3cc84437f24190b3844da8749ecccf2f2040d2ece757e793d4d865c1"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-90485e8472d853c8
+  project: County Keystone Answers Ratings
+  scale: single
+  theme_mode: dark
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#fedcf2'
+        '200': '#fdbae6'
+        '300': '#fb88d4'
+        '400': '#f94dbe'
+        '50': '#fff0fa'
+        '500': '#f712a8'
+        '600': '#d90791'
+        '700': '#b20677'
+        '800': '#8a045c'
+        '900': '#630342'
+        '950': '#3b0228'
+      primary:
+        '100': '#f7e5e4'
+        '200': '#efcbc8'
+        '300': '#e3a5a1'
+        '400': '#d57972'
+        '50': '#fbf4f3'
+        '500': '#c74c43'
+        '600': '#ad3c34'
+        '700': '#8d312a'
+        '800': '#6e2621'
+        '900': '#4f1b17'
+        '950': '#2f100e'
+      secondary:
+        '100': '#f5e5f1'
+        '200': '#eccbe3'
+        '300': '#dea6cf'
+        '400': '#ce79b6'
+        '50': '#fbf4f9'
+        '500': '#bd4c9e'
+        '600': '#a43c88'
+        '700': '#86316f'
+        '800': '#682656'
+        '900': '#4b1b3e'
+        '950': '#2d1025'
+    neutral:
+      '100': '#eeecec'
+      '200': '#ded9d9'
+      '300': '#c6bdbe'
+      '400': '#aa9d9d'
+      '50': '#f8f7f7'
+      '500': '#8d7c7c'
+      '600': '#786868'
+      '700': '#625555'
+      '800': '#4d4242'
+      '900': '#372f2f'
+      '950': '#211c1c'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#f6f0f0'
+        subtle: '#fbf8f8'
+      brand:
+        accent: '#fee0f4'
+        accentHover: '#fdbae6'
+        onAccent: '#282831'
+      surface:
+        base: '#1c1212'
+        card: '#291a1a'
+        elevated: '#352222'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#d9d8c5'
+        muted: '#fcfcfc'
+        primary: '#d3d4dd'
+        secondary: '#e9eaee'

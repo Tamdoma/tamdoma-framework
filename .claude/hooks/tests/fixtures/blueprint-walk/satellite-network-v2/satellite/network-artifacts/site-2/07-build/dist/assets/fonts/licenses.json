@@ -1,0 +1,30 @@
+{
+  "lora-latin-400-normal.woff2": {
+    "family": "Lora",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/lora.txt",
+    "sha256": "ac079950fd9885261c0f73d9e87233f31b5427333ce0eb20e26c119458493c40"
+  },
+  "lora-latin-700-normal.woff2": {
+    "family": "Lora",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/lora.txt",
+    "sha256": "c05fd5289492ed310ed882259b944ca5287e76e572a65d92d3941f9f44f0342a"
+  },
+  "open-sans-latin-400-normal.woff2": {
+    "family": "Open Sans",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/open-sans.txt",
+    "sha256": "0e44026ad31376af1b56593cd4acb4f353f8e8789c51759e18f64578e4ef296a"
+  },
+  "open-sans-latin-700-normal.woff2": {
+    "family": "Open Sans",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/open-sans.txt",
+    "sha256": "594a622208d1dad5d1dd58aef74f212ce7132d8f0aa5bacea6cfeb86d308c17a"
+  }
+}

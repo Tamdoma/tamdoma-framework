@@ -1,0 +1,22 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-3",
+  "renderer_version": "1.11.3",
+  "site_url": "https://walk-site-3.example",
+  "dist_tree_hash": "fe590c49ae33e02b083e421025f1743dbcc633e5dfe0b5bef186e7705dceedc0",
+  "input_hashes": {
+    "persona": "e47a79983f3360d0e62bca1925f136ecde3fb62b3dc1509a42f8b627c84b57b4",
+    "sitemap": "06b83be0bd6ed3c95811662e226ee1abdae9d0c64333dfc48eab5fc6602020c7",
+    "page_schema": "a0094e7bd25d87ebb33bbde733ee9da912bf0eee385eba74999abf175b4c31aa",
+    "link_plan": "941b3860abd1150a23e913aed44fdac8968bb7610c2be340edc96d13347c4ab6",
+    "dilutors": "c4ffbcb5a6db6fd689592eabdaae84758a29292b3be3d65b9cb8a16a242a7303",
+    "content": "348eac1157b977ed408925b032940932956ad5168f03e0e16c25d943eb008011",
+    "weave_manifest": "81b7919191fb7a61adb75da25356de2e0228ce329a336b214c22a5165cd06310",
+    "tokens": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "images": "8d89469861e085319a59a8e2a0900b098c0f8c5216bc79b02116444b680c632f",
+    "variant_assignment": "fafd7d097e91db48cdb20d857b8d60f968dd322523b446be7497e6053cc09a28",
+    "chrome": "aa702055bdc0bf41b885fc84fe1da776b321cc0a3b77e0b3cdb832b573cdd920",
+    "chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "design": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

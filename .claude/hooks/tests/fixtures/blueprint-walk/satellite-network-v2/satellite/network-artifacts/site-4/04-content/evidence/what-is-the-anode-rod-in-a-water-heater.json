@@ -1,0 +1,46 @@
+{
+  "slug": "what-is-the-anode-rod-in-a-water-heater",
+  "meta_description": "What the anode rod in a water heater is and why it should be inspected about every three years, per the Department of Energy.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "44047d78403dd6c8",
+      "passage": "The Department of Energy describes the anode rod as a sacrificial magnesium or aluminum rod suspended in the tank that corrodes in place of the steel lining, and it should be inspected about every three years."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code document."
+    },
+    {
+      "anchor_text": "NMSU water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked page title."
+    },
+    {
+      "anchor_text": "efficient washing machine rebates",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked rebate page title."
+    },
+    {
+      "anchor_text": "household septic system",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Anchor matches the linked guide title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "940d30477485917a27c420c190574685bd4d58bb31d0ad4dbdd81003fd506901",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "940d30477485917a27c420c190574685bd4d58bb31d0ad4dbdd81003fd506901"
+  }
+}

@@ -1,0 +1,14 @@
+stem: home
+template_type: home
+routes:
+  - /
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: client_fact
+      ref: facts.yaml#tagline
+    required_topics: []
+    resolution_brief: Hero carries the tagline.
+    word_ceiling: null
+prohibited_sections: []

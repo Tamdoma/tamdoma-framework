@@ -1,0 +1,46 @@
+{
+  "slug": "why-you-should-consider-plumbing-as-a-career",
+  "meta_description": "A stage-by-stage look at a plumbing career, from apprentice to master plumber, with questions to ask and reading to try before you start.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "5f91f07fb7eaf002",
+      "passage": "Plumbing offers a licensed trade career with steady demand: apprentices earn while they train under a journeyman, licensed journeymen run service calls independently, and master plumbers can bid and sign their own work."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "rules, forms and other aides for designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "Understanding Your Household Septic System",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    },
+    {
+      "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+    }
+  ],
+  "anchor_judgments_body_sha256": "773b8b2f773b33b5c7463155cb871bcae368a408f47ae4ee78fda0896d7d9f8e",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "773b8b2f773b33b5c7463155cb871bcae368a408f47ae4ee78fda0896d7d9f8e"
+  }
+}

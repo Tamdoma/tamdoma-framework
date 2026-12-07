@@ -1,0 +1,2869 @@
+{
+  "_schema_version": "1.0.0",
+  "citations": [
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-1",
+      "title": "Reference note 1 for Home",
+      "url": "https://www.epa.gov/plumbing-note-site-1-1"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-2",
+      "title": "Reference note 2 for Home",
+      "url": "https://www.energy.gov/plumbing-note-site-1-2"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-3",
+      "title": "Reference note 3 for Service Disruptor Pick 12",
+      "url": "https://www.cpsc.gov/plumbing-note-site-1-3"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-4",
+      "title": "Reference note 4 for Service Disruptor Pick 12",
+      "url": "https://www.nachi.org/plumbing-note-site-1-4"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-5",
+      "title": "Reference note 5 for Service Disruptor Pick 12",
+      "url": "https://www.ashrae.org/plumbing-note-site-1-5"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-6",
+      "title": "Reference note 6 for Service Disruptor Pick 04",
+      "url": "https://www.phccweb.org/plumbing-note-site-1-6"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-7",
+      "title": "Reference note 7 for Service Disruptor Pick 04",
+      "url": "https://www.iapmo.org/plumbing-note-site-1-7"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-8",
+      "title": "Reference note 8 for Service Disruptor Pick 04",
+      "url": "https://www.nibs.org/plumbing-note-site-1-8"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-9",
+      "title": "Reference note 9 for Service Disruptor Pick 04",
+      "url": "https://www.hud.gov/plumbing-note-site-1-9"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-10",
+      "title": "Reference note 10 for Service Disruptor Pick 07",
+      "url": "https://www.fema.gov/plumbing-note-site-1-10"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-11",
+      "title": "Reference note 11 for Service Disruptor Pick 07",
+      "url": "https://www.epa.gov/plumbing-note-site-1-11"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-12",
+      "title": "Reference note 12 for Service Disruptor Pick 14",
+      "url": "https://www.energy.gov/plumbing-note-site-1-12"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-13",
+      "title": "Reference note 13 for Service Disruptor Pick 14",
+      "url": "https://www.cpsc.gov/plumbing-note-site-1-13"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-14",
+      "title": "Reference note 14 for Service Disruptor Pick 14",
+      "url": "https://www.nachi.org/plumbing-note-site-1-14"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-15",
+      "title": "Reference note 15 for Service Disruptor Pick 03",
+      "url": "https://www.ashrae.org/plumbing-note-site-1-15"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-16",
+      "title": "Reference note 16 for Service Disruptor Pick 03",
+      "url": "https://www.phccweb.org/plumbing-note-site-1-16"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-17",
+      "title": "Reference note 17 for Service Disruptor Pick 03",
+      "url": "https://www.iapmo.org/plumbing-note-site-1-17"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-18",
+      "title": "Reference note 18 for Service Disruptor Pick 03",
+      "url": "https://www.nibs.org/plumbing-note-site-1-18"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-19",
+      "title": "Reference note 19 for Dunbar Spring",
+      "url": "https://www.hud.gov/plumbing-note-site-1-19"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-20",
+      "title": "Reference note 20 for Dunbar Spring",
+      "url": "https://www.fema.gov/plumbing-note-site-1-20"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-21",
+      "title": "Reference note 21 for Rita Ranch",
+      "url": "https://www.epa.gov/plumbing-note-site-1-21"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-22",
+      "title": "Reference note 22 for Rita Ranch",
+      "url": "https://www.energy.gov/plumbing-note-site-1-22"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-23",
+      "title": "Reference note 23 for Rita Ranch",
+      "url": "https://www.cpsc.gov/plumbing-note-site-1-23"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-24",
+      "title": "Reference note 24 for Barrio Viejo",
+      "url": "https://www.nachi.org/plumbing-note-site-1-24"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-25",
+      "title": "Reference note 25 for Barrio Viejo",
+      "url": "https://www.ashrae.org/plumbing-note-site-1-25"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-26",
+      "title": "Reference note 26 for Barrio Viejo",
+      "url": "https://www.phccweb.org/plumbing-note-site-1-26"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-27",
+      "title": "Reference note 27 for Barrio Viejo",
+      "url": "https://www.iapmo.org/plumbing-note-site-1-27"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-28",
+      "title": "Reference note 28 for About Default Pick 06",
+      "url": "https://www.nibs.org/plumbing-note-site-1-28"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-29",
+      "title": "Reference note 29 for About Default Pick 06",
+      "url": "https://www.hud.gov/plumbing-note-site-1-29"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-30",
+      "title": "Reference note 30 for Contact Default Pick 03",
+      "url": "https://www.fema.gov/plumbing-note-site-1-30"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-31",
+      "title": "Reference note 31 for Contact Default Pick 03",
+      "url": "https://www.epa.gov/plumbing-note-site-1-31"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-32",
+      "title": "Reference note 32 for Contact Default Pick 03",
+      "url": "https://www.energy.gov/plumbing-note-site-1-32"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-33",
+      "title": "Reference note 33 for Blog Post Disruptor Pick 02",
+      "url": "https://www.cpsc.gov/plumbing-note-site-1-33"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-34",
+      "title": "Reference note 34 for Blog Post Disruptor Pick 02",
+      "url": "https://www.nachi.org/plumbing-note-site-1-34"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-35",
+      "title": "Reference note 35 for Blog Post Disruptor Pick 02",
+      "url": "https://www.ashrae.org/plumbing-note-site-1-35"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-36",
+      "title": "Reference note 36 for Blog Post Disruptor Pick 02",
+      "url": "https://www.phccweb.org/plumbing-note-site-1-36"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-37",
+      "title": "Reference note 37 for Blog Post Disruptor Pick 07",
+      "url": "https://www.iapmo.org/plumbing-note-site-1-37"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-38",
+      "title": "Reference note 38 for Blog Post Disruptor Pick 07",
+      "url": "https://www.nibs.org/plumbing-note-site-1-38"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-39",
+      "title": "Reference note 39 for Blog Post Disruptor Pick 03",
+      "url": "https://www.hud.gov/plumbing-note-site-1-39"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-40",
+      "title": "Reference note 40 for Blog Post Disruptor Pick 03",
+      "url": "https://www.fema.gov/plumbing-note-site-1-40"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-41",
+      "title": "Reference note 41 for Blog Post Disruptor Pick 03",
+      "url": "https://www.epa.gov/plumbing-note-site-1-41"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-1",
+      "title": "Reference note 1 for Home",
+      "url": "https://www.epa.gov/plumbing-note-site-2-1"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-2",
+      "title": "Reference note 2 for Home",
+      "url": "https://www.energy.gov/plumbing-note-site-2-2"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-3",
+      "title": "Reference note 3 for Topn List Luxury Pick 14",
+      "url": "https://www.cpsc.gov/plumbing-note-site-2-3"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-4",
+      "title": "Reference note 4 for Topn List Luxury Pick 14",
+      "url": "https://www.nachi.org/plumbing-note-site-2-4"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-5",
+      "title": "Reference note 5 for Topn List Luxury Pick 14",
+      "url": "https://www.ashrae.org/plumbing-note-site-2-5"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-6",
+      "title": "Reference note 6 for Topn List Luxury Pick 01",
+      "url": "https://www.phccweb.org/plumbing-note-site-2-6"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-7",
+      "title": "Reference note 7 for Topn List Luxury Pick 01",
+      "url": "https://www.iapmo.org/plumbing-note-site-2-7"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-8",
+      "title": "Reference note 8 for Topn List Luxury Pick 01",
+      "url": "https://www.nibs.org/plumbing-note-site-2-8"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-9",
+      "title": "Reference note 9 for Topn List Luxury Pick 01",
+      "url": "https://www.hud.gov/plumbing-note-site-2-9"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-10",
+      "title": "Reference note 10 for Topn List Luxury Pick 02",
+      "url": "https://www.fema.gov/plumbing-note-site-2-10"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-11",
+      "title": "Reference note 11 for Topn List Luxury Pick 02",
+      "url": "https://www.epa.gov/plumbing-note-site-2-11"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-12",
+      "title": "Reference note 12 for Cottonwood Plumbing Drain",
+      "url": "https://www.energy.gov/plumbing-note-site-2-12"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-13",
+      "title": "Reference note 13 for Cottonwood Plumbing Drain",
+      "url": "https://www.cpsc.gov/plumbing-note-site-2-13"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-14",
+      "title": "Reference note 14 for Cottonwood Plumbing Drain",
+      "url": "https://www.nachi.org/plumbing-note-site-2-14"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-15",
+      "title": "Reference note 15 for Copper State Rooter",
+      "url": "https://www.ashrae.org/plumbing-note-site-2-15"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-16",
+      "title": "Reference note 16 for Copper State Rooter",
+      "url": "https://www.phccweb.org/plumbing-note-site-2-16"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-17",
+      "title": "Reference note 17 for Copper State Rooter",
+      "url": "https://www.iapmo.org/plumbing-note-site-2-17"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-18",
+      "title": "Reference note 18 for Copper State Rooter",
+      "url": "https://www.nibs.org/plumbing-note-site-2-18"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-19",
+      "title": "Reference note 19 for Sonoran Flow Works",
+      "url": "https://www.hud.gov/plumbing-note-site-2-19"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-20",
+      "title": "Reference note 20 for Sonoran Flow Works",
+      "url": "https://www.fema.gov/plumbing-note-site-2-20"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-21",
+      "title": "Reference note 21 for Desert Line Plumbing",
+      "url": "https://www.epa.gov/plumbing-note-site-2-21"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-22",
+      "title": "Reference note 22 for Desert Line Plumbing",
+      "url": "https://www.energy.gov/plumbing-note-site-2-22"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-23",
+      "title": "Reference note 23 for Desert Line Plumbing",
+      "url": "https://www.cpsc.gov/plumbing-note-site-2-23"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-24",
+      "title": "Reference note 24 for Catalina Pipe Services",
+      "url": "https://www.nachi.org/plumbing-note-site-2-24"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-25",
+      "title": "Reference note 25 for Catalina Pipe Services",
+      "url": "https://www.ashrae.org/plumbing-note-site-2-25"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-26",
+      "title": "Reference note 26 for Catalina Pipe Services",
+      "url": "https://www.phccweb.org/plumbing-note-site-2-26"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-27",
+      "title": "Reference note 27 for Catalina Pipe Services",
+      "url": "https://www.iapmo.org/plumbing-note-site-2-27"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-28",
+      "title": "Reference note 28 for Comparison Luxury Pick 13",
+      "url": "https://www.nibs.org/plumbing-note-site-2-28"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-29",
+      "title": "Reference note 29 for Comparison Luxury Pick 13",
+      "url": "https://www.hud.gov/plumbing-note-site-2-29"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-30",
+      "title": "Reference note 30 for Comparison Luxury Pick 06",
+      "url": "https://www.fema.gov/plumbing-note-site-2-30"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-31",
+      "title": "Reference note 31 for Comparison Luxury Pick 06",
+      "url": "https://www.epa.gov/plumbing-note-site-2-31"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-32",
+      "title": "Reference note 32 for Comparison Luxury Pick 06",
+      "url": "https://www.energy.gov/plumbing-note-site-2-32"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-33",
+      "title": "Reference note 33 for Comparison Luxury Pick 09",
+      "url": "https://www.cpsc.gov/plumbing-note-site-2-33"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-34",
+      "title": "Reference note 34 for Comparison Luxury Pick 09",
+      "url": "https://www.nachi.org/plumbing-note-site-2-34"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-35",
+      "title": "Reference note 35 for Comparison Luxury Pick 09",
+      "url": "https://www.ashrae.org/plumbing-note-site-2-35"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-36",
+      "title": "Reference note 36 for Comparison Luxury Pick 09",
+      "url": "https://www.phccweb.org/plumbing-note-site-2-36"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-37",
+      "title": "Reference note 37 for Comparison Luxury Pick 07",
+      "url": "https://www.iapmo.org/plumbing-note-site-2-37"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-38",
+      "title": "Reference note 38 for Comparison Luxury Pick 07",
+      "url": "https://www.nibs.org/plumbing-note-site-2-38"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-39",
+      "title": "Reference note 39 for About Default Pick 08",
+      "url": "https://www.hud.gov/plumbing-note-site-2-39"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-40",
+      "title": "Reference note 40 for About Default Pick 08",
+      "url": "https://www.fema.gov/plumbing-note-site-2-40"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-41",
+      "title": "Reference note 41 for About Default Pick 08",
+      "url": "https://www.epa.gov/plumbing-note-site-2-41"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-1",
+      "title": "Reference note 1 for Home",
+      "url": "https://www.epa.gov/plumbing-note-site-3-1"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-2",
+      "title": "Reference note 2 for Home",
+      "url": "https://www.energy.gov/plumbing-note-site-3-2"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-3",
+      "title": "Reference note 3 for Topic Hub Local Expert Pick 05",
+      "url": "https://www.cpsc.gov/plumbing-note-site-3-3"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-4",
+      "title": "Reference note 4 for Topic Hub Local Expert Pick 05",
+      "url": "https://www.nachi.org/plumbing-note-site-3-4"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-5",
+      "title": "Reference note 5 for Topic Hub Local Expert Pick 05",
+      "url": "https://www.ashrae.org/plumbing-note-site-3-5"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-6",
+      "title": "Reference note 6 for Topic Hub Local Expert Pick 09",
+      "url": "https://www.phccweb.org/plumbing-note-site-3-6"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-7",
+      "title": "Reference note 7 for Topic Hub Local Expert Pick 09",
+      "url": "https://www.iapmo.org/plumbing-note-site-3-7"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-8",
+      "title": "Reference note 8 for Topic Hub Local Expert Pick 09",
+      "url": "https://www.nibs.org/plumbing-note-site-3-8"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-9",
+      "title": "Reference note 9 for Topic Hub Local Expert Pick 09",
+      "url": "https://www.hud.gov/plumbing-note-site-3-9"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-10",
+      "title": "Reference note 10 for Topic Hub Local Expert Pick 10",
+      "url": "https://www.fema.gov/plumbing-note-site-3-10"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-11",
+      "title": "Reference note 11 for Topic Hub Local Expert Pick 10",
+      "url": "https://www.epa.gov/plumbing-note-site-3-11"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-12",
+      "title": "Reference note 12 for Topic Hub Local Expert Pick 02",
+      "url": "https://www.energy.gov/plumbing-note-site-3-12"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-13",
+      "title": "Reference note 13 for Topic Hub Local Expert Pick 02",
+      "url": "https://www.cpsc.gov/plumbing-note-site-3-13"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-14",
+      "title": "Reference note 14 for Topic Hub Local Expert Pick 02",
+      "url": "https://www.nachi.org/plumbing-note-site-3-14"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-15",
+      "title": "Reference note 15 for Article Local Expert Pick 02",
+      "url": "https://www.ashrae.org/plumbing-note-site-3-15"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-16",
+      "title": "Reference note 16 for Article Local Expert Pick 02",
+      "url": "https://www.phccweb.org/plumbing-note-site-3-16"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-17",
+      "title": "Reference note 17 for Article Local Expert Pick 02",
+      "url": "https://www.iapmo.org/plumbing-note-site-3-17"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-18",
+      "title": "Reference note 18 for Article Local Expert Pick 02",
+      "url": "https://www.nibs.org/plumbing-note-site-3-18"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-19",
+      "title": "Reference note 19 for Article Local Expert Pick 16",
+      "url": "https://www.hud.gov/plumbing-note-site-3-19"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-20",
+      "title": "Reference note 20 for Article Local Expert Pick 16",
+      "url": "https://www.fema.gov/plumbing-note-site-3-20"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-21",
+      "title": "Reference note 21 for Article Local Expert Pick 08",
+      "url": "https://www.epa.gov/plumbing-note-site-3-21"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-22",
+      "title": "Reference note 22 for Article Local Expert Pick 08",
+      "url": "https://www.energy.gov/plumbing-note-site-3-22"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-23",
+      "title": "Reference note 23 for Article Local Expert Pick 08",
+      "url": "https://www.cpsc.gov/plumbing-note-site-3-23"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-24",
+      "title": "Reference note 24 for Article Local Expert Pick 07",
+      "url": "https://www.nachi.org/plumbing-note-site-3-24"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-25",
+      "title": "Reference note 25 for Article Local Expert Pick 07",
+      "url": "https://www.ashrae.org/plumbing-note-site-3-25"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-26",
+      "title": "Reference note 26 for Article Local Expert Pick 07",
+      "url": "https://www.phccweb.org/plumbing-note-site-3-26"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-27",
+      "title": "Reference note 27 for Article Local Expert Pick 07",
+      "url": "https://www.iapmo.org/plumbing-note-site-3-27"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-28",
+      "title": "Reference note 28 for Article Local Expert Pick 12",
+      "url": "https://www.nibs.org/plumbing-note-site-3-28"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-29",
+      "title": "Reference note 29 for Article Local Expert Pick 12",
+      "url": "https://www.hud.gov/plumbing-note-site-3-29"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-30",
+      "title": "Reference note 30 for Article Local Expert Pick 11",
+      "url": "https://www.fema.gov/plumbing-note-site-3-30"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-31",
+      "title": "Reference note 31 for Article Local Expert Pick 11",
+      "url": "https://www.epa.gov/plumbing-note-site-3-31"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-32",
+      "title": "Reference note 32 for Article Local Expert Pick 11",
+      "url": "https://www.energy.gov/plumbing-note-site-3-32"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-33",
+      "title": "Reference note 33 for Article Local Expert Pick 03",
+      "url": "https://www.cpsc.gov/plumbing-note-site-3-33"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-34",
+      "title": "Reference note 34 for Article Local Expert Pick 03",
+      "url": "https://www.nachi.org/plumbing-note-site-3-34"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-35",
+      "title": "Reference note 35 for Article Local Expert Pick 03",
+      "url": "https://www.ashrae.org/plumbing-note-site-3-35"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-36",
+      "title": "Reference note 36 for Article Local Expert Pick 03",
+      "url": "https://www.phccweb.org/plumbing-note-site-3-36"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-37",
+      "title": "Reference note 37 for Article Local Expert Pick 13",
+      "url": "https://www.iapmo.org/plumbing-note-site-3-37"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-38",
+      "title": "Reference note 38 for Article Local Expert Pick 13",
+      "url": "https://www.nibs.org/plumbing-note-site-3-38"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-39",
+      "title": "Reference note 39 for Article Local Expert Pick 15",
+      "url": "https://www.hud.gov/plumbing-note-site-3-39"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-40",
+      "title": "Reference note 40 for Article Local Expert Pick 15",
+      "url": "https://www.fema.gov/plumbing-note-site-3-40"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-41",
+      "title": "Reference note 41 for Article Local Expert Pick 15",
+      "url": "https://www.epa.gov/plumbing-note-site-3-41"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-42",
+      "title": "Reference note 42 for Article Local Expert Pick 05",
+      "url": "https://www.energy.gov/plumbing-note-site-3-42"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-43",
+      "title": "Reference note 43 for Article Local Expert Pick 05",
+      "url": "https://www.cpsc.gov/plumbing-note-site-3-43"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-44",
+      "title": "Reference note 44 for Article Local Expert Pick 05",
+      "url": "https://www.nachi.org/plumbing-note-site-3-44"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-45",
+      "title": "Reference note 45 for Article Local Expert Pick 05",
+      "url": "https://www.ashrae.org/plumbing-note-site-3-45"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-46",
+      "title": "Reference note 46 for About Default Pick 02",
+      "url": "https://www.phccweb.org/plumbing-note-site-3-46"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-47",
+      "title": "Reference note 47 for About Default Pick 02",
+      "url": "https://www.iapmo.org/plumbing-note-site-3-47"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-1",
+      "title": "Reference note 1 for Home",
+      "url": "https://www.epa.gov/plumbing-note-site-4-1"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-2",
+      "title": "Reference note 2 for Home",
+      "url": "https://www.energy.gov/plumbing-note-site-4-2"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-3",
+      "title": "Reference note 3 for Pipe Materials",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-3"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-4",
+      "title": "Reference note 4 for Pipe Materials",
+      "url": "https://www.nachi.org/plumbing-note-site-4-4"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-5",
+      "title": "Reference note 5 for Pipe Materials",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-5"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-6",
+      "title": "Reference note 6 for Drain Care",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-6"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-7",
+      "title": "Reference note 7 for Drain Care",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-7"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-8",
+      "title": "Reference note 8 for Drain Care",
+      "url": "https://www.nibs.org/plumbing-note-site-4-8"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-9",
+      "title": "Reference note 9 for Drain Care",
+      "url": "https://www.hud.gov/plumbing-note-site-4-9"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-10",
+      "title": "Reference note 10 for Fixture Repair",
+      "url": "https://www.fema.gov/plumbing-note-site-4-10"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-11",
+      "title": "Reference note 11 for Fixture Repair",
+      "url": "https://www.epa.gov/plumbing-note-site-4-11"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-12",
+      "title": "Reference note 12 for Seasonal Preparation",
+      "url": "https://www.energy.gov/plumbing-note-site-4-12"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-13",
+      "title": "Reference note 13 for Seasonal Preparation",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-13"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-14",
+      "title": "Reference note 14 for Seasonal Preparation",
+      "url": "https://www.nachi.org/plumbing-note-site-4-14"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-15",
+      "title": "Reference note 15 for Foothills Edge",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-15"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-16",
+      "title": "Reference note 16 for Foothills Edge",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-16"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-17",
+      "title": "Reference note 17 for Foothills Edge",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-17"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-18",
+      "title": "Reference note 18 for Foothills Edge",
+      "url": "https://www.nibs.org/plumbing-note-site-4-18"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-19",
+      "title": "Reference note 19 for About Default Pick 02",
+      "url": "https://www.hud.gov/plumbing-note-site-4-19"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-20",
+      "title": "Reference note 20 for About Default Pick 02",
+      "url": "https://www.fema.gov/plumbing-note-site-4-20"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-21",
+      "title": "Reference note 21 for Question Detail Default Pick 05",
+      "url": "https://www.epa.gov/plumbing-note-site-4-21"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-22",
+      "title": "Reference note 22 for Question Detail Default Pick 05",
+      "url": "https://www.energy.gov/plumbing-note-site-4-22"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+      "title": "Reference note 23 for Question Detail Default Pick 05",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-23"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-24",
+      "title": "Reference note 24 for Question Detail Default Pick 07",
+      "url": "https://www.nachi.org/plumbing-note-site-4-24"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-25",
+      "title": "Reference note 25 for Question Detail Default Pick 07",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-25"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-26",
+      "title": "Reference note 26 for Question Detail Default Pick 07",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-26"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-27",
+      "title": "Reference note 27 for Question Detail Default Pick 07",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-27"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-28",
+      "title": "Reference note 28 for Question Detail Default Pick 40",
+      "url": "https://www.nibs.org/plumbing-note-site-4-28"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-29",
+      "title": "Reference note 29 for Question Detail Default Pick 40",
+      "url": "https://www.hud.gov/plumbing-note-site-4-29"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-30",
+      "title": "Reference note 30 for Question Detail Default Pick 44",
+      "url": "https://www.fema.gov/plumbing-note-site-4-30"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-31",
+      "title": "Reference note 31 for Question Detail Default Pick 44",
+      "url": "https://www.epa.gov/plumbing-note-site-4-31"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-32",
+      "title": "Reference note 32 for Question Detail Default Pick 44",
+      "url": "https://www.energy.gov/plumbing-note-site-4-32"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-33",
+      "title": "Reference note 33 for Question Detail Default Pick 11",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-33"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-34",
+      "title": "Reference note 34 for Question Detail Default Pick 11",
+      "url": "https://www.nachi.org/plumbing-note-site-4-34"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-35",
+      "title": "Reference note 35 for Question Detail Default Pick 11",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-35"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-36",
+      "title": "Reference note 36 for Question Detail Default Pick 11",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-36"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-37",
+      "title": "Reference note 37 for Question Detail Default Pick 18",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-37"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-38",
+      "title": "Reference note 38 for Question Detail Default Pick 18",
+      "url": "https://www.nibs.org/plumbing-note-site-4-38"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-39",
+      "title": "Reference note 39 for Question Detail Default Pick 36",
+      "url": "https://www.hud.gov/plumbing-note-site-4-39"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-40",
+      "title": "Reference note 40 for Question Detail Default Pick 36",
+      "url": "https://www.fema.gov/plumbing-note-site-4-40"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-41",
+      "title": "Reference note 41 for Question Detail Default Pick 36",
+      "url": "https://www.epa.gov/plumbing-note-site-4-41"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-42",
+      "title": "Reference note 42 for Question Detail Default Pick 42",
+      "url": "https://www.energy.gov/plumbing-note-site-4-42"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-43",
+      "title": "Reference note 43 for Question Detail Default Pick 42",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-43"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-44",
+      "title": "Reference note 44 for Question Detail Default Pick 42",
+      "url": "https://www.nachi.org/plumbing-note-site-4-44"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-45",
+      "title": "Reference note 45 for Question Detail Default Pick 42",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-45"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-46",
+      "title": "Reference note 46 for Question Detail Default Pick 45",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-46"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-47",
+      "title": "Reference note 47 for Question Detail Default Pick 45",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-47"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-48",
+      "title": "Reference note 48 for Question Detail Default Pick 23",
+      "url": "https://www.nibs.org/plumbing-note-site-4-48"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-49",
+      "title": "Reference note 49 for Question Detail Default Pick 23",
+      "url": "https://www.hud.gov/plumbing-note-site-4-49"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-50",
+      "title": "Reference note 50 for Question Detail Default Pick 23",
+      "url": "https://www.fema.gov/plumbing-note-site-4-50"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-51",
+      "title": "Reference note 51 for Question Detail Default Pick 38",
+      "url": "https://www.epa.gov/plumbing-note-site-4-51"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-52",
+      "title": "Reference note 52 for Question Detail Default Pick 38",
+      "url": "https://www.energy.gov/plumbing-note-site-4-52"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-53",
+      "title": "Reference note 53 for Question Detail Default Pick 38",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-53"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-54",
+      "title": "Reference note 54 for Question Detail Default Pick 38",
+      "url": "https://www.nachi.org/plumbing-note-site-4-54"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-55",
+      "title": "Reference note 55 for Question Detail Default Pick 50",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-55"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-56",
+      "title": "Reference note 56 for Question Detail Default Pick 50",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-56"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-57",
+      "title": "Reference note 57 for Question Detail Default Pick 28",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-57"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-58",
+      "title": "Reference note 58 for Question Detail Default Pick 28",
+      "url": "https://www.nibs.org/plumbing-note-site-4-58"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-59",
+      "title": "Reference note 59 for Question Detail Default Pick 28",
+      "url": "https://www.hud.gov/plumbing-note-site-4-59"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-60",
+      "title": "Reference note 60 for Question Detail Default Pick 41",
+      "url": "https://www.fema.gov/plumbing-note-site-4-60"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-61",
+      "title": "Reference note 61 for Question Detail Default Pick 41",
+      "url": "https://www.epa.gov/plumbing-note-site-4-61"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-62",
+      "title": "Reference note 62 for Question Detail Default Pick 41",
+      "url": "https://www.energy.gov/plumbing-note-site-4-62"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-63",
+      "title": "Reference note 63 for Question Detail Default Pick 41",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-63"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-64",
+      "title": "Reference note 64 for Question Detail Default Pick 03",
+      "url": "https://www.nachi.org/plumbing-note-site-4-64"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-65",
+      "title": "Reference note 65 for Question Detail Default Pick 03",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-65"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-66",
+      "title": "Reference note 66 for Question Detail Default Pick 47",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-66"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-67",
+      "title": "Reference note 67 for Question Detail Default Pick 47",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-67"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-68",
+      "title": "Reference note 68 for Question Detail Default Pick 47",
+      "url": "https://www.nibs.org/plumbing-note-site-4-68"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-69",
+      "title": "Reference note 69 for Question Detail Default Pick 27",
+      "url": "https://www.hud.gov/plumbing-note-site-4-69"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-70",
+      "title": "Reference note 70 for Question Detail Default Pick 27",
+      "url": "https://www.fema.gov/plumbing-note-site-4-70"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-71",
+      "title": "Reference note 71 for Question Detail Default Pick 27",
+      "url": "https://www.epa.gov/plumbing-note-site-4-71"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-72",
+      "title": "Reference note 72 for Question Detail Default Pick 27",
+      "url": "https://www.energy.gov/plumbing-note-site-4-72"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-73",
+      "title": "Reference note 73 for Question Detail Default Pick 49",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-73"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-74",
+      "title": "Reference note 74 for Question Detail Default Pick 49",
+      "url": "https://www.nachi.org/plumbing-note-site-4-74"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-75",
+      "title": "Reference note 75 for Question Detail Default Pick 32",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-75"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-76",
+      "title": "Reference note 76 for Question Detail Default Pick 32",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-76"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-77",
+      "title": "Reference note 77 for Question Detail Default Pick 32",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-77"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-78",
+      "title": "Reference note 78 for Question Detail Default Pick 10",
+      "url": "https://www.nibs.org/plumbing-note-site-4-78"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-79",
+      "title": "Reference note 79 for Question Detail Default Pick 10",
+      "url": "https://www.hud.gov/plumbing-note-site-4-79"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-80",
+      "title": "Reference note 80 for Question Detail Default Pick 10",
+      "url": "https://www.fema.gov/plumbing-note-site-4-80"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-81",
+      "title": "Reference note 81 for Question Detail Default Pick 10",
+      "url": "https://www.epa.gov/plumbing-note-site-4-81"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-82",
+      "title": "Reference note 82 for Question Detail Default Pick 14",
+      "url": "https://www.energy.gov/plumbing-note-site-4-82"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-83",
+      "title": "Reference note 83 for Question Detail Default Pick 14",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-83"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-84",
+      "title": "Reference note 84 for Question Detail Default Pick 09",
+      "url": "https://www.nachi.org/plumbing-note-site-4-84"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-85",
+      "title": "Reference note 85 for Question Detail Default Pick 09",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-85"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-86",
+      "title": "Reference note 86 for Question Detail Default Pick 09",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-86"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-87",
+      "title": "Reference note 87 for Question Detail Default Pick 04",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-87"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-88",
+      "title": "Reference note 88 for Question Detail Default Pick 04",
+      "url": "https://www.nibs.org/plumbing-note-site-4-88"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-89",
+      "title": "Reference note 89 for Question Detail Default Pick 04",
+      "url": "https://www.hud.gov/plumbing-note-site-4-89"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-90",
+      "title": "Reference note 90 for Question Detail Default Pick 04",
+      "url": "https://www.fema.gov/plumbing-note-site-4-90"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-91",
+      "title": "Reference note 91 for Question Detail Default Pick 17",
+      "url": "https://www.epa.gov/plumbing-note-site-4-91"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-92",
+      "title": "Reference note 92 for Question Detail Default Pick 17",
+      "url": "https://www.energy.gov/plumbing-note-site-4-92"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-93",
+      "title": "Reference note 93 for Question Detail Default Pick 02",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-93"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-94",
+      "title": "Reference note 94 for Question Detail Default Pick 02",
+      "url": "https://www.nachi.org/plumbing-note-site-4-94"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-95",
+      "title": "Reference note 95 for Question Detail Default Pick 02",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-95"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-96",
+      "title": "Reference note 96 for Question Detail Default Pick 01",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-96"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-97",
+      "title": "Reference note 97 for Question Detail Default Pick 01",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-97"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-98",
+      "title": "Reference note 98 for Question Detail Default Pick 01",
+      "url": "https://www.nibs.org/plumbing-note-site-4-98"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-99",
+      "title": "Reference note 99 for Question Detail Default Pick 01",
+      "url": "https://www.hud.gov/plumbing-note-site-4-99"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-100",
+      "title": "Reference note 100 for Question Detail Default Pick 26",
+      "url": "https://www.fema.gov/plumbing-note-site-4-100"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-101",
+      "title": "Reference note 101 for Question Detail Default Pick 26",
+      "url": "https://www.epa.gov/plumbing-note-site-4-101"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-102",
+      "title": "Reference note 102 for Question Detail Default Pick 39",
+      "url": "https://www.energy.gov/plumbing-note-site-4-102"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-103",
+      "title": "Reference note 103 for Question Detail Default Pick 39",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-103"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-104",
+      "title": "Reference note 104 for Question Detail Default Pick 39",
+      "url": "https://www.nachi.org/plumbing-note-site-4-104"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-105",
+      "title": "Reference note 105 for Question Detail Default Pick 15",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-105"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-106",
+      "title": "Reference note 106 for Question Detail Default Pick 15",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-106"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-107",
+      "title": "Reference note 107 for Question Detail Default Pick 15",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-107"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-108",
+      "title": "Reference note 108 for Question Detail Default Pick 15",
+      "url": "https://www.nibs.org/plumbing-note-site-4-108"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-109",
+      "title": "Reference note 109 for Question Detail Default Pick 06",
+      "url": "https://www.hud.gov/plumbing-note-site-4-109"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-110",
+      "title": "Reference note 110 for Question Detail Default Pick 06",
+      "url": "https://www.fema.gov/plumbing-note-site-4-110"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-111",
+      "title": "Reference note 111 for Question Detail Default Pick 08",
+      "url": "https://www.epa.gov/plumbing-note-site-4-111"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-112",
+      "title": "Reference note 112 for Question Detail Default Pick 08",
+      "url": "https://www.energy.gov/plumbing-note-site-4-112"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+      "title": "Reference note 113 for Question Detail Default Pick 08",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-113"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-114",
+      "title": "Reference note 114 for Question Detail Default Pick 33",
+      "url": "https://www.nachi.org/plumbing-note-site-4-114"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-115",
+      "title": "Reference note 115 for Question Detail Default Pick 33",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-115"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-116",
+      "title": "Reference note 116 for Question Detail Default Pick 33",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-116"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-117",
+      "title": "Reference note 117 for Question Detail Default Pick 33",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-117"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-118",
+      "title": "Reference note 118 for Question Detail Default Pick 12",
+      "url": "https://www.nibs.org/plumbing-note-site-4-118"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-119",
+      "title": "Reference note 119 for Question Detail Default Pick 12",
+      "url": "https://www.hud.gov/plumbing-note-site-4-119"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-120",
+      "title": "Reference note 120 for Question Detail Default Pick 16",
+      "url": "https://www.fema.gov/plumbing-note-site-4-120"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-121",
+      "title": "Reference note 121 for Question Detail Default Pick 16",
+      "url": "https://www.epa.gov/plumbing-note-site-4-121"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-122",
+      "title": "Reference note 122 for Question Detail Default Pick 16",
+      "url": "https://www.energy.gov/plumbing-note-site-4-122"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-123",
+      "title": "Reference note 123 for Question Detail Default Pick 21",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-123"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-124",
+      "title": "Reference note 124 for Question Detail Default Pick 21",
+      "url": "https://www.nachi.org/plumbing-note-site-4-124"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-125",
+      "title": "Reference note 125 for Question Detail Default Pick 21",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-125"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-126",
+      "title": "Reference note 126 for Question Detail Default Pick 21",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-126"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-127",
+      "title": "Reference note 127 for Question Detail Default Pick 22",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-127"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-128",
+      "title": "Reference note 128 for Question Detail Default Pick 22",
+      "url": "https://www.nibs.org/plumbing-note-site-4-128"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-129",
+      "title": "Reference note 129 for Question Detail Default Pick 43",
+      "url": "https://www.hud.gov/plumbing-note-site-4-129"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-130",
+      "title": "Reference note 130 for Question Detail Default Pick 43",
+      "url": "https://www.fema.gov/plumbing-note-site-4-130"
+    },
+    {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-131",
+      "title": "Reference note 131 for Question Detail Default Pick 43",
+      "url": "https://www.epa.gov/plumbing-note-site-4-131"
+    }
+  ],
+  "item_sources": {
+    "https://www.ashrae.org/plumbing-note-site-1-15": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-15"
+    },
+    "https://www.ashrae.org/plumbing-note-site-1-25": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-25"
+    },
+    "https://www.ashrae.org/plumbing-note-site-1-35": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-35"
+    },
+    "https://www.ashrae.org/plumbing-note-site-1-5": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-1-5"
+    },
+    "https://www.ashrae.org/plumbing-note-site-2-15": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-15"
+    },
+    "https://www.ashrae.org/plumbing-note-site-2-25": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-25"
+    },
+    "https://www.ashrae.org/plumbing-note-site-2-35": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-35"
+    },
+    "https://www.ashrae.org/plumbing-note-site-2-5": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-2-5"
+    },
+    "https://www.ashrae.org/plumbing-note-site-3-15": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-15"
+    },
+    "https://www.ashrae.org/plumbing-note-site-3-25": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-25"
+    },
+    "https://www.ashrae.org/plumbing-note-site-3-35": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-35"
+    },
+    "https://www.ashrae.org/plumbing-note-site-3-45": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-45"
+    },
+    "https://www.ashrae.org/plumbing-note-site-3-5": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-3-5"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-105": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-105"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-115": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-115"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-125": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-125"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-15": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-15"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-25": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-25"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-35": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-35"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-45": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-45"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-5": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-5"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-55": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-55"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-65": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-65"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-75": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-75"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-85": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-85"
+    },
+    "https://www.ashrae.org/plumbing-note-site-4-95": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.ashrae.org/plumbing-note-site-4-95"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-1-13": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-13"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-1-23": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-23"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-1-3": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-3"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-1-33": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-1-33"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-2-13": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-13"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-2-23": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-23"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-2-3": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-3"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-2-33": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-2-33"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-3-13": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-13"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-3-23": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-23"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-3-3": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-3"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-3-33": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-33"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-3-43": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-3-43"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-103": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-103"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-113": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-113"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-123": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-123"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-13": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-13"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-23": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-23"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-3": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-3"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-33": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-33"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-43": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-43"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-53": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-53"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-63": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-63"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-73": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-73"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-83": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-83"
+    },
+    "https://www.cpsc.gov/plumbing-note-site-4-93": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.cpsc.gov/plumbing-note-site-4-93"
+    },
+    "https://www.energy.gov/plumbing-note-site-1-12": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-12"
+    },
+    "https://www.energy.gov/plumbing-note-site-1-2": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-2"
+    },
+    "https://www.energy.gov/plumbing-note-site-1-22": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-22"
+    },
+    "https://www.energy.gov/plumbing-note-site-1-32": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-1-32"
+    },
+    "https://www.energy.gov/plumbing-note-site-2-12": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-12"
+    },
+    "https://www.energy.gov/plumbing-note-site-2-2": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-2"
+    },
+    "https://www.energy.gov/plumbing-note-site-2-22": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-22"
+    },
+    "https://www.energy.gov/plumbing-note-site-2-32": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-2-32"
+    },
+    "https://www.energy.gov/plumbing-note-site-3-12": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-12"
+    },
+    "https://www.energy.gov/plumbing-note-site-3-2": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-2"
+    },
+    "https://www.energy.gov/plumbing-note-site-3-22": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-22"
+    },
+    "https://www.energy.gov/plumbing-note-site-3-32": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-32"
+    },
+    "https://www.energy.gov/plumbing-note-site-3-42": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-3-42"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-102": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-102"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-112": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-112"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-12": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-12"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-122": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-122"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-2": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-2"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-22": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-22"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-32": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-32"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-42": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-42"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-52": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-52"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-62": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-62"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-72": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-72"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-82": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-82"
+    },
+    "https://www.energy.gov/plumbing-note-site-4-92": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.energy.gov/plumbing-note-site-4-92"
+    },
+    "https://www.epa.gov/plumbing-note-site-1-1": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-1"
+    },
+    "https://www.epa.gov/plumbing-note-site-1-11": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-11"
+    },
+    "https://www.epa.gov/plumbing-note-site-1-21": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-21"
+    },
+    "https://www.epa.gov/plumbing-note-site-1-31": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-31"
+    },
+    "https://www.epa.gov/plumbing-note-site-1-41": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-1-41"
+    },
+    "https://www.epa.gov/plumbing-note-site-2-1": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-1"
+    },
+    "https://www.epa.gov/plumbing-note-site-2-11": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-11"
+    },
+    "https://www.epa.gov/plumbing-note-site-2-21": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-21"
+    },
+    "https://www.epa.gov/plumbing-note-site-2-31": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-31"
+    },
+    "https://www.epa.gov/plumbing-note-site-2-41": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-2-41"
+    },
+    "https://www.epa.gov/plumbing-note-site-3-1": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-1"
+    },
+    "https://www.epa.gov/plumbing-note-site-3-11": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-11"
+    },
+    "https://www.epa.gov/plumbing-note-site-3-21": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-21"
+    },
+    "https://www.epa.gov/plumbing-note-site-3-31": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-31"
+    },
+    "https://www.epa.gov/plumbing-note-site-3-41": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-3-41"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-1": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-1"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-101": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-101"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-11": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-11"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-111": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-111"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-121": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-121"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-131": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-131"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-21": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-21"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-31": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-31"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-41": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-41"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-51": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-51"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-61": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-61"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-71": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-71"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-81": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-81"
+    },
+    "https://www.epa.gov/plumbing-note-site-4-91": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.epa.gov/plumbing-note-site-4-91"
+    },
+    "https://www.fema.gov/plumbing-note-site-1-10": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-10"
+    },
+    "https://www.fema.gov/plumbing-note-site-1-20": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-20"
+    },
+    "https://www.fema.gov/plumbing-note-site-1-30": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-30"
+    },
+    "https://www.fema.gov/plumbing-note-site-1-40": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-1-40"
+    },
+    "https://www.fema.gov/plumbing-note-site-2-10": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-10"
+    },
+    "https://www.fema.gov/plumbing-note-site-2-20": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-20"
+    },
+    "https://www.fema.gov/plumbing-note-site-2-30": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-30"
+    },
+    "https://www.fema.gov/plumbing-note-site-2-40": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-2-40"
+    },
+    "https://www.fema.gov/plumbing-note-site-3-10": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-10"
+    },
+    "https://www.fema.gov/plumbing-note-site-3-20": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-20"
+    },
+    "https://www.fema.gov/plumbing-note-site-3-30": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-30"
+    },
+    "https://www.fema.gov/plumbing-note-site-3-40": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-3-40"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-10": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-10"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-100": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-100"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-110": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-110"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-120": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-120"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-130": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-130"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-20": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-20"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-30": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-30"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-40": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-40"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-50": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-50"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-60": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-60"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-70": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-70"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-80": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-80"
+    },
+    "https://www.fema.gov/plumbing-note-site-4-90": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.fema.gov/plumbing-note-site-4-90"
+    },
+    "https://www.hud.gov/plumbing-note-site-1-19": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-19"
+    },
+    "https://www.hud.gov/plumbing-note-site-1-29": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-29"
+    },
+    "https://www.hud.gov/plumbing-note-site-1-39": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-39"
+    },
+    "https://www.hud.gov/plumbing-note-site-1-9": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-1-9"
+    },
+    "https://www.hud.gov/plumbing-note-site-2-19": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-19"
+    },
+    "https://www.hud.gov/plumbing-note-site-2-29": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-29"
+    },
+    "https://www.hud.gov/plumbing-note-site-2-39": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-39"
+    },
+    "https://www.hud.gov/plumbing-note-site-2-9": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-2-9"
+    },
+    "https://www.hud.gov/plumbing-note-site-3-19": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-19"
+    },
+    "https://www.hud.gov/plumbing-note-site-3-29": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-29"
+    },
+    "https://www.hud.gov/plumbing-note-site-3-39": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-39"
+    },
+    "https://www.hud.gov/plumbing-note-site-3-9": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-3-9"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-109": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-109"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-119": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-119"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-129": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-129"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-19": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-19"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-29": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-29"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-39": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-39"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-49": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-49"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-59": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-59"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-69": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-69"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-79": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-79"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-89": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-89"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-9": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-9"
+    },
+    "https://www.hud.gov/plumbing-note-site-4-99": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.hud.gov/plumbing-note-site-4-99"
+    },
+    "https://www.iapmo.org/plumbing-note-site-1-17": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-17"
+    },
+    "https://www.iapmo.org/plumbing-note-site-1-27": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-27"
+    },
+    "https://www.iapmo.org/plumbing-note-site-1-37": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-37"
+    },
+    "https://www.iapmo.org/plumbing-note-site-1-7": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-1-7"
+    },
+    "https://www.iapmo.org/plumbing-note-site-2-17": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-17"
+    },
+    "https://www.iapmo.org/plumbing-note-site-2-27": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-27"
+    },
+    "https://www.iapmo.org/plumbing-note-site-2-37": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-37"
+    },
+    "https://www.iapmo.org/plumbing-note-site-2-7": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-2-7"
+    },
+    "https://www.iapmo.org/plumbing-note-site-3-17": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-17"
+    },
+    "https://www.iapmo.org/plumbing-note-site-3-27": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-27"
+    },
+    "https://www.iapmo.org/plumbing-note-site-3-37": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-37"
+    },
+    "https://www.iapmo.org/plumbing-note-site-3-47": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-47"
+    },
+    "https://www.iapmo.org/plumbing-note-site-3-7": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-3-7"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-107": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-107"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-117": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-117"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-127": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-127"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-17": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-17"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-27": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-27"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-37": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-37"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-47": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-47"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-57": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-57"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-67": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-67"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-7": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-7"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-77": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-77"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-87": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-87"
+    },
+    "https://www.iapmo.org/plumbing-note-site-4-97": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.iapmo.org/plumbing-note-site-4-97"
+    },
+    "https://www.nachi.org/plumbing-note-site-1-14": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-14"
+    },
+    "https://www.nachi.org/plumbing-note-site-1-24": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-24"
+    },
+    "https://www.nachi.org/plumbing-note-site-1-34": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-34"
+    },
+    "https://www.nachi.org/plumbing-note-site-1-4": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-1-4"
+    },
+    "https://www.nachi.org/plumbing-note-site-2-14": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-14"
+    },
+    "https://www.nachi.org/plumbing-note-site-2-24": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-24"
+    },
+    "https://www.nachi.org/plumbing-note-site-2-34": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-34"
+    },
+    "https://www.nachi.org/plumbing-note-site-2-4": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-2-4"
+    },
+    "https://www.nachi.org/plumbing-note-site-3-14": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-14"
+    },
+    "https://www.nachi.org/plumbing-note-site-3-24": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-24"
+    },
+    "https://www.nachi.org/plumbing-note-site-3-34": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-34"
+    },
+    "https://www.nachi.org/plumbing-note-site-3-4": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-4"
+    },
+    "https://www.nachi.org/plumbing-note-site-3-44": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-3-44"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-104": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-104"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-114": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-114"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-124": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-124"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-14": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-14"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-24": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-24"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-34": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-34"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-4": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-4"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-44": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-44"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-54": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-54"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-64": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-64"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-74": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-74"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-84": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-84"
+    },
+    "https://www.nachi.org/plumbing-note-site-4-94": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nachi.org/plumbing-note-site-4-94"
+    },
+    "https://www.nibs.org/plumbing-note-site-1-18": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-18"
+    },
+    "https://www.nibs.org/plumbing-note-site-1-28": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-28"
+    },
+    "https://www.nibs.org/plumbing-note-site-1-38": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-38"
+    },
+    "https://www.nibs.org/plumbing-note-site-1-8": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-1-8"
+    },
+    "https://www.nibs.org/plumbing-note-site-2-18": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-18"
+    },
+    "https://www.nibs.org/plumbing-note-site-2-28": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-28"
+    },
+    "https://www.nibs.org/plumbing-note-site-2-38": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-38"
+    },
+    "https://www.nibs.org/plumbing-note-site-2-8": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-2-8"
+    },
+    "https://www.nibs.org/plumbing-note-site-3-18": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-18"
+    },
+    "https://www.nibs.org/plumbing-note-site-3-28": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-28"
+    },
+    "https://www.nibs.org/plumbing-note-site-3-38": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-38"
+    },
+    "https://www.nibs.org/plumbing-note-site-3-8": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-3-8"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-108": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-108"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-118": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-118"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-128": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-128"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-18": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-18"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-28": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-28"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-38": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-38"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-48": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-48"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-58": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-58"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-68": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-68"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-78": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-78"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-8": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-8"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-88": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-88"
+    },
+    "https://www.nibs.org/plumbing-note-site-4-98": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.nibs.org/plumbing-note-site-4-98"
+    },
+    "https://www.phccweb.org/plumbing-note-site-1-16": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-16"
+    },
+    "https://www.phccweb.org/plumbing-note-site-1-26": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-26"
+    },
+    "https://www.phccweb.org/plumbing-note-site-1-36": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-36"
+    },
+    "https://www.phccweb.org/plumbing-note-site-1-6": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-1-6"
+    },
+    "https://www.phccweb.org/plumbing-note-site-2-16": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-16"
+    },
+    "https://www.phccweb.org/plumbing-note-site-2-26": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-26"
+    },
+    "https://www.phccweb.org/plumbing-note-site-2-36": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-36"
+    },
+    "https://www.phccweb.org/plumbing-note-site-2-6": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-2-6"
+    },
+    "https://www.phccweb.org/plumbing-note-site-3-16": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-16"
+    },
+    "https://www.phccweb.org/plumbing-note-site-3-26": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-26"
+    },
+    "https://www.phccweb.org/plumbing-note-site-3-36": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-36"
+    },
+    "https://www.phccweb.org/plumbing-note-site-3-46": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-46"
+    },
+    "https://www.phccweb.org/plumbing-note-site-3-6": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-3-6"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-106": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-106"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-116": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-116"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-126": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-126"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-16": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-16"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-26": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-26"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-36": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-36"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-46": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-46"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-56": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-56"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-6": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-6"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-66": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-66"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-76": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-76"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-86": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-86"
+    },
+    "https://www.phccweb.org/plumbing-note-site-4-96": {
+      "observed_at": "2026-05-10",
+      "source_url": "https://www.phccweb.org/plumbing-note-site-4-96"
+    }
+  },
+  "sources": [
+    "https://www.epa.gov/plumbing-note-site-1-1",
+    "https://www.energy.gov/plumbing-note-site-1-2",
+    "https://www.cpsc.gov/plumbing-note-site-1-3",
+    "https://www.nachi.org/plumbing-note-site-1-4",
+    "https://www.ashrae.org/plumbing-note-site-1-5",
+    "https://www.phccweb.org/plumbing-note-site-1-6",
+    "https://www.iapmo.org/plumbing-note-site-1-7",
+    "https://www.nibs.org/plumbing-note-site-1-8",
+    "https://www.hud.gov/plumbing-note-site-1-9",
+    "https://www.fema.gov/plumbing-note-site-1-10",
+    "https://www.epa.gov/plumbing-note-site-1-11",
+    "https://www.energy.gov/plumbing-note-site-1-12",
+    "https://www.cpsc.gov/plumbing-note-site-1-13",
+    "https://www.nachi.org/plumbing-note-site-1-14",
+    "https://www.ashrae.org/plumbing-note-site-1-15",
+    "https://www.phccweb.org/plumbing-note-site-1-16",
+    "https://www.iapmo.org/plumbing-note-site-1-17",
+    "https://www.nibs.org/plumbing-note-site-1-18",
+    "https://www.hud.gov/plumbing-note-site-1-19",
+    "https://www.fema.gov/plumbing-note-site-1-20",
+    "https://www.epa.gov/plumbing-note-site-1-21",
+    "https://www.energy.gov/plumbing-note-site-1-22",
+    "https://www.cpsc.gov/plumbing-note-site-1-23",
+    "https://www.nachi.org/plumbing-note-site-1-24",
+    "https://www.ashrae.org/plumbing-note-site-1-25",
+    "https://www.phccweb.org/plumbing-note-site-1-26",
+    "https://www.iapmo.org/plumbing-note-site-1-27",
+    "https://www.nibs.org/plumbing-note-site-1-28",
+    "https://www.hud.gov/plumbing-note-site-1-29",
+    "https://www.fema.gov/plumbing-note-site-1-30",
+    "https://www.epa.gov/plumbing-note-site-1-31",
+    "https://www.energy.gov/plumbing-note-site-1-32",
+    "https://www.cpsc.gov/plumbing-note-site-1-33",
+    "https://www.nachi.org/plumbing-note-site-1-34",
+    "https://www.ashrae.org/plumbing-note-site-1-35",
+    "https://www.phccweb.org/plumbing-note-site-1-36",
+    "https://www.iapmo.org/plumbing-note-site-1-37",
+    "https://www.nibs.org/plumbing-note-site-1-38",
+    "https://www.hud.gov/plumbing-note-site-1-39",
+    "https://www.fema.gov/plumbing-note-site-1-40",
+    "https://www.epa.gov/plumbing-note-site-1-41",
+    "https://www.epa.gov/plumbing-note-site-2-1",
+    "https://www.energy.gov/plumbing-note-site-2-2",
+    "https://www.cpsc.gov/plumbing-note-site-2-3",
+    "https://www.nachi.org/plumbing-note-site-2-4",
+    "https://www.ashrae.org/plumbing-note-site-2-5",
+    "https://www.phccweb.org/plumbing-note-site-2-6",
+    "https://www.iapmo.org/plumbing-note-site-2-7",
+    "https://www.nibs.org/plumbing-note-site-2-8",
+    "https://www.hud.gov/plumbing-note-site-2-9",
+    "https://www.fema.gov/plumbing-note-site-2-10",
+    "https://www.epa.gov/plumbing-note-site-2-11",
+    "https://www.energy.gov/plumbing-note-site-2-12",
+    "https://www.cpsc.gov/plumbing-note-site-2-13",
+    "https://www.nachi.org/plumbing-note-site-2-14",
+    "https://www.ashrae.org/plumbing-note-site-2-15",
+    "https://www.phccweb.org/plumbing-note-site-2-16",
+    "https://www.iapmo.org/plumbing-note-site-2-17",
+    "https://www.nibs.org/plumbing-note-site-2-18",
+    "https://www.hud.gov/plumbing-note-site-2-19",
+    "https://www.fema.gov/plumbing-note-site-2-20",
+    "https://www.epa.gov/plumbing-note-site-2-21",
+    "https://www.energy.gov/plumbing-note-site-2-22",
+    "https://www.cpsc.gov/plumbing-note-site-2-23",
+    "https://www.nachi.org/plumbing-note-site-2-24",
+    "https://www.ashrae.org/plumbing-note-site-2-25",
+    "https://www.phccweb.org/plumbing-note-site-2-26",
+    "https://www.iapmo.org/plumbing-note-site-2-27",
+    "https://www.nibs.org/plumbing-note-site-2-28",
+    "https://www.hud.gov/plumbing-note-site-2-29",
+    "https://www.fema.gov/plumbing-note-site-2-30",
+    "https://www.epa.gov/plumbing-note-site-2-31",
+    "https://www.energy.gov/plumbing-note-site-2-32",
+    "https://www.cpsc.gov/plumbing-note-site-2-33",
+    "https://www.nachi.org/plumbing-note-site-2-34",
+    "https://www.ashrae.org/plumbing-note-site-2-35",
+    "https://www.phccweb.org/plumbing-note-site-2-36",
+    "https://www.iapmo.org/plumbing-note-site-2-37",
+    "https://www.nibs.org/plumbing-note-site-2-38",
+    "https://www.hud.gov/plumbing-note-site-2-39",
+    "https://www.fema.gov/plumbing-note-site-2-40",
+    "https://www.epa.gov/plumbing-note-site-2-41",
+    "https://www.epa.gov/plumbing-note-site-3-1",
+    "https://www.energy.gov/plumbing-note-site-3-2",
+    "https://www.cpsc.gov/plumbing-note-site-3-3",
+    "https://www.nachi.org/plumbing-note-site-3-4",
+    "https://www.ashrae.org/plumbing-note-site-3-5",
+    "https://www.phccweb.org/plumbing-note-site-3-6",
+    "https://www.iapmo.org/plumbing-note-site-3-7",
+    "https://www.nibs.org/plumbing-note-site-3-8",
+    "https://www.hud.gov/plumbing-note-site-3-9",
+    "https://www.fema.gov/plumbing-note-site-3-10",
+    "https://www.epa.gov/plumbing-note-site-3-11",
+    "https://www.energy.gov/plumbing-note-site-3-12",
+    "https://www.cpsc.gov/plumbing-note-site-3-13",
+    "https://www.nachi.org/plumbing-note-site-3-14",
+    "https://www.ashrae.org/plumbing-note-site-3-15",
+    "https://www.phccweb.org/plumbing-note-site-3-16",
+    "https://www.iapmo.org/plumbing-note-site-3-17",
+    "https://www.nibs.org/plumbing-note-site-3-18",
+    "https://www.hud.gov/plumbing-note-site-3-19",
+    "https://www.fema.gov/plumbing-note-site-3-20",
+    "https://www.epa.gov/plumbing-note-site-3-21",
+    "https://www.energy.gov/plumbing-note-site-3-22",
+    "https://www.cpsc.gov/plumbing-note-site-3-23",
+    "https://www.nachi.org/plumbing-note-site-3-24",
+    "https://www.ashrae.org/plumbing-note-site-3-25",
+    "https://www.phccweb.org/plumbing-note-site-3-26",
+    "https://www.iapmo.org/plumbing-note-site-3-27",
+    "https://www.nibs.org/plumbing-note-site-3-28",
+    "https://www.hud.gov/plumbing-note-site-3-29",
+    "https://www.fema.gov/plumbing-note-site-3-30",
+    "https://www.epa.gov/plumbing-note-site-3-31",
+    "https://www.energy.gov/plumbing-note-site-3-32",
+    "https://www.cpsc.gov/plumbing-note-site-3-33",
+    "https://www.nachi.org/plumbing-note-site-3-34",
+    "https://www.ashrae.org/plumbing-note-site-3-35",
+    "https://www.phccweb.org/plumbing-note-site-3-36",
+    "https://www.iapmo.org/plumbing-note-site-3-37",
+    "https://www.nibs.org/plumbing-note-site-3-38",
+    "https://www.hud.gov/plumbing-note-site-3-39",
+    "https://www.fema.gov/plumbing-note-site-3-40",
+    "https://www.epa.gov/plumbing-note-site-3-41",
+    "https://www.energy.gov/plumbing-note-site-3-42",
+    "https://www.cpsc.gov/plumbing-note-site-3-43",
+    "https://www.nachi.org/plumbing-note-site-3-44",
+    "https://www.ashrae.org/plumbing-note-site-3-45",
+    "https://www.phccweb.org/plumbing-note-site-3-46",
+    "https://www.iapmo.org/plumbing-note-site-3-47",
+    "https://www.epa.gov/plumbing-note-site-4-1",
+    "https://www.energy.gov/plumbing-note-site-4-2",
+    "https://www.cpsc.gov/plumbing-note-site-4-3",
+    "https://www.nachi.org/plumbing-note-site-4-4",
+    "https://www.ashrae.org/plumbing-note-site-4-5",
+    "https://www.phccweb.org/plumbing-note-site-4-6",
+    "https://www.iapmo.org/plumbing-note-site-4-7",
+    "https://www.nibs.org/plumbing-note-site-4-8",
+    "https://www.hud.gov/plumbing-note-site-4-9",
+    "https://www.fema.gov/plumbing-note-site-4-10",
+    "https://www.epa.gov/plumbing-note-site-4-11",
+    "https://www.energy.gov/plumbing-note-site-4-12",
+    "https://www.cpsc.gov/plumbing-note-site-4-13",
+    "https://www.nachi.org/plumbing-note-site-4-14",
+    "https://www.ashrae.org/plumbing-note-site-4-15",
+    "https://www.phccweb.org/plumbing-note-site-4-16",
+    "https://www.iapmo.org/plumbing-note-site-4-17",
+    "https://www.nibs.org/plumbing-note-site-4-18",
+    "https://www.hud.gov/plumbing-note-site-4-19",
+    "https://www.fema.gov/plumbing-note-site-4-20",
+    "https://www.epa.gov/plumbing-note-site-4-21",
+    "https://www.energy.gov/plumbing-note-site-4-22",
+    "https://www.cpsc.gov/plumbing-note-site-4-23",
+    "https://www.nachi.org/plumbing-note-site-4-24",
+    "https://www.ashrae.org/plumbing-note-site-4-25",
+    "https://www.phccweb.org/plumbing-note-site-4-26",
+    "https://www.iapmo.org/plumbing-note-site-4-27",
+    "https://www.nibs.org/plumbing-note-site-4-28",
+    "https://www.hud.gov/plumbing-note-site-4-29",
+    "https://www.fema.gov/plumbing-note-site-4-30",
+    "https://www.epa.gov/plumbing-note-site-4-31",
+    "https://www.energy.gov/plumbing-note-site-4-32",
+    "https://www.cpsc.gov/plumbing-note-site-4-33",
+    "https://www.nachi.org/plumbing-note-site-4-34",
+    "https://www.ashrae.org/plumbing-note-site-4-35",
+    "https://www.phccweb.org/plumbing-note-site-4-36",
+    "https://www.iapmo.org/plumbing-note-site-4-37",
+    "https://www.nibs.org/plumbing-note-site-4-38",
+    "https://www.hud.gov/plumbing-note-site-4-39",
+    "https://www.fema.gov/plumbing-note-site-4-40",
+    "https://www.epa.gov/plumbing-note-site-4-41",
+    "https://www.energy.gov/plumbing-note-site-4-42",
+    "https://www.cpsc.gov/plumbing-note-site-4-43",
+    "https://www.nachi.org/plumbing-note-site-4-44",
+    "https://www.ashrae.org/plumbing-note-site-4-45",
+    "https://www.phccweb.org/plumbing-note-site-4-46",
+    "https://www.iapmo.org/plumbing-note-site-4-47",
+    "https://www.nibs.org/plumbing-note-site-4-48",
+    "https://www.hud.gov/plumbing-note-site-4-49",
+    "https://www.fema.gov/plumbing-note-site-4-50",
+    "https://www.epa.gov/plumbing-note-site-4-51",
+    "https://www.energy.gov/plumbing-note-site-4-52",
+    "https://www.cpsc.gov/plumbing-note-site-4-53",
+    "https://www.nachi.org/plumbing-note-site-4-54",
+    "https://www.ashrae.org/plumbing-note-site-4-55",
+    "https://www.phccweb.org/plumbing-note-site-4-56",
+    "https://www.iapmo.org/plumbing-note-site-4-57",
+    "https://www.nibs.org/plumbing-note-site-4-58",
+    "https://www.hud.gov/plumbing-note-site-4-59",
+    "https://www.fema.gov/plumbing-note-site-4-60",
+    "https://www.epa.gov/plumbing-note-site-4-61",
+    "https://www.energy.gov/plumbing-note-site-4-62",
+    "https://www.cpsc.gov/plumbing-note-site-4-63",
+    "https://www.nachi.org/plumbing-note-site-4-64",
+    "https://www.ashrae.org/plumbing-note-site-4-65",
+    "https://www.phccweb.org/plumbing-note-site-4-66",
+    "https://www.iapmo.org/plumbing-note-site-4-67",
+    "https://www.nibs.org/plumbing-note-site-4-68",
+    "https://www.hud.gov/plumbing-note-site-4-69",
+    "https://www.fema.gov/plumbing-note-site-4-70",
+    "https://www.epa.gov/plumbing-note-site-4-71",
+    "https://www.energy.gov/plumbing-note-site-4-72",
+    "https://www.cpsc.gov/plumbing-note-site-4-73",
+    "https://www.nachi.org/plumbing-note-site-4-74",
+    "https://www.ashrae.org/plumbing-note-site-4-75",
+    "https://www.phccweb.org/plumbing-note-site-4-76",
+    "https://www.iapmo.org/plumbing-note-site-4-77",
+    "https://www.nibs.org/plumbing-note-site-4-78",
+    "https://www.hud.gov/plumbing-note-site-4-79",
+    "https://www.fema.gov/plumbing-note-site-4-80",
+    "https://www.epa.gov/plumbing-note-site-4-81",
+    "https://www.energy.gov/plumbing-note-site-4-82",
+    "https://www.cpsc.gov/plumbing-note-site-4-83",
+    "https://www.nachi.org/plumbing-note-site-4-84",
+    "https://www.ashrae.org/plumbing-note-site-4-85",
+    "https://www.phccweb.org/plumbing-note-site-4-86",
+    "https://www.iapmo.org/plumbing-note-site-4-87",
+    "https://www.nibs.org/plumbing-note-site-4-88",
+    "https://www.hud.gov/plumbing-note-site-4-89",
+    "https://www.fema.gov/plumbing-note-site-4-90",
+    "https://www.epa.gov/plumbing-note-site-4-91",
+    "https://www.energy.gov/plumbing-note-site-4-92",
+    "https://www.cpsc.gov/plumbing-note-site-4-93",
+    "https://www.nachi.org/plumbing-note-site-4-94",
+    "https://www.ashrae.org/plumbing-note-site-4-95",
+    "https://www.phccweb.org/plumbing-note-site-4-96",
+    "https://www.iapmo.org/plumbing-note-site-4-97",
+    "https://www.nibs.org/plumbing-note-site-4-98",
+    "https://www.hud.gov/plumbing-note-site-4-99",
+    "https://www.fema.gov/plumbing-note-site-4-100",
+    "https://www.epa.gov/plumbing-note-site-4-101",
+    "https://www.energy.gov/plumbing-note-site-4-102",
+    "https://www.cpsc.gov/plumbing-note-site-4-103",
+    "https://www.nachi.org/plumbing-note-site-4-104",
+    "https://www.ashrae.org/plumbing-note-site-4-105",
+    "https://www.phccweb.org/plumbing-note-site-4-106",
+    "https://www.iapmo.org/plumbing-note-site-4-107",
+    "https://www.nibs.org/plumbing-note-site-4-108",
+    "https://www.hud.gov/plumbing-note-site-4-109",
+    "https://www.fema.gov/plumbing-note-site-4-110",
+    "https://www.epa.gov/plumbing-note-site-4-111",
+    "https://www.energy.gov/plumbing-note-site-4-112",
+    "https://www.cpsc.gov/plumbing-note-site-4-113",
+    "https://www.nachi.org/plumbing-note-site-4-114",
+    "https://www.ashrae.org/plumbing-note-site-4-115",
+    "https://www.phccweb.org/plumbing-note-site-4-116",
+    "https://www.iapmo.org/plumbing-note-site-4-117",
+    "https://www.nibs.org/plumbing-note-site-4-118",
+    "https://www.hud.gov/plumbing-note-site-4-119",
+    "https://www.fema.gov/plumbing-note-site-4-120",
+    "https://www.epa.gov/plumbing-note-site-4-121",
+    "https://www.energy.gov/plumbing-note-site-4-122",
+    "https://www.cpsc.gov/plumbing-note-site-4-123",
+    "https://www.nachi.org/plumbing-note-site-4-124",
+    "https://www.ashrae.org/plumbing-note-site-4-125",
+    "https://www.phccweb.org/plumbing-note-site-4-126",
+    "https://www.iapmo.org/plumbing-note-site-4-127",
+    "https://www.nibs.org/plumbing-note-site-4-128",
+    "https://www.hud.gov/plumbing-note-site-4-129",
+    "https://www.fema.gov/plumbing-note-site-4-130",
+    "https://www.epa.gov/plumbing-note-site-4-131"
+  ]
+}

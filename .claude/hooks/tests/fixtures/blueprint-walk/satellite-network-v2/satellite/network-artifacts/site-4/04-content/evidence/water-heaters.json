@@ -1,0 +1,62 @@
+{
+  "slug": "water-heaters",
+  "meta_description": "Four water heater questions in one place, with Department of Energy figures on tankless operation and on tank and tankless lifespan.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "20608edd0818bfdf",
+      "passage": "According to the Department of Energy, a tankless water heater heats water on demand through a high-output heat exchanger instead of storing it, so it never runs out mid-shower but can throttle when several fixtures run at once."
+    },
+    {
+      "fact_id": "6513c441b2bc300d",
+      "passage": "According to the Department of Energy, tank-style water heaters usually last eight to twelve years, while tankless models can run twenty years or more when the heat exchanger is descaled on schedule."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "What is the anode rod in a water heater?",
+      "target_url": "/water-heaters/what-is-the-anode-rod-in-a-water-heater",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "How often should I flush my tankless water heater?",
+      "target_url": "/water-heaters/how-often-should-i-flush-my-tankless-water-heater",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "Why do I not have hot water?",
+      "target_url": "/water-heaters/why-do-i-not-have-hot-water",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "Why is my water heater making strange noises?",
+      "target_url": "/water-heaters/why-is-my-water-heater-making-strange-noises",
+      "verdict": "YES",
+      "rationale": "Anchor is the child question title and the link goes to that question."
+    },
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Anchor names the linked code title."
+    },
+    {
+      "anchor_text": "NMSU: Water Conservation",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Anchor is the linked page title and the sentence calls it a reference on water use."
+    }
+  ],
+  "anchor_judgments_body_sha256": "8a3c3bc145838828128ede474324bff6571c0a10395e6758e76fdfd48d8e02b3",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "8a3c3bc145838828128ede474324bff6571c0a10395e6758e76fdfd48d8e02b3"
+  }
+}

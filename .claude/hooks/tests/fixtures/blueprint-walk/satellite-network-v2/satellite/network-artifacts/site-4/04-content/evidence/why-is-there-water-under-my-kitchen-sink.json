@@ -1,0 +1,34 @@
+{
+  "slug": "why-is-there-water-under-my-kitchen-sink",
+  "meta_description": "The usual sources of water under a kitchen sink and how to find which one is yours.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "a5622e1700cb1395",
+      "passage": "The Environmental Protection Agency says water under a kitchen sink usually comes from a loose trap slip joint, a weeping supply connection, or the garbage disposal discharge gasket, each found by drying the cabinet and watching where the first drop forms."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "d87a4b816788debc526f644edc5e6d8c7e0d63137c03eb8330d308df22b40c8d",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "d87a4b816788debc526f644edc5e6d8c7e0d63137c03eb8330d308df22b40c8d"
+  }
+}

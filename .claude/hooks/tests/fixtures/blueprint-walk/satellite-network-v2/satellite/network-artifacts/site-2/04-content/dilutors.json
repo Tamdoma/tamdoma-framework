@@ -1,0 +1,384 @@
+{
+ "dilutor_count_range": {
+  "max": 4,
+  "min": 2
+ },
+ "generated_at": "2026-05-10T12:00:00.000Z",
+ "mode": "production",
+ "pages": [
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Lead in Drinking Water | US EPA",
+     "url": "https://www.epa.gov/lead/lead-drinking-water",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "home"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "leak-detection-services"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Lead in Drinking Water | US EPA",
+     "url": "https://www.epa.gov/lead/lead-drinking-water",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "tank-water-heater-sizing"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "water-heater-installers"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "drain-specialists"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "cottonwood-plumbing-drain"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "copper-state-rooter"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "sonoran-flow-works"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "desert-line-plumbing"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "catalina-pipe-services"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Lead in Drinking Water | US EPA",
+     "url": "https://www.epa.gov/lead/lead-drinking-water",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "old-pueblo-drain-co"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "saguaro-mechanical"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "mission-district-plumbing"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+     "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    }
+   ],
+   "slug": "standard-vs-high-efficiency-heaters"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "acoustic-vs-infrared-leak-detection"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "licensed-bonded-and-insured"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "contact"
+  },
+  {
+   "dilutors": [
+    {
+     "source": "fresh",
+     "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+     "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+     "verified_at": "2026-05-10T12:00:00.000Z"
+    },
+    {
+     "source": "fresh",
+     "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+     "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+     "verified_at": "2026-11-04T00:00:00.000Z"
+    }
+   ],
+   "slug": "thank-you"
+  }
+ ],
+ "schema_version": "0.1.0",
+ "site_id": "site-2"
+}

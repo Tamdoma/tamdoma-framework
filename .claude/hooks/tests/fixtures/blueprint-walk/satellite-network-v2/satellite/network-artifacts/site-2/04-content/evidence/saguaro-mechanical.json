@@ -1,0 +1,56 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "saguaro-mechanical",
+  "meta_description": "Saguaro Mechanical in Tucson: its Google rating and review count, reasons to consider it and reasons for caution, and where it falls among the alternatives.",
+  "applied_ideas": [],
+  "claim_bindings": [
+    {
+      "claim": "carries a 4.1 Google rating",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "across 233 reviews",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962",
+      "anchor_text": "overview of tankless or demand-type water heaters",
+      "verdict": "YES",
+      "rationale": "The anchor repeats the topic of the linked Department of Energy page, offered as framing for questions about equipment."
+    },
+    {
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "anchor_text": "ASPE Pipeline's report on the WaterSense faucet specification",
+      "verdict": "YES",
+      "rationale": "The anchor names the publisher and topic of the linked ASPE Pipeline article on the faucet labeling standard."
+    },
+    {
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "anchor_text": "factsheet on WaterSense labeled bathroom sink faucets",
+      "verdict": "YES",
+      "rationale": "The anchor names the subject of the linked EPA factsheet, which describes the labeled products."
+    }
+  ],
+  "anchor_judgments_body_sha256": "95129a8272f92ec8e4f6015e6e3d3bbf7ed4b4e3dae8e672435102264ca37615",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "95129a8272f92ec8e4f6015e6e3d3bbf7ed4b4e3dae8e672435102264ca37615"
+  }
+}

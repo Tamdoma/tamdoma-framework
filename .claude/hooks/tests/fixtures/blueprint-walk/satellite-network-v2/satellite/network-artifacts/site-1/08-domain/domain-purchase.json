@@ -1,0 +1,20 @@
+{
+  "_schema_version": "1.0.0",
+  "_purchase_run_id": "fixture-purchase-site-1",
+  "network_id": "walk-net-2026-q1",
+  "site_id": "site-1",
+  "domain": "valleyrouteplumbing.example",
+  "cf_assigned_hosting_account_id": "acct-fixture-site-1",
+  "cf_assigned_hosting_account_label": "cf-fixture-a",
+  "slug_generation_seed": "d8412be219b837ccb72bccb8afaa2a5f3161a674ba8ff1fad679be1f981e26bb",
+  "slug_type": "operator-supplied",
+  "status": "domain_ready",
+  "approval": {
+    "approved_at": "2026-05-10T12:00:00.000Z",
+    "approved_by": "fixture-operator",
+    "registration_cost": 10.44,
+    "currency": "USD"
+  },
+  "candidates_filtered_pre_approval": [],
+  "phase_log": []
+}

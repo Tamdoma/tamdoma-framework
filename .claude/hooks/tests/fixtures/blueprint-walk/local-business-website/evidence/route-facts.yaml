@@ -1,0 +1,11 @@
+pages:
+  - route: /
+    template_type: home
+    page_role: primary
+    stem: home
+    services: []
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: no_read

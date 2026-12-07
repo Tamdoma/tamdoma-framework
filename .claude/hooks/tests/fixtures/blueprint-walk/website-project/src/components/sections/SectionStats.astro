@@ -1,0 +1,26 @@
+---
+interface Stat {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  className?: string;
+  stats?: Stat[];
+}
+
+const { className, stats } = Astro.props;
+---
+<section class={className}>
+  <slot />
+  {stats && (
+    <dl class="stats">
+      {stats.map((stat) => (
+        <div class="stat">
+          <dt>{stat.value}</dt>
+          <dd>{stat.label}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+</section>

@@ -1,0 +1,2922 @@
+{
+  "provenance": {
+    "target_host": "modernmedicalfl.com"
+  },
+  "site": "https://modernmedicalfl.com",
+  "site_slug": "modernmedicalfl-com",
+  "manifest_path": ".temp/modernmedicalfl-core-partial/staging/manifest.json",
+  "crawl": {
+    "run_id": "2026-10-18T11-03-29Z-d91f1b47",
+    "crawl_start": "2026-10-18T11-03-36Z",
+    "crawl_end": "2026-10-18T11-08-37Z",
+    "export_tier": "core",
+    "sf_version": "24.3",
+    "status": "complete",
+    "url_count": 152,
+    "structured_data_extraction": "enabled"
+  },
+  "artifacts": {
+    "manifest_declared": [
+      "crawl_overview.csv",
+      "internal_all.csv",
+      "response_codes_client_error_(4xx).csv"
+    ],
+    "raw_only": [],
+    "unmatched": [],
+    "match_warnings": []
+  },
+  "handlers": [
+    {
+      "handler": "internal-all",
+      "source_file": "internal_all.csv",
+      "status": "processed",
+      "rows": 152,
+      "html_rows": 57,
+      "findings": 2,
+      "fallback_surfaces": {
+        "page-titles": 0,
+        "meta-description": 0,
+        "h1": 0,
+        "canonicals": 0,
+        "directives": 0
+      }
+    },
+    {
+      "handler": "response-codes-4xx",
+      "source_file": "response_codes_client_error_(4xx).csv",
+      "status": "processed",
+      "rows": 1,
+      "findings": 1
+    },
+    {
+      "handler": "crawl-overview",
+      "source_file": "crawl_overview.csv",
+      "status": "processed",
+      "rows": 528,
+      "findings": 1
+    },
+    {
+      "handler": "response-codes-5xx",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "page-titles",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "meta-description",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "h1",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "h2",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "canonicals",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "directives",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "images-missing-alt",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "images-all",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "structured-data",
+      "source_file": null,
+      "status": "absent_conditional_gap",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "sitemaps",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "security",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "security-missing-header",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "url",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "content",
+      "source_file": null,
+      "status": "absent_conditional_gap",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "pagination",
+      "source_file": null,
+      "status": "absent_conditional_gap",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "hreflang",
+      "source_file": null,
+      "status": "absent_conditional_gap",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "javascript",
+      "source_file": null,
+      "status": "absent_conditional_gap",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "redirect-all",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "redirect-chains",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "structured-data-detail",
+      "source_file": null,
+      "status": "absent_not_in_bundle",
+      "rows": 0,
+      "findings": 0
+    },
+    {
+      "handler": "pagespeed",
+      "source_file": "pagespeed-ranked.json",
+      "status": "absent_run_artifact",
+      "rows": 0,
+      "findings": 1
+    },
+    {
+      "handler": "schema-values",
+      "source_file": "schema-values.json",
+      "status": "absent_run_artifact",
+      "rows": 0,
+      "findings": 1
+    }
+  ],
+  "findings": [
+    {
+      "id": "SF-0001",
+      "handler": "internal-all",
+      "category": "crawl-depth",
+      "scope": "site",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "html_pages_by_crawl_depth": {
+          "0": 1,
+          "1": 55,
+          "2": 1
+        },
+        "max_crawl_depth": 2,
+        "pages_at_max_depth": [
+          "https://modernmedicalfl.com/dermaplaning-st-petersburg/"
+        ]
+      }
+    },
+    {
+      "id": "SF-0002",
+      "handler": "internal-all",
+      "category": "inlinks",
+      "address": "https://modernmedicalfl.com/dermaplaning-st-petersburg/",
+      "source_file": "internal_all.csv",
+      "evidence": {
+        "inlinks": 12,
+        "unique_inlinks": 7,
+        "site_max_unique_inlinks": 57,
+        "crawl_depth": 2,
+        "indexability": "Indexable",
+        "rule": "unique inlinks below half the site maximum",
+        "note": "linking pages not listed: Links:All Inlinks is not in this core-tier bundle"
+      },
+      "metrics": {
+        "unique_inlinks": 7
+      }
+    },
+    {
+      "id": "SF-0003",
+      "handler": "response-codes-4xx",
+      "category": "http-status",
+      "address": "https://www.youtube-nocookie.com/channel/UCawkLpoShH7VZv5UVehNxxQ",
+      "source_file": "response_codes_client_error_(4xx).csv",
+      "evidence": {
+        "status_code": 404,
+        "status": "Not Found",
+        "inlinks": 6,
+        "internal": false,
+        "content_type": "text/html; charset=utf-8"
+      },
+      "metrics": {
+        "status_code": 404
+      }
+    },
+    {
+      "id": "SF-0004",
+      "handler": "crawl-overview",
+      "category": "site-overview",
+      "scope": "site",
+      "source_file": "crawl_overview.csv",
+      "evidence": {
+        "Header": {
+          "Site Crawled": "https://modernmedicalfl.com/",
+          "Start Date": "2026-10-18",
+          "Start Time": "04:03:48",
+          "Last Modified Date": "2026-10-18",
+          "Last Modified Time": "04:08:25",
+          "Elapsed": "00:04:35",
+          "Report Date": "2026-10-18",
+          "Report Time": "04:08:35"
+        },
+        "Summary": {
+          "Total URLs Encountered": "384",
+          "Total URLs Crawled": "325",
+          "Total Internal blocked by robots.txt": "0",
+          "Total External blocked by robots.txt": "59",
+          "URLs Displayed": "384",
+          "Total Internal URLs": "152",
+          "Total External URLs": "232",
+          "Total Internal Indexable URLs": "152",
+          "Total Internal Non-Indexable URLs": "0"
+        },
+        "Internal": {
+          "All": "152",
+          "HTML": "57",
+          "JavaScript": "4",
+          "CSS": "1",
+          "Images": "89",
+          "Media": "0",
+          "Fonts": "0",
+          "XML": "1",
+          "PDF": "0",
+          "Plugins": "0",
+          "Other": "0",
+          "Unknown": "0"
+        },
+        "External": {
+          "All": "232",
+          "HTML": "25",
+          "JavaScript": "78",
+          "CSS": "7",
+          "Images": "27",
+          "Media": "0",
+          "Fonts": "13",
+          "XML": "0",
+          "PDF": "0",
+          "Plugins": "0",
+          "Other": "23",
+          "Unknown": "59"
+        },
+        "Security": {
+          "All": "152",
+          "HTTP URLs": "0",
+          "HTTPS URLs": "152",
+          "Mixed Content": "0",
+          "Form URL Insecure": "0",
+          "Form on HTTP URL": "0",
+          "Unsafe Cross-Origin Links": "6",
+          "Protocol-Relative Resource Links": "0",
+          "Missing HSTS Header": "0",
+          "Missing Content-Security-Policy Header": "152",
+          "Missing X-Content-Type-Options Header": "0",
+          "Missing X-Frame-Options Header": "0",
+          "Missing Secure Referrer-Policy Header": "0",
+          "Bad Content Type": "0"
+        },
+        "Response Codes": {
+          "All": "384",
+          "Blocked by Robots.txt": "59",
+          "Blocked Resource": "59",
+          "No Response": "0",
+          "Success (2xx)": "319",
+          "Redirection (3xx)": "5",
+          "Redirection (JavaScript)": "0",
+          "Redirection (Meta Refresh)": "0",
+          "Redirection (HTTP Refresh)": "0",
+          "Client Error (4xx)": "1",
+          "Server Error (5xx)": "0",
+          "Internal All": "152",
+          "Internal Blocked by Robots.txt": "0",
+          "Internal Blocked Resource": "0",
+          "Internal No Response": "0",
+          "Internal Success (2xx)": "152",
+          "Internal Redirection (3xx)": "0",
+          "Internal Redirection (JavaScript)": "0",
+          "Internal Redirection (Meta Refresh)": "0",
+          "Internal Redirection (HTTP Refresh)": "0",
+          "Internal Redirect Chain": "0",
+          "Internal Redirect Loop": "0",
+          "Internal Client Error (4xx)": "0",
+          "Internal Server Error (5xx)": "0",
+          "External All": "232",
+          "External Blocked by Robots.txt": "59",
+          "External Blocked Resource": "59",
+          "External No Response": "0",
+          "External Success (2xx)": "167",
+          "External Redirection (3xx)": "5",
+          "External Redirection (JavaScript)": "0",
+          "External Redirection (Meta Refresh)": "0",
+          "External Redirection (HTTP Refresh)": "0",
+          "External Client Error (4xx)": "1",
+          "External Server Error (5xx)": "0"
+        },
+        "URL": {
+          "All": "152",
+          "Non ASCII Characters": "0",
+          "Underscores": "0",
+          "Uppercase": "0",
+          "Multiple Slashes": "0",
+          "Repetitive Path": "0",
+          "Contains Space": "0",
+          "Internal Search": "0",
+          "Parameters": "0",
+          "Broken Bookmark": "0",
+          "GA Tracking Parameters": "0",
+          "Over 115 Characters": "0"
+        },
+        "Page Titles": {
+          "All": "57",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 60 Characters": "0",
+          "Below 30 Characters": "0",
+          "Over 561 Pixels": "0",
+          "Below 200 Pixels": "0",
+          "Same as H1": "0",
+          "Multiple": "0",
+          "Outside <head>": "0"
+        },
+        "Meta Description": {
+          "All": "57",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 155 Characters": "0",
+          "Below 70 Characters": "0",
+          "Over 985 Pixels": "0",
+          "Below 400 Pixels": "0",
+          "Multiple": "0",
+          "Outside <head>": "0"
+        },
+        "Meta Keywords": {
+          "All": "57",
+          "Missing": "57",
+          "Duplicate": "0",
+          "Multiple": "0"
+        },
+        "H1": {
+          "All": "57",
+          "Missing": "0",
+          "Duplicate": "0",
+          "Over 70 Characters": "0",
+          "Multiple": "0",
+          "Alt Text in H1": "0",
+          "Non-Sequential": "0"
+        },
+        "H2": {
+          "All": "57",
+          "Missing": "0",
+          "Duplicate": "4",
+          "Over 70 Characters": "0",
+          "Multiple": "57",
+          "Non-Sequential": "0"
+        },
+        "Content": {
+          "All": "57",
+          "Exact Duplicates": "0",
+          "Near Duplicates": "0",
+          "Semantically Similar": "0",
+          "Low Relevance Content": "0",
+          "Low Content Pages": "2",
+          "Soft 404 Pages": "0",
+          "Spelling Errors": "0",
+          "Grammar Errors": "0",
+          "Readability Difficult": "0",
+          "Readability Very Difficult": "0",
+          "Lorem Ipsum Placeholder": "0"
+        },
+        "Images": {
+          "All": "116",
+          "Over 100 kB": "30",
+          "Missing Alt Text": "20",
+          "Missing Alt Attribute": "0",
+          "Alt Text Over 100 Characters": "0",
+          "Background Images": "0",
+          "Incorrectly Sized Images": "0",
+          "Missing Size Attributes": "63"
+        },
+        "Canonicals": {
+          "All": "57",
+          "Contains Canonical": "57",
+          "Self Referencing": "57",
+          "Canonicalised": "0",
+          "Missing": "0",
+          "Multiple": "0",
+          "Multiple Conflicting": "0",
+          "Non-Indexable Canonical": "0",
+          "Canonical Is Relative": "0",
+          "Unlinked": "0",
+          "Invalid Attribute In Annotation": "0",
+          "Contains Fragment URL": "0",
+          "Outside <head>": "0"
+        },
+        "Pagination": {
+          "All": "57",
+          "Contains Pagination": "0",
+          "First Page": "0",
+          "Paginated 2+ Pages": "0",
+          "Pagination URL Not in Anchor Tag": "0",
+          "Non-200 Pagination URLs": "0",
+          "Unlinked Pagination URLs": "0",
+          "Non-Indexable": "0",
+          "Multiple Pagination URLs": "0",
+          "Pagination Loop": "0",
+          "Sequence Error": "0"
+        },
+        "Directives": {
+          "All": "152",
+          "Index": "0",
+          "Noindex": "0",
+          "Follow": "0",
+          "Nofollow": "0",
+          "None": "0",
+          "NoArchive": "0",
+          "NoSnippet": "0",
+          "Max-Snippet": "0",
+          "Max-Image-Preview": "0",
+          "Max-Video-Preview": "0",
+          "NoODP": "0",
+          "NoYDIR": "0",
+          "NoImageIndex": "0",
+          "NoTranslate": "0",
+          "Unavailable_After": "0",
+          "Refresh": "0",
+          "Outside <head>": "0"
+        },
+        "Hreflang": {
+          "All": "57",
+          "Contains hreflang": "0",
+          "Non-200 hreflang URLs": "0",
+          "Unlinked hreflang URLs": "0",
+          "Missing Return Links": "0",
+          "Inconsistent Language & Region Return Links": "0",
+          "Non-Canonical Return Links": "0",
+          "Noindex Return Links": "0",
+          "Incorrect Language & Region Codes": "0",
+          "Multiple Entries": "0",
+          "Missing Self Reference": "0",
+          "Not Using Canonical": "0",
+          "Missing X-Default": "0",
+          "Missing": "0",
+          "Outside <head>": "0"
+        },
+        "JavaScript": {
+          "All": "57",
+          "Pages with Blocked Resources": "57",
+          "Contains JavaScript Links": "10",
+          "Contains JavaScript Content": "57",
+          "Noindex Only in Original HTML": "0",
+          "Nofollow Only in Original HTML": "0",
+          "Canonical Only in Rendered HTML": "0",
+          "Canonical Mismatch": "0",
+          "Page Title Only in Rendered HTML": "0",
+          "Page Title Updated by JavaScript": "0",
+          "Meta Description Only in Rendered HTML": "0",
+          "Meta Description Updated by JavaScript": "0",
+          "H1 Only in Rendered HTML": "0",
+          "H1 Updated by JavaScript": "0",
+          "Uses Old AJAX Crawling Scheme URLs": "0",
+          "Uses Old AJAX Crawling Scheme Meta Fragment Tag": "0",
+          "Pages with JavaScript Errors": "0",
+          "Pages with JavaScript Warnings": "0",
+          "Pages with Chrome Issues": "0"
+        },
+        "Links": {
+          "All": "57",
+          "Pages With Uncrawlable Internal Outlinks": "0",
+          "Pages With High Crawl Depth": "0",
+          "Pages Without Internal Outlinks": "0",
+          "Internal Nofollow Outlinks": "0",
+          "Internal Outlinks With No Anchor Text": "0",
+          "Non-Descriptive Anchor Text In Internal Outlinks": "0",
+          "Pages With High External Outlinks": "0",
+          "Pages With High Internal Outlinks": "0",
+          "Follow & Nofollow Internal Inlinks To Page": "0",
+          "Internal Nofollow Inlinks Only": "0",
+          "Outlinks To Localhost": "0",
+          "Non-Indexable Page Inlinks Only": "0"
+        },
+        "AMP": {
+          "All": "0",
+          "Non-200 Response": "0",
+          "Missing Non-AMP Return Link": "0",
+          "Missing Canonical to Non-AMP": "0",
+          "Non-Indexable Canonical": "0",
+          "Indexable": "0",
+          "Non-Indexable": "0",
+          "Missing <html amp> Tag": "0",
+          "Missing/Invalid <!doctype html> Tag": "0",
+          "Missing <head> Tag": "0",
+          "Missing <body> Tag": "0",
+          "Missing Canonical": "0",
+          "Missing/Invalid <meta charset> Tag": "0",
+          "Missing/Invalid <meta viewport> Tag": "0",
+          "Missing/Invalid AMP Script": "0",
+          "Missing/Invalid AMP Boilerplate": "0",
+          "Contains Disallowed HTML": "0",
+          "Other Validation Errors": "0"
+        },
+        "Structured Data": {
+          "All": "57",
+          "Contains Structured Data": "57",
+          "Missing": "0",
+          "Validation Errors": "0",
+          "Validation Warnings": "0",
+          "Rich Result Validation Errors": "0",
+          "Rich Result Validation Warnings": "57",
+          "Parse Errors": "0",
+          "Microdata URLs": "0",
+          "JSON-LD URLs": "57",
+          "RDFa URLs": "0",
+          "Rich Result Feature Detected": "57"
+        },
+        "Sitemaps": {
+          "All": "58",
+          "URLs in Sitemap": "0",
+          "URLs not in Sitemap": "0",
+          "Orphan URLs": "0",
+          "Non-Indexable URLs in Sitemap": "0",
+          "URLs in Multiple Sitemaps": "0",
+          "XML Sitemap with over 50k URLs": "0",
+          "XML Sitemap over 50MB": "0"
+        },
+        "PageSpeed": {
+          "All": "57",
+          "Document Request Latency": "0",
+          "LCP Request Discovery": "0",
+          "Render Blocking Requests": "0",
+          "Network Dependency Tree": "0",
+          "Use Efficient Cache Lifetimes": "0",
+          "Layout Shift Culprits": "0",
+          "Optimize DOM Size": "0",
+          "Improve Image Delivery": "0",
+          "Forced Reflow": "0",
+          "Legacy JavaScript": "0",
+          "Duplicated JavaScript": "0",
+          "Font Display": "0",
+          "Avoid Enormous Network Payloads": "0",
+          "Minify CSS": "0",
+          "Minify JavaScript": "0",
+          "Reduce Unused CSS": "0",
+          "Reduce Unused JavaScript": "0",
+          "Reduce JavaScript Execution Time": "0",
+          "Minimize Main-Thread Work": "0",
+          "Request Errors": "0"
+        },
+        "Mobile": {
+          "All": "57",
+          "Viewport Not Set": "0",
+          "Target Size": "0",
+          "Content Not Sized Correctly": "0",
+          "Illegible Font Size": "0",
+          "Contains Unsupported Plugins": "0",
+          "Mobile Alternate Link": "0"
+        },
+        "Accessibility": {
+          "All": "57",
+          "Accessibility Score Poor": "0",
+          "Accessibility Score Needs Improvement": "0",
+          "Accessibility Score Good": "0",
+          "WCAG 2.0 A Violation": "0",
+          "WCAG 2.0 AA Violation": "0",
+          "WCAG 2.0 AAA Violation": "0",
+          "WCAG 2.1 AA Violation": "0",
+          "WCAG 2.2 AA Violation": "0",
+          "Best Practice Violation": "0",
+          "Accesskey Attribute Value Must Be Unique": "0",
+          "Ensure Elements Marked Presentational Are Ignored": "0",
+          "Elements Must Not Have Tabindex Greater Than Zero": "0",
+          "Scrollable Region Requires Keyboard Access": "0",
+          "Skip-link Target Should Exist & Be Focusable": "0",
+          "Required ARIA Attributes Must Be Provided": "0",
+          "Role=text Should Have No Focusable Descendants": "0",
+          "ARIA Attribute Must Be Used As Specified For Role": "0",
+          "ARIA Attributes Require Valid Values": "0",
+          "ARIA Attributes Require Valid Names": "0",
+          "ARIA Commands Require Accessible Name": "0",
+          "ARIA Dialog & Alertdialog Require Accessible Name": "0",
+          "ARIA Input Fields Require Accessible Name": "0",
+          "ARIA Meter Nodes Require Accessible Name": "0",
+          "ARIA Progressbar Nodes Require Accessible Name": "0",
+          "ARIA Role Should Be Appropriate For Element": "0",
+          "ARIA Roles Must Be Contained By Required Parent": "0",
+          "ARIA Roles Require Valid Values": "0",
+          "ARIA Toggle Fields Require Accessible Name": "0",
+          "ARIA Tooltip Nodes Require Accessible Name": "0",
+          "ARIA Treeitem Nodes Require Accessible Name": "0",
+          "Certain ARIA Roles Must Contain Specific Children": "0",
+          "Deprecated ARIA Roles Must Not Be Used": "0",
+          "Aria-braille Require Non-braille Equivalent": "0",
+          "Aria-hidden Elements Contains Focusable Elements": "0",
+          "Aria-hidden=true Must Not Be Used In <body>": "0",
+          "Elements Must Only Use Permitted ARIA Attributes": "0",
+          "Elements Must Use Allowed ARIA Attributes": "0",
+          "IDs Used In ARIA & Labels Must Be Unique": "0",
+          "Page Requires Means To Bypass Repeated Blocks": "0",
+          "All Page Content Must Be Contained By Landmarks": "0",
+          "Page Requires One Main Landmark": "0",
+          "Page Must Not Have More Than One Banner Landmark": "0",
+          "Banner Landmark Must Not Be In Another Landmark": "0",
+          "Page Must Not Have Multiple Contentinfo Landmarks": "0",
+          "Page Requires At Most One Main Landmark": "0",
+          "Complementary Landmarks & Asides Must Be Top Level": "0",
+          "Contentinfo Landmark Must Be Top Level Landmark": "0",
+          "Main Landmark Must Not Be In Another Landmark": "0",
+          "Landmarks Require Unique Role Or Accessible Name": "0",
+          "Form Field Must Not Have Multiple Label Elements": "0",
+          "Form <input> Elements Require Labels": "0",
+          "Form Elements Should Have Visible Label": "0",
+          "Autocomplete Attribute Must Be Used Correctly": "0",
+          "Frames Require Title Attribute": "0",
+          "Frames Require Unique Title Attribute": "0",
+          "Frames Should Be Tested With axe-core": "0",
+          "Frames With Focusable Content Must Not Use tabindex=-1": "0",
+          "Page Must Contain <title>": "0",
+          "Page Must Contain <h1>": "0",
+          "Heading Levels Should Only Increase By One": "0",
+          "Headings Should Not Be Empty": "0",
+          "Meta Viewport Should Allow Zoom & Scale Up to 500%": "0",
+          "Meta Viewport Zoom & Scaling Disabled": "0",
+          "HTML Element Lang Attribute Value Must Be Valid": "0",
+          "HTML Element Requires Lang Attribute": "0",
+          "HTML Lang & XML Lang Value Should Match": "0",
+          "Lang Attribute Requires Valid Value": "0",
+          "Delayed Meta Refresh Must Not Be Used": "0",
+          "Timed Meta Refresh Must Not Exist": "0",
+          "Image Button Requires Alternate Text": "0",
+          "Images Require Alternate Text": "0",
+          "<object> Elements Require Alternate Text": "0",
+          "Active <area> Elements Require Alternate Text": "0",
+          "Alt Text Should Not Be Repeated As Text": "0",
+          "Elements Marked role=img Require Alternate Text": "0",
+          "SVG Images & Graphics Require Accessible Text": "0",
+          "Server-Side Image Maps Must Not Be Used": "0",
+          "<video> Elements Require <track> For Captions": "0",
+          "<video> or <audio> Elements Must Not Auto-play": "0",
+          "Buttons Require Discernible Text": "0",
+          "Input Buttons Require Discernible Text": "0",
+          "Inline Text Spacing Must Be Adjustable": "0",
+          "Links Must Be Distinguishable": "0",
+          "Links Require Discernible Text": "0",
+          "Links With Same Accessible Name": "0",
+          "Select Element Requires Accessible Name": "0",
+          "Summary Elements Require Discernible Text": "0",
+          "Deprecated <marquee> Element Must Not Be Used": "0",
+          "<blink> Elements Deprecated & Must Not Be Used": "0",
+          "Text Requires Higher Color Contrast Ratio": "0",
+          "Text Requires Higher Color Contrast to Background": "0",
+          "Touch Targets Require Sufficient Size & Spacing": "0",
+          "Interactive Controls Must Not Be Nested": "0",
+          "List Items Must Be Contained In List Elements": "0",
+          "Lists Must Only Contain <li> Content Elements": "0",
+          "<dl> Must Only Have Ordered <dt> & <dd> Groups": "0",
+          "<dt> & <dd> Elements Must Be Contained by <dl>": "0",
+          "<th> Element Requires Associated Data Cells": "0",
+          "Table Header Attr Must Refer To Cell In Same Table": "0",
+          "Table Headers Require Discernible Text": "0",
+          "Table With Identical Summary & Caption Text": "0",
+          "Scope Attribute Should Be Used Correctly On Tables": "0"
+        },
+        "Custom Search": {
+          "All": "57"
+        },
+        "Custom Extraction": {
+          "All": "57"
+        },
+        "Custom JavaScript": {
+          "All": "152"
+        },
+        "Analytics": {
+          "All": "57",
+          "Sessions Above 0": "0",
+          "Bounce Rate Above 70%": "0",
+          "No GA Data": "0",
+          "Non-Indexable with GA Data": "0",
+          "Orphan URLs": "0"
+        },
+        "Search Console": {
+          "All": "57",
+          "Clicks Above 0": "0",
+          "No Search Analytics Data": "0",
+          "Non-Indexable with Search Analytics Data": "0",
+          "Orphan URLs": "0",
+          "URL is Not on Google": "0",
+          "Indexable URL Not Indexed": "0",
+          "URL is on Google But Has Issues": "0",
+          "User-Declared Canonical Not Selected": "0",
+          "Page is Not Mobile Friendly": "0",
+          "AMP URL Invalid": "0",
+          "Rich Result Invalid": "0"
+        },
+        "Validation": {
+          "All": "152",
+          "Invalid HTML Elements in <head>": "0",
+          "<body> Element Preceding <html>": "0",
+          "<head> Not First In <html> Element": "0",
+          "Missing <head> Tag": "0",
+          "Multiple <head> Tags": "0",
+          "Missing <body> Tag": "0",
+          "Multiple <body> Tags": "0",
+          "HTML Document Over 2MB": "0",
+          "Resource Over 2MB": "0",
+          "High Carbon Rating": "0"
+        },
+        "Link Metrics": {
+          "All": "57"
+        },
+        "AI": {
+          "All": "152"
+        },
+        "Depth (Clicks from Start URL)": {
+          "0": "1",
+          "1": "55",
+          "2": "1",
+          "3": "0",
+          "4": "0",
+          "5": "0",
+          "6": "0",
+          "7": "0",
+          "8": "0",
+          "9": "0",
+          "10+": "0"
+        },
+        "Inlinks (Top 20 URLs)": {
+          "https://modernmedicalfl.com/shockwave-therapy-st-petersburg/": "57",
+          "https://modernmedicalfl.com/acne-facial-st-petersburg/": "57",
+          "https://modernmedicalfl.com/community-support/": "57",
+          "https://modernmedicalfl.com/privacy-policy/": "57",
+          "https://modernmedicalfl.com/body-contouring-st-petersburg/": "57",
+          "https://modernmedicalfl.com/xeomin-st-petersburg/": "57",
+          "https://modernmedicalfl.com/videos/": "57",
+          "https://modernmedicalfl.com/monthly-specials/": "57",
+          "https://modernmedicalfl.com/rha-fillers-st-petersburg/": "57",
+          "https://modernmedicalfl.com/juvederm-volbella-st-petersburg/": "57",
+          "https://modernmedicalfl.com/fat-dissolver-st-petersburg/": "57",
+          "https://modernmedicalfl.com/juvederm-voluma-st-petersburg/": "57",
+          "https://modernmedicalfl.com/skin-laser-facials-st-petersburg/": "57",
+          "https://modernmedicalfl.com/laser-treatments-st-petersburg/": "57",
+          "https://modernmedicalfl.com/weight-loss-clinic-st-petersburg/": "57",
+          "https://modernmedicalfl.com/morpheus-st-petersburg/": "57",
+          "https://modernmedicalfl.com/skin-care-treatments-st-petersburg/": "57",
+          "https://modernmedicalfl.com/hydrafacial-st-petersburg/": "57",
+          "https://modernmedicalfl.com/facials-st-petersburg/": "57",
+          "https://modernmedicalfl.com/recognition/": "57"
+        },
+        "Response Time (Seconds)": {
+          "1": "143",
+          "2": "0",
+          "3": "1",
+          "4": "0",
+          "5": "0",
+          "6": "0",
+          "7": "0",
+          "8": "0",
+          "9": "0",
+          "10": "0",
+          "11": "8"
+        }
+      }
+    },
+    {
+      "id": "SF-0005",
+      "handler": "structured-data",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "structured_data_all.csv",
+      "evidence": {
+        "reason": "conditional export absent from bundle (export_tier core)",
+        "pattern_family": [
+          "structured_data_all"
+        ]
+      }
+    },
+    {
+      "id": "SF-0006",
+      "handler": "content",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "content_all.csv",
+      "evidence": {
+        "reason": "conditional export absent from bundle (export_tier core)",
+        "pattern_family": [
+          "content_all"
+        ]
+      }
+    },
+    {
+      "id": "SF-0007",
+      "handler": "pagination",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "pagination_all.csv",
+      "evidence": {
+        "reason": "conditional export absent from bundle (export_tier core)",
+        "pattern_family": [
+          "pagination_all"
+        ]
+      }
+    },
+    {
+      "id": "SF-0008",
+      "handler": "hreflang",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "hreflang_all.csv",
+      "evidence": {
+        "reason": "conditional export absent from bundle (export_tier core)",
+        "pattern_family": [
+          "hreflang_all"
+        ]
+      }
+    },
+    {
+      "id": "SF-0009",
+      "handler": "javascript",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "javascript_all.csv",
+      "evidence": {
+        "reason": "conditional export absent from bundle (export_tier core)",
+        "pattern_family": [
+          "javascript_all"
+        ]
+      }
+    },
+    {
+      "id": "SF-0010",
+      "handler": "pagespeed",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "pagespeed-ranked.json",
+      "evidence": {
+        "reason": "run artifact pagespeed-ranked.json absent from crawl root"
+      }
+    },
+    {
+      "id": "SF-0011",
+      "handler": "schema-values",
+      "category": "data_not_available",
+      "scope": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "reason": "run artifact schema-values.json absent from crawl root while structured_data_extraction is enabled"
+      }
+    }
+  ],
+  "page_inventory": {
+    "crawl_root": "<consumer>/.temp/modernmedicalfl-core-partial/staging",
+    "site": "https://modernmedicalfl.com/",
+    "crawl_date": "2026-10-18T11-08-37Z",
+    "manifest_status": "complete",
+    "rooted_at_site_root": true,
+    "source_file": "internal_all.csv",
+    "pages": [
+      {
+        "address": "https://modernmedicalfl.com/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/"
+        },
+        "title": "St. Petersburg Medical Spa - Modern Medical Aesthetics",
+        "h1": "Modern Medical Aesthetics",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/_astro/MobileNav.CfW79ghn.js",
+        "status_code": 200,
+        "content_type": "text/javascript",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/_astro/render.CN7N_s3G.js",
+        "status_code": 200,
+        "content_type": "text/javascript",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/_astro/_slug_.DGkuPPTX.css",
+        "status_code": 200,
+        "content_type": "text/css",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/filler-injection-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/pages/anniversary-block-party-flyer.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/brand/logo-modern-medical-aesthetics.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/reception-chairs-wide.jpg",
+        "status_code": 200,
+        "content_type": "image/jpeg",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/_astro/client.svelte.BDAPsqDM.js",
+        "status_code": 200,
+        "content_type": "text/javascript",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/brand-film-poster.jpg",
+        "status_code": 200,
+        "content_type": "image/jpeg",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/team-lineup-hero-dark.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/team/bailey-strickland-laser-device.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/mother-daughter-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/sitemap.xml",
+        "status_code": 200,
+        "content_type": "application/xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/prf-ez-gel-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/prf-ez-gel-st-petersburg/"
+        },
+        "title": "PRF EZ Gel St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "PRF EZ Gel in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/prf-ez-gel-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/terms-and-conditions/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/terms-and-conditions/"
+        },
+        "title": "Terms & Conditions - Modern Medical Aesthetics",
+        "h1": "Terms & Conditions",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/agnes-rf-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/agnes-rf-st-petersburg/"
+        },
+        "title": "Agnes RF St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Agnes RF in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/agnes-rf-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/dysport-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/dysport-st-petersburg/"
+        },
+        "title": "Dysport St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Dysport in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/dysport-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/botox-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/botox-st-petersburg/"
+        },
+        "title": "Botox Injections St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Botox in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/botox-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/mens-wellness-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/mens-wellness-st-petersburg/"
+        },
+        "title": "Men's Wellness St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Men's Wellness in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/wellness/mens-wellness-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/restylane-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/restylane-st-petersburg/"
+        },
+        "title": "Restylane Fillers St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Restylane in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/restylane-products.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/peptides-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/peptides-st-petersburg/"
+        },
+        "title": "Peptide Therapy St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Peptide Therapy in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/wellness/peptide-therapy-waistline.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/chiropractor-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/chiropractor-st-petersburg/"
+        },
+        "title": "Chiropractor St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Chiropractic Care in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/placeholders/scene.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/prp-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/prp-st-petersburg/"
+        },
+        "title": "PRP Therapy St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "PRP in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/prp-facial-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/microneedling-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/microneedling-st-petersburg/"
+        },
+        "title": "SkinPen Microneedling St. Pete - Modern Medical Aesthetics",
+        "h1": "SkinPen Microneedling in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/skinpen-microneedling-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/hair-loss-restoration-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/hair-loss-restoration-st-petersburg/"
+        },
+        "title": "Hair Restoration St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Hair Restoration",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/hair/hair-restoration-mirror.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/laser-hair-removal-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/laser-hair-removal-st-petersburg/"
+        },
+        "title": "Laser Hair Removal St. Pete - Modern Medical Aesthetics",
+        "h1": "Laser Hair Removal",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/team/bailey-strickland-laser-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/weight-loss-wellness-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/weight-loss-wellness-st-petersburg/"
+        },
+        "title": "Medical Wellness St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Weight Loss & Wellness",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/chemical-peels-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/chemical-peels-st-petersburg/"
+        },
+        "title": "Chemical Peels St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Chemical Peels in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/chemical-peels-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/biote-hormone-therapy-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/biote-hormone-therapy-st-petersburg/"
+        },
+        "title": "Biote Hormone Therapy St. Pete - Modern Medical Aesthetics",
+        "h1": "Biote Hormone Therapy in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/wellness/biote-hormone-therapy-couple.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/med-spa-products-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/med-spa-products-st-petersburg/"
+        },
+        "title": "Med Spa Products St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Our Products",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/biote-products.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/zo-skin-health-products.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/med-spa-products-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/hydrinity-logo.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/biote-logo.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/alastin-logo.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/hydrinity-products.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/zo-skin-health-logo.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/alastin-products.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/skinbetter-science-logo.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/med-spa-products-st-petersburg/skinbetter-science-products.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/massage-therapy-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/massage-therapy-st-petersburg/"
+        },
+        "title": "Massage Therapy St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Massage Therapy",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/vitamin-shots-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/vitamin-shots-st-petersburg/"
+        },
+        "title": "Vitamin Shots St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Vitamin Shots in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/pricing/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/pricing/"
+        },
+        "title": "Med Spa Prices St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Med Spa Prices in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/pages/reception-lounge-chandelier.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/injectables-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/injectables-st-petersburg/"
+        },
+        "title": "Injectables in St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Injectables & Fillers in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/injectables-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/book-appointment/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/book-appointment/"
+        },
+        "title": "Book an Appointment - Modern Medical Aesthetics St. Pete",
+        "h1": "Book an Appointment",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/about/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/about/"
+        },
+        "title": "About Modern Medical Aesthetics - St. Petersburg Med Spa",
+        "h1": "About Modern Medical Aesthetics",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/mother-daughter-black-dress.jpg",
+        "status_code": 200,
+        "content_type": "image/jpeg",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/reception-interior.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/radiesse-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/radiesse-st-petersburg/"
+        },
+        "title": "Radiesse St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Radiesse in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/radiesse-face-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/led-light-therapy-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/led-light-therapy-st-petersburg/"
+        },
+        "title": "LED Light Therapy St. Petersburg - Modern Medical Aesthetics",
+        "h1": "LED Light Therapy in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/led-light-therapy-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/genetic-hair-loss-testing-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/genetic-hair-loss-testing-st-petersburg/"
+        },
+        "title": "Genetic Hair Loss Test St. Pete - Modern Medical Aesthetics",
+        "h1": "Genetic Hair Loss Testing in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/genetic-hair-loss-testing-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/dry-needling-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/dry-needling-st-petersburg/"
+        },
+        "title": "Dry Needling St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Dry Needling in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/membership/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/membership/"
+        },
+        "title": "Med Spa Membership St. Pete - Modern Medical Aesthetics",
+        "h1": "Loyalty Membership",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/icons/membership/additional-savings.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/pages/membership-retail-shelves.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/icons/membership/anniversary-bonus.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/icons/membership/complimentary-treatments.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/icons/membership/monthly-spendable-credit.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/icons/membership/birthday-gift.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/icons/membership/member-savings.svg",
+        "status_code": 200,
+        "content_type": "image/svg+xml",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/womens-wellness-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/womens-wellness-st-petersburg/"
+        },
+        "title": "Women's Hormone Care St. Pete - Modern Medical Aesthetics",
+        "h1": "Women's Wellness and Hormone Therapy in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/wellness/womens-wellness-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/services/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/services/"
+        },
+        "title": "Med Spa Services St. Petersburg - Modern Medical Aesthetics",
+        "h1": "All Treatments & Services in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/services-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/sculptra-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/sculptra-st-petersburg/"
+        },
+        "title": "Sculptra St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Sculptra in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/sculptra-smiling-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/contact/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/contact/"
+        },
+        "title": "Contact Us - Modern Medical Aesthetics St. Petersburg",
+        "h1": "Contact Us",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/_astro/FormContactFields.astro_astro_type_script_index_0_lang.Cl2jmV7O.js",
+        "status_code": 200,
+        "content_type": "text/javascript",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/wellness-recovery-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/wellness-recovery-st-petersburg/"
+        },
+        "title": "Wellness & Recovery St. Pete, FL - Modern Medical Aesthetics",
+        "h1": "Wellness & Recovery in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/meet-the-team/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/meet-the-team/"
+        },
+        "title": "Meet Our Injectors - Modern Medical Aesthetics St. Pete",
+        "h1": "Meet the Team",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/mary-brooks.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/team/lexi-banks-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/team-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/ashley-sooklal.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/bailey-strickland.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/eric-khairalla.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/danielle-smith.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/tawney-chapman.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/meet-the-team/shelby-field.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/juvederm-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/juvederm-st-petersburg/"
+        },
+        "title": "Juvéderm Fillers St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Juvéderm",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/juvederm-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/recognition/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/recognition/"
+        },
+        "title": "Recognition - Modern Medical Aesthetics St. Petersburg",
+        "h1": "Recognition",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/recognition-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/recognition/top-gun-professional-business.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/facials-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/facials-st-petersburg/"
+        },
+        "title": "Signature Facials St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Signature Facials",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/facials-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/hydrafacial-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/hydrafacial-st-petersburg/"
+        },
+        "title": "HydraFacial St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "HydraFacial in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/hydrafacial-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/morpheus-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/morpheus-st-petersburg/"
+        },
+        "title": "Morpheus8 St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Morpheus8 in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/morpheus-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/skin-care-treatments-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/skin-care-treatments-st-petersburg/"
+        },
+        "title": "Skin Care Treatments St. Pete - Modern Medical Aesthetics",
+        "h1": "Skin Care Treatments in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/facial-device-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/weight-loss-clinic-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/weight-loss-clinic-st-petersburg/"
+        },
+        "title": "Weight Loss Clinic St. Pete - Modern Medical Aesthetics",
+        "h1": "Medical Weight Loss",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/wellness/medical-weight-loss-injection.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/wellness/weight-loss-clinic-tour-poster.jpg",
+        "status_code": 200,
+        "content_type": "image/jpeg",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/laser-treatments-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/laser-treatments-st-petersburg/"
+        },
+        "title": "Laser Treatments St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Laser Treatments in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/laser-treatments-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/skin-laser-facials-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/skin-laser-facials-st-petersburg/"
+        },
+        "title": "Skin Treatments St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Skin, Laser & Facials in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/facial-mask-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/juvederm-voluma-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/juvederm-voluma-st-petersburg/"
+        },
+        "title": "Juvéderm Voluma XC St. Pete - Modern Medical Aesthetics",
+        "h1": "Juvéderm Voluma XC in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/juvederm-voluma-cheek-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/fat-dissolver-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/fat-dissolver-st-petersburg/"
+        },
+        "title": "Fat Dissolver St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Fat Dissolver in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/fat-dissolver-injection-arm.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/juvederm-volbella-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/juvederm-volbella-st-petersburg/"
+        },
+        "title": "Juvéderm Volbella St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Juvéderm Volbella in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/juvederm-volbella-lip-injection.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/rha-fillers-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/rha-fillers-st-petersburg/"
+        },
+        "title": "RHA Fillers St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "RHA Fillers in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/injectables/rha-filler-boxes.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/monthly-specials/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/monthly-specials/"
+        },
+        "title": "Med Spa Specials St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Monthly Specials",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/pages/specials-friends-phone.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/videos/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/videos/"
+        },
+        "title": "Treatment Videos - Modern Medical Aesthetics St. Pete",
+        "h1": "Treatment Videos",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/videos-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/xeomin-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/xeomin-st-petersburg/"
+        },
+        "title": "Xeomin St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Xeomin in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/xeomin-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/body-contouring-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/body-contouring-st-petersburg/"
+        },
+        "title": "Body Contouring St. Petersburg - Modern Medical Aesthetics",
+        "h1": "Body Contouring in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/modern-images/rf-microneedling-studio-portrait.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/privacy-policy/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/privacy-policy/"
+        },
+        "title": "Privacy Policy - Modern Medical Aesthetics",
+        "h1": "Privacy Policy",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/community-support/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/community-support/"
+        },
+        "title": "Community Support - Modern Medical Aesthetics St. Pete",
+        "h1": "Community Support",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/operation-par.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/the-joy-fm.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/new-life-solutions.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/boys-and-girls-club-of-the-suncoast.png",
+        "status_code": 200,
+        "content_type": "image/png",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/rehab-com.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/childrens-home-network.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/client-uploads/community-support-hero.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/shepherds-village.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/live-site/community-support/my-fairy-godfathers-foundation.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/acne-facial-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/acne-facial-st-petersburg/"
+        },
+        "title": "Acne Facial St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Acne Facial in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/acne-facial-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/shockwave-therapy-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/shockwave-therapy-st-petersburg/"
+        },
+        "title": "Shockwave Therapy St. Pete - Modern Medical Aesthetics",
+        "h1": "Shockwave Therapy in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/dermaplaning-st-petersburg/",
+        "status_code": 200,
+        "content_type": "text/html",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "self",
+          "target": "https://modernmedicalfl.com/dermaplaning-st-petersburg/"
+        },
+        "title": "Dermaplaning St. Petersburg, FL - Modern Medical Aesthetics",
+        "h1": "Dermaplaning in St. Petersburg",
+        "incomplete": []
+      },
+      {
+        "address": "https://modernmedicalfl.com/images/services/skin-laser-facials/dermaplaning-treatment.webp",
+        "status_code": 200,
+        "content_type": "image/webp",
+        "indexability": "Indexable",
+        "canonical": {
+          "state": "none",
+          "target": null
+        },
+        "title": null,
+        "h1": null,
+        "incomplete": []
+      }
+    ]
+  }
+}

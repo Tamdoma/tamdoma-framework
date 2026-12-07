@@ -1,0 +1,34 @@
+{
+  "slug": "testing-the-pressure-relief-valve",
+  "meta_description": "The three beats of a pressure relief valve test and how to read a quote's lines against them.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "e249621b4c130c44",
+      "passage": "The pressure relief valve is tested by lifting its lever until water discharges through the drain tube, then releasing it to confirm the valve reseats without dripping."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "IPC overview at ICC",
+      "verdict": "YES",
+      "rationale": "Offered as code background for plumbing work; the sentence makes no claim about the page's subject."
+    },
+    {
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO Codes",
+      "verdict": "YES",
+      "rationale": "Named as a reference for plumbing rule wording; no claim about its contents."
+    }
+  ],
+  "anchor_judgments_body_sha256": "8ce1053d797f8c49089bbeffc8987ecbb24d5ba609b40eb8acd65889ef94f98a",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "8ce1053d797f8c49089bbeffc8987ecbb24d5ba609b40eb8acd65889ef94f98a"
+  }
+}

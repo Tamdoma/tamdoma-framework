@@ -1,0 +1,46 @@
+{
+  "slug": "how-often-should-i-flush-my-tankless-water-heater",
+  "meta_description": "How often to flush a tankless water heater, what to run through it, and how to keep the yearly job from slipping.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "828c6c1b1eab3c53",
+      "passage": "According to the Department of Energy, a tankless water heater flushes once a year in hard-water areas, circulating vinegar or a descaling solution through the service valves for about an hour."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "efficient washing machine rebate page",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Points to the local water utility's efficient washing machine rebate page, matching its title and the surrounding wording."
+    },
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "NMSU's water conservation page",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    },
+    {
+      "anchor_text": "Understanding Your Household Septic System",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Points to a household septic system guide as a drain-side companion read, matching its title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "9377a61c31fbac554cd62d2831b2b1adf1e45df8a84d50536cea4a6b313a83eb",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "9377a61c31fbac554cd62d2831b2b1adf1e45df8a84d50536cea4a6b313a83eb"
+  }
+}

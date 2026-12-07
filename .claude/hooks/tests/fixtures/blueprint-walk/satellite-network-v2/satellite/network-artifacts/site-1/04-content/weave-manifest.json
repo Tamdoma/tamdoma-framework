@@ -1,0 +1,800 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "placed_dilutor_urls": [
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "home",
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "water-heater-services",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "water-heater-services",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "water-heater-services",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "appliance-installation",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "appliance-installation",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "appliance-installation",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "plumbing-installation-services",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "plumbing-installation-services",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "iron-horse",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "iron-horse",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "poets-square",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "poets-square",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "awards-and-recognition",
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "iso_timestamp": "2026-11-20T09:05:56.045Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "contact",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "contact",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "why-you-should-consider-plumbing-as-a-career",
+      "url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "roto-rooter-jingle-turns-67",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "roto-rooter-jingle-turns-67",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "roto-rooter-jingle-turns-67",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    },
+    {
+      "site_id": "site-1",
+      "page_slug": "thank-you",
+      "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "iso_timestamp": "2026-11-06T12:04:32.332Z"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "body_sha256": "382e077dbd2ef0c2da8dabaf584590072c8f0a8581e6ecbd50564030ae775acb"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "plumbing",
+          "anchor_type": "partial_match",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components and their health effects",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "approaches to identify lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Understanding Your Household Septic System",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "382e077dbd2ef0c2da8dabaf584590072c8f0a8581e6ecbd50564030ae775acb",
+      "anchor_judgments": [
+        {
+          "anchor_text": "plumbing",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Partial-match anchor 'plumbing' sits in a sentence drawn from provider listing facts naming plumbing as a primary service category; three other Tucson providers are named in the same paragraph, so the client is not presented as the one provider read or recommended."
+        },
+        {
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components and their health effects",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        },
+        {
+          "anchor_text": "Understanding Your Household Septic System",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "verdict": "YES",
+          "rationale": "Anchor is the publication title Understanding Your Household Septic System from UA Cooperative Extension."
+        },
+        {
+          "anchor_text": "approaches to identify lead service lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+        },
+        {
+          "anchor_text": "water heater services",
+          "target_url": "/water-heater-services",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Water Heater Services route and names its topic."
+        },
+        {
+          "anchor_text": "plumbing installation services",
+          "target_url": "/plumbing-installation-services",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Plumbing Installation Services route and names its topic."
+        },
+        {
+          "anchor_text": "appliance installation",
+          "target_url": "/appliance-installation",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Appliance Installation route and names its topic."
+        }
+      ]
+    },
+    {
+      "slug": "water-heater-services",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "body_sha256": "cd1dbd966c1bf3b27b36ebace134fd0ae74106170dd7a888d6e0cff69f7bed6e"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "approaches to identify lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "cd1dbd966c1bf3b27b36ebace134fd0ae74106170dd7a888d6e0cff69f7bed6e",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "approaches to identify lead service lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        }
+      ]
+    },
+    {
+      "slug": "appliance-installation",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "body_sha256": "565b50c8b18971250d3543e18fe489dfb577ee724fbdee3cb625b6f36893a31d"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "how researchers identify lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "565b50c8b18971250d3543e18fe489dfb577ee724fbdee3cb625b6f36893a31d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "how researchers identify lead service lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        }
+      ]
+    },
+    {
+      "slug": "plumbing-installation-services",
+      "kind": "service",
+      "generation": {
+        "source": "session",
+        "body_sha256": "0ea1292e8f77335732dc984e76409ad314b1b21e1464c4abbb83e6a3b34736c4"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "0ea1292e8f77335732dc984e76409ad314b1b21e1464c4abbb83e6a3b34736c4",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        }
+      ]
+    },
+    {
+      "slug": "iron-horse",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "body_sha256": "e77682eef8d0cdc5fdeaaa0324f550f7edb90355f80af242fbc55087ca5d89cc"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "e77682eef8d0cdc5fdeaaa0324f550f7edb90355f80af242fbc55087ca5d89cc",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        }
+      ]
+    },
+    {
+      "slug": "poets-square",
+      "kind": "service_city",
+      "generation": {
+        "source": "session",
+        "body_sha256": "d2a796a67e7b21a52d514c1abb0fffe0bf33e63b6cfea787e10288f16098659c"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d2a796a67e7b21a52d514c1abb0fffe0bf33e63b6cfea787e10288f16098659c",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        }
+      ]
+    },
+    {
+      "slug": "awards-and-recognition",
+      "kind": "about",
+      "generation": {
+        "source": "session",
+        "body_sha256": "0b09059ee0dd47e74c7dde39b4fc95b7290ea6277b0b881a8dd80ed43eb47bf7"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "approaches to identify lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Understanding Your Household Septic System",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "0b09059ee0dd47e74c7dde39b4fc95b7290ea6277b0b881a8dd80ed43eb47bf7",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 standard on drinking water system components",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        },
+        {
+          "anchor_text": "Understanding Your Household Septic System",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "verdict": "YES",
+          "rationale": "Anchor is the publication title Understanding Your Household Septic System from UA Cooperative Extension."
+        },
+        {
+          "anchor_text": "approaches to identify lead service lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "Anchor restates the US EPA title about approaches to identify lead service lines."
+        },
+        {
+          "anchor_text": "contact page",
+          "target_url": "/contact",
+          "verdict": "YES",
+          "rationale": "Internal link copies the Contact route; the sentence invites questions, which is what that page is for."
+        }
+      ]
+    },
+    {
+      "slug": "contact",
+      "kind": "contact",
+      "generation": {
+        "source": "session",
+        "body_sha256": "ed7b7a4664e966a81b631469366ae2b47d4c1f9233ce3d7cd3ebde2bae29f067"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "ed7b7a4664e966a81b631469366ae2b47d4c1f9233ce3d7cd3ebde2bae29f067",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "Anchor names the NSF/ANSI 61-2010 standard as titled by the ANSI webstore; no claim goes beyond the title."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "Anchor reflects the page title Rules, Forms, & Other Aides for Designers from UA Cooperative Extension."
+        }
+      ]
+    },
+    {
+      "slug": "why-you-should-consider-plumbing-as-a-career",
+      "kind": "blog_post",
+      "generation": {
+        "source": "session",
+        "body_sha256": "773b8b2f773b33b5c7463155cb871bcae368a408f47ae4ee78fda0896d7d9f8e"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Understanding Your Household Septic System",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "773b8b2f773b33b5c7463155cb871bcae368a408f47ae4ee78fda0896d7d9f8e",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        },
+        {
+          "anchor_text": "rules, forms and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        },
+        {
+          "anchor_text": "Understanding Your Household Septic System",
+          "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        },
+        {
+          "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        }
+      ]
+    },
+    {
+      "slug": "roto-rooter-jingle-turns-67",
+      "kind": "blog_post",
+      "generation": {
+        "source": "session",
+        "body_sha256": "6d511795ed72a9f1798b6bede4ac31088195c4323404e05701908989adc207f6",
+        "brief": "briefs/repairs/roto-rooter-jingle-turns-67.json"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "standard on drinking water system components and health effects",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "rules, forms, and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "agency researchers share ways to identify lead service lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "6d511795ed72a9f1798b6bede4ac31088195c4323404e05701908989adc207f6",
+      "anchor_judgments": [
+        {
+          "anchor_text": "standard on drinking water system components and health effects",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "The anchor matches the linked standard's title and sits beside the record line for new parts and their stated standards."
+        },
+        {
+          "anchor_text": "agency researchers share ways to identify lead service lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "The anchor restates the linked page's title in the pipe material entry for the line bringing water to the home."
+        },
+        {
+          "anchor_text": "rules, forms, and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "The anchor matches the page title and sits in a paragraph about onsite wastewater design rules."
+        },
+        {
+          "anchor_text": "reach us through the contact page",
+          "target_url": "/contact",
+          "verdict": "YES",
+          "rationale": "The anchor plainly names the contact route as the next step for a remaining question."
+        }
+      ]
+    },
+    {
+      "slug": "thank-you",
+      "kind": "thank_you",
+      "generation": {
+        "source": "session",
+        "body_sha256": "4907644108c4fa4c36a46febfb5668f751539879fd80e0e3824d3e0e92823799"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "anchor_type": "dilutor",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Rules, forms and other aides for designers",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "4907644108c4fa4c36a46febfb5668f751539879fd80e0e3824d3e0e92823799",
+      "anchor_judgments": [
+        {
+          "anchor_text": "NSF/ANSI 61-2010 on drinking water system components and health effects",
+          "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        },
+        {
+          "anchor_text": "Rules, forms and other aides for designers",
+          "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        },
+        {
+          "anchor_text": "EPA Researchers Share Approaches to Identify Lead Service Lines",
+          "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verdict": "YES",
+          "rationale": "The anchor words name the linked page and the sentence around it points the reader to that page for further reading."
+        }
+      ]
+    }
+  ]
+}

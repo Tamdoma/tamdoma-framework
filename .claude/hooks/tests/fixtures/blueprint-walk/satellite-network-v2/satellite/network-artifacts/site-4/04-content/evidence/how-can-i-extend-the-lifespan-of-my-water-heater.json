@@ -1,0 +1,46 @@
+{
+  "slug": "how-can-i-extend-the-lifespan-of-my-water-heater",
+  "meta_description": "The three habits that help a water heater last longest, and how to turn them into a yearly routine.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "e360f848dcbccca9",
+      "passage": "The Department of Energy states that a water heater lasts longest when the anode is replaced before it depletes, the tank is flushed yearly, and the expansion tank keeps thermal pressure off the lining."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "2018 International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+      "verdict": "YES",
+      "rationale": "Names the published 2018 plumbing code, which the sentence offers as a code text reference without any claim about its contents."
+    },
+    {
+      "anchor_text": "a water conservation page from NMSU",
+      "target_url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+      "verdict": "YES",
+      "rationale": "Points to a water conservation page as a companion read on household water habits, matching its title."
+    },
+    {
+      "anchor_text": "rebates for efficient washing machines",
+      "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "verdict": "YES",
+      "rationale": "Points to the local water utility's efficient washing machine rebate page, matching its title and the surrounding wording."
+    },
+    {
+      "anchor_text": "a guide to your household septic system",
+      "target_url": "https://extension.arizona.edu/publication/understanding-your-household-septic-system",
+      "verdict": "YES",
+      "rationale": "Points to a household septic system guide as a drain-side companion read, matching its title."
+    }
+  ],
+  "anchor_judgments_body_sha256": "7d9316eaeab67007b43ca04af2b51a192c1c470519aadf065870218efd7b970f",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "7d9316eaeab67007b43ca04af2b51a192c1c470519aadf065870218efd7b970f"
+  }
+}

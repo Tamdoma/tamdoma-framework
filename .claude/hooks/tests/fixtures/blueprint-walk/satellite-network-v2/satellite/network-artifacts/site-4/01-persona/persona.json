@@ -1,0 +1,46 @@
+{
+  "_schema_version": "1.1.0",
+  "persona_id": "4d4f178eaedca733",
+  "business_name": "Local Column Column Alder Works",
+  "brand_archetype": "editorial",
+  "temperament": "neutral",
+  "tone_of_voice": "Local Column Column Alder Works sounds measured, clear, and observant, through the editorial lens for plumbing in Tucson, AZ.",
+  "writing_instructions": "Write as Local Column Column Alder Works: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the editorial stance visible, and make Tucson, AZ feel specific without overloading copy with place names.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 8,
+      "max": 23,
+      "target_mean": 16,
+      "target_variance": 5
+    },
+    "formality": 3,
+    "signature_transitions": [
+      "from the reader side, the evidence points to",
+      "with that context, the useful distinction is",
+      "in practical terms, the working test is",
+      "for day to day decisions, the service angle is",
+      "after the basics, the next point is",
+      "when comparing options, the better question is",
+      "in local use, the choice often turns on"
+    ],
+    "banned_transitions": [
+      "in conclusion, this cannot be ignored",
+      "it is important to mention, the landscape is changing",
+      "needless to say, there are many factors",
+      "worth noting, one must consider",
+      "moving forward, readers should remember",
+      "in a world where, this is a game changer",
+      "the key takeaway is, this solution unlocks"
+    ],
+    "sensory_preference": "auditory",
+    "clause_depth_target": 2
+  },
+  "editorial_identity": {
+    "identity_id": "ed-17",
+    "site_reason": "Situations evolve, and each stage carries its own concerns.",
+    "topic_focus": "Stage-by-stage expectations, warning signs of change, and planning ahead for what comes next.",
+    "research_method": "Builds timelines from published guidance and documented cases across many situations.",
+    "voice": "A long-view explainer that plans past the next fix.",
+    "about_title": "How We Plan For Each Stage"
+  }
+}

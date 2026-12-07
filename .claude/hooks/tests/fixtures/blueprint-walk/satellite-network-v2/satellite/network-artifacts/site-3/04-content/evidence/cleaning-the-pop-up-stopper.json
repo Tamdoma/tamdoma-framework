@@ -1,0 +1,40 @@
+{
+  "slug": "cleaning-the-pop-up-stopper",
+  "meta_description": "The two routes into a pop-up stopper clean, the one task they share, and how to read a quote's line for it.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "9d3f48546d417673",
+      "passage": "A pop-up stopper cleans by lifting it out of the drain body or releasing the pivot rod under the sink, then scrubbing the accumulated hair and soap from the rocker arm."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "anchor_text": "IPC overview at ICC",
+      "verdict": "YES",
+      "rationale": "Offered as code background for plumbing work; the sentence makes no claim about the page's subject."
+    },
+    {
+      "target_url": "https://codes.iapmo.org/",
+      "anchor_text": "IAPMO Codes",
+      "verdict": "YES",
+      "rationale": "Named as a reference for plumbing rule wording; no claim about its contents."
+    },
+    {
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "anchor_text": "fixing a leaking toilet as This Old House walks through it",
+      "verdict": "YES",
+      "rationale": "Cited as an example of a separate fixture repair walkthrough; the sentence says only that such jobs belong on their own lines."
+    }
+  ],
+  "anchor_judgments_body_sha256": "b1f7ddd7206fda84f160e2914749447070e169a1d5f67535038cb602df794c0d",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "b1f7ddd7206fda84f160e2914749447070e169a1d5f67535038cb602df794c0d"
+  }
+}

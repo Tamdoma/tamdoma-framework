@@ -1,0 +1,80 @@
+{
+  "slug": "water-heater-upkeep-hub",
+  "meta_description": "Residential water heater maintenance, with the anode rod and yearly flush intervals and guides to each upkeep task.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "e7bb93d8110d799b",
+      "passage": "The anode rod is a sacrificial magnesium or aluminum rod suspended in the tank that corrodes in place of the steel lining, and it should be inspected about every three years."
+    },
+    {
+      "fact_id": "5c8df7dab3a024d9",
+      "passage": "Flushing a tank water heater once a year clears sediment that insulates the burner or element, restores efficiency, and quiets the rumbling that scale causes."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Draining Scale Fast",
+      "target_url": "/water-heater-upkeep-hub/draining-scale-fast",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Calibrating a Heater Thermostat",
+      "target_url": "/water-heater-upkeep-hub/calibrating-a-heater-thermostat",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Bleeding the Radiant Loop",
+      "target_url": "/water-heater-upkeep-hub/bleeding-the-radiant-loop",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Testing High Limit Switch",
+      "target_url": "/water-heater-upkeep-hub/testing-high-limit-switch",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Testing the Pressure Relief Valve",
+      "target_url": "/water-heater-upkeep-hub/testing-the-pressure-relief-valve",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "ICC's International Plumbing Code page",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "The City of Tucson's residential permit pages",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "This Old House explains how to fix a leaking toilet",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    }
+  ],
+  "anchor_judgments_body_sha256": "a0d4efba7b5d028006b0e4d51ebdf4ec2441bc0463470ab69e4d807053a916bc",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "a0d4efba7b5d028006b0e4d51ebdf4ec2441bc0463470ab69e4d807053a916bc"
+  }
+}

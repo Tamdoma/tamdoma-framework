@@ -93,11 +93,6 @@ const writers: readonly WriterCase[] = [
     prefixes: ['dev-cf-domain-purchase-'],
   },
   {
-    name: 'test-satellite-network-blueprint.ts',
-    args: ['./.claude/workflow/scripts/test-satellite-network-blueprint.ts'],
-    prefixes: ['satellite-network-blueprint-'],
-  },
-  {
     name: 'dev-lens-connector/scripts/verify-connector-fixtures.ts',
     args: ['./.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts'],
     prefixes: ['lens-'],

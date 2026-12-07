@@ -1,0 +1,74 @@
+{
+  "slug": "drain-and-sewer-care-hub",
+  "meta_description": "Household drain and sewer maintenance, with drain cleaner types, the main cleanout and guides to each task.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [
+    {
+      "fact_id": "79440426e29b8e26",
+      "passage": "Enzyme and bacteria drain cleaners work slowly but are safe for pipes and septic systems, while chemical openers generate heat that can soften plastic traps and corrode older metal lines."
+    },
+    {
+      "fact_id": "0fa33e1a1fa42a72",
+      "passage": "The main cleanout is a capped fitting on the building drain near the foundation or property line, and the cap threads off counterclockwise to open the line for a sewer auger."
+    }
+  ],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Decoding Gurgle Sounds",
+      "target_url": "/drain-and-sewer-care-hub/decoding-gurgle-sounds",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Choosing a Safer Drain Cleaner",
+      "target_url": "/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Removing Hair From a Shower Trap",
+      "target_url": "/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Reading a Main Cleanout Cap",
+      "target_url": "/drain-and-sewer-care-hub/reading-a-main-cleanout-cap",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "Cleaning the Pop Up Stopper",
+      "target_url": "/drain-and-sewer-care-hub/cleaning-the-pop-up-stopper",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "The ICC page on the International Plumbing Code",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    },
+    {
+      "anchor_text": "This Old House shows how to fix a leaking toilet",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked source and the sentence around it points the reader to that source."
+    }
+  ],
+  "anchor_judgments_body_sha256": "b8c00332b817e6867c34f4b7e453bdd6fa159ad3b2891dd7e068a41837c35487",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "b8c00332b817e6867c34f4b7e453bdd6fa159ad3b2891dd7e068a41837c35487"
+  }
+}

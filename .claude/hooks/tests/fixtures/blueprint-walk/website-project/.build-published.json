@@ -1,0 +1,16 @@
+{
+ "site": "https://walk.example",
+ "base": "/",
+ "format": "directory",
+ "trailing_slash": "always",
+ "built_root": "dist",
+ "build_id": "blueprint-walk-website-project",
+ "built_at": "2026-12-07T00:00:00.000Z",
+ "routes": [
+  "/",
+  "/404",
+  "/contact/",
+  "/services/plumbing/",
+  "/services/drain-cleaning/"
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "meta_description": "How the cost pages on this site are built: line-item breakdowns, hidden fees, and totals reconstructed from published price ranges and fee schedules.",
+  "applied_ideas": [],
+  "claim_bindings": [],
+  "topic_bindings": [],
+  "quotations": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Why the IPC",
+      "verdict": "YES",
+      "target_url": "https://www.iccsafe.org/content/international-plumbing-code-ipc-home-page/",
+      "rationale": "Anchor reuses the linked page title run and names the publisher ICC."
+    },
+    {
+      "anchor_text": "IAPMO Codes",
+      "verdict": "YES",
+      "target_url": "https://codes.iapmo.org/",
+      "rationale": "Anchor is the linked page title."
+    },
+    {
+      "anchor_text": "how to fix a leaking toilet",
+      "verdict": "YES",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
+      "rationale": "Anchor paraphrases the linked page title How To Fix a Leaking Toilet."
+    }
+  ],
+  "anchor_judgments_body_sha256": "cbd4d83dd900dbc66459975d3f58e4e9c1ea61c9232272770fb5af93fb03972d",
+  "_schema_version": "1.0.0",
+  "slug": "our-story",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "body_sha256": "cbd4d83dd900dbc66459975d3f58e4e9c1ea61c9232272770fb5af93fb03972d"
+  }
+}
