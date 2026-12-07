@@ -267,3 +267,103 @@ describe("done-criterion 5: keys and contents never logged", () => {
     expect(logged).not.toContain(BODY_MARKER);
   });
 });
+
+// ---- lens-review-worker in-process rejection contract (cut-heavy-astro-deploy) ----
+// Replacement for the deleted workerd-booted upload-review-rejection.test.ts
+// (design criterion 4: in-process fetch handler calls, not a copy of the boot
+// cases). The wrong outcome the boot proved: the review wrapper answering an
+// upload POST or a download GET with a body that leaks a "url" field. The
+// smallest input showing it: env.ASSETS answering non-2xx, no boot needed.
+// HTMLRewriter is a workerd global; the passthrough shim satisfies the
+// wrapper's rewrite path so the response contract is exercised end to end.
+
+class HTMLRewriterPassthrough {
+  on(): this { return this; }
+  transform(response: Response): Response { return response; }
+}
+(globalThis as { HTMLRewriter?: unknown }).HTMLRewriter ??= HTMLRewriterPassthrough;
+
+// The deployed bundle resolves review-csp-contract.ts from integrations/lens
+// (the wrapper copies it next to itself at deploy time). The in-process import
+// bundles the same seam so the tested module shape matches the deployed one.
+const reviewBundle = await Bun.build({
+  entrypoints: [new URL("../kit/lens-review-worker.mjs", import.meta.url).pathname],
+  target: "bun",
+  plugins: [{
+    name: "review-csp-contract-resolution",
+    setup(build): void {
+      build.onResolve({ filter: /review-csp-contract\.ts$/ }, () => ({
+        path: new URL("../../../../integrations/lens/review-csp-contract.ts", import.meta.url).pathname,
+      }));
+    },
+  }],
+});
+if (!reviewBundle.success) throw new Error(reviewBundle.logs.join("\n"));
+const reviewModuleUrl = "data:text/javascript;base64," + Buffer.from(await reviewBundle.outputs[0].text()).toString("base64");
+const { default: reviewWorker } = await import(reviewModuleUrl) as {
+  default: { fetch(request: Request, env: { ASSETS: { fetch(request: Request): Promise<Response> } }): Promise<Response> };
+};
+
+const rejectionAssets = {
+  ASSETS: {
+    async fetch(): Promise<Response> {
+      return new Response("<html><body>not found</body></html>", {
+        status: 404,
+        headers: { "content-type": "text/html" },
+      });
+    },
+  },
+};
+
+test("the review wrapper answers an upload POST non-2xx with no url in the body", async () => {
+  const response = await reviewWorker.fetch(new Request("https://site.example/_uploads", {
+    method: "POST",
+    headers: {
+      origin: "https://site.example",
+      "x-file-name": encodeURIComponent("probe.pdf"),
+      "content-type": "application/pdf",
+    },
+    body: new Uint8Array([37, 80, 68, 70]),
+  }), rejectionAssets);
+  expect(response.status).toBeGreaterThanOrEqual(400);
+  const body = await response.text();
+  expect(body).not.toContain("\"url\"");
+});
+
+test("the review wrapper answers a download GET non-2xx with no url in the body", async () => {
+  const response = await reviewWorker.fetch(
+    new Request("https://site.example/_uploads/2026-10-16/11111111-2222-4333-8444-555555555555.pdf"),
+    rejectionAssets,
+  );
+  expect(response.status).toBeGreaterThanOrEqual(400);
+  const body = await response.text();
+  expect(body).not.toContain("\"url\"");
+});
+
+test("the review wrapper strips conditional validators so assets never answer 304", async () => {
+  const seen: { ifNoneMatch: string | null; ifModifiedSince: string | null } = { ifNoneMatch: "unset", ifModifiedSince: "unset" };
+  const env = {
+    ASSETS: {
+      async fetch(request: Request): Promise<Response> {
+        seen.ifNoneMatch = request.headers.get("if-none-match");
+        seen.ifModifiedSince = request.headers.get("if-modified-since");
+        return new Response("<html><head></head><body>page</body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      },
+    },
+  };
+  // The user-agent header keeps the stripped init non-empty: Bun's Request
+  // constructor treats an empty init.headers as absent and falls back to the
+  // input's headers, where workerd follows the spec and replaces the list.
+  await reviewWorker.fetch(new Request("https://site.example/", {
+    headers: {
+      "if-none-match": '"stored-copy"',
+      "if-modified-since": "Wed, 21 Oct 2026 07:28:00 GMT",
+      "user-agent": "review-probe/1",
+    },
+  }), env);
+  expect(seen.ifNoneMatch).toBeNull();
+  expect(seen.ifModifiedSince).toBeNull();
+});

@@ -9630,3 +9630,55 @@ test("capture's settle bound survives a rejected sibling registration of the sam
     await served.close();
   }
 }, 300000);
+
+// ---- buildEmdashProject failure classification (cut-heavy-astro-deploy) ----
+// Replacement for the deleted emdash-build-site.test.ts real-build cases
+// (design criterion 4: smallest input showing the wrong outcome, in an
+// existing wired file). The real builds proved the halt carries the build's
+// own error text, never a masked `require is not defined` classification.
+// The smallest input with the same outcome: a failing run script whose
+// stderr carries the sentinel strings a helper throw or a missing SITE
+// produces in a real config load.
+
+const buildProbeProject = async (name: string, stderrText: string): Promise<string> => {
+  const root = await mkdtemp(path.join(tmpdir(), "emdash-build-probe-"));
+  await writeFile(path.join(root, "package.json"), JSON.stringify({
+    name,
+    scripts: { build: `node -e "process.stderr.write(${JSON.stringify(stderrText)});process.exit(1)"` },
+  }), "utf8");
+  return root;
+};
+
+test("buildEmdashProject halts carrying the build's own error text, never masked as require-is-not-defined", async () => {
+  const root = await buildProbeProject("probe-sentinel", "SENTINEL_CONFIG_HELPER_THROW\n");
+  const error = await deployCore.buildEmdashProject(root, "bun run build", { SITE: "https://probe.example" }).then(
+    () => { throw new Error("expected build halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.code).toBe("EMDASH_BUILD_FAILED");
+  expect(error.message).toContain("SENTINEL_CONFIG_HELPER_THROW");
+  expect(error.message).not.toContain("require is not defined");
+  expect(error.context.require_is_not_defined).toBe(false);
+});
+
+test("buildEmdashProject surfaces a missing-SITE config halt under its own message", async () => {
+  const root = await buildProbeProject("probe-site-missing", "SITE_URL_MISSING: set SITE or CF_PAGES_URL\n");
+  const error = await deployCore.buildEmdashProject(root, "bun run build", { SITE: undefined }).then(
+    () => { throw new Error("expected build halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.message).toContain("SITE_URL_MISSING");
+  expect(error.context.require_is_not_defined).toBe(false);
+});
+
+test("buildEmdashProject flags require-is-not-defined only when the build output carries it", async () => {
+  const root = await buildProbeProject("probe-require-masking", "require is not defined\n");
+  const error = await deployCore.buildEmdashProject(root, "bun run build", {}).then(
+    () => { throw new Error("expected build halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.context.require_is_not_defined).toBe(true);
+});
