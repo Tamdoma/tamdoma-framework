@@ -16,7 +16,7 @@ const siteDir: string = siteFx.fixtureDir;
 // took 163 s for it in a land run.
 afterAll((): void => {
   siteFx.dispose();
-}, 300_000);
+}, 10000);
 const astroRoot: string = path.dirname(require.resolve("astro/package.json"));
 let AstroCache: new (provider: ReturnType<typeof memoryCache>) => APIContext["cache"];
 let applyCacheHeaders: (cache: APIContext["cache"], response: Response, request: Request) => void;

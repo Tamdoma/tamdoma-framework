@@ -6571,7 +6571,7 @@ test("disk capture resolveDistFile returns 404 for traversal pathnames", async (
   } finally {
     await rm(parent, { recursive: true, force: true });
   }
-}, 300000)
+}, 10000)
 
 const uploadFormsYamlPathFor = (fixture: Fixture): string =>
   path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml");
@@ -8718,7 +8718,7 @@ test("dry-run join prep never invokes the form-delivery check", async () => {
   expect(calls.length).toBe(0);
   expect(evidence.form_delivery).toBeUndefined();
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
-}, 300000)
+}, 10000)
 
 // ---- buildEmdashProject failure classification (cut-heavy-astro-deploy) ----
 // Replacement for the deleted emdash-build-site.test.ts real-build cases
