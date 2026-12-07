@@ -5,7 +5,7 @@
 - `bun run hooks:typecheck` typechecks hooks including `tests/` under `tsconfig.hooks.json`.
 - `bun run hooks:parity` runs the enforcement parity test.
 - `bun run hooks:selftest` runs hook tests via `bun test --timeout=10000 --isolate --parallel=<n> --timings=.claude/hooks/selftest-timings.json` (files run on parallel workers, slowest first).
-- `bun run hooks:verify` runs typecheck, selftest, parity, library scans, and `test:image-prop-wiring` under the root state guard. The static verify wiring is the cheap `check:verify-wiring` script.
+- `bun run hooks:verify` runs typecheck, selftest, parity, library scans, and `test:image-prop-wiring` under the root state guard. The static verify wiring is the cheap `check:verify-wiring` script. `run-verify-stages.ts` prints the log-only scope gate's would-skip lanes after cheap and its per-land record after core (`scripts/verify-scope-gate.ts`), skipping nothing.
 
 ## Key files
 
