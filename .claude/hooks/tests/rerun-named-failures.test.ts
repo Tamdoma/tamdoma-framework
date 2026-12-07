@@ -54,8 +54,9 @@ test('a test title resolves to the lane script holding its file; a suite setup f
     mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, dir, 'probe.test.ts'), `
       import { describe, test, beforeAll } from 'bun:test';
+      import { writeFileSync } from 'node:fs';
       describe('probe suite', () => {
-        beforeAll(() => { throw new Error('setup boom'); });
+        beforeAll(() => { writeFileSync('setup-ran', 'yes'); throw new Error('setup boom'); });
         test('probe case', () => {});
       });
       test('loose probe case', () => {});
@@ -85,12 +86,15 @@ test('a test title resolves to the lane script holding its file; a suite setup f
     // #1015: a suite > (unnamed) setup failure reruns the owning file whole
     // through the lane's own flags, no -t filter, and never the lane's other
     // files (review F3: a whole-lane retry executed unrelated files)
+    rmSync(join(root, 'setup-ran'), { force: true });
     writeFileSync(names, 'probe suite > (unnamed)\n');
     const setup: SpawnSyncReturns<string> = spawnSync('bun', [script], {
       cwd: root, env: { ...process.env, AKROGON_RERUN_NAMES: names }, encoding: 'utf8',
     });
+    expect(setup.status, setup.stderr).toBe(1);
+    expect(readFileSync(join(root, 'setup-ran'), 'utf8')).toBe('yes');
     expect(setup.stdout, 'setup failure reruns the owning file with the lane flags')
-      .toContain(`rerun: bun test --timeout=10000 --isolate --path-ignore-patterns=**/*.spec.* ${dir}/probe.test.ts\n`);
+      .toContain(`rerun: bun test --timeout=10000 --isolate --path-ignore-patterns=**/*.spec.* ./${dir}/probe.test.ts\n`);
     expect(setup.stdout, 'no -t filter for a setup failure').not.toContain(' -t');
     expect(setup.stdout, 'the lane script itself is not rerun for a setup failure')
       .not.toContain('rerun: bun run test:lane-emdash');
