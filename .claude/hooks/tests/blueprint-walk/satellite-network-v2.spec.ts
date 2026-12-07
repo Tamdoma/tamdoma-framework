@@ -63,7 +63,9 @@ afterAll((): void => {
   finishWalkRoot(walk, previousCwd);
 });
 
-test('satellite-network-v2 chain walks every phase through the real machinery', (): void => {
+test('satellite-network-v2 chain walks every phase through the real machinery', async (): Promise<void> => {
+  const purchases: { siteId: string; domain: string }[] = [];
+  const deploys: { siteId: string; distPath: string }[] = [];
   const { records, finalState, rejectedInputs } = runWalkRow(row);
   expect(rejectedInputs).toHaveLength(1);
   expect(rejectedInputs[0].schemaValid).toBe(false);
@@ -101,4 +103,6 @@ test('satellite-network-v2 chain walks every phase through the real machinery', 
   expect(halted?.halt_reason).toBe('walk rejection of site-4');
   const live = ledger.sites.find((site) => site.site_id === 'site-1');
   expect(live?.current_state).not.toBe('halted');
+  expect(purchases).toHaveLength(1);
+  expect(deploys.map((entry) => entry.siteId)).toEqual(['site-1', 'site-2']);
 });
