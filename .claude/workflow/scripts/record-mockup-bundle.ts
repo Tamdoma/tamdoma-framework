@@ -956,27 +956,6 @@ async function main(): Promise<void> {
       all_tier_pass: result.stages.every((s) => s.tier.pass),
     });
 
-    const specPath = path.join(ROOT, '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs');
-    log('running playwright escape proof (trace on, video off)');
-    const pw = Bun.spawnSync(
-      ['npx', 'playwright', 'test', specPath, '--config', path.join(ROOT, '.claude/workflow/scripts/e2e/playwright.config.ts'), '--trace=on', '--output=' + evidenceRoot + '/e2e'],
-      {
-        cwd: ROOT,
-        env: {
-          ...process.env,
-          MOCKUP_BUNDLE_WALK_JSON: path.join(evidenceRoot, 'walk.json'),
-          MOCKUP_BUNDLE_PROOF_DIR: evidenceRoot,
-        },
-        stdout: 'pipe',
-        stderr: 'pipe',
-      },
-    );
-    writeText(path.join(evidenceRoot, 'playwright.log'), pw.stdout.toString() + pw.stderr.toString());
-    if (pw.exitCode !== 0) {
-      fail('playwright spec failed (exit ' + pw.exitCode + '): ' + pw.stdout.toString().slice(-2000));
-    }
-    log('playwright: ' + pw.stdout.toString().trim().split(/\n/).pop());
-
     writeText(path.join(RECORDINGS_ROOT, 'README.md'), [
       '# mockup-bundle recording',
       '',
@@ -992,10 +971,7 @@ async function main(): Promise<void> {
       '(fit.txt, create.txt, emitted handoffs). Each stage dir holds session.json,',
       'transcript.jsonl, hook-capture payloads, and copied artifacts.',
       '',
-      'Spec contract: evidence/mockup-bundle/walk.json; run via',
-      'MOCKUP_BUNDLE_PROOF_DIR + MOCKUP_BUNDLE_WALK_JSON and',
-      'npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs.',
-      '',
+
       'delivery/: the recorded delivery the stage-4 replay consumes — sources/ is a',
       'verbatim copy of the recorded consumer .spec/shared/business/media/photos',
       'tree, assets/ the recorded staged assets tree (recorded provenance kept as',

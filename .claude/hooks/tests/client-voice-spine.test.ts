@@ -1984,7 +1984,7 @@ function expectSatelliteVerifies(): void {
   }
 }
 
-const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void }>> = {
+const LANE_CHECKS: Readonly<Partial<Record<ReviewLane, { label: string; run: () => void }>>> = {
   website: {
     label: 'the stage-4 structural checker passes on the reviewed pages and the recorded content-writing-verify reports PASS at its tier',
     run: () => {
@@ -2088,9 +2088,10 @@ describe('stage 5: review', () => {
       });
 
       // The satellite lane's (h) step is deleted under cut-heavy's 5 s rule.
-      if (lane !== 'satellite') {
-        test('(h) ' + LANE_CHECKS[lane].label, () => {
-          LANE_CHECKS[lane].run();
+      const laneCheck = LANE_CHECKS[lane];
+      if (laneCheck !== undefined) {
+        test('(h) ' + laneCheck.label, () => {
+          laneCheck.run();
         });
       }
 
