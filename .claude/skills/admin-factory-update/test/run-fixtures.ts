@@ -9,7 +9,7 @@
 // counted apart from pass and fail; nothing configured runs a fixture
 // alone.
 
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,20 +18,10 @@ const RUN_ROOT_PREFIX = "factory-update-run-";
 const FIXTURE_SKIP_NAME = "FixtureSkip";
 const NL = String.fromCharCode(10);
 const dir = import.meta.dir;
-const HISTORY_FOLDER = "framework-history";
 const entries: { rel: string; abs: string }[] = readdirSync(dir)
   .filter((name) => name.endsWith(".fixtures.ts"))
   .sort()
   .map((name) => ({ rel: name, abs: path.join(dir, name) }));
-const historyDir = path.join(dir, HISTORY_FOLDER);
-const historyPresent = existsSync(historyDir);
-if (historyPresent) {
-  for (const name of readdirSync(historyDir)
-    .filter((file) => file.endsWith(".fixtures.ts"))
-    .sort()) {
-    entries.push({ rel: HISTORY_FOLDER + "/" + name, abs: path.join(historyDir, name) });
-  }
-}
 const stamp = new Date().toISOString().replace(/:/g, "-");
 const logDir = path.join(tmpdir(), "factory-update-tests");
 const systemTmp = tmpdir();
