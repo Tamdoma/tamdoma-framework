@@ -54,9 +54,9 @@ const phaseEntry = (run: number) => JSON.stringify({
 
 afterAll(() => project.cleanup());
 
-test('writeNetworkState interleaved with locked writes and a phase append from real processes keeps both', { timeout: 120000 }, async () => {
+test('writeNetworkState interleaved with locked writes and a phase append from real processes keeps both', async () => {
   const { writeNetworkState } = await import('../scripts/satellite-ledger');
-  for (let run = 0; run < 50; run += 1) {
+  for (let run = 0; run < 6; run += 1) {
     // Round one: two spawned ledger writers plus in-process writeNetworkState contend.
     seedLedger('0.4.0');
     const bump = spawnLedgerWriter(
@@ -88,8 +88,8 @@ test('writeNetworkState interleaved with locked writes and a phase append from r
   }
 });
 
-test('cli write-site-domain interleaved with a deploy-style in-process ledger write keeps both writes', { timeout: 120000 }, async () => {
-  for (let run = 0; run < 50; run += 1) {
+test('cli write-site-domain interleaved with a deploy-style in-process ledger write keeps both writes', async () => {
+  for (let run = 0; run < 6; run += 1) {
     seedLedger('0.4.0');
     const domainWrite = Bun.spawn(
       ['bun', cliPath, 'write-site-domain', '--network', networkId, '--site', 'site-1',

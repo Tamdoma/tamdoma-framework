@@ -1,24 +1,21 @@
 #!/usr/bin/env bun
-// Fixture-network runner: executes the satellite-network leaf end to end inside a
-// synthesized project root. The ledger is seeded by the real init.ts, then the
-// real network-plan.ts producers emit persona, sitemap, schema, link plan,
-// dilutors and slot plan. Script-kind steps call real producers or validators;
-// model/external steps copy recorded bytes from test/fixture-network/. Report
-// shape: kind/run per step plus a D13 determinism compare across two runs.
-//
-// Usage:
-//   bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
-//   bun ... --to-gate              stop at network-human-gate: sets the pending
-//                                  checkpoint and keeps the pre-gate STATUS without
-//                                  approving or running post-gate steps
-//   bun ... --child <absRunRoot>   (internal: executes one run inside root)
+// Fixture-network and homepage-chain helper module: the planning executors
+// (execNetworkInit/execProviderBuild/execPoolBuild/execNetworkPlan/execPersonas/
+// execSitemaps/execWeaveCopy), the chain executors (execChainDisplayCopy/
+// execChainDesignPlan/execChainSiteDesign/execChainDesignCheck) and the capture
+// machinery (chainRunBuild, withChainRunRoot, synthesizeChainInputs) that the
+// product capture scripts capture-chain-evidence.ts and record-fixture-weave.ts
+// import. The runner core (steps execution, determinism runs, --to-gate CLI)
+// was cut under cut-heavy-satellite criterion 2: no full rebuilds of recorded
+// fixture networks in the merge run. The chain step table survives as the
+// declarative spine buildSteps() (homepage-chain-spine.test.ts) and the chain
+// executors stay importable for the capture scripts.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { siteRegion } from '../lib/pool-paths';
 import { rebuildSessionBodies } from '../lib/session-bodies';
 import { parseSitePackage, sitePackageToTokensYaml } from '../../../../skills/_shared/libraries/site-design';
@@ -36,8 +33,6 @@ import {
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
 const FIXTURE_ROOT = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
-export const RUNS_DIR = mkdtempSync(join(tmpdir(), 'fixture-network-runs-'));
-process.once('exit', () => rmSync(RUNS_DIR, { recursive: true, force: true }));
 const FROZEN = '2026-05-10T12:00:00.000Z';
 
 interface SiteSpec { site_id: string; site_type: string; city: string; region: string; country: string; domain: string }
@@ -126,7 +121,7 @@ type RunCtx = Ctx;
 // run.paths lists repo-relative fixture sources a recorded or fixture step
 // copies in.
 // group/network annotate the homepage-chain steps: group selects the phase
-// lane for runPhases, network names the second seeded network they operate on.
+// table, network names the second seeded network they operate on.
 export interface FixtureStep {
   name: string;
   kind: 'script' | 'model' | 'external';
@@ -149,43 +144,6 @@ const copyRecorded = (ctx: RunCtx, s: SiteSpec, subdir: string) => {
 const slugForFile = (dist: string, filePath: string): string => {
   const rel = filePath.slice(dist.length + 1).replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/\.html$/, '');
   return rel === 'index' || rel.length === 0 ? 'index' : rel;
-};
-
-const writeToolEvidence = async (siteDir: string, evidenceDir: string, config: Record<string, unknown>) => {
-  const auditCore = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
-  const sampled = auditCore.sampledPageFiles(siteDir, config);
-  const dist = join(siteDir, '07-build', 'dist');
-  mkdirSync(evidenceDir, { recursive: true });
-  // design-tokens (theme_mode) decides the contrast scheme set: 'both' runs
-  // light and dark passes, 'dark' runs dark only, 'light' runs light only.
-  const tokens = readFileSync(join(siteDir, '05-design-system', 'tokens.yaml'), 'utf8');
-  const themeMode = (tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
-  const schemes = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
-  const lighthouse = {
-    pages: sampled.map((f: string) => ({
-      path: slugForFile(dist, f),
-      scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 }
-    }))
-  };
-  const contrast = {
-    pages: sampled.flatMap((f: string) => schemes.map((scheme) => ({
-      path: slugForFile(dist, f),
-      scheme,
-      records: [{
-        selector: '.text-role-body',
-        excerpt: 'sample text',
-        foreground: '#1F2937',
-        fontSizePx: 16,
-        fontWeight: 400,
-        opacity: 1,
-        backgrounds: [{ selector: 'body', color: '#FAF6EF', image: 'none', opacity: 1 }]
-      }]
-    })))
-  };
-  writeJson(join(evidenceDir, 'lighthouse.json'), lighthouse);
-  writeJson(join(evidenceDir, 'contrast.json'), contrast);
-  writeJson(join(evidenceDir, 'exiftool.json'), { images: [] });
-  return evidenceDir;
 };
 
 export const execProviderBuild = async (ctx: RunCtx): Promise<string> => {
@@ -377,24 +335,6 @@ export const execSitemaps = async (ctx: RunCtx): Promise<string> => {
   return counts.join(' ');
 };
 
-export const execImageBootstrap = async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'design-bootstrap-image-slots', 'scripts', 'run-bootstrap.mjs'));
-  for (const s of SITES) {
-    const root = siteRoot(ctx, s);
-    // slot-plan.json is network-plan output (D13); runBootstrap consumes it.
-    await mod.runBootstrap({
-      persona_path: join(root, '01-persona', 'persona.json'),
-      page_schema_path: join(root, '02-schema', 'schema.json'),
-      design_tokens_path: join(root, '05-design-system', 'tokens.yaml'),
-      geography: s.city + ', ' + s.region,
-      output_path: root
-    });
-    const manifest = readJson<any>(join(root, '06-images', 'image-manifest.json'));
-    validateSchema(SKILL_SCHEMAS.imageManifest, manifest, s.site_id + ' image-manifest');
-  }
-  return 'manifests x' + SITES.length;
-};
-
 export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
   let pages = 0;
   const yamlMod = await import('js-yaml');
@@ -412,326 +352,6 @@ export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
   return pages + ' pages + manifests';
 };
 
-export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
-  // dilutor-liveness: manifests cite recorded public dilutor URLs; the fixture
-  // config rebases the probe origin onto this loopback stub so the real check
-  // runs over controlled answers.
-  const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
-  ensureDilutorLivenessStub();
-  const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
-  const buildRecord = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'build-record.ts'));
-  const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
-  const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
-  const results: string[] = [];
-  for (const s of SITES) {
-    // The 0.4.0 ledger puts this fixture under the renderer contract: the audit
-    // requires 07-build/build-record.json, so the build step writes a real one.
-    const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
-    const siteUrl = 'https://' + site.domain.name;
-    await buildRecord.writeBuildRecord(siteRoot(ctx, s), {
-      _schema_version: '1.0.0',
-      site_id: s.site_id,
-      // Recorded dists ship from the current frozen renderer; keep the stub
-      // record on the same version or the audit's pin check drifts per bump.
-      renderer_version: (await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'))).RENDERER_VERSION,
-      site_url: siteUrl,
-      dist_tree_hash: await (await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'))).treeHash(join(siteRoot(ctx, s), '07-build', 'dist'), []),
-      input_hashes: await buildRecord.currentBuildInputHashes(siteRoot(ctx, s)),
-    });
-    const evidenceDir = await writeToolEvidence(siteRoot(ctx, s), join(ctx.runRoot, '.fixture-evidence', s.site_id), config);
-    const readiness = await mod.runPerSite({
-      $schema: 'handoff-v1',
-      inputs: {
-        mode: 'per-site', site_id: s.site_id, network_id: NETWORK_ID,
-        site_root: siteRoot(ctx, s),
-        network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
-        ledger_path: join(ctx.controlRoot, 'ledger.json'),
-        lighthouse_recorded_output: join(evidenceDir, 'lighthouse.json'),
-        contrast_recorded_output: join(evidenceDir, 'contrast.json'),
-        exiftool_recorded_output: join(evidenceDir, 'exiftool.json'),
-        frozen_time_iso: FROZEN
-      },
-      outputs: {
-        log_path: join(siteRoot(ctx, s), '08-audit', 'audit.log.json'),
-        site_audit_dir: join(siteRoot(ctx, s), '08-audit')
-      }
-    });
-    results.push(s.site_id + ':' + readiness.overall_status);
-  }
-  return results.join(' ');
-};
-
-export const execNetworkComparison = async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
-  const result = await mod.runNetworkComparison({
-    $schema: 'handoff-v1',
-    inputs: {
-      mode: 'network-comparison', network_id: NETWORK_ID,
-      network_root: ctx.artifactRoot,
-      network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
-      ledger_path: join(ctx.controlRoot, 'ledger.json'),
-      payload_paths: SITES.map((s) => join(siteRoot(ctx, s), '08-audit', 'per-site-comparison-payload.json')),
-      frozen_time_iso: FROZEN
-    },
-    outputs: {
-      network_dir: join(ctx.artifactRoot, '09-network'),
-      log_path: join(ctx.artifactRoot, '09-network', 'network-audit.log.json')
-    }
-  }) as { overall_status: string };
-  return 'network comparison ' + result.overall_status;
-};
-
-// The 0.4.0 ledger puts the human gate on the renderer contract: approval
-// requires fresh captured reviews plus the envelope, so this step runs the
-// review phase for real — stub captures, schema-valid site reviews bound to
-// current hashes, the repairs envelope, and the site-render receipt approval
-// compares against the live dist.
-export const execRenderedReview = async (ctx: RunCtx): Promise<string> => {
-  const capture = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-site-capture.ts'));
-  const records = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
-  const treeMod = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'));
-  const ledgerMod = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'satellite-ledger.ts'));
-  const REGIONS = ['chrome', 'main'];
-  const roots = SITES.map((s) => siteRoot(ctx, s));
-  const manifests: Record<string, string> = {};
-  for (const [index, s] of SITES.entries()) {
-    manifests[s.site_id] = await capture.captureSite(roots[index], null);
-  }
-  const manifestHash = (siteId: string) => sha256(readFileSync(manifests[siteId]));
-  const sitemapKinds: Record<string, string[]> = {};
-  for (const [index, s] of SITES.entries()) {
-    const pages = await capture.readSitemap(roots[index], s.site_id) as Array<{ page_kind: string }>;
-    sitemapKinds[s.site_id] = [...new Set(pages.map((page: { page_kind: string }) => page.page_kind))];
-  }
-  for (const s of SITES) {
-    await ledgerMod.appendPhaseLog(NETWORK_ID, {
-      phase: 'site-render',
-      site_id: s.site_id,
-      started_at: FROZEN,
-      completed_at: FROZEN,
-      status: 'completed',
-      input_hash: 'fixture',
-      output_hash: await treeMod.treeHash(join(siteRoot(ctx, s), '07-build', 'dist'), []),
-      deliverables: [],
-      error: null
-    });
-  }
-  for (const s of SITES) {
-    const root = siteRoot(ctx, s);
-    const manifest = readJson<any>(manifests[s.site_id]);
-    const p1 = manifest.pages.flatMap((page: any) => page.captures.map((entry: any) => ({
-      url_path: page.url_path,
-      width: entry.width,
-      state: entry.state,
-      result: 'pass',
-      evidence: [{ capture_path: '08-review/capture/' + entry.png, selector: null, note: 'fixture capture' }]
-    })));
-    await records.writeSiteReview(root, {
-      _schema_version: '1.0.0',
-      site_id: s.site_id,
-      build_record_hash: sha256(readFileSync(join(root, '07-build', 'build-record.json'))),
-      dist_tree_hash: await treeMod.treeHash(join(root, '07-build', 'dist'), []),
-      capture_manifest_hash: manifestHash(s.site_id),
-      review_session_id: 'fixture-' + s.site_id,
-      p1,
-      result: 'pass',
-      findings: []
-    });
-  }
-  const p2Coverage = SITES.flatMap((a, i) => SITES.slice(i + 1).flatMap((b) =>
-    sitemapKinds[a.site_id]
-      .filter((kind) => sitemapKinds[b.site_id].includes(kind))
-      .flatMap((kind) => REGIONS.map((region) => ({
-        sites: [a.site_id, b.site_id],
-        page_kind: kind,
-        region,
-        covered_by: a.site_id
-      })))));
-  writeJson(join(ctx.artifactRoot, '08-review', 'repairs.json'), {
-    blueprint: 'satellite-network-v2',
-    output_dir: '/seo/satellite-network/' + NETWORK_ID,
-    units_per_batch: 10,
-    gate_handoff_id: 'network-human-gate',
-    repairs: [],
-    review_results: SITES.map((s) => {
-      const root = siteRoot(ctx, s);
-      return {
-        site_id: s.site_id,
-        result: 'pass',
-        evidence_path: s.site_id + '/08-review/site-review.json',
-        build_record_hash: sha256(readFileSync(join(root, '07-build', 'build-record.json'))),
-        dist_tree_hash: readJson<any>(join(root, '08-review', 'site-review.json')).dist_tree_hash,
-        capture_manifest_hash: manifestHash(s.site_id)
-      };
-    }),
-    p2_coverage: p2Coverage
-  });
-  return 'rendered review x' + SITES.length;
-};
-
-const execStatusReport = (outputName: string) => async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'run-per-network.ts'));
-  const result = mod.runPerNetwork({
-    $schema: 'handoff-v1',
-    inputs: {
-      network_id: NETWORK_ID,
-      network_root: ctx.artifactRoot,
-      network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
-      ledger_path: join(ctx.controlRoot, 'ledger.json'),
-      frozen_time_iso: FROZEN
-    },
-    outputs: {
-      output_path: join(ctx.artifactRoot, outputName),
-      log_path: join(ctx.artifactRoot, '09-network', outputName + '.log.json')
-    }
-  });
-  return 'wrote ' + outputName;
-};
-
-export const execPreapprovalStatus = execStatusReport('STATUS-preapproval.html');
-export const execStatusAndDrip = execStatusReport('STATUS.html');
-
-export const execGate = async (ctx: RunCtx): Promise<string> => {
-  const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
-  const hookPaths = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'paths.ts'));
-  const phaseActor = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'phase-actor.ts'));
-  const gate = await import(join(REPO, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts'));
-  // The renderer approval binds each site's assigned hosting account; the
-  // fixture control config carries its own pool from init on, so the gate
-  // reads the frozen labels without any config mutation. The v2 approve needs
-  // a resolvable effective phase (bound state.md at the gate) and a stamped
-  // operator prompt; the real UserPromptSubmit hook stamps the armed gate.
-  const phaseIndex = (phaseActor.parseBlueprintPhases('seo/satellite-network-v2') ?? [])
-    .findIndex((phase: { name: string }) => phase.name === 'network-human-gate');
-  if (phaseIndex < 0) throw new Error('satellite-network-v2 has no network-human-gate phase');
-  mkdirSync(join(ctx.runRoot, '.spec', 'orchestrator'), { recursive: true });
-  writeFileSync(join(ctx.runRoot, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n');
-  mkdirSync(join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'orchestrator'), { recursive: true });
-  writeFileSync(join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md'), [
-    '---',
-    'mode: blueprint',
-    'blueprint: satellite-network-v2',
-    'phase: network-human-gate',
-    'current_phase_index: ' + phaseIndex,
-    'phase_entered_at: ' + Date.now(),
-    'blueprint_bindings:',
-    '  network_id: ' + NETWORK_ID,
-    '---',
-    ''
-  ].join('\n'));
-  hookPaths.resetWorkspaceCache();
-  hooks.setCheckpointGate({ blueprint: 'satellite-network-v2', phase: 'network-human-gate', phaseIndex, skill: 'manual', approvalSkill: 'admin-satellite-approve' });
-  const stamped = spawnSync('bun', [join(REPO, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts')], {
-    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'fixture-network', prompt: 'approve the network' }),
-    cwd: ctx.runRoot,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: ctx.runRoot, TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, '.spec') },
-    encoding: 'utf8'
-  });
-  if (stamped.status !== 0) {
-    throw new Error('prompt stamp failed (exit ' + stamped.status + '): ' + stamped.stderr.toString());
-  }
-  await gate.approveSatelliteGate(NETWORK_ID, FROZEN, { max_network_spend: 500, max_account_spend: 200 },
-    { kind: 'stamp', stampedGate: hooks.readHookState(true).checkpoint_gate },
-    { earlyCheck: async () => ({ ok: true, verified: [], problems: [] }) });
-  return 'gate approved';
-};
-
-export const execDomainPurchase = async (ctx: RunCtx): Promise<string> => {
-  const ledger = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'satellite-ledger.ts'));
-  for (const s of SITES) {
-    const artifact = readJson<any>(join(siteFixture(s), '08-domain', 'domain-purchase.json'));
-    validateSchema(SKILL_SCHEMAS.purchaseLog, artifact, s.site_id + ' domain-purchase');
-    copyRecorded(ctx, s, '08-domain');
-    await ledger.writeSiteDomain(NETWORK_ID, s.site_id, { mode: 'new', name: s.domain, status: 'purchased' }, FROZEN);
-  }
-  return 'purchased x' + SITES.length;
-};
-
-export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'dev-cf-workers-deploy', 'scripts', 'deploy-core.ts'));
-  const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
-  // runPrep reads the deploy account registry at the spec root derived from
-  // each handoff's project_config_path and requires account_label to exist
-  // and workers_dev_url to host-match <worker.name>.<subdomain>.workers.dev.
-  const registryPath = join(ctx.runRoot, 'seo', 'satellite-network', 'shared', 'infrastructure', 'deploy-accounts.yaml');
-  mkdirSync(dirname(registryPath), { recursive: true });
-  writeFileSync(registryPath, [
-    '_schema_version: "1.0.0"',
-    'accounts:',
-    '  - label: cf-fixture-a',
-    '    cf_account_id_env: CF_FIXTURE_ACCOUNT_ID',
-    '    cf_api_token_env: CF_FIXTURE_API_TOKEN',
-    '    github_owner: fixture-org',
-    '    github_provider_account_id: "fixture-1"',
-    '    workers_dev_subdomain: fixture',
-    '',
-  ].join('\n'));
-  for (const s of SITES) {
-    // site_url comes from the ledger's planned domain name (D13), not the config.
-    const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
-    const canonicalHost = ('https://' + site.domain.name).replace(/^https:\/\//, '').replace(/\/$/, '');
-    const rel = 'seo/satellite-network/' + NETWORK_ID + '/' + s.site_id;
-    const handoffPath = '.handoffs/deploy-prep-' + s.site_id + '.json';
-    writeJson(join(ctx.runRoot, handoffPath), {
-      $schema: 'handoff-v1',
-      id: 'deploy-prep-' + s.site_id,
-      inputs: {
-        deploy_action: 'prep',
-        project_root: rel + '/07-project',
-        project_config_path: rel + '/09-deploy/project-config.yaml',
-        workspace: 'seo',
-        account_label: 'cf-fixture-a',
-        repo_owner: 'fixture-org',
-        repo_name: 'fx-' + s.site_id,
-        repo_id: 'R_fixture_' + s.site_id,
-        worker_name: NETWORK_ID + '-' + s.site_id,
-        production_branch: 'main',
-        compatibility_date: '2026-05-09',
-        build_command: 'npm run build',
-        output_dir: 'dist',
-        workers_dev_url: 'https://' + NETWORK_ID + '-' + s.site_id + '.fixture.workers.dev',
-        zone_id: 'zone-fixture',
-        custom_domains: [canonicalHost],
-        canonical_host: canonicalHost
-      },
-      outputs: { log_path: rel + '/09-deploy/prep.log' }
-    });
-    await mod.runPrep(handoffPath);
-  }
-  return 'prep x' + SITES.length;
-};
-
-const TOKENS_CLI = join(REPO, '.claude', 'skills', 'design-create-design-system', 'scripts', 'generate-satellite-tokens.ts');
-
-const execDesignSystem = (ctx: RunCtx): string => {
-  const proc = Bun.spawnSync({ cmd: ['bun', TOKENS_CLI, ctx.artifactRoot], stdout: 'pipe', stderr: 'pipe' });
-  if (proc.exitCode !== 0) {
-    throw new Error('generate-satellite-tokens failed (' + proc.exitCode + '): ' + new TextDecoder().decode(proc.stderr));
-  }
-  const yaml = require('js-yaml');
-  return SITES.map((s) => {
-    validateSchema(SKILL_SCHEMAS.satelliteTokens, yaml.load(readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8')), s.site_id + ' tokens');
-    return s.site_id;
-  }).join(' ');
-};
-
-// The recorded build ships under the ledger's planned domain name; the
-// site-address binding proof lives in dev-render-satellite's
-// site-address-binding.test.ts (lean-tests satellite-spine-trim D3/R1).
-const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
-  copyRecorded(ctx, s, '07-build');
-  copyRecorded(ctx, s, '07-project');
-  return s.site_id;
-}).join(' ');
-
-// ---------- homepage chain (plan D9) ----------
-
-// The homepage chain replays committed fixtures plus one paid s1 recording
-// on a second seeded network under the same run root. Every chain step seeds
-// the network from the committed homepage-chain/seed tree; a missing
-// recording or fixture fails the step loudly (a missing recording fails,
-// never skips), and the review legs replay the committed
-// homepage-chain/review/ fixtures through the real verify.
 export const CHAIN_NETWORK_ID = 'homepage-chain-2026-q4';
 export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
@@ -807,41 +427,6 @@ export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
 // inputs are already gated by check-home-display inside execChainDisplayCopy;
 // committed inputs with no existing validator are report-listed in the leaf
 // implementation report (T5), no validator is built.
-export const execValidateInputs = async (ctx: RunCtx): Promise<string> => {
-  const directionsSrc = join(CHAIN_DESIGN_PLAN, 'homepage-directions.json');
-  if (!existsSync(directionsSrc)) throw new Error('CHAIN_INPUT_MISSING: ' + directionsSrc);
-  const scratch = mkdtempSync(join(tmpdir(), 'chain-input-validate-'));
-  const net = join(scratch, 'net');
-  copyTree(join(CHAIN_SEED, '00-network'), join(net, '00-network'));
-  copyTree(join(CHAIN_SEED, 'sites'), net);
-  copyFileSync(join(CHAIN_SEED, 'control', 'satellite-network-config.json'), join(scratch, 'control-config.json'));
-  copyFileSync(directionsSrc, join(net, '00-network', 'homepage-directions.json'));
-  const proc = Bun.spawnSync({
-    cmd: ['bun', join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'), join(net, '00-network', 'homepage-directions.json'), join(scratch, 'control-config.json'), net],
-    stdout: 'pipe',
-    stderr: 'pipe',
-    timeout: CHAIN_STEP_LIMIT_MS
-  });
-  if (proc.exitCode !== 0) {
-    throw new Error('CHAIN_INPUT_INVALID: check-homepage-directions exit ' + proc.exitCode + ': ' + new TextDecoder().decode(proc.stderr));
-  }
-  const specCheck = join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-design-instructions.ts');
-  const specsDir = join(CHAIN_SEED, '00-network', 'homepage-design-specs');
-  const config = readJson<{ sites: Array<{ site_id: string }> }>(join(scratch, 'control-config.json'));
-  for (const site of config.sites) {
-    const specProc = Bun.spawnSync({ cmd: ['bun', specCheck, '--spec', join(specsDir, site.site_id + '.yaml')], stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });
-    if (specProc.exitCode !== 0) {
-      throw new Error('CHAIN_INPUT_INVALID: check-design-instructions ' + site.site_id + ' exit ' + specProc.exitCode + ': ' + new TextDecoder().decode(specProc.stderr));
-    }
-  }
-  rmSync(scratch, { recursive: true, force: true });
-  return 'chain inputs validated';
-};
-
-// Design-plan stage (site-design-contract): the committed hand-written
-// widened directions stand in for the model's plan output. The fixture run
-// mode names committed sources instead of recordings, and the real
-// directions check gates them against the seeded sitemaps.
 export const execChainDesignPlan = async (ctx: RunCtx): Promise<string> => {
   seedChain(ctx);
   const net00 = join(chainRoot(ctx), '00-network');
@@ -1332,15 +917,28 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   return 'variety negative + accept legs x' + siteIds.length;
 };
 
+
+// seedRun is the recorded-context importer's seeding: the control config and
+// the committed 00-network inputs copied into a fresh run root. Out-of-area
+// tests (topic-facts, recorded-fit-pages, topic-ownership-fixtures) stage the
+// fixture network through it; the deleted runner core's runOnce/executeSteps
+// no longer exist.
+export const seedRun = (ctx: RunCtx) => {
+  rmSync(ctx.runRoot, { recursive: true, force: true });
+  mkdirSync(ctx.runRoot, { recursive: true });
+  symlinkSync(join(REPO, '.claude'), join(ctx.runRoot, '.claude'), 'dir');
+  symlinkSync(join(REPO, 'node_modules'), join(ctx.runRoot, 'node_modules'), 'dir');
+  mkdirSync(ctx.controlRoot, { recursive: true });
+  mkdirSync(ctx.artifactRoot, { recursive: true });
+  copyFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), join(ctx.controlRoot, 'satellite-network-config.json'));
+  copyTree(join(FIXTURE_ROOT, '00-network'), join(ctx.artifactRoot, '00-network'));
+};
+
 // ---------- step table ----------
 
 export type StepExecutor = (ctx: RunCtx) => Promise<string> | string;
 
 const FIXTURE = '.claude/workspaces/seo/satellite-network/test/fixture-network';
-const NET = 'seo/satellite-network/' + NETWORK_ID;
-const CTL = '.spec/workspaces/seo/satellite-network/' + NETWORK_ID;
-const siteDirs = (sub: string) => SITES.map((s) => NET + '/' + s.site_id + '/' + sub);
-const siteFixtureDirs = (sub: string) => SITES.map((s) => FIXTURE + '/sites/' + s.site_id + '/' + sub);
 const CHAIN_NET = 'seo/satellite-network/homepage-chain-2026-q4';
 const CHAIN_CTL = '.spec/workspaces/seo/satellite-network/homepage-chain-2026-q4';
 const chainSiteDirs = (sub: string) => ['site-1', 'site-2'].map((id) => CHAIN_NET + '/' + id + '/' + sub);
@@ -1357,94 +955,6 @@ interface StepSpec {
 }
 
 const steps: StepSpec[] = [
-  {
-    name: 'validate-inputs', kind: 'script', run: { mode: 'real' }, exec: execValidateInputs,
-    reads: [FIXTURE + '/homepage-chain/design-plan/', FIXTURE + '/homepage-chain/seed/'],
-    writes: []
-  },
-  {
-    name: 'network-init', kind: 'script', run: { mode: 'real' }, exec: execNetworkInit,
-    reads: [CTL + '/satellite-network-config.json'],
-    writes: [CTL + '/ledger.json', NET + '/00-network/persona-seeds.json']
-  },
-  {
-    name: 'network-provider-discovery', kind: 'script', run: { mode: 'real' }, exec: execProviderBuild,
-    reads: [FIXTURE + '/00-network/provider-observations.json', FIXTURE + '/00-network/operator-ranking.json', CTL + '/satellite-network-config.json'],
-    writes: [NET + '/00-network/providers.json']
-  },
-  {
-    name: 'network-pool-build', kind: 'script', run: { mode: 'real' }, exec: execPoolBuild,
-    reads: [FIXTURE + '/00-network/pool-observations.json', CTL + '/satellite-network-config.json'],
-    writes: [NET + '/00-network/pools/', NET + '/00-network/citations.json']
-  },
-  {
-    name: 'network-plan', kind: 'script', run: { mode: 'real' }, exec: execNetworkPlan,
-    reads: [NET + '/00-network/providers.json', NET + '/00-network/citations.json', NET + '/00-network/pools/', CTL + '/satellite-network-config.json', CTL + '/ledger.json'],
-    writes: [
-      ...siteDirs('01-persona/'), ...siteDirs('03-ia/sitemap.json'), ...siteDirs('02-schema/schema.json'),
-      ...siteDirs('04-content/link-plan.json'), ...siteDirs('04-content/dilutors.json'), ...siteDirs('06-images/slot-plan.json'),
-      NET + '/00-network/dilutor-eligibility.json', NET + '/00-network/topic-facts.json', CTL + '/ledger.json'
-    ]
-  },
-  {
-    // recorded-fit-pages: the assert runs after network-plan, whose recorded
-    // fit binds the sitemaps it wrote; the plan-stage seed was draw-bound, so
-    // the step first re-fits through execDilutorFit's own producer path.
-    name: 'dilutor-fit-assert', kind: 'script', run: { mode: 'real' }, exec: async (ctx: RunCtx): Promise<string> => {
-      const eligibilityPath = join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json');
-      if (existsSync(eligibilityPath)) rmSync(eligibilityPath);
-      // replan-fit-selection: the recorded refit binds the saved sitemaps.
-      await execDilutorFit(ctx, 'recorded');
-      return execDilutorFitAssert(ctx);
-    },
-    reads: [NET + '/00-network/dilutor-eligibility.json'],
-    writes: [NET + '/00-network/dilutor-eligibility.json']
-  },
-  {
-    name: 'per-site-persona', kind: 'script', run: { mode: 'real' }, exec: execPersonas,
-    reads: siteDirs('01-persona/persona.json'),
-    writes: []
-  },
-  {
-    name: 'per-site-ia', kind: 'script', run: { mode: 'real' }, exec: execSitemaps,
-    reads: [...siteDirs('01-persona/persona.json'), ...siteDirs('03-ia/sitemap.json')],
-    writes: []
-  },
-  {
-    name: 'per-site-design-system', kind: 'script', run: { mode: 'real' }, exec: execDesignSystem,
-    reads: siteDirs('01-persona/persona.json'),
-    writes: siteDirs('05-design-system/')
-  },
-  {
-    name: 'per-site-image-bootstrap', kind: 'script', run: { mode: 'real' }, exec: execImageBootstrap,
-    reads: [...siteDirs('01-persona/persona.json'), ...siteDirs('02-schema/schema.json'), ...siteDirs('06-images/slot-plan.json'), ...siteDirs('05-design-system/tokens.yaml')],
-    writes: siteDirs('06-images/')
-  },
-  {
-    name: 'per-site-content-weave', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('04-content') }, exec: execWeaveCopy,
-    reads: [...siteDirs('04-content/link-plan.json'), ...siteDirs('04-content/dilutors.json')],
-    writes: siteDirs('04-content/')
-  },
-  {
-    name: 'recorded-build', kind: 'external', run: { mode: 'recorded', paths: [...siteFixtureDirs('07-build'), ...siteFixtureDirs('07-project')] }, exec: execBuild,
-    reads: siteDirs('04-content/pages/'),
-    writes: [...siteDirs('07-build/'), ...siteDirs('07-project/')]
-  },
-  {
-    name: 'per-site-audit', kind: 'script', run: { mode: 'real' }, exec: execAuditSites,
-    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', ...siteDirs('')],
-    writes: siteDirs('08-audit/')
-  },
-  {
-    name: 'network-comparison-audit', kind: 'script', run: { mode: 'real' }, exec: execNetworkComparison,
-    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', ...siteDirs('08-audit/per-site-comparison-payload.json')],
-    writes: [NET + '/09-network/']
-  },
-  {
-    name: 'network-rendered-review', kind: 'script', run: { mode: 'real' }, exec: execRenderedReview,
-    reads: [...siteDirs(''), CTL + '/ledger.json'],
-    writes: [...siteDirs('08-review/'), NET + '/08-review/', CTL + '/ledger.json']
-  },
   {
     name: 'chain-per-site-display-copy', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s1-display-copy'] }, exec: execChainDisplayCopy,
     group: 'design', network: CHAIN_NETWORK_ID,
@@ -1481,354 +991,9 @@ const steps: StepSpec[] = [
     reads: [FIXTURE + '/homepage-chain/review/negative/', FIXTURE + '/homepage-chain/review/accept/', FIXTURE + '/homepage-chain/site-packages/site-2-repair/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
     writes: [...chainSiteDirs('08-review/'), CHAIN_NET + '/08-review/', CHAIN_NET + '/09-network/']
   },
-  {
-    name: 'network-preapproval-status', kind: 'script', run: { mode: 'real' }, exec: execPreapprovalStatus,
-    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
-    writes: [NET + '/STATUS-preapproval.html', NET + '/09-network/STATUS-preapproval.html.log.json']
-  },
-  {
-    name: 'network-human-gate', kind: 'script', run: { mode: 'real' }, exec: execGate,
-    reads: [CTL + '/ledger.json', CTL + '/satellite-network-config.json'],
-    writes: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', '.spec/orchestrator/state.md', '.spec/workspaces/seo/orchestrator/state.md', '.spec/workspaces/seo/orchestrator/.hook-state.json']
-  },
-  {
-    name: 'per-site-domain-purchase', kind: 'external', run: { mode: 'recorded', paths: siteFixtureDirs('08-domain') }, exec: execDomainPurchase,
-    reads: [CTL + '/ledger.json'],
-    writes: [...siteDirs('08-domain/'), CTL + '/ledger.json']
-  },
-  {
-    name: 'per-site-deploy-preflight', kind: 'script', run: { mode: 'real' }, exec: execDeployPrep,
-    reads: [...siteDirs('07-project/'), CTL + '/ledger.json'],
-    writes: siteDirs('09-deploy/')
-  },
-  {
-    name: 'network-status-and-drip', kind: 'script', run: { mode: 'real' }, exec: execStatusAndDrip,
-    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
-    writes: [NET + '/STATUS.html', NET + '/09-network/STATUS.html.log.json']
-  }
 ];
-
-const executorsByStep = new Map<string, StepExecutor>(steps.map((step) => [step.name, step.exec]));
 
 export function buildSteps(): FixtureStep[] {
   return steps.map((step) => ({ name: step.name, kind: step.kind, run: step.run, group: step.group, network: step.network, reads: step.reads, writes: step.writes }));
 }
 
-// Phase-lane selector over the step table: every step whose group names the
-// lane, in buildSteps order. 'design' holds the six homepage-chain steps.
-export function runPhases(group: string): FixtureStep[] {
-  return buildSteps().filter((step) => step.group === group);
-}
-
-const stepFailuresError = (rows: StepRow[], errors?: Array<Error & { code?: string; details?: unknown }>): Error =>
-  Object.assign(
-    new Error('STEP_FAIL ' + rows.map((row) => row.id + ': ' + row.detail).join(' | ')),
-    // The first failure's fields survive on the aggregate so callers that read
-    // code/details (negative suite) see the injected fault unchanged.
-    errors?.[0] === undefined ? {} : { code: errors[0].code, details: errors[0].details, errors }
-  ) as Error;
-
-// Every step runs and records a report row, failure included; the run throws
-// once at the end naming every failed step. Executors are injectable so the
-// aggregation seam is testable without the real producers.
-export async function executeSteps(stepList: FixtureStep[], ctx: Ctx, afterStep?: (step: FixtureStep, ctx: Ctx) => Promise<void> | void, executors: ReadonlyMap<string, StepExecutor> = executorsByStep): Promise<void> {
-  const reportStart = ctx.report.length;
-  const rawErrors: Error[] = [];
-  for (const step of stepList) {
-    const started = Date.now();
-    let failure: string | null = null;
-    if (step.kind === 'script' && step.run.mode !== 'real') {
-      failure = 'D12_VIOLATION: ' + step.name + ' is kind=script but run=' + step.run.mode;
-    } else {
-      const exec = executors.get(step.name);
-      if (exec === undefined) {
-        failure = 'UNKNOWN_STEP: ' + step.name;
-      } else {
-        try {
-          const detail = await exec(ctx);
-          ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'pass', detail, duration_ms: Date.now() - started });
-          if (afterStep !== undefined) await afterStep(step, ctx);
-          continue;
-        } catch (error) {
-          failure = (error as Error).message;
-          rawErrors.push(error as Error);
-        }
-      }
-    }
-    ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'fail', detail: failure, duration_ms: Date.now() - started });
-  }
-  const failures = ctx.report.slice(reportStart).filter((row) => row.status === 'fail');
-  if (failures.length > 0) throw stepFailuresError(failures, rawErrors);
-}
-
-// ---------- network trap ----------
-
-export const trap = () => {
-  const err = (label: string) => (): never => { throw new Error('NETWORK_TRAP: outbound call blocked inside fixture runner (' + label + ')'); };
-  // dilutor-liveness: the per-site audit probes dilutor URLs over direct HTTP;
-  // fixture configs rebase the probe origin onto loopback, which stays allowed
-  // while every non-loopback call is still blocked.
-  const loopback = (input: unknown): boolean => {
-    try {
-      const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
-      return ['127.0.0.1', 'localhost'].includes(new URL(raw).hostname);
-    } catch {
-      return false;
-    }
-  };
-  const originals: { fetch: typeof fetch; httpRequest?: unknown; httpsRequest?: unknown } = {
-    fetch: globalThis.fetch
-  };
-  (globalThis as any).fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
-    loopback(input) ? originals.fetch.call(globalThis, input, init) : err('fetch')()) as typeof fetch;
-  try {
-    const http = require('node:http') as typeof import('node:http');
-    const https = require('node:https') as typeof import('node:https');
-    originals.httpRequest = http.request;
-    originals.httpsRequest = https.request;
-    http.request = err('http.request') as unknown as typeof http.request;
-    https.request = err('https.request') as unknown as typeof https.request;
-    http.get = err('http.get') as unknown as typeof http.get;
-    https.get = err('https.get') as unknown as typeof https.get;
-    return () => {
-      (globalThis as any).fetch = originals.fetch;
-      http.request = originals.httpRequest as typeof http.request;
-      https.request = originals.httpsRequest as typeof https.request;
-    };
-  } catch {
-    return () => { (globalThis as any).fetch = originals.fetch; };
-  }
-};
-
-// ---------- seeding ----------
-
-export const seedRun = (ctx: RunCtx) => {
-  rmSync(ctx.runRoot, { recursive: true, force: true });
-  mkdirSync(ctx.runRoot, { recursive: true });
-  symlinkSync(join(REPO, '.claude'), join(ctx.runRoot, '.claude'), 'dir');
-  symlinkSync(join(REPO, 'node_modules'), join(ctx.runRoot, 'node_modules'), 'dir');
-  mkdirSync(ctx.controlRoot, { recursive: true });
-  mkdirSync(ctx.artifactRoot, { recursive: true });
-  copyFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), join(ctx.controlRoot, 'satellite-network-config.json'));
-  copyTree(join(FIXTURE_ROOT, '00-network'), join(ctx.artifactRoot, '00-network'));
-};
-
-// ---------- one run ----------
-
-const GATE_STEP = 'network-human-gate';
-const TO_GATE = process.argv.includes('--to-gate');
-
-// The v2 gate is a manual checkpoint: --to-gate runs the step list up to it,
-// leaves the pending checkpoint plus the pre-gate STATUS as evidence, and never
-// approves or runs post-gate steps (purchase, deploy-prep, final STATUS).
-const stepsForRun = (): FixtureStep[] => {
-  const all = buildSteps();
-  if (!TO_GATE) return all;
-  return all.slice(0, all.findIndex((step) => step.name === GATE_STEP));
-};
-
-const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
-  seedRun(ctx);
-  process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
-  process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
-  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
-  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
-  const restore = trap();
-  const prevCwd = process.cwd();
-  try {
-    process.chdir(ctx.runRoot);
-    await executeSteps(stepsForRun(), ctx);
-    if (TO_GATE) {
-      const started = Date.now();
-      const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
-      const hookStateCore = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state-core.ts'));
-      const hookPaths = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'paths.ts'));
-      const phaseActor = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'phase-actor.ts'));
-      const sessionLease = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'session-lease.ts'));
-      // Production advance path: the root sentinel selects workspace seo so the
-      // real blueprint resolves, then workspace state.md is seated on
-      // network-review-verify and the lease + progression writer advances it to
-      // the manual checkpoint phase, arming its gate and folding the pending
-      // block into the same state.md write.
-      const sentinelPath = hookPaths.rootSpecPath('orchestrator', 'state.md');
-      mkdirSync(dirname(sentinelPath), { recursive: true });
-      writeFileSync(sentinelPath, '---\nmode: direct\nworkspace: seo\n---\n\n# Root State\n');
-      hookPaths.resetWorkspaceCache();
-      const stateMdPath = hookStateCore.getStateMdPath();
-      mkdirSync(dirname(stateMdPath), { recursive: true });
-      writeFileSync(stateMdPath, [
-        '---',
-        'mode: blueprint',
-        'blueprint: satellite-network-v2',
-        'phase: network-review-verify',
-        'current_phase_index: 10',
-        'phase_entered_at: ' + Date.now(),
-        'blueprint_bindings:',
-        '  network_id: ' + NETWORK_ID,
-        'selected_extension_ids: []',
-        '---',
-        '',
-        '# Fixture State',
-        ''
-      ].join('\n'));
-      sessionLease.withLeaseLock(null, () => hooks.withProgression((state: unknown, snapshot: unknown, content: string) => {
-        const resolution = phaseActor.parseEffectivePhases(snapshot);
-        if (resolution.status !== 'resolved') {
-          throw new Error('GATE_ADVANCE_REFUSED: effective phases ' + resolution.status);
-        }
-        const advancement = hooks.advanceFromChecked('network-review-verify', resolution.phases, snapshot, content);
-        if (advancement.status !== 'advanced' || advancement.write === undefined) {
-          throw new Error('GATE_ADVANCE_REFUSED: ' + advancement.status + ' from network-review-verify');
-        }
-        const enteredIndex = resolution.phases.findIndex((phase: { name: string }) => phase.name === advancement.to);
-        const armed = hooks.armManualCheckpointGate(state, resolution.blueprint, resolution.phases, enteredIndex, advancement.enteredAt);
-        if (armed === null) {
-          throw new Error('GATE_NOT_ARMED: entered index ' + enteredIndex + ' (' + advancement.to + ') is not the manual checkpoint');
-        }
-        return {
-          result: advancement,
-          write: (c: string) => {
-            const next = advancement.write!(c);
-            return next === null ? null : hooks.applyPendingCheckpointToStateContent(next, armed);
-          }
-        };
-      }));
-      const gate = hooks.getCheckpointGate();
-      const expected: Record<string, string | number> = {
-        blueprint: 'satellite-network-v2',
-        phase: 'network-human-gate',
-        phaseIndex: 11,
-        skill: 'manual',
-        status: 'awaiting_user'
-      };
-      const mismatched = Object.entries(expected).filter(([key, value]) => gate === null || gate[key as keyof typeof gate] !== value);
-      if (gate === null || mismatched.length > 0) {
-        throw new Error('GATE_MISMATCH: ' + (gate === null ? 'no checkpoint_gate' : mismatched.map(([key]) => key).join(', ') + ' in ' + JSON.stringify(gate)));
-      }
-      const statusPath = join(ctx.artifactRoot, 'STATUS-preapproval.html');
-      if (!existsSync(statusPath)) throw new Error('PRE_GATE_STATUS_MISSING: ' + statusPath);
-      ctx.report.push({ id: GATE_STEP, kind: 'script', run: 'real', status: 'pass', detail: 'gate armed awaiting_user; pre-gate STATUS at ' + statusPath, duration_ms: Date.now() - started });
-    }
-  } finally {
-    process.chdir(prevCwd);
-    restore();
-  }
-  return ctx.report;
-};
-
-// ---------- determinism compare ----------
-
-const D13_PREFIXES = [
-  'seo/satellite-network/' + NETWORK_ID + '/00-network/pools/',
-  'seo/satellite-network/' + NETWORK_ID + '/00-network/providers.json'
-];
-const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/']; // persona-log.json embeds run-root paths; excluded
-
-const hashDir = (root: string): Map<string, string> => {
-  const map = new Map<string, string>();
-  for (const rel of walk(root)) map.set(rel, sha256(readFileSync(join(root, rel))));
-  return map;
-};
-
-// The byte-compare set: only paths under seo/satellite-network/<NETWORK_ID>
-// so the second chain network's outputs never enter the D13 compare (D9).
-const mainRelSet = (root: string): Set<string> => {
-  const set = new Set<string>();
-  for (const rel of walk(join(root, 'seo', 'satellite-network', NETWORK_ID))) {
-    const full = join('seo/satellite-network/' + NETWORK_ID, rel);
-    if (D13_PREFIXES.some((p) => full === p || full.startsWith(p))) set.add(full);
-    const m = full.match(/seo\/satellite-network\/[^/]+\/(site-\d+)\/(.+)$/);
-    if (m && D13_SITE_PATHS.some((p) => m[2].startsWith(p))) set.add(full);
-  }
-  return set;
-};
-
-const compareRuns = (run1: string, run2: string, relSet: (root: string) => Set<string> = mainRelSet) => {
-  const h1 = hashDir(run1);
-  const h2 = hashDir(run2);
-  const paths1 = relSet(run1);
-  const paths2 = relSet(run2);
-  const mismatches: string[] = [];
-  for (const rel of paths1) {
-    if (!paths2.has(rel)) { mismatches.push('missing-in-run2:' + rel); continue; }
-    if (h1.get(rel) !== h2.get(rel)) mismatches.push('differs:' + rel);
-  }
-  for (const rel of paths2) if (!paths1.has(rel)) mismatches.push('missing-in-run1:' + rel);
-  return { files_compared: paths1.size, mismatches };
-};
-
-// ---------- entry ----------
-
-if (!import.meta.main) {
-  // imported as a module: exports only, no run
-} else if (process.argv.includes('--child')) {
-  const childRoot = resolve(process.argv[process.argv.indexOf('--child') + 1]);
-  const ctx: RunCtx = {
-    runRoot: childRoot,
-    artifactRoot: join(childRoot, 'seo', 'satellite-network', NETWORK_ID),
-    controlRoot: join(childRoot, '.spec', 'workspaces', 'seo', 'satellite-network', NETWORK_ID),
-    report: []
-  };
-  try {
-    await runOnce(ctx);
-    writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'ok' });
-  } catch (error) {
-    writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'fail', error: (error as Error).message });
-    const failed = ctx.report.filter((row) => row.status === 'fail');
-    console.error(failed.length === 0 ? 'STEP_FAIL ' + (error as Error).message : stepFailuresError(failed).message);
-    process.exit(1);
-  }
-} else {
-  const reports: any[] = [];
-  for (const n of [1, 2]) {
-    const root = join(RUNS_DIR, 'run-' + n);
-    // The run limit kills the whole child tree on expiry (criterion 5):
-    // coreutils timeout signal-kills the child's process group, where a
-    // spawnSync timeout option would leave the child's spawned steps alive.
-    const proc = Bun.spawnSync({ cmd: ['timeout', '--signal=KILL', CHAIN_RUN_LIMIT_S + 's', 'bun', fileURLToPath(import.meta.url), '--child', root, ...(TO_GATE ? ['--to-gate'] : [])], stdout: 'pipe', stderr: 'pipe', env: process.env });
-    const reportPath = join(root, 'report.json');
-    if (existsSync(reportPath)) reports.push(readJson<any>(reportPath));
-    if (proc.exitCode !== 0) {
-      const err = new TextDecoder().decode(proc.stderr);
-      if (proc.exitCode === 124 || proc.exitCode === 137 || proc.exitCode === null) {
-        console.log('RUN ' + n + ' TIMED OUT after ' + CHAIN_RUN_LIMIT_S + 's\n' + err.slice(0, 4000));
-      } else {
-        console.log('RUN ' + n + ' FAILED\n' + err.slice(0, 4000));
-      }
-      process.exit(1);
-    }
-  }
-  const det = compareRuns(join(RUNS_DIR, 'run-1'), join(RUNS_DIR, 'run-2'));
-  const summary = {
-    network_id: NETWORK_ID,
-    ...(TO_GATE ? { stopped_at: GATE_STEP + ' (awaiting approval)' } : {}),
-    tool_checks: toolChecksSummary(),
-    steps: reports[0].steps,
-    run2_status: reports[1].status,
-    determinism: det
-  };
-  writeJson(join(RUNS_DIR, 'report.json'), summary);
-  console.log(JSON.stringify(summary, null, 2));
-  if (det.mismatches.length > 0) process.exit(1);
-  const phasesDir = join(FIXTURE_ROOT, 'phases');
-  const { PHASES } = await import(join(phasesDir, 'phases.ts'));
-  const phaseRows: Array<{ id: string; status: 'pass' | 'fail'; detail: string; duration_ms: number }> = [];
-  for (const rel of PHASES as string[]) {
-    const phase = await import(join(phasesDir, rel));
-    const started = Date.now();
-    try {
-      await phase.runPhase();
-      phaseRows.push({ id: rel, status: 'pass', detail: '', duration_ms: Date.now() - started });
-    } catch (error) {
-      phaseRows.push({ id: rel, status: 'fail', detail: (error as Error).message, duration_ms: Date.now() - started });
-    }
-  }
-  for (const row of phaseRows) {
-    if (row.status === 'fail') console.error('PHASE_FAIL ' + row.id + ': ' + row.detail);
-  }
-  const phaseFailures = phaseRows.filter((row) => row.status === 'fail');
-  if (phaseFailures.length > 0) {
-    console.error('PHASE_FAIL ' + phaseFailures.map((row) => row.id).join(', '));
-    process.exit(1);
-  }
-}
