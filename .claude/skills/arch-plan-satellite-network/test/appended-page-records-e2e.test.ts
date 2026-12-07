@@ -601,6 +601,6 @@ describe('appended-page-records end-to-end (plan D12)', () => {
       expect(deployedEntry.outcome.status, 'the deployed entry stays unchanged').toBe('applied');
       expect(deployedEntry.planned_slug).toBe(ARTICLE_SLUG);
     });
-  }, 240000);
+  });
 
 });

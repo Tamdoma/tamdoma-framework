@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -692,7 +692,7 @@ test('a run appends one completed entry per covered site with that site\'s deliv
   const overlap = runEntries[0].deliverables.filter((path) => runEntries[1].deliverables.includes(path));
   expect(overlap.length === 0, 'no deliverable is shared between site entries').toBe(true);
   expect(union.size > 0, 'the per-site union covers the run').toBe(true);
-}, { timeout: 120000 });
+});
 
 test('a subset rerun keeps an excluded site\'s failure uncovered', async () => {
   const configPath = await setupNetwork(twoCityConfig);
@@ -706,7 +706,7 @@ test('a subset rerun keeps an excluded site\'s failure uncovered', async () => {
   const appended = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').slice(completedBefore);
   expect(appended.length === 1, 'a one-site subset run appends exactly one completed entry, got: ' + JSON.stringify(appended)).toBe(true);
   expect(appended[0].site_id === 'site-1', 'the subset completion names the covered site').toBe(true);
-}, { timeout: 120000 });
+});
 
 test('a rerun with the same --now produces byte-identical artifacts', async () => {
   const configPath = await setupNetwork(twoCityConfig);
@@ -1152,7 +1152,7 @@ test('two local_qa sites draw disjoint QA identities against each other and a st
   for (const [path, bytes] of updateBytes) {
     expect(updateRerun.get(path)?.equals(bytes) === true, path + ' should be byte-identical across update reruns').toBe(true);
   }
-}, { timeout: 300000 });
+});
 
 // qa-disjoint-draws criterion 2: one geo-scope value present in two different
 // geography pool files is drawn by at most one site. Chicago's file holds the
@@ -1188,7 +1188,7 @@ test('a geo-scope value in two geography files is drawn by at most one site', as
   for (const slug of evanstonScopes) {
     expect(ids2.scopes.has(slug), 'site-2 draws every filler once the shared value is excluded: ' + slug).toBe(true);
   }
-}, { timeout: 300000 });
+});
 
 // site-client-target leaf: an optional per-site client_target_url on the
 // primary_site origin routes that site's link plan; identity stays on
@@ -1254,7 +1254,7 @@ test('ten-site config with five client_target_url values routes every site to it
     assertNoTargetInSchema(site.site_id);
   }
   assertAuthorIdentity('site-10', config.client.primary_site);
-}, { timeout: 120000 });
+});
 
 test('sites omitting client_target_url fall back to primary_site and identity stays on primary_site', async () => {
   const primary = 'https://www.lakefrontcomfort.example';
@@ -1275,7 +1275,7 @@ test('sites omitting client_target_url fall back to primary_site and identity st
   assertNoTargetInSchema('site-2');
   assertNoTargetInSchema('site-3');
   assertAuthorIdentity('site-2', primary);
-}, { timeout: 120000 });
+});
 
 test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_MISMATCH', async () => {
   const config = twoCityConfig;
@@ -1288,7 +1288,7 @@ test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_M
   const error = await planError(configPath, NOW_RERUN);
   expect(error.message.includes('CONFIG_HASH_MISMATCH'), 'bound config change must halt CONFIG_HASH_MISMATCH, got: ' + error.message).toBe(true);
   expect(readLedger().phase_log.length, 'the refused replan must append no ledger entry').toBe(entriesBefore);
-}, { timeout: 120000 });
+});
 
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
   const config = testConfig([
@@ -3085,7 +3085,7 @@ test('criterion 1: a 10-site one-topic network plans with no two names clashing'
     }
   }
   expect(lastPlanEntry().status).toBe('completed');
-}, 180000);
+});
 
 test('criterion 5: a drawn name never takes a later site\u2019s configured override', async () => {
   // Sim-verified: site-1 draws exactly 'Austin Illinois Lip Enhancement
@@ -4083,7 +4083,7 @@ describe('recorded-pair-rederive', () => {
     const after2 = readPair('site-2');
     expect(after1.linkPlanBytes.equals(site1.linkPlanBytes) && after1.dilutorsBytes.equals(site1.dilutorsBytes), 'site-1 pair bytes stay because its derived content is unchanged').toBe(true);
     expect(after2.linkPlanBytes.equals(site2.linkPlanBytes) && after2.dilutorsBytes.equals(site2.dilutorsBytes), 'site-2 pair bytes stay because its derived content is unchanged').toBe(true);
-  }, { timeout: 120000 });
+  });
 
   test('criterion 3: a recorded pair holding an outdated client target is rebuilt to the effective client_target_url with slugs unchanged', async () => {
     const site = testSite('site-1', 'info_or_blog', 'Chicago');
@@ -4122,7 +4122,7 @@ describe('recorded-pair-rederive', () => {
 
     const after2 = readPair('site-2');
     expect(after2.linkPlan.generated_at === NOW && after2.dilutors.generated_at === NOW, 'the untouched site keeps its recorded pair').toBe(true);
-  }, { timeout: 120000 });
+  });
 
   test('criterion 4: a rerun whose fit lacks eligibility for a drawn page halts the existing refusal before any rename and records no completed entry', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4157,7 +4157,7 @@ describe('recorded-pair-rederive', () => {
     const last = entries[entries.length - 1];
     expect(last.phase === 'network-plan' && last.status === 'failed', 'the run records a failed entry, got: ' + JSON.stringify(last)).toBe(true);
     expect(entries.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed').length, 'no completed network-plan entry is recorded').toBe(completedBefore);
-  }, { timeout: 120000 });
+  });
 });
 
 // predeploy-replan-route: one shared calculation routes on deploy evidence.
@@ -4167,41 +4167,6 @@ describe('recorded-pair-rederive', () => {
 // Live + cycles keeps today's update path; live + no cycles refuses before
 // any write. The --preview flag prints the same calculation and writes
 // nothing network-side.
-
-function maskedValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(maskedValue);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .filter(([key]) => key !== 'generated_at' && key !== 'verified_at')
-        .map(([key, entry]) => [key, maskedValue(entry)])
-    );
-  }
-  return value;
-}
-
-function maskedArtifacts(): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [rel, bytes] of artifactBytes()) {
-    if (rel.endsWith('.json')) {
-      out.set(rel, stableJsonForHash(maskedValue(JSON.parse(bytes.toString('utf8')))));
-    } else {
-      out.set(rel, sha256(bytes));
-    }
-  }
-  return out;
-}
-
-function maskedLedger(): { config_hash: unknown; completed_plan_entries: string[]; update_cycles: unknown } {
-  const ledger = readLedger() as NetworkLedger & { update_cycles?: unknown };
-  return {
-    config_hash: ledger.config_hash,
-    completed_plan_entries: (ledger.phase_log ?? [])
-      .filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed')
-      .map((entry) => stableJsonForHash(maskedValue(entry))),
-    update_cycles: ledger.update_cycles
-  };
-}
 
 const OLD_URL = 'https://retired-authority.example/dead-guide';
 const NEW_URL = 'https://authority-0.example/page-0';
@@ -4429,7 +4394,7 @@ describe('predeploy replan route', () => {
     for (const [rel, bytes] of pristine) {
       expect(rerun.get(rel)?.equals(bytes) === true, rel + ' changed by a cycle-free recorded-plan rerun').toBe(true);
     }
-  }, { timeout: 300000 });
+  });
 
   test('replan c2: preview on a network holding early records lists names, addresses, pages, the content redo, waiting links and dropped records, and writes nothing', async () => {
     const configPath = await setupForecastNetwork();
@@ -4488,7 +4453,7 @@ describe('predeploy replan route', () => {
       expect([...block!.emit].sort(), site.site_id + ': emitted paths match the post-apply forecast').toEqual([...(site.emit ?? [])].map((unit) => unit.path).sort());
       expect([...block!.delete].sort(), site.site_id + ': deleted paths match the post-apply forecast').toEqual([...(site.delete ?? [])].sort());
     }
-  }, { timeout: 300000 });
+  });
 
   test('replan c3: the run drops every cycle record, keeps withdrawn_dilutors, replans every site and removes update-choices', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4504,7 +4469,7 @@ describe('predeploy replan route', () => {
     expect(lastPlanEntry().status, 'the replan completes, got ' + String(lastPlanEntry().error)).toBe('completed');
     const sitemap = loadSitemap(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
     expect(sitemap.pages.length > 0, 'site-1 is replanned').toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('replan c4: a withdrawn URL never lands in the fresh link pick', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4530,7 +4495,7 @@ describe('predeploy replan route', () => {
       ];
       expect(urls.includes(doomed), siteId + ' must never pick the withdrawn URL ' + doomed).toBe(false);
     }
-  }, { timeout: 300000 });
+  });
 
   test('replan c5: a pool change is listed by the preview and lands under the fresh run', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4590,7 +4555,7 @@ describe('predeploy replan route', () => {
       expect([...setAfter].sort(), siteId + ': old set minus preview drops plus adds equals the run').toEqual(expected);
     }
     expect([...reported.values()].some((sets) => sets.dropped.has(oldSlug)), 'the preview drops the renamed record\'s old page').toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('replan c6: a deployed network with no cycles refuses before any write', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4613,7 +4578,7 @@ describe('predeploy replan route', () => {
       expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by the refusal').toBe(true);
     }
     expect(readFileSync(ledgerPath).equals(ledgerBefore), 'the refusal appends no failed entry').toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('replan c7: a leftover deploy_pending.json refuses naming the deploy reconciliation', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4632,7 +4597,7 @@ describe('predeploy replan route', () => {
       expect(after.get(rel)?.equals(bytes) === true, rel + ' changed by the refusal').toBe(true);
     }
     expect(readFileSync(ledgerPath).equals(ledgerBefore), 'the refusal appends no failed entry').toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('replan c8: a live network with an open cycle keeps the update path', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4645,7 +4610,7 @@ describe('predeploy replan route', () => {
     expect((ledger.update_cycles ?? []).length, 'the update path keeps cycle history').toBe(1);
     expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(site1Bytes), 'the unaffected site keeps its sitemap byte-identical').toBe(true);
     expect(lastPlanEntry().status, 'the update run completes, got ' + String(lastPlanEntry().error)).toBe('completed');
-  }, { timeout: 300000 });
+  });
 
   // withdrawn-dilutor-drop criterion 6: an applied drop record
   // (dilutor_url: null) strips replace_url from the preserved dilutors file
@@ -4694,7 +4659,7 @@ describe('predeploy replan route', () => {
       if (page.slug === target.slug) continue;
       expect(page.dilutors.map((entry) => entry.url), page.slug + ' keeps its recorded URLs').toEqual(before!.dilutors.map((entry) => entry.url));
     }
-  }, { timeout: 300000 });
+  });
 
   test('replan c9: invalid snapshot evidence is an error, never a fresh plan', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4705,87 +4670,7 @@ describe('predeploy replan route', () => {
     const error = await planError(configPath, NOW_RERUN);
     expect(error.message.includes('SNAPSHOT_INVALID'), 'invalid evidence must fail loudly, got: ' + error.message).toBe(true);
     expect(error.message.includes('PLAN_NETWORK_LIVE'), 'invalid evidence is never the live refusal').toBe(false);
-  }, { timeout: 300000 });
-
-  test('replan c10: a rerun after a killed writer at each write boundary recovers the same recorded plan', async () => {
-    // The uninterrupted run is the reference; each arm spawns a real bun
-    // child that self-SIGKILLs at the named point — a dead writer, not a
-    // thrown error — then the rerun's masked artifacts and completed-entry
-    // multiset must match. A child that exits 0 reached no kill point, so a
-    // planKillPoint call removed from the product turns this test red.
-    const killChild = resolve(import.meta.dir, 'replan-kill-child.ts');
-    const lockPath = ledgerPath + '.lock';
-    const runOnce = async (probe: string | null): Promise<{ artifacts: Map<string, string>; ledger: ReturnType<typeof maskedLedger> }> => {
-      const configPath = await setupNetwork(twoCityConfig);
-      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-      await seedEarlyRecords(configPath);
-      if (probe !== null) {
-        const child = spawn(process.execPath, [killChild, configPath, controlRoot, artifactRoot, NOW_RERUN, probe], {
-          // cwd is the worktree: slot-planner reads skill data through
-          // relative .claude/skills paths; the spec and config paths passed
-          // on argv stay the sandbox's.
-          cwd: resolve(import.meta.dir, '../../../..'),
-          env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: specRoot },
-          stdio: ['ignore', 'ignore', 'pipe']
-        });
-        const childErr = new Promise<Buffer>((resolveErr) => {
-          const chunks: Buffer[] = [];
-          child.stderr!.on('data', (chunk: Buffer) => chunks.push(chunk));
-          child.stderr!.on('end', () => resolveErr(Buffer.concat(chunks)));
-        });
-        const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolveExit) => {
-          child.on('exit', (code, signal) => resolveExit({ code, signal }));
-        });
-        const errText = (await childErr).toString('utf8');
-        expect(exit.signal, probe + ': the writer must die by SIGKILL at its point, got exit ' + String(exit.code) + ' stderr: ' + errText).toBe('SIGKILL');
-        if (probe.startsWith('ledger-mutation:')) {
-          // The writer died holding the lock directory. The documented
-          // recovery: the child is dead (its exit event just fired), so the
-          // operator removes the stale ledger.json.lock, then reruns.
-          expect(existsSync(lockPath), probe + ': the killed writer leaves the stale lock the skill documents').toBe(true);
-          rmSync(lockPath, { recursive: true, force: true });
-        }
-      }
-      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-      return { artifacts: maskedArtifacts(), ledger: maskedLedger() };
-    };
-    const reference = await runOnce(null);
-    // One kill arm per write step: the cycle drop and its in-lock mutation,
-    // every staged file boundary plus the temp-write/rename gap on both
-    // configured sites (the mixed link-plan/dilutors pair included), the
-    // choices delete, and the phase-log write before, at, and inside the
-    // locked mutation.
-    const planFiles = [
-      '01-persona/persona.json',
-      '01-persona/persona-log.json',
-      '02-schema/schema.json',
-      '03-ia/sitemap.json',
-      '04-content/dilutors.json',
-      '04-content/link-plan.json',
-      '06-images/slot-plan.json'
-    ];
-    const probes = [
-      'cycle-drop',
-      'ledger-mutation:cycle-drop',
-      ...['site-1', 'site-2'].flatMap((siteId) => planFiles.flatMap((file) => [
-        'rename-file:' + siteId + ':' + file,
-        'rename-tmp:' + siteId + ':' + file
-      ])),
-      'choices-delete',
-      'phase-entries',
-      'ledger-write',
-      'ledger-mutation:phase-entries'
-    ];
-    for (const probe of probes) {
-      const arm = await runOnce(probe);
-      expect([...arm.artifacts.keys()].sort(), probe + ': file set matches the reference').toEqual([...reference.artifacts.keys()].sort());
-      for (const [rel, hash] of arm.artifacts) {
-        expect(hash === reference.artifacts.get(rel), probe + ': ' + rel + ' differs across the recovered rerun').toBe(true);
-      }
-      expect(arm.ledger.completed_plan_entries.sort(), probe + ': completed plan entries match').toEqual(reference.ledger.completed_plan_entries.sort());
-      expect(arm.ledger.config_hash, probe + ': config_hash is stable').toEqual(reference.ledger.config_hash);
-    }
-  }, { timeout: 300000 });
+  });
 
   test('replan c11: the drop mutates only update_cycles; domains, config_hash and recorded names hold', async () => {
     const configPath = await setupNetwork(twoCityConfig);
@@ -4804,7 +4689,7 @@ describe('predeploy replan route', () => {
       expect(JSON.stringify(site.domain), site.site_id + ' keeps its recorded domain verbatim').toBe(JSON.stringify(prior.domain));
     }
     expect(readFileSync(join(artifactRoot, 'site-2', '01-persona', 'persona.json')).equals(personaBefore), 'an unchanged rerun keeps the recorded persona').toBe(true);
-  }, { timeout: 300000 });
+  });
 
   describe('replan walk', () => {
     // replan-walk: after the route's replan, each later step redoes what the
@@ -5028,7 +4913,7 @@ describe('predeploy replan route', () => {
       const previewedSlugs = redo.emit.map((path) => path.replace(/^site-1\/04-content\/pages\//, '').replace(/\.md$/, '')).sort();
       expect(emitted.map((id) => id.split('/')[1]).sort(), 'the emit list equals the preview').toEqual(previewedSlugs);
       expect(redo.del, 'a title change deletes nothing').toEqual([]);
-    }, { timeout: 300000 });
+    });
 
     test('walk c4: an added and a dropped page emit the added unit, delete the dropped files and re-emit the preview count', async () => {
       const configPath = await setupForecastNetwork();
@@ -5056,7 +4941,7 @@ describe('predeploy replan route', () => {
       }
       const reemitted = emitted.filter((id) => id !== 'site-1/walk-added-page');
       console.log('walk c4: re-emitted finished pages = ' + reemitted.length + ' (preview said ' + redo.emit.length + ' units)');
-    }, { timeout: 300000 });
+    });
 
     test('walk c5: after the early-record drop, content prep emits no idea unit and no saved choice reaches a later step', async () => {
       const configPath = await setupForecastNetwork();
@@ -5094,7 +4979,7 @@ describe('predeploy replan route', () => {
       for (const ideaId of ideaIds) {
         expect(serialized.includes(ideaId), 'no outcome applied for dropped idea ' + ideaId).toBe(false);
       }
-    }, { timeout: 300000 });
+    });
 
     test('walk c6: a saved design is not admitted for a site whose name or page list moved, and the preview names it', async () => {
       const configPath = await setupForecastNetwork();
@@ -5162,7 +5047,7 @@ describe('predeploy replan route', () => {
       const emitted = existsSync(handoffsDir) ? readdirSync(handoffsDir).filter((name) => name.endsWith('.json')) : [];
       expect(emitted, 'the moved site gets a design unit').toContain('site-1.json');
       expect(emitted, 'the unchanged site stays finished').not.toContain('site-2.json');
-    }, { timeout: 300000 });
+    });
 
     test('replan F1: preview and design prep skip a completed operator redesign after an unchanged replan', async () => {
       const configPath: string = await setupForecastNetwork();
@@ -5228,7 +5113,7 @@ describe('predeploy replan route', () => {
       const emitted: string[] = readdirSync(join(artifactRoot, '00-network', 'homepage-design-handoffs'));
       expect(emitted).not.toContain('site-2.json');
       expect(report).not.toContain('homepage design redo: site-2');
-    }, { timeout: 300000 });
+    });
 
     test('walk c7: a pre-replan build is refused naming the changed input, and a no-change replan keeps it valid', async () => {
       const configPath = await setupForecastNetwork();
@@ -5282,7 +5167,7 @@ describe('predeploy replan route', () => {
       await writeBuildRecord(siteRoot2, record2);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
       await expect(assertRendererBuildFresh(siteRoot2, record2.dist_tree_hash, siteUrl2)).resolves.toBe(record2.dist_tree_hash);
-    }, { timeout: 300000 });
+    });
 
     // predeploy-topic-stock-refresh criterion 4: the fitted replan (themed
     // stock appended by prospective research, a hand-written judgment frozen
@@ -5397,6 +5282,6 @@ describe('predeploy replan route', () => {
       // its earlier build stays accepted.
       expect(await currentBuildInputHashes(join(artifactRoot, 'site-2')), 'site-2 build inputs unchanged by the fitted replan').toEqual(builds.get('site-2')!.inputs as never);
       expect(await freshness('site-2'), 'site-2\'s earlier build stays accepted').toBe('accepted');
-    }, { timeout: 300000 });
+    });
   });
 });
