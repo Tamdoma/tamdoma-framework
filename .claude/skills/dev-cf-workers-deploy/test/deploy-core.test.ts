@@ -8771,3 +8771,64 @@ test("buildEmdashProject flags require-is-not-defined only when the build output
   expect(error).toBeInstanceOf(DeployHalt);
   expect(error.context.require_is_not_defined).toBe(true);
 });
+
+// ---- buildEmdashProject spawn-boundary env/argv proof (review F3) ----
+// Design only-catcher item 3: the real build inherits process.env plus the
+// bring_up overrides. A fresh clone's canonical-site selection reaches the
+// child as the SITE override at deploy-core.ts:3161, and an inherited
+// NODE_ENV=test reaches it through the spread at line 2980. The proof
+// build is a one-line script writing what it received; the assertions read
+// the recording, never the harness's own env.
+
+test("buildEmdashProject passes the SITE override through to the child env exactly", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "emdash-build-env-"));
+  const recordPath = path.join(root, "child-env.json");
+  await writeFile(path.join(root, "probe-build.mjs"), 'import { writeFileSync } from "node:fs";\nwriteFileSync(process.env.RECORD_PATH, JSON.stringify({ argv: process.argv, site: process.env.SITE ?? null, nodeEnv: process.env.NODE_ENV ?? null }));\n');
+  await writeFile(path.join(root, "package.json"), JSON.stringify({
+    name: "probe-env",
+    scripts: { build: "node probe-build.mjs" },
+  }), "utf8");
+  const priorNodeEnv = process.env.NODE_ENV;
+  try {
+    delete process.env.NODE_ENV;
+    await deployCore.buildEmdashProject(root, "bun run build", { SITE: "https://fresh-clone.example", RECORD_PATH: recordPath });
+    const recorded = JSON.parse(await readFile(recordPath, "utf8")) as { argv: string[]; site: string | null; nodeEnv: string | null };
+    expect(recorded.site).toBe("https://fresh-clone.example");
+    expect(recorded.argv.length).toBeGreaterThan(0);
+  } finally {
+    if (priorNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = priorNodeEnv;
+    await rm(root, { recursive: true, force: true });
+  }
+}, 10000);
+
+test("buildEmdashProject inherits the parent's NODE_ENV and a cleared override removes SITE", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "emdash-build-env-"));
+  const recordPath = path.join(root, "child-env.json");
+  await writeFile(path.join(root, "probe-build.mjs"), 'import { writeFileSync } from "node:fs";\nwriteFileSync(process.env.RECORD_PATH, JSON.stringify({ site: process.env.SITE ?? null, nodeEnv: process.env.NODE_ENV ?? null }));\n');
+  await writeFile(path.join(root, "package.json"), JSON.stringify({
+    name: "probe-env-inherit",
+    scripts: { build: "node probe-build.mjs" },
+  }), "utf8");
+  const priorNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "test";
+    process.env.SITE = "https://parent-shell.example";
+    await deployCore.buildEmdashProject(root, "bun run build", { SITE: undefined, RECORD_PATH: recordPath });
+    delete process.env.SITE;
+    const recorded = JSON.parse(await readFile(recordPath, "utf8")) as { site: string | null; nodeEnv: string | null };
+    // Inherited NODE_ENV=test reaches the real child env: a regression that
+    // drops the process.env spread loses it.
+    expect(recorded.nodeEnv).toBe("test");
+    // SITE explicitly undefined in the overrides stays unset in the child
+    // even with the parent exporting one: the fresh-clone failure mode is a
+    // build reading a parent shell's SITE it should never see.
+    expect(recorded.site).toBeNull();
+  } finally {
+    delete process.env.SITE;
+    if (priorNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = priorNodeEnv;
+    await rm(root, { recursive: true, force: true });
+  }
+}, 10000);
+
