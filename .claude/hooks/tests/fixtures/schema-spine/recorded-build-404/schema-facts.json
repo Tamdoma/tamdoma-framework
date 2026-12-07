@@ -1,0 +1,18 @@
+{
+  "/404": {
+    "route": "/404",
+    "template": "STATUS",
+    "graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://spine.example.com/404/#webpage",
+        "url": "https://spine.example.com/404/",
+        "name": "Literal </ScRiPt> tag"
+      }
+    ],
+    "token_values": {
+      "page-url": "https://spine.example.com/404/"
+    },
+    "required_relationships": []
+  }
+}

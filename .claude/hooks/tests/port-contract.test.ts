@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SERVERS = [
-  '.claude/skills/test-audit-design-impeccable/test/motion-probe/serve.mjs',
   '.claude/skills/_shared/subroutines/validation/fixtures/formspark/serve.mjs',
 ];
 const ASTRO_CONFIGS = [

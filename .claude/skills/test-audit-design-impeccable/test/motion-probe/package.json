@@ -1,9 +1,0 @@
-{
-  "name": "motion-probe-fixture",
-  "private": true,
-  "version": "1.0.0",
-  "type": "module",
-  "devDependencies": {
-    "@playwright/test": "1.63.0"
-  }
-}
