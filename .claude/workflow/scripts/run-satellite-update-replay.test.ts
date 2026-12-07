@@ -305,6 +305,17 @@ describe('live env', () => {
 });
 
 describe('live hosting flags', () => {
+  test('no flags skips the live step', () => {
+    expect(liveHosting({ config: null, label: null, hostname: null })).toEqual({ kind: 'skip' });
+  });
+
+  test('all flags run it', () => {
+    expect(liveHosting({ config: 'h.json', label: 'a', hostname: 'z.example' }).kind).toBe('live');
+  });
+
+  test('a partial set fails AC9', () => {
+    expect(criterionOf(() => liveHosting({ config: 'h.json', label: null, hostname: 'z.example' }))).toBe('AC9');
+  });
 });
 
 const baseConfig = (): SatelliteNetworkConfig => ({
