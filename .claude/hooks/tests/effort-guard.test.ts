@@ -113,6 +113,10 @@ describe('evaluateDispatch', () => {
     expect(blockedReason(result)).toBe('model-not-available');
   });
 
+  test('model included by exact id allows', () => {
+    expect(evaluateDispatch(input({ availableModels: { managed: null, user: ['claude-opus-5-5'] } })).allow).toBe(true);
+  });
+
     test('model included by family alias allows', () => {
     expect(evaluateDispatch(input({ availableModels: { managed: null, user: ['opus'] } })).allow).toBe(true);
   });
