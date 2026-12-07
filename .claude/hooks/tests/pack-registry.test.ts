@@ -292,6 +292,10 @@ test('interception-capable packs cannot self-declare verified status', () => {
   expect(result.errors.some((error) => error.field.endsWith(':status') && error.message.includes('must remain at status "candidate"')), `expected interception status guard; got ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
+test('valid secret_env string form is recognized by the shared guard', () => {
+  expect(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected valid secret_env reference').toBe(true);
+});
+
 test('secret_env string binding is rejected on all ops while allowlist is empty', () => {
   const data = {
     ...minimalValid(),
