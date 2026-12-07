@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { fileURLToPath } from 'url';
 import { spawn, type ChildProcess } from 'child_process';
 
 interface Stage {
@@ -139,6 +140,19 @@ function reportSkipped(stages: Stage[], startIndex: number, failedName: string):
 const stages = parseStages(process.argv.slice(2));
 if (stages.length === 0) {
   throw new TypeError('Usage: run-verify-stages.ts -- <command> [args...]');
+}
+
+// K1: custom runners never load the test preload, so the verify runner sets
+// the same refusal surface itself — the k1-stubs directory first on PATH and
+// the in-process refusal flag, set unconditionally: the merge run is never a
+// place where the =0 escape applies. bun test lanes get it from the preload
+// too; the values match, so the duplication is a no-op there. The stub dir
+// resolves against this script's own location, not the cwd, so a stage
+// spawned from another directory still gets the refusal surface.
+const k1StubDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'k1-stubs');
+process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER = '1';
+if (!(process.env.PATH ?? '').split(':').includes(k1StubDir)) {
+  process.env.PATH = `${k1StubDir}:${process.env.PATH ?? ''}`;
 }
 
 const laneLimit = parseLaneLimit(process.env.TAMDOMA_VERIFY_JOBS);

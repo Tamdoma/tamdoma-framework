@@ -3,8 +3,25 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { fileURLToPath } from 'url';
 import { resetWorkspaceCache, setTestSpecRoot } from '../../infrastructure/paths';
 import { restoreVariable, saveVariable, type SavedVariable } from './temp-project-root';
+
+// ---- K1 refusal surface (verify-scoped-collapse) ----
+// Every bun test process, seats included, gets .claude/hooks/k1-stubs first
+// on PATH (astro/wrangler/workerd/playwright/chromium/vite/lighthouse shimmed
+// to refuse with exit 1) and TAMDOMA_REFUSE_BUILD_BOOT_BROWSER set, which the
+// launcher libraries (browser-owner, kit/emdash local-dev, the astro build
+// wrapper) check before any side effect. Set before the re-exec below so the
+// supervisor child inherits both. The `=0` escape exists only for the
+// on-demand entries that must reach real tooling when run by hand
+// (real-cloudflare smoke, renderer sweep); nothing inside framework:verify
+// sets it.
+if (process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER !== '0') {
+  const k1StubDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../k1-stubs');
+  process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER = '1';
+  process.env.PATH = `${k1StubDir}:${process.env.PATH ?? ''}`;
+}
 
 // A plain `bun test` re-runs as `bun test --isolate --no-orphans` and this
 // process exits with the child's status. Must run before mkdtempSync and any

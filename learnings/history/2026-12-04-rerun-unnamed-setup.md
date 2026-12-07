@@ -18,3 +18,5 @@ The step-bench land run be796b9e-fd39-46fe-bf6f-a3c18b010404 on ce270c16b2cf1228
 A runner-generated setup label has no corresponding source test-name literal. Retry routing must account for the runner's file/suite identity for this failure shape. The current last-segment source lookup remains reachable, so this is not an applied lesson.
 
 Report: https://github.com/Tamdoma/tamdoma-framework/issues/1015
+
+Applied 2026-12-07 by .claude/hooks/scripts/rerun-named-failures.ts:setupFailureSuite: a title ending in ` > (unnamed)` resolves to the script covering the file that names the suite and reruns it whole with no -t filter, proven by rerun-named-failures.test.ts.

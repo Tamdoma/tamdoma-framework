@@ -83,6 +83,15 @@ function scriptsForTitle(title: string, candidates: BunTestScript[], files: stri
   return owners.map((script) => script.name);
 }
 
+// #1015: a title ending in ` > (unnamed)` is a beforeAll/beforeEach failure
+// Bun reports without a case name. Filtering it with -t matches nothing, so
+// the whole owning file reruns instead: the owning script is the one whose
+// paths cover the file naming the suite (the title minus the trailing
+// ` > (unnamed)`).
+function setupFailureSuite(title: string): string | null {
+  return title.endsWith(' > (unnamed)') ? title.slice(0, -' > (unnamed)'.length) : null;
+}
+
 function main(): number {
   const scripts: Record<string, string> = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts;
   const inVerify = reachable(scripts);
@@ -95,6 +104,15 @@ function main(): number {
     if (script !== null) {
       if (!inVerify.includes(script[2])) throw new Error(`rerun names no framework:verify script: ${name}`);
       whole.add(script[2]);
+      continue;
+    }
+    const suite = setupFailureSuite(name);
+    if (suite !== null) {
+      // Setup failure: rerun the whole owning script, unfiltered. The owner
+      // resolves against the suite title (the failing file names it).
+      for (const owner of scriptsForTitle(suite, candidates, files)) {
+        whole.add(owner);
+      }
       continue;
     }
     const pattern = `^${escapeRegex(name.split(' > ').join(' '))}$`;

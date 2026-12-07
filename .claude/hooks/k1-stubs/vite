@@ -1,0 +1,7 @@
+#!/bin/sh
+# K1 stub: refuses to impersonate vite inside test runs. The preload puts
+# this directory first on PATH for every bun test process; a test that
+# reaches for the real vite binary hits this refusal instead of building,
+# booting, or launching a browser. See design.md of verify-scoped-collapse (K1).
+echo "k1-stub: vite is refused under test (PATH stub, TAMDOMA_REFUSE_BUILD_BOOT_BROWSER)" >&2
+exit 1

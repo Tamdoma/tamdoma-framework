@@ -63,7 +63,11 @@ const entryFilesOf = (command: string): string[] => {
     for (const a of args.slice(2)) {
       if (a.startsWith('-') || (!a.includes('/') && !a.endsWith('.ts'))) continue;
       const abs = path.resolve(ROOT, a);
-      if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) files.push(...walkDir(abs));
+      // A directory argument contributes only its test files: lane roots
+      // hold product scripts beside the tests, and what runs is what bun
+      // test picks up — *.test.* — never the scripts themselves.
+      const inDir = (f: string): boolean => /\.test\.[^.]+$/.test(f);
+      if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) files.push(...[...walkDir(abs)].filter(inDir));
       else if (fs.existsSync(abs)) files.push(abs);
     }
     return files;

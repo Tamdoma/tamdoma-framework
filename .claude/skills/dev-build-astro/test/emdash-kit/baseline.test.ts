@@ -116,7 +116,16 @@ test('local start waits for its delayed child lock instead of accepting an old l
     });
     const { port }: AddressInfo = server.address() as AddressInfo;
     expect(LOCAL_EMDASH_START_DEADLINE_MS).toBeGreaterThan(30_000);
-    const local: LocalEmDash = await startLocalEmDash({ projectPath: root, port, localId: 'readiness-probe', deadlineMs: 2000 });
+    // K1 escape: this case drives the launcher with a bunx substitute and a
+    // port-0 socket, never the real toolchain; the refusal flag is scoped off
+    // for the call and restored right after.
+    process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER = '0';
+    let local: LocalEmDash;
+    try {
+      local = await startLocalEmDash({ projectPath: root, port, localId: 'readiness-probe', deadlineMs: 2000 });
+    } finally {
+      process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER = '1';
+    }
     const lock: { pid: number; port: number } = JSON.parse(readFileSync(path.join(root, '.astro', 'dev.json'), 'utf8'));
     expect(local.origin).toBe(`http://127.0.0.1:${port}`);
     expect(lock.pid).toBe(children[0].pid);

@@ -1,11 +1,11 @@
 # On-demand list: repo-relative file paths (a test file or a runner file) run outside framework:verify.
-# Read by .claude/hooks/tests/verify-aliases.test.ts. One path per line; blank lines and lines starting with # are ignored.
+# Read by .claude/hooks/scripts/check-verify-wiring.ts. One path per line; blank lines and lines starting with # are ignored.
 # A script may leave framework:verify while every file it runs stays invocable here; every entry must be a file present in the tree.
-# prereq-fails: env-presence-only smoke check, out of test:cf-pages-deploy (D8)
+# prereq-fails: env-presence-only smoke check, out of test:lane-cf-pages-deploy (D8)
 .claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts
-# renderer-sweep-trigger: frozen renderer sweep moved behind the gate script
+# renderer-sweep-trigger: frozen renderer sweep runner, driven by its gate outside the merge run
 .claude/skills/dev-render-satellite/test/record-expectations.ts
-# site-build-test-audit: delete-verdict runners (D13) left in place because tracked recording transcripts name them; out of framework:verify
+# delete-verdict runners left in place because tracked recording transcripts name them (site-build-test-audit D13)
 .claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts
 .claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js
 .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts
@@ -13,25 +13,10 @@
 .claude/skills/design-create-components/scripts/verify-stem-sampling.ts
 .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts
 .claude/skills/design-create-mockup/scripts/verify-variant-plan.ts
-# heavy-out: build/boot/browser files and runners out of the merge run until the cut-heavy leaves delete them
-.claude/hooks/tests/build-routes.test.ts
-.claude/hooks/tests/composition-spine.test.ts
-.claude/hooks/tests/csp-spine.test.ts
-.claude/hooks/tests/media-intake-spine.test.ts
-.claude/hooks/tests/page-map-bindings.test.ts
-.claude/hooks/tests/schema-spine.test.ts
-.claude/hooks/tests/wireframe-readers-move.test.ts
-.claude/skills/_shared/scripts/check-site-design-reachability.test.ts
-.claude/skills/_shared/scripts/check-site-design.test.ts
+# variant-parity runner: bound product gate (verification-gates.json), not a merge test
 .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts
-.claude/skills/dev-build-emdash/test/add-offer-publish.test.ts
-.claude/skills/dev-build-emdash/test/end-offer.test.ts
-.claude/skills/dev-build-emdash/test/launch-sequence.test.ts
+# variant review runner: product script driven by the review skill
 .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
-.claude/skills/test-verify/test/link-style-findings.test.ts
-.claude/skills/test-verify/test/site-capture-reuse.test.ts
-.claude/skills/test-verify/test/text-contrast-reuse.test.ts
-.claude/skills/write-satellite-content/test/verify-network.test.ts
 # hook-lane-trim-area: double-run lane tokens removed; each driver runs inside its protected hooks hygiene case (D14, cut-rule B2/B3)
 .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/verify-fixtures.ts
 .claude/skills/cast-draft-changelog/test/run-fixtures.ts

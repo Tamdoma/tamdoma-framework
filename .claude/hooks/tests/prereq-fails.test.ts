@@ -8,7 +8,7 @@ import path from 'node:path';
  * prereq-fails proof: the variant-count replay must fail with
  * MISSING_PREREQ(variant-count recordings) when its recordings are absent and
  * run green when present, proven by spawning the check script itself. Also
- * proves real-cloudflare.test.ts stays out of test:cf-pages-deploy with its
+ * proves real-cloudflare.test.ts stays on the on-demand list with its
  * reason recorded, and that routing skips pointing at a required separate
  * runner are unchanged.
  *
@@ -58,7 +58,7 @@ describe('variant-count replay names the missing prerequisite and runs green wit
   });
 
   test('variant-count replay passes with the committed recordings', () => {
-    const r = run([BUN, VARIANT_CHECK, '--recording', VARIANT_RECORDINGS], { ...process.env }, 120_000);
+    const r = run([BUN, VARIANT_CHECK, '--recording', VARIANT_RECORDINGS], { ...process.env }, 9_000);
     expect(r.status).toBe(0);
-  }, 120_000);
+  });
 });

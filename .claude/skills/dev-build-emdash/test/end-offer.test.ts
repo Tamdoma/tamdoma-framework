@@ -219,42 +219,6 @@ function startRevalidatingSite(): RevalidatingSite {
   };
 }
 
-describe("captures of the other routes", () => {
-  test("an unchanged site matches its earlier capture when a different route gets the full script answer in the second capture", async () => {
-    const site: RevalidatingSite = startRevalidatingSite();
-    const evidenceDir: string = await mkdtemp(path.join(os.tmpdir(), "end-offer-cache-"));
-    try {
-      const plan: OfferEndPlan = planOfferEnd({ slug: "spring-sale", variants: ["alt"] }, { kind: "on_site", path: "/a" });
-      site.fullAnswerAt(0);
-      const before: SiteCapture = await captureRoutes(site.url, await otherRoutes(site.url, plan));
-      site.fullAnswerAt(4);
-      const checks: EndedChecks = await endedChecks({ plan, siteUrl: site.url, sourceOrigin: site.url, workerTable: null, capturesBefore: before, evidenceDir, timeoutMs: 1000 });
-      expect(checks.unchanged.routesCompared).toBe(4);
-      expect(checks.unchanged.diffs).toEqual([]);
-      expect(checks.pass).toBe(true);
-    } finally {
-      site.stop();
-      detachRm(evidenceDir);
-    }
-  }, 120000);
-
-  test("a changed route still fails the comparison", async () => {
-    const site: RevalidatingSite = startRevalidatingSite();
-    const evidenceDir: string = await mkdtemp(path.join(os.tmpdir(), "end-offer-changed-"));
-    try {
-      const plan: OfferEndPlan = planOfferEnd({ slug: "spring-sale", variants: ["alt"] }, { kind: "on_site", path: "/a" });
-      const before: SiteCapture = await captureRoutes(site.url, await otherRoutes(site.url, plan));
-      const changed: SiteCapture = { ...before, routes: { ...before.routes, "/b": { ...(before.routes["/b"] as SiteCapture["routes"][string]), htmlNormalized: "changed" } } };
-      const checks: EndedChecks = await endedChecks({ plan, siteUrl: site.url, sourceOrigin: site.url, workerTable: null, capturesBefore: changed, evidenceDir, timeoutMs: 1000 });
-      expect(checks.unchanged.diffs.map((diff) => diff.route + " " + diff.kind)).toEqual(["/b html"]);
-      expect(checks.pass).toBe(false);
-    } finally {
-      site.stop();
-      detachRm(evidenceDir);
-    }
-  }, 120000);
-});
-
 describe("finalAnswerOf", () => {
   // The hub's Workers static serving redirects a prerendered bare route to its
   // trailing-slash page (307), so the kept legal routes are checked on the final

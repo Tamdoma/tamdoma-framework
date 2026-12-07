@@ -36,62 +36,55 @@ test('named rerun keeps both setup commands and filters only the final Bun test'
   }
 });
 
-test('a test title in the conversion area resolves to the script holding its file, serial or light, never the chain', () => {
-  // verify-area-lanes criterion 4: the real manifest's lane bodies copied
-  // verbatim into a fixture repo must resolve a title in a serial-listed
-  // file to test:emdash-conversion:serial filtered with -t, and a title in
-  // a light file to test:emdash-conversion filtered with -t — the script
-  // its file runs in, never the heavy chain member.
+test('a test title resolves to the lane script holding its file; a suite setup failure reruns the whole lane unfiltered (#1015)', () => {
   const realManifest = JSON.parse(readFileSync(join(import.meta.dir, '../../../package.json'), 'utf8')) as {
     scripts: Record<string, string>;
   };
-  const lightBody: string | undefined = realManifest.scripts['test:emdash-conversion'];
-  const serialBody: string | undefined = realManifest.scripts['test:emdash-conversion:serial'];
-  expect(typeof lightBody, 'test:emdash-conversion exists in the real manifest').toBe('string');
-  expect(typeof serialBody, 'test:emdash-conversion:serial exists in the real manifest').toBe('string');
-  const root: string = mkdtempSync(join(tmpdir(), 'rerun-conversion-'));
+  const laneBody: string | undefined = realManifest.scripts['test:lane-emdash'];
+  expect(typeof laneBody, 'test:lane-emdash exists in the real manifest').toBe('string');
+  expect(laneBody as string, 'lane body is one bun test invocation').toMatch(/^bun test /);
+  const root: string = mkdtempSync(join(tmpdir(), 'rerun-lane-'));
   try {
     writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: {
       'framework:verify': 'bun run framework:verify:core',
-      'framework:verify:core': 'bun run --parallel --no-exit-on-error framework:core-heavy test:emdash-conversion',
-      'framework:core-heavy': 'bun run --sequential --no-exit-on-error test:emdash-conversion:serial test:satellite-network:serial',
-      'test:emdash-conversion': lightBody as string,
-      'test:emdash-conversion:serial': serialBody as string,
-      'test:satellite-network:serial': 'bun test --parallel=1 ./missing.test.ts',
+      'framework:verify:core': 'bun run --parallel --no-exit-on-error test:lane-emdash',
+      'test:lane-emdash': laneBody as string,
     } }));
     const dir = '.claude/skills/dev-build-emdash/test';
-    // Every literal file path the real serial body names exists in the
-    // fixture as an empty test file, so the rerun's real invocation runs.
-    const serialFiles = (serialBody as string).split(/\s+/)
-      .filter((token) => token.endsWith('.test.ts') || token.endsWith('.spec.ts'))
-      .map((token) => token.replace(/^\.\//, ''));
-    expect(serialFiles.length, 'serial body names literal test file paths').toBeGreaterThan(0);
-    execFileSync('git', ['init', '-q'], { cwd: root });
-    for (const file of serialFiles) {
-      mkdirSync(join(root, file, '..'), { recursive: true });
-      writeFileSync(join(root, file), "import { test } from 'bun:test'; test('serial probe case', () => {});\n");
-      execFileSync('git', ['add', file], { cwd: root });
-    }
     mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, dir, 'probe.test.ts'), `
-      import { test } from 'bun:test';
-      test('conversion probe case', () => {});
+      import { describe, test, beforeAll } from 'bun:test';
+      describe('probe suite', () => {
+        beforeAll(() => { throw new Error('setup boom'); });
+        test('probe case', () => {});
+      });
+      test('loose probe case', () => {});
     `);
+    execFileSync('git', ['init', '-q'], { cwd: root });
     execFileSync('git', ['add', `${dir}/probe.test.ts`], { cwd: root });
 
-    const names: string = join(root, 'names.txt');
-    writeFileSync(names, 'conversion probe case\nserial probe case\n');
     const script: string = join(import.meta.dir, '../scripts/rerun-named-failures.ts');
-    const result: SpawnSyncReturns<string> = spawnSync('bun', [script], {
+
+    // a plain case title resolves to the lane filtered with -t
+    const names: string = join(root, 'names.txt');
+    writeFileSync(names, 'loose probe case\n');
+    const filtered: SpawnSyncReturns<string> = spawnSync('bun', [script], {
       cwd: root, env: { ...process.env, AKROGON_RERUN_NAMES: names }, encoding: 'utf8',
     });
-    expect(result.stdout, 'rerun selects the serial script for a serial file title')
-      .toContain('rerun: bun run test:emdash-conversion:serial -t ');
-    expect(result.stdout, 'rerun selects the light root for a light file title')
-      .toContain('rerun: bun run test:emdash-conversion -t ');
-    expect(result.stdout, 'the chain itself never reruns a test title')
-      .not.toContain('rerun: bun run framework:core-heavy');
-    expect(result.stderr, result.stdout).not.toContain('no framework:verify bun test script');
+    expect(filtered.stdout, 'rerun selects the lane filtered with -t')
+      .toContain('rerun: bun run test:lane-emdash -t ');
+    expect(filtered.stderr, filtered.stdout).not.toContain('no framework:verify bun test script');
+
+    // #1015: a suite > (unnamed) setup failure reruns the owning lane whole,
+    // with no -t filter (a beforeAll failure matches no case filter)
+    writeFileSync(names, 'probe suite > (unnamed)\n');
+    const setup: SpawnSyncReturns<string> = spawnSync('bun', [script], {
+      cwd: root, env: { ...process.env, AKROGON_RERUN_NAMES: names }, encoding: 'utf8',
+    });
+    expect(setup.stdout, 'setup failure reruns the lane unfiltered')
+      .toContain('rerun: bun run test:lane-emdash\n');
+    expect(setup.stdout, 'no -t filter for a setup failure').not.toContain('test:lane-emdash -t');
+    expect(setup.stderr, setup.stdout).not.toContain('no framework:verify bun test script');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
