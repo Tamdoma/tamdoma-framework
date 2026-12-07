@@ -241,7 +241,13 @@ function edgesOf(
   };
   const addLiteralTail = (tail: string): void => {
     const cleaned = tail.replace(/^\.?\//, '');
-    if (cleaned === '' || cleaned.split('/').some((part) => part === '..')) return;
+    if (cleaned === '') return;
+    if (cleaned.split('/').includes('..')) {
+      const hit: string | null = probe(exists, path.posix.normalize(path.posix.join(dir, tail)));
+      if (hit === null) notes.push(`unresolved literal path: ${file}`);
+      else addHit(hit);
+      return;
+    }
     addHit(probe(exists, cleaned));
     let walk = dir;
     for (let depth = 0; depth <= 4 && walk !== '.'; depth += 1) {
