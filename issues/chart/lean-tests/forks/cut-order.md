@@ -52,3 +52,4 @@ Correction 2026-12-07 by A (watch O1 proposal, operator "why is it all taking so
 - Mixed files are trimmed by case. Only-catcher replacements land in the same diff as their deletion (D).
 - The satellite trims keep running. Their work (non-heavy cases) is not covered by the list.
 - O2 (faster model) rejected. The time is the reading, and the script removes it.
+- Addendum (C, late): the scripted delete also skips the kept spines and exempt runners that are still on the list (`verify-on-demand.txt:9-25,54-56,91-93,101-103`: schema-spine, csp-spine, composition-spine, media-intake-spine, and the heavy-list.json kept entries). C's stop-and-retire of the two cut seats is rejected, because redirecting them in place costs the same and keeps their contracts.
