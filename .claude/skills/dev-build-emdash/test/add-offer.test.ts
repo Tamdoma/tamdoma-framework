@@ -334,6 +334,109 @@ describe("cli", () => {
   
 });
 
+// ---- port-0 mock EmDash receipt cases (cut-heavy-emdash data-loss replacements) ----
+// Wrong outcome caught: a receipt recording ids the hub no longer holds must
+// stop the run before anything is created (RECEIPT_DRIFT), and an entry
+// already on the hub that the receipt does not record must stop the run
+// before a second entry is created (ENTRY_ID_CONFLICT). Both failures write
+// duplicated or wrong entries onto a live client hub. Input: a port-0 mock
+// EmDash answering in milliseconds, no boot.
+
+interface MockHubRequest {
+  method: string;
+  path: string;
+}
+
+function startMockEmDash(handler: (req: Request, url: URL) => Response): { url: string; stop: () => void; requests: MockHubRequest[] } {
+  const requests: MockHubRequest[] = [];
+  const server = Bun.serve({
+    port: 0,
+    async fetch(req: Request): Promise<Response> {
+      const url = new URL(req.url);
+      requests.push({ method: req.method, path: url.pathname + url.search });
+      return handler(req, url);
+    },
+  });
+  return { url: "http://127.0.0.1:" + String(server.port), stop: () => void server.stop(true), requests };
+}
+
+const mockEntry = (id: string, slug: string): Response => Response.json({ data: { item: { id, slug, status: "draft", data: {} }, _rev: "r1" } });
+
+const noContentEmpty = (): Response => Response.json({ data: { items: [] } });
+
+const mockManifestFor = (collection: string): Response => Response.json({ data: { collections: { [collection]: { label: "Autumn", group: "Offers", urlPattern: "/autumn-promo", fields: {} } } } });
+
+describe("receipt data-loss guards on a port-0 mock EmDash", () => {
+  const writesOfMock = (requests: readonly MockHubRequest[]): MockHubRequest[] => requests.filter((request) => request.method !== "GET");
+
+  test("an entry the hub no longer returns stops verifyReceipt with RECEIPT_DRIFT and no write", async () => {
+    const missing = Response.json({ error: { code: "NOT_FOUND", message: "gone" } }, { status: 404 });
+    const hub = startMockEmDash((_req, url) => {
+      if (url.pathname.includes("/content/autumn_promo/gone-entry")) return missing;
+      return mockEntry("e1", "autumn-promo");
+    });
+    try {
+      const evidenceDir = await scratchDir();
+      const receipt: AddOfferReceipt = {
+        ...emptyReceipt(AUTUMN_COLLECTION),
+        steps: [{ name: "draft_entry", status: "done", ids: ["gone-entry"], at: new Date().toISOString() }],
+      };
+      await writeReceipt(evidenceDir, receipt);
+      const code = await codeOf(verifyReceipt(createEmDashApi({ siteUrl: hub.url, token: "tok-mock" }), receipt));
+      expect(code).toBe("RECEIPT_DRIFT");
+      expect(writesOfMock(hub.requests)).toEqual([]);
+    } finally {
+      hub.stop();
+    }
+  });
+
+  test("an entry already on the hub the receipt does not record stops createDraftEntry with ENTRY_ID_CONFLICT and no write", async () => {
+    const hub = startMockEmDash((_req, url) => {
+      if (url.pathname.includes("/content/autumn_promo") && url.pathname.includes("list")) return noContentEmpty();
+      return Response.json({ data: { items: [{ id: "existing-id", slug: "autumn-promo" }] } });
+    });
+    try {
+      const evidenceDir = await scratchDir();
+      const receipt: AddOfferReceipt = { ...emptyReceipt(AUTUMN_COLLECTION) };
+      const source = {
+        schemaPlan: { collection: AUTUMN_COLLECTION } as OfferSchemaPlan,
+        entry: { slug: "autumn-promo", data: {} },
+        seo: null,
+      };
+      const code = await codeOf(createDraftEntry(source, createEmDashApi({ siteUrl: hub.url, token: "tok-mock" }), receipt, evidenceDir));
+      expect(code).toBe("ENTRY_ID_CONFLICT");
+      expect(writesOfMock(hub.requests)).toEqual([]);
+    } finally {
+      hub.stop();
+    }
+  });
+
+  test("a media id the hub no longer returns stops verifyReceipt with RECEIPT_DRIFT before any write", async () => {
+    const missing = Response.json({ error: { code: "NOT_FOUND", message: "gone" } }, { status: 404 });
+    const hub = startMockEmDash((_req, url) => {
+      if (url.pathname.includes("/media/")) return missing;
+      if (url.pathname.includes("/schema/collections")) return Response.json({ data: { items: [{ slug: AUTUMN_COLLECTION }] } });
+      if (url.pathname.endsWith("/manifest")) return mockManifestFor(AUTUMN_COLLECTION);
+      return noContentEmpty();
+    });
+    try {
+      const evidenceDir = await scratchDir();
+      const receipt: AddOfferReceipt = {
+        ...emptyReceipt(AUTUMN_COLLECTION),
+        steps: [
+          { name: "media", status: "done", ids: ["public/offers/hero.jpg=m/9"], at: new Date().toISOString() },
+        ],
+      };
+      await writeReceipt(evidenceDir, receipt);
+      const code = await codeOf(verifyReceipt(createEmDashApi({ siteUrl: hub.url, token: "tok-mock" }), receipt));
+      expect(code).toBe("RECEIPT_DRIFT");
+      expect(writesOfMock(hub.requests)).toEqual([]);
+    } finally {
+      hub.stop();
+    }
+  });
+});
+
 // ---- real EmDash ----
 
 describe("setup not complete", () => {
