@@ -616,7 +616,7 @@ test('concurrent writers produce valid JSON state', async () => {
       });
       const timer = setTimeout(() => {
         child.kill('SIGKILL');
-      });
+      }, 25000);
       let stdout = '';
       child.stdout.on('data', (data: Buffer) => { stdout += data.toString(); });
       child.stderr.on('data', (data: Buffer) => { stdout += data.toString(); });
