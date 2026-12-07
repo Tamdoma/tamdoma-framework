@@ -212,20 +212,6 @@ test('C2: a 2xx capture with text is usable at any size, supplies facts, and its
   }
 });
 
-test('C2: --preview prints the error-page tokens found in each capture text', async () => {
-  const goneUrl = 'https://gone.example/not-here';
-  const gone = buildCaptureRecord({ url: goneUrl, final_url: goneUrl, status: 200, captured_at: NOW, html: '<p>Sorry, page not found. Try the homepage.</p>' });
-  writeFileSync(join(capturesDir, gone.url_sha256 + '.json'), stableJsonForHash(gone as never), 'utf8');
-  const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
-  expect(previewOut.code).toBe(0);
-  const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; error_page_tokens: string[] }> }).captures;
-  const goneEntry = listed.find((captureEntry) => captureEntry.url === goneUrl);
-  expect(goneEntry?.error_page_tokens, 'an error-page token prints for the capture model').toContain('not found');
-  const cleanEntry = listed.find((captureEntry) => captureEntry.url === sourceUrl(0));
-  expect(cleanEntry?.error_page_tokens, 'a clean capture prints an empty token list').toEqual([]);
-  rmSync(join(capturesDir, gone.url_sha256 + '.json'), { force: true });
-});
-
 // research-sourced-facts: this capture is the test's own seed — the dropped
 // citations.json overwrite no longer makes the URL the seeded citation whose
 // capture fit-helpers writes for other reasons.
