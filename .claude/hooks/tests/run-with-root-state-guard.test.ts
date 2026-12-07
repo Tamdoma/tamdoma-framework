@@ -281,7 +281,7 @@ test('destructive child fails both guarded public package entry points', () => {
     fs.writeFileSync(copiedConsumer, fs.readFileSync(copiedConsumer, 'utf8')
       .replace(/export const CONSUMER_ROOT = .*;/, 'export const CONSUMER_ROOT = ' + JSON.stringify(path.join(root, '.temp/proof-34b/consumer')) + ';'));
 
-    fs.copyFileSync(
+    fs.symlinkSync(
       path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts'),
       path.join(scriptsDir, 'run-verify-stages.ts')
     );
