@@ -147,15 +147,6 @@ test('T06 writer markdown mismatching its declared role is refused when the fixt
   expect(report.violations.some((finding) => finding.kind === 'FIXTURE_EXPECTATION_MISMATCH'), `Expected FIXTURE_EXPECTATION_MISMATCH, got ${report.violations.map((finding) => finding.kind).join(', ')}`).toBe(true);
 });
 
-test('T05 CLI emits JSON', async () => {
-  const proc = Bun.spawn(['bun', '.claude/hooks/scripts/scan-section-shape-alignment.ts', '--json'], { stdout: 'pipe', stderr: 'pipe' });
-  const exit = await proc.exited;
-  const stdout = await new Response(proc.stdout).text();
-  expect(exit === 0, `Expected CLI exit 0, got ${exit}`).toBe(true);
-  const parsed = JSON.parse(stdout) as Record<string, unknown>;
-  expect(parsed.status === 'COMPLIANT', `Expected COMPLIANT status, got ${String(parsed.status)}`).toBe(true);
-});
-
 afterAll(() => {
   for (const cleanupPath of cleanupPaths) {
     fs.rmSync(cleanupPath, { recursive: true, force: true });

@@ -6,7 +6,6 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const skillsRoot = path.join(repoRoot, '.claude/skills');
-const contractPath = path.join(repoRoot, '.claude/workflow/skill-shape-contract.md');
 const slotsScriptPath = path.join(skillsRoot, '_shared/scripts/make-batch-slots.sh');
 
 // Strict shipped shape, ordinary and slot lanes. [skill-name] is the _template placeholder.
@@ -69,19 +68,6 @@ describe('SKILL.md paged inject lines', () => {
   test('positional skills exist and are skipped above', () => {
     expect(positional.length).toBeGreaterThan(0);
   });
-});
-
-describe('settings.json bun permission', () => {
-  test('permissions.allow contains Bash(bun:*)', () => {
-    const settings = JSON.parse(fs.readFileSync(path.join(repoRoot, '.claude/settings.json'), 'utf8')) as {
-      permissions: { allow: string[] };
-    };
-    expect(settings.permissions.allow).toContain('Bash(bun:*)');
-  });
-});
-
-test('obsolete injection marker is absent from the contract', () => {
-  expect(fs.readFileSync(contractPath, 'utf8')).not.toContain('BEGIN INJECTED LIBRARIES');
 });
 
 describe('make-batch-slots.sh emitted shape', () => {

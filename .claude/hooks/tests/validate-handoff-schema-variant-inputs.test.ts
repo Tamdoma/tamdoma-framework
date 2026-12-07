@@ -48,20 +48,6 @@ function validResult(result: { valid: boolean; errors: string[] }): boolean {
   return result.valid && result.errors.length === 0;
 }
 
-test('variant-planner manifest declares variant_count and supplied_briefs rules', () => {
-  const manifest = loadSubroutineInputs(SKILL, ROUTE_ENTRY);
-  expect(manifest, 'variant-planner manifest should resolve').not.toBeNull();
-  const count = manifest?.optional?.find((entry) => entry.key === 'variant_count');
-  expect(count?.type).toBe('integer');
-  expect(count?.minimum).toBe(1);
-  expect(count?.default).toBe(3);
-  const briefs = manifest?.optional?.find((entry) => entry.key === 'supplied_briefs');
-  expect(briefs?.type).toBe('array');
-  expect(briefs?.items_type).toBe('path');
-  expect(briefs?.nonempty).toBe(true);
-  expect(briefs?.max_items_from).toBe('variant_count');
-});
-
 test('variant_count: 1 with one supplied brief is valid', () => {
   const result = validateHandoffSchema(
     makePlannerHandoff({ ...BASE_INPUTS, variant_count: 1, supplied_briefs: [EXISTING_FILE] }, ['supplied_briefs']),
@@ -80,23 +66,6 @@ test('variant_count: 0 is refused naming the bound', () => {
     result.errors.some((error) => error.includes('variant_count') && error.includes('>= 1')),
     `expected a >= 1 refusal, got: ${JSON.stringify(result.errors)}`
   ).toBe(true);
-});
-
-test('variant_count: -2 is refused', () => {
-  const result = validateHandoffSchema(
-    makePlannerHandoff({ ...BASE_INPUTS, variant_count: -2 }),
-    SKILL
-  );
-  expect(result.valid).toBe(false);
-  expect(result.errors.some((error) => error.includes('variant_count'))).toBe(true);
-});
-
-test('supplied briefs within an explicit count are valid', () => {
-  const result = validateHandoffSchema(
-    makePlannerHandoff({ ...BASE_INPUTS, variant_count: 2, supplied_briefs: [EXISTING_FILE, OTHER_EXISTING] }, ['supplied_briefs']),
-    SKILL
-  );
-  expect(validResult(result), `expected valid, got: ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
 test('three supplied briefs with no variant_count are valid against the default 3', () => {

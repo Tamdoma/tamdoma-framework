@@ -112,13 +112,6 @@ test('isAllowedPrepSubroutine returns false on design frontmatter with no allowe
   expect(v.isAllowedPrepSubroutine('prep/content-shape-extraction', fm), 'unlisted prep').toBe(false);
 });
 
-test('isAllowedPrepSubroutine reads explicit allowed_prep from write-content frontmatter', () => {
-  const writeFm = v.readSkillFrontmatter(WRITE_SKILL)!;
-  expect(v.isAllowedPrepSubroutine('prep/extract-unit-specs', writeFm), 'listed extract prep').toBe(true);
-  expect(v.isAllowedPrepSubroutine('prep/init-manifest', writeFm), 'listed manifest prep').toBe(true);
-  expect(v.isAllowedPrepSubroutine('prep/not-real', writeFm), 'unlisted prep').toBe(false);
-});
-
 // --- Structural contract tests (parallelizable requires batching/internal) ---
 
 const TEMP_DIR = path.join(tempRoot, '.temp', '_test-structural-contract');
@@ -206,6 +199,13 @@ function validateStructural(frontmatter: string, subroutine: string = 'units/tes
     handoffInputs: { unit_spec_path: '/x' }
   });
 }
+
+test('isAllowedPrepSubroutine reads explicit allowed_prep from write-content frontmatter', () => {
+  const writeFm = v.readSkillFrontmatter(WRITE_SKILL)!;
+  expect(v.isAllowedPrepSubroutine('prep/extract-unit-specs', writeFm), 'listed extract prep').toBe(true);
+  expect(v.isAllowedPrepSubroutine('prep/init-manifest', writeFm), 'listed manifest prep').toBe(true);
+  expect(v.isAllowedPrepSubroutine('prep/not-real', writeFm), 'unlisted prep').toBe(false);
+});
 
 test('parallelizable: true without batching or internal -> BLOCK', () => {
   const r = validateStructural(

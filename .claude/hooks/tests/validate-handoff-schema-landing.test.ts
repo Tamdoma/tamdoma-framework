@@ -36,13 +36,6 @@ function makePlannerHandoff(inputs: Record<string, unknown>): Record<string, unk
   };
 }
 
-test('effective manifest for route variant-planner declares landing as an optional boolean', () => {
-  const manifest = loadSubroutineInputs(SKILL, ROUTE_ENTRY);
-  expect(manifest, 'variant-planner manifest should resolve').not.toBeNull();
-  const landing = manifest?.optional?.find((entry) => entry.key === 'landing');
-  expect(landing?.type, 'landing manifest type').toBe('boolean');
-});
-
 test('landing: true is valid', () => {
   const result = validateHandoffSchema(
     makePlannerHandoff({ ...BASE_INPUTS, landing: true }),

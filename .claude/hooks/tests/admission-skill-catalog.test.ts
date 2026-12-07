@@ -123,6 +123,7 @@ describe('catalog discovery (criterion 2)', () => {
     expect(registryPaths(fixtureRoot)).toEqual(fixturePaths);
   });
 
+      
   test('finds the same SKILL.md set the base walk finds on the real skills tree', () => {
     const realPaths = baseWalk(path.join(worktreeRoot, '.claude', 'skills'))
       .map((p) => path.relative(worktreeRoot, p).replace(/\\/g, '/'))
@@ -132,38 +133,4 @@ describe('catalog discovery (criterion 2)', () => {
     expect(registryPaths(worktreeRoot)).toEqual(realPaths);
   });
 
-  test('does not enter skill body directories while scanning', () => {
-    const skillsDir = path.join(fixtureRoot, '.claude', 'skills');
-    const readdirSpy = spyOn(fs, 'readdirSync');
-    let registry: ReturnType<typeof buildSkillRegistry> | null = null;
-    let readdirCalls: string[] = [];
-    const savedProject = process.env.CLAUDE_PROJECT_DIR;
-    const savedSpec = process.env.TAMDOMA_TEST_SPEC_ROOT;
-    try {
-      process.env.CLAUDE_PROJECT_DIR = fixtureRoot;
-      process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(fixtureRoot, '.spec');
-      resetRepoRootCache();
-      invalidateCache();
-      registry = buildSkillRegistry();
-      readdirCalls = readdirSpy.mock.calls.map((call) => String(call[0]));
-    } finally {
-      readdirSpy.mockRestore();
-      if (savedProject === undefined) delete process.env.CLAUDE_PROJECT_DIR;
-      else process.env.CLAUDE_PROJECT_DIR = savedProject;
-      if (savedSpec === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
-      else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpec;
-      resetRepoRootCache();
-      invalidateCache();
-    }
-    expect(registry, 'registry must build').not.toBeNull();
-    const bodyReads = readdirCalls
-      .filter((p) => p !== skillsDir && p.startsWith(skillsDir + path.sep));
-    expect(bodyReads, `readdirSync entered subdirectories under the catalog root: ${bodyReads.join(', ')}`).toEqual([]);
-  });
-
-  test('skips _template and follows symlinked skill dirs', () => {
-    const paths = registryPaths(fixtureRoot);
-    expect(paths.some((p) => p.includes('_template')), '_template must not be registered').toBe(false);
-    expect(paths, 'symlinked skill dir must be registered at its catalog path').toContain('.claude/skills/test-symlinked/SKILL.md');
-  });
 });

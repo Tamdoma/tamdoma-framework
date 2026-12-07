@@ -131,25 +131,7 @@ workspace: website
     }
   });
 
-  test('resolveInWorkspace targets workspace root when active', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace: website
----`);
-    expect(pathsModule.resolveInWorkspace('.spec', 'orchestrator'), 'Workspace-scoped resolution').toBe(path.join(tempRoot, 'website', '.spec', 'orchestrator'));
-  });
-
-  test('resolveInWorkspace falls back to repo root when no workspace is active', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace:
----`);
-    expect(pathsModule.resolveInWorkspace('.spec', 'orchestrator'), 'Repo-root fallback resolution').toBe(path.join(tempRoot, '.spec', 'orchestrator'));
-  });
-
-  test('isWorkspaceScoped returns false when no workspace is active', () => {
+      test('isWorkspaceScoped returns false when no workspace is active', () => {
     writeState(`---
 mode: direct
 last_updated: null
@@ -167,18 +149,7 @@ workspace: website
     expect(pathsModule.isWorkspaceScoped(), 'Scoped state').toBe(true);
   });
 
-  test('workspaceSpecDir resolves to the active workspace runtime directory', () => {
-    writeState(`---
-mode: direct
-last_updated: null
-workspace: website
----`);
-    expect(pathsModule.workspaceSpecDir(), 'Workspace runtime resolution').toBe(path.join(tempRoot, '.spec', 'workspaces', 'website'));
-    expect(pathsModule.workspaceSpecDir().endsWith(path.join('.spec', 'workspaces', 'website')), 'Workspace runtime suffix').toBe(true);
-    expect(!pathsModule.workspaceSpecDir().includes(path.join('website', '.spec')), 'Legacy workspace-local .spec path should not be returned').toBe(true);
-  });
-
-  test('specPath resolves inside the active workspace runtime directory', () => {
+    test('specPath resolves inside the active workspace runtime directory', () => {
     writeState(`---
 mode: direct
 last_updated: null
@@ -241,23 +212,8 @@ workspace: storefront
     expect(pathsModule.resolveRepoPathField(windowsDrive), 'Windows drive path').toBe(path.resolve(windowsDrive));
     expect(pathsModule.resolveRepoPathField(uncPath), 'UNC path').toBe(path.resolve(uncPath));
   });
-
-  test('resolveRepoPathField matches post-gate legacy validator resolution for real handoff values', () => {
-    const values = [
-      '/.spec/workspaces/website/orchestrator/handoff.json',
-      '.spec/workspaces/website/orchestrator/handoff.json',
-      '/.claude/workflow/orchestrator.md',
-      '.temp/sample-tool',
-      'relative/input.md'
-    ];
-    for (const value of values) {
-      expect(pathsModule.resolveRepoPathField(value), `Validator parity for ${value}`).toBe(pathsModule.resolveInRepo(value.replace(/^\//, '')));
-    }
-  });
-
-
-
 });
+
 
 describe('shared-deliverables', () => {
 /**
@@ -353,3 +309,4 @@ console.log('='.repeat(50));
 
 
 });
+

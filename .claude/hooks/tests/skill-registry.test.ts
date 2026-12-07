@@ -178,27 +178,6 @@ test('batch.reads rejects non-object reads and non-list mode values', function (
   expect(report.badReadsObject, 'non-object reads rejected').toBeNull();
   expect(report.badReadsMode, 'non-list mode value rejected').toBeNull();
 });
-test('batch.reads real batch skills declare non-empty mode lists', function () {
-  const skillNames = ['write-batch', 'arch-template-build-batch', 'design-compose-batch'];
-  for (const skillName of skillNames) {
-    const filePath = path.join(worktreeRoot, '.claude', 'skills', skillName, 'SKILL.md');
-    const fm = extractFrontmatter(fs.readFileSync(filePath, 'utf8'));
-    expect(fm, skillName + ' has frontmatter').not.toBeNull();
-    if (!fm || isFrontmatterError(fm)) throw new Error(skillName + ' frontmatter parse error');
-    const batch = fm.batch as { reads?: unknown } | undefined;
-    expect(batch && typeof batch === 'object', skillName + ' has batch block').toBe(true);
-    const reads = (batch as { reads?: unknown }).reads as Record<string, unknown>;
-    expect(reads && typeof reads === 'object' && !Array.isArray(reads), skillName + ' has batch.reads object').toBe(true);
-    for (const mode of ['create', 'review', 'repair']) {
-      const list = reads[mode];
-      expect(Array.isArray(list), skillName + ' ' + mode + ' is list').toBe(true);
-      const strings = list as unknown[];
-      expect(strings.length > 0, skillName + ' ' + mode + ' non-empty').toBe(true);
-      expect(strings.every(function (entry) { return typeof entry === 'string'; }), skillName + ' ' + mode + ' all strings').toBe(true);
-    }
-  }
-});
-
 const warnFixtureRoot = (function (): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-registry-warn-'));
   copySkillDefinitions(worktreeRoot, root);

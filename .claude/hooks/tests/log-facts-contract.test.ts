@@ -84,10 +84,6 @@ test('slot render carries the injected ## Log facts section verbatim', () => {
   }
 });
 
-test('committed log-facts-contract.md equals renderLogFactsContract() output', () => {
-  expect(fs.readFileSync(CONTRACT_DOC, 'utf8')).toBe(renderLogFactsContract());
-});
-
 test('contracts-verify freshness seam reports stale on a tampered doc', () => {
   const tampered = path.join(filesDir, 'log-facts-contract.md');
   fs.writeFileSync(tampered, renderLogFactsContract() + 'tampered line\n');

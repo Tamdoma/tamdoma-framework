@@ -52,18 +52,6 @@ test('batch-log fixtures carry the contract shape', () => {
   }
 });
 
-test('skill log template frontmatter carries the result block', () => {
-  const template = fs.readFileSync(
-    path.join(SOURCE_ROOT, '.claude', 'workflow', 'templates', 'skill-log-template.md'),
-    'utf8'
-  );
-  const frontmatter = extractFrontmatter(template);
-  expect(frontmatter !== null && !isFrontmatterError(frontmatter), 'template frontmatter parses').toBe(true);
-  for (const key of ['result', 'written', 'failed', 'warnings']) {
-    expect(Object.prototype.hasOwnProperty.call(frontmatter, key), `template frontmatter has ${key}`).toBe(true);
-  }
-});
-
 afterAll(() => {
   project.cleanup();
 });

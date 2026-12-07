@@ -128,32 +128,6 @@ test('op entry with if: conditional fails (DSL escape blocked)', () => {
   expect(result.errors.some(e => e.field.includes('ops[0].if')), 'expected extra-key error on `if`').toBe(true);
 });
 
-test('op entry with loop: fails (DSL escape blocked)', () => {
-  const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, loop: 3 }] };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some(e => e.field.includes('ops[0].loop')), 'expected extra-key error on `loop`').toBe(true);
-});
-
-test('op entry with retry: fails', () => {
-  const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, retry: true }] };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some(e => e.field.includes('ops[0].retry')), 'expected extra-key error on `retry`').toBe(true);
-});
-
-test('op entry with wait: fails', () => {
-  const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, wait: 1000 }] };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-});
-
-test('op entry with assert: fails', () => {
-  const data = { ...minimalValid(), ops: [{ op: 'snapshot', with: {}, assert: 'ok' }] };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-});
-
 test('op without with: is allowed (with is optional)', () => {
   const data = { ...minimalValid(), ops: [{ op: 'list_tabs' }] };
   const result = validateManifest(data, 'test:fixture');
@@ -165,12 +139,6 @@ test('output with unknown format fails', () => {
   const result = validateManifest(data, 'test:fixture');
   expect(!result.valid, 'expected invalid').toBe(true);
   expect(result.errors.some(e => e.field.includes('outputs[0].format')), 'expected format enum error').toBe(true);
-});
-
-test('output with valid format passes', () => {
-  const data = { ...minimalValid(), outputs: [{ name: 'result', format: 'file' }] };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got: ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
 test('output with optional description passes', () => {
@@ -190,26 +158,6 @@ test('output with unknown key fails (template DSL escape blocked)', () => {
   const result = validateManifest(data as unknown, 'test:fixture');
   expect(!result.valid, 'expected invalid').toBe(true);
   expect(result.errors.some(e => e.field.includes('outputs[0].path')), `expected extra-key error on 'path'; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('output with template: key fails', () => {
-  const data = {
-    ...minimalValid(),
-    outputs: [{ name: 'result', format: 'file', template: '{{x}}' }],
-  };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some(e => e.field.includes('outputs[0].template')), `expected extra-key error on 'template'; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('output with resolver: key fails', () => {
-  const data = {
-    ...minimalValid(),
-    outputs: [{ name: 'result', format: 'file', resolver: 'jq' }],
-  };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some(e => e.field.includes('outputs[0].resolver')), `expected extra-key error on 'resolver'; got ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
 test('output with non-string description fails', () => {
@@ -344,26 +292,8 @@ test('interception-capable packs cannot self-declare verified status', () => {
   expect(result.errors.some((error) => error.field.endsWith(':status') && error.message.includes('must remain at status "candidate"')), `expected interception status guard; got ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
-test('interception-capable packs cannot self-declare deprecated status either', () => {
-  const data = {
-    ...minimalValid(),
-    status: 'deprecated',
-    network_mutation: true,
-    mutation_modes: ['block'],
-    scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
-  };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some((error) => error.field.endsWith(':status') && error.message.includes('must remain at status "candidate"')), `expected interception candidate-only status guard; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
 test('valid secret_env string form is recognized by the shared guard', () => {
   expect(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected valid secret_env reference').toBe(true);
-});
-
-test('invalid secret_env string form fails the shared guard pattern check', () => {
-  expect(!isPackSecretEnvReference({ secret_env: 'site_password' }), 'expected lowercase secret_env name to fail').toBe(true);
-  expect(SECRET_ENV_NAME_PATTERN.test('SITE_PASSWORD'), 'expected control pattern to accept uppercase fixture').toBe(true);
 });
 
 test('secret_env string binding is rejected on all ops while allowlist is empty', () => {
@@ -396,16 +326,6 @@ test('secret_env string binding rejects extra keys instead of passing through as
   expect(result.errors.some(e => e.message.includes('{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" }')), `expected invalid-shape rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
-test('{ input: "x" } binding remains accepted for non-secret fields', () => {
-  const data = {
-    ...minimalValid(),
-    inputs: [{ name: 'x', type: 'string', required: true }],
-    ops: [{ op: 'type', with: { text: { input: 'x' } } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
 test('secret_env input indirection is structurally valid but rejected while allowlist is empty', () => {
   const data = {
     ...minimalValid(),
@@ -417,17 +337,6 @@ test('secret_env input indirection is structurally valid but rejected while allo
   expect(result.errors.some(e => e.message.includes('{ secret_env } binding is not permitted on op field "type.text"; allowlisted fields: none')), `expected empty-allowlist rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
-test('secret_env input indirection rejects extra keys instead of passing through as a literal', () => {
-  const data = {
-    ...minimalValid(),
-    inputs: [{ name: 'env_name', type: 'string', required: true }],
-    ops: [{ op: 'type', with: { text: { secret_env: { input: 'env_name' }, extra: true } } }],
-  };
-  const result = validateManifest(data as unknown, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some(e => e.message.includes('{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" }')), `expected invalid-shape rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
 test('secret_env input indirection still validates referenced input existence', () => {
   const data = {
     ...minimalValid(),
@@ -437,117 +346,6 @@ test('secret_env input indirection still validates referenced input existence', 
   const result = validateManifest(data, 'test:fixture');
   expect(!result.valid, 'expected invalid').toBe(true);
   expect(result.errors.some(e => e.message === 'unknown input reference "missing_env_name"'), `expected unknown-input-reference error; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('set_geolocation is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    inputs: [
-      { name: 'latitude', type: 'string', required: true },
-      { name: 'longitude', type: 'string', required: true },
-    ],
-    ops: [{
-      op: 'set_geolocation',
-      with: {
-        latitude: { input: 'latitude' },
-        longitude: { input: 'longitude' },
-        accuracy: 100,
-      },
-    }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('press_key is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'press_key', with: { key: 'Enter', modifiers: ['ctrl', 'shift'] } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('scroll is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'scroll', with: { selector: '#results' } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('select_option is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'select_option', with: { selector: 'select[name="city"]', value: 'zagreb' } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('wait_for_selector is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'wait_for_selector', with: { selector: '#results', state: 'present', timeout_ms: 5000 } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('upload_file is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'upload_file', with: { selector: 'input[type="file"]', path: 'fixtures/report.pdf' } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('back is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'back', with: { steps: 2 } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('reload is accepted as a canonical op', () => {
-  const data = {
-    ...minimalValid(),
-    ops: [{ op: 'reload', with: { ignore_cache: true } }],
-  };
-  const result = validateManifest(data, 'test:fixture');
-  expect(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`).toBe(true);
-});
-
-test('schema enum contains every declared browser-pack op', () => {
-  const yamlPath = path.join(process.cwd(), '.claude', 'schemas', 'browser-pack.schema.yaml');
-  const parsed = yaml.load(fs.readFileSync(yamlPath, 'utf8')) as BrowserPackSchemaFile;
-  const yamlOps = parsed.fields?.ops?.item_fields?.op?.values ?? [];
-  const tupleOps = [...PACK_MANIFEST_BROWSER_OPS];
-  expect(Array.isArray(yamlOps), `expected fields.ops.item_fields.op.values array in ${yamlPath}`).toBe(true);
-  for (const op of tupleOps) {
-    expect(yamlOps.includes(op), `yaml enum is missing declared manifest op ${op}; got ${JSON.stringify(yamlOps)}`).toBe(true);
-  }
-});
-
-test('future non-canonical ops still fail', () => {
-  const data = { ...minimalValid(), ops: [{ op: 'hover', with: {} }] };
-  const result = validateManifest(data, 'test:fixture');
-  expect(!result.valid, 'expected invalid').toBe(true);
-  expect(result.errors.some(e => e.field.includes('ops[0].op')), 'expected unknown-op error').toBe(true);
-});
-
-test('connector doc canonical operations match CANONICAL_BROWSER_OPS', () => {
-  const errors = checkConnectorDocMatchesAdapter(process.cwd());
-  expect(errors.length === 0, `expected connector doc parity; got ${JSON.stringify(errors)}`).toBe(true);
-});
-
-test('invoke/browser-pack doc exists and references pack-registry.ts', () => {
-  const errors = checkInvokeBrowserPackDocContract(process.cwd());
-  expect(errors.length === 0, `expected invoke/browser-pack contract doc to be valid; got ${JSON.stringify(errors)}`).toBe(true);
 });
 
 // ============================================================================

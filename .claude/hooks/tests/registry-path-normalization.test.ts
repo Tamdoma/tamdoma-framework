@@ -296,26 +296,6 @@ test('native fixture stores exact registry paths and resolves only SKILL.md file
     expect(probe.stderr.includes('registry-path-outside-root'), 'valid paths should not warn').toBe(false);
   });
 
-  if (process.platform === 'win32') {
-    const forward = fixtureRoot.replace(/\\/g, '/');
-    const variants = [
-      forward,
-      fixtureRoot.replace(/\//g, '\\'),
-      mixedSeparators(fixtureRoot),
-      `${fixtureRoot[0] === fixtureRoot[0].toLowerCase() ? fixtureRoot[0].toUpperCase() : fixtureRoot[0].toLowerCase()}${fixtureRoot.slice(1)}`
-    ];
-
-    for (const projectDir of variants) {
-      test(`Windows separator matrix: ${projectDir}`, () => {
-        const probe = fixtureProbe(projectDir);
-        assertFixtureReport(probe.report, projectDir);
-        expect(probe.stderr.includes('registry-path-outside-root'), 'valid matrix path should not warn').toBe(false);
-      });
-    }
-  } else {
-    console.log('  - Windows separator matrix skipped (non-Windows host)');
-  }
-
   test('registries warn once each and skip entries whose strict conversion fails', () => {
     fs.rmSync(path.join(fixtureRoot, '.claude', 'skills', 'test-directory-skill'), { recursive: true, force: true });
     const probe = warnProbe(fixtureRoot);

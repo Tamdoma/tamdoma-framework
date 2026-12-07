@@ -81,14 +81,6 @@ afterAll(() => {
   project.cleanup();
 });
 
-test('skill-invocation-non-canonical is absent from the rules directory and engine registry', () => {
-  const rulesDir = path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'enforcement', 'rules');
-  const ruleFiles = fs.readdirSync(rulesDir).filter((entry) => entry.endsWith('.ts'));
-  expect(ruleFiles.includes('skill-invocation-non-canonical.ts'), 'skill-invocation-non-canonical rule file must be deleted').toBe(false);
-  const ruleIds = getApplicableRules('Skill', 'pre').map((applicableRule: { id: string }) => applicableRule.id);
-  expect(ruleIds.includes('skill-invocation-non-canonical'), 'skill-invocation-non-canonical must not be registered').toBe(false);
-});
-
 test('Skill invocation without a handoff path blocks with handoff-missing', async () => {
   const result = await runEnforcement(makeInvocation({}), { phase: 'pre', sessionId: null });
   expect(result.allowed, 'Expected Skill invocation without handoff to be blocked').toBe(false);

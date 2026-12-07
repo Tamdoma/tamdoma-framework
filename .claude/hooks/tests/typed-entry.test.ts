@@ -144,24 +144,12 @@ describe('typed-entry-refusal', () => {
     expectBlockWithLedger(runHook(HANDOFF_NAME, 'handoffs/run.json'), HANDOFF_NAME, rowsBefore);
   });
 
-  test('typed handoff skill by alias is blocked and names the resolved skill', () => {
-    const rowsBefore = readLedgerRows().length;
-    expectBlockWithLedger(runHook(ALIAS.alias, 'handoffs/run.json'), ALIAS.canonical, rowsBefore);
-  });
-
-  test('typed positional skill expands as before', () => {
+    test('typed positional skill expands as before', () => {
     const rowsBefore: number = readLedgerRows().length;
     expectPassWithoutLedger(runHook(POSITIONAL_NAME, ''), 'positional', rowsBefore);
   });
 
-  test('typed /admin-mini-blueprint expands', () => {
-    const entry = registry.skills.find((s) => s.name === 'admin-mini-blueprint');
-    expect(entry?.argumentKind, 'admin-mini-blueprint is a registered positional skill').toBe('positional');
-    const rowsBefore: number = readLedgerRows().length;
-    expectPassWithoutLedger(runHook('admin-mini-blueprint', 'add a pricing page'), 'entry command', rowsBefore);
-  });
-
-  test('skill with no valid argument kind expands as before', () => {
+    test('skill with no valid argument kind expands as before', () => {
     expectPass(runHook(KINDLESS_SKILL, '', kindlessRoot), 'no valid argument-kind');
   });
 

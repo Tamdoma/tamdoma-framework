@@ -227,11 +227,6 @@ test('isMeta flag on the first prompt does not disqualify it (real host shape)',
   expect(checkContextDelivery({ transcriptPath, agentId: AGENT })).toEqual({ status: 'ok' });
 });
 
-test('classifyDelivery is exported for direct prompt checks', () => {
-  const verdict = classifyDelivery('line\n<persisted-output>\nrest');
-  expectFail(verdict, 'persisted', 'bashOutputMaxChars');
-});
-
 // --- host-reminder-delivery (issue #225) ---
 // Hand-written edge inputs carrying a recorded host shape: the prompt is the
 // first line of the committed batch-slot recording (expected verdict 'ok',

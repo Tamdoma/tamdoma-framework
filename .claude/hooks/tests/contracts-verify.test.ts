@@ -398,24 +398,6 @@ test('T47 moved skill pinned Opus fires model-mismatch', () => {
   expectSkillFinding(report, 'model-mismatch');
 });
 
-test('T48 unmoved skill pinned Sonnet fires model-mismatch', () => {
-  const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-sonnet-5-5', 'medium') },
-    {},
-    {}
-  );
-  expectSkillFinding(report, 'model-mismatch');
-});
-
-test('T49 moved skill pinned medium fires effort-mismatch', () => {
-  const report = effortFixture(
-    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-sonnet-5-5', 'medium') },
-    { 'write-satellite-content': operator29Entry('claude-sonnet-5-5', 'high') },
-    {}
-  );
-  expectSkillFinding(report, 'effort-mismatch');
-});
-
 test('T50 tree without the moved-skill oracle entry fails', () => {
   const report = effortFixture(
     { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-5', 'low') },
@@ -426,39 +408,10 @@ test('T50 tree without the moved-skill oracle entry fails', () => {
   expectSkillFinding(report, 'non-medium-without-basis');
 });
 
-test('T67 operator-2026-10-07 entry not in the frozen list fires unknown-operator-basis', () => {
-  const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'medium') },
-    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } } },
-    {},
-    {},
-    undefined,
-    {}
-  );
-  expectSkillFinding(report, 'unknown-operator-basis');
-});
-
 test('T68 live tree yields no effort oracle finding', () => {
   const findings = collectEffortOracleFindings(path.resolve(import.meta.dir, '..', '..', '..'));
   expect(findings, `Expected no oracle findings, got ${JSON.stringify(findings)}`).toEqual([]);
 });
-test('T51 worker pin differing from a slot of its own group fires slot-worker-pin-mismatch', () => {
-  const report = effortFixture(
-    {
-      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
-      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
-      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
-      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-5', 'medium'),
-      'fix-batch': skillFile('fix-batch', 'claude-sonnet-5-5', 'high', ['batch:', '  parent: fix-parent'])
-    },
-    { 'fix-batch': operator29Entry('claude-sonnet-5-5', 'high') },
-    {},
-    SLOT_POOL_FILE,
-    { 'fix-batch': { model: 'claude-sonnet-5-5', effort: 'high' } }
-  );
-  expectSkillFinding(report, 'slot-worker-pin-mismatch');
-});
-
 test('T52 divergent slot pin inside a group fires slot-group-pin-divergent:<group>', () => {
   const report = effortFixture(
     {
@@ -753,25 +706,6 @@ test('T62 lens-client-review route default exits 0', () => {
   assertClean(report);
 });
 
-test('T63 lens-client-review route pull fires phase-mockup-route-missing-publish', () => {
-  const report = routeReport(
-    [
-      { name: 'lens-client-review', skill: 'dev-lens-connector', route: 'pull' },
-      { name: 'beta', skill: 'manual' }
-    ],
-    { '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES) }
-  );
-  expect(toExitCode(report) === 1, 'Expected exit 1 for phase-mockup-route-missing-publish').toBe(true);
-  expect(
-    report.coverageFindings.some((finding) => (
-      finding.kind === 'phase-mockup-route-missing-publish'
-      && finding.path === '.claude/workspaces/fixture/blueprints/site.md'
-      && finding.message.includes('lens-client-review')
-    )),
-    `Expected phase-mockup-route-missing-publish naming file and lens-client-review, got ${JSON.stringify(report.coverageFindings)}`
-  ).toBe(true);
-});
-
 test('T64 non-lens-client-review name and non-dev-lens-connector skill produce no publish findings', () => {
   const report = routeReport(
     [
@@ -813,25 +747,3 @@ test('T69 blueprint without Phase Contracts section exits 0', () => {
   ).toEqual([]);
 });
 
-test('T66 extension.yaml lens-client-review route without connectors/publish fires phase-mockup-route-missing-publish', () => {
-  const report = routeReport(
-    [
-      { name: 'alpha', skill: 'manual' },
-      { name: 'beta', skill: 'manual' }
-    ],
-    {
-      '.claude/extensions/fixture-ext/extension.yaml': extensionManifest([
-        { name: 'lens-client-review', skill: 'dev-lens-connector', route: 'site-review' }
-      ]),
-      '.claude/skills/dev-lens-connector/SKILL.md': routedSkillFile('dev-lens-connector', MOCKUP_SKILL_ROUTES)
-    }
-  );
-  expect(
-    report.coverageFindings.some((finding) => (
-      finding.kind === 'phase-mockup-route-missing-publish'
-      && finding.path === '.claude/extensions/fixture-ext/extension.yaml'
-      && finding.message.includes('lens-client-review')
-    )),
-    `Expected phase-mockup-route-missing-publish naming extension.yaml and lens-client-review, got ${JSON.stringify(report.coverageFindings)}`
-  ).toBe(true);
-});

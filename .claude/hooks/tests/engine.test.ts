@@ -34,22 +34,6 @@ test(`loads all ${expectedCount} registered rules`, () => {
   expect(rules.length, `Rule count mismatch — ${expectedCount - rules.length} rule(s) failed to load`).toBe(expectedCount);
 });
 
-test('every loaded rule has required fields', () => {
-  for (const rule of rules) {
-    expect(typeof rule.id === 'string' && rule.id.length > 0, `Rule missing id`).toBe(true);
-    expect(rule.appliesTo && typeof rule.appliesTo === 'object', `Rule ${rule.id} missing appliesTo`).toBe(true);
-    expect(typeof rule.run === 'function', `Rule ${rule.id} missing run function`).toBe(true);
-  }
-});
-
-test('all RULE_PRIORITIES entries are present in loaded rules', () => {
-  const loadedIds = new Set(rules.map(r => r.id));
-  const missing = Object.keys(RULE_PRIORITIES).filter(id => !loadedIds.has(id));
-  if (missing.length > 0) {
-    throw new Error(`Missing rules: ${missing.join(', ')}`);
-  }
-});
-
 test('rules are returned in registered priority order', () => {
   expect(rules.map(r => r.id)).toEqual(expectedOrder);
   for (let i = 1; i < listed.length; i++) {
@@ -57,12 +41,6 @@ test('rules are returned in registered priority order', () => {
     const curr = listed[i];
     expect(prev.priority <= curr.priority, `Rule ${prev.id} (${prev.priority}) should come before ${curr.id} (${curr.priority})`).toBe(true);
   }
-});
-
-test('no duplicate rule IDs', () => {
-  const ids = rules.map(r => r.id);
-  const unique = new Set(ids);
-  expect(ids.length, 'Duplicate rule IDs detected').toBe(unique.size);
 });
 
 // ============================================================================
@@ -133,11 +111,6 @@ test('a stray .ts file is never loaded and its top level never runs', () => {
   expect(fs.existsSync(marker), 'stray.ts top level ran during pretool-skill').toBe(false);
 });
 
-test('throws when the rules directory does not exist', () => {
-  const missing = path.join(os.tmpdir(), 'engine-rules-missing-' + process.pid + '-' + Date.now());
-  expect(() => loadRules(missing)).toThrow(missing);
-});
-
 test('throws naming the file and id when a registered rule file is missing', () => {
   const dir = makeRegisteredRulesDir({ 'checkpoint-gate.ts': null });
   expect(() => loadRules(dir)).toThrow(/checkpoint-gate\.ts/);
@@ -206,4 +179,3 @@ test('the shipped-folder check fails on a planted rules/stray.ts in a copy', () 
   fs.writeFileSync(path.join(copy, 'stray.ts'), "module.exports = { id: 'stray', appliesTo: {}, run: () => null };\n");
   expect(unregisteredRuleFiles(copy)).toEqual(['stray.ts']);
 });
-

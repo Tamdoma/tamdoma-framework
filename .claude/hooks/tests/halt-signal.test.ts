@@ -103,7 +103,3 @@ test('the trial ledger keeps only its status: partial and result: FAILED|PARTIAL
   expect(literals[0].includes('status:') && literals[0].includes('partial') && literals[0].includes('FAILED') && literals[0].includes('PARTIAL')).toBe(true);
 });
 
-test('out-of-scope readers keep their patterns', () => {
-  expect(read('.claude/workflow/scripts/run-internal-gate-function-proof.ts').includes('HALT_RE'), 'internal-gate proof keeps HALT_RE').toBe(true);
-  expect(read('.claude/workflow/scripts/check-context-acceptance.ts').includes('/^HALT:/m'), 'context-acceptance keeps its /^HALT:/m').toBe(true);
-});

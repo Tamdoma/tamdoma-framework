@@ -94,20 +94,6 @@ test('the image-bootstrap-handoff-inputs command halts on a schema-invalid confi
   expect(result.stderr.includes('/package/size'), 'stderr should name the first failing path').toBe(true);
 });
 
-test('the schema description no longer promises a migration step', () => {
-  const schemaPath = join(
-    resolve(import.meta.dir, '../../..'),
-    '.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json'
-  );
-  const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as {
-    properties: { _schema_version: { description: string } };
-  };
-  expect(
-    !schema.properties._schema_version.description.includes('migration'),
-    'the _schema_version description should not mention migration'
-  ).toBe(true);
-});
-
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });

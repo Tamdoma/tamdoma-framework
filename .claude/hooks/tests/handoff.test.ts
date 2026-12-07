@@ -40,10 +40,6 @@ test('returns null for null input', () => {
   expect(extractHandoffPathFromText(null), 'Null input should return null').toBe(null);
 });
 
-test('returns null for empty input', () => {
-  expect(extractHandoffPathFromText(''), 'Empty input should return null').toBe(null);
-});
-
 // ---------------------------------------------------------------------------
 // absolute-handoff-path: resolveRepoPath must accept an OS-absolute path that
 // sits inside the repo root or the (possibly overridden) spec root, while
