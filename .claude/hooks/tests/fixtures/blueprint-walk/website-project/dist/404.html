@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Not found</title><meta name="robots" content="noindex"><script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  'analytics_storage': 'denied',
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied'
+});
+const storedConsent = localStorage.getItem('analytics_consent');
+if (storedConsent === 'granted') {
+  gtag('consent','update',{'analytics_storage':'granted'});
+}
+document.addEventListener('click', function acceptAnalytics(event) {
+  if (!event.target.closest('[data-consent-accept]')) return;
+  localStorage.setItem('analytics_consent', 'granted');
+  gtag('consent','update',{'analytics_storage':'granted'});
+});
+</script></head><body><h1>Page not found</h1><button data-consent-accept data-consent-loader="/gtm.js?id=GTM-WALKTEST">Accept cookies</button><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WALKTEST" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript></body></html>

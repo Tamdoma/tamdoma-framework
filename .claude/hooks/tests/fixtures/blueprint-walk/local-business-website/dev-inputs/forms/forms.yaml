@@ -1,0 +1,12 @@
+$schema: forms-config-v1
+generated: "2026-12-07"
+forms:
+  - provider: formspark
+    form_id: "WalkTest12"
+    form_key: "site/contact"
+    name: "Lead capture"
+    owner: "walk-proj"
+    action: "https://submit-form.com/WalkTest12"
+    source: "/contact"
+    source_ref: "inputs/formspark.yaml"
+    spam_protection: botpoison

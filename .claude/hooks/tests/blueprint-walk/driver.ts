@@ -25,7 +25,7 @@ import { invalidateCache as invalidateSkillCache, getSkillByName, skillLogPath }
 import { mutateHookStateStrict, readHookState, type SkillDispatch } from '../../infrastructure/hook-state';
 import { leasePath, withLeaseLock } from '../../infrastructure/session-lease';
 import { normalizeRepoRelative } from '../../infrastructure/paths';
-import type { InputManifest, ManifestEntry } from '../../infrastructure/subroutine-registry';
+import type { InputManifest, ManifestEntry } from '../../types/contracts';
 import { loadSubroutineOutputsWrittenResult, substituteTemplateSegments } from '../../infrastructure/subroutine-registry';
 
 // The route-verdicts store is a plain CJS helper inside the skills tree; the
@@ -52,6 +52,8 @@ export interface BlueprintPhaseRow {
   checkpoint?: boolean;
   actor?: string;
   parallelizable?: boolean;
+  parallel_with?: string;
+  'parallel-with'?: string;
   repairs_with?: string;
   reviews_with?: string;
   inputs?: Record<string, string>;
@@ -97,6 +99,10 @@ export interface WalkRowDef {
   // satellite readiness): files planted before approval, repo-relative path
   // to utf8 content.
   checkpointEvidence?: Record<string, Record<string, string>>;
+  // Real producer content for blueprint-pinned canonical input paths, keyed
+  // 'skill:input_key'; the fixture file or directory's bytes land at the
+  // pinned path instead of the walk's placeholder output.
+  canonicalContent?: Record<string, string>;
 }
 
 export function rowDataFolder(row: WalkRowDef): string {
@@ -149,7 +155,11 @@ export function prepareWalkRoot(): WalkRoot {
 
 export function finishWalkRoot(walk: WalkRoot, previousCwd: string): void {
   process.chdir(previousCwd);
-  walk.project.cleanup();
+  if (process.env.WALK_KEEP === '1') {
+    console.log('[walk-root-kept]', walk.root);
+  } else {
+    walk.project.cleanup();
+  }
   resetWorkspaceCache();
   resetRepoRootCache();
   invalidateSkillCache();
@@ -183,7 +193,7 @@ export function seedWalkPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index: 
   if (phase.skill === 'manual' && phase.checkpoint === true) {
     mutateHookStateStrict((state): void => {
       const snapshot = parseWorkspaceStateSnapshot(fs.readFileSync(statePath, 'utf8'), statePath);
-      const resolution = parseEffectivePhases(snapshot);
+      const resolution = parseEffectivePhases(snapshot!);
       if (resolution.status === 'resolved') {
         armManualCheckpointGate(state, row.blueprint, resolution.phases, index, 1);
       }
@@ -263,6 +273,9 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
     const rel = spec.fixtureDir;
     const source = path.join(ctx.dataDir, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
     if (!fs.existsSync(source)) throw new Error('row fixture dir missing: ' + source);
+    // '..' segments name siblings in the shared fixtures root; the handed
+    // path normalizes to a stable copy name without traversal.
+    const relNormalized = rel.replace(/\.\.\//g, '_up_');
     // into: 'project' copies beneath the workspace project root and hands
     // that path over — producer-output fixtures the gates read as outputs.
     const intoProject = spec.into === 'project';
@@ -271,22 +284,50 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
     // deliverable lanes the promotion machinery requires.
     const subpathSuffix = typeof spec.subpath === 'string' ? '/' + spec.subpath : '';
     const asRel = typeof spec.as === 'string' ? spec.as.replace(/^\//, '') : null;
+    // A subtree copy gets its own destination leaf: staging two subpaths of
+    // one fixture (project root and component-library/) must not overwrite
+    // each other at the shared parent.
+    const leaf = typeof spec.subpath === 'string' && asRel === null && !intoProject && !intoBusiness
+      ? relNormalized + '__' + spec.subpath.replace(/\//g, '_')
+      : relNormalized;
     const dest = path.join(asRel !== null
       ? path.join(process.cwd(), asRel)
       : intoProject
         ? path.join(process.cwd(), ctx.row.workspace, 'walk-proj')
         : intoBusiness
           ? path.join(process.cwd(), '.spec/shared/business')
-          : path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, rel), ...(typeof spec.subpath === 'string' ? [] : []));
+          : path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, leaf), ...(typeof spec.subpath === 'string' ? [] : []));
     // Project and business destinations accumulate across phases: earlier
     // phases' producer outputs stay readable by later phases' gates.
     if (!intoProject && !intoBusiness) fs.rmSync(dest, { recursive: true, force: true });
     fs.cpSync(source, dest, { recursive: true });
-    const specRel = (asRel ?? (intoProject
-      ? ctx.row.workspace + '/walk-proj'
-      : intoBusiness
-        ? '.spec/shared/business'
-        : '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + rel)) + subpathSuffix;
+    // A staged project copy republishes its build record at stage time:
+    // dist_root binding refuses records predating the dispatch window, and
+    // the fixture's frozen timestamp would otherwise always be foreign.
+    {
+      for (const recordPath of [path.join(dest, '.build-published.json'), path.join(dest, 'dist', '.build-origin.json')]) {
+        if (!fs.existsSync(recordPath)) continue;
+        try {
+          const record = JSON.parse(fs.readFileSync(recordPath, 'utf8')) as Record<string, unknown>;
+          // The build the record claims happened "during" this dispatch:
+          // staging precedes the dispatch open, so a clock-faithful stamp
+          // always predates the window and reads foreign. A one-minute skew
+          // is the honest restatement of "the recorded build is the output
+          // of the producer phase this row exercises".
+          record.built_at = Date.now() + 60000;
+          // Production build-origin records carry the absolute emitted dir.
+          record.built_root = path.join(dest, 'dist');
+          fs.writeFileSync(recordPath, JSON.stringify(record, null, 1));
+        } catch { /* non-json record: leave untouched */ }
+      }
+    }
+    const specRel = typeof spec.subpath === 'string' && asRel === null && !intoProject && !intoBusiness
+      ? '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + leaf
+      : (asRel ?? (intoProject
+        ? ctx.row.workspace + '/walk-proj'
+        : intoBusiness
+          ? '.spec/shared/business'
+          : '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + relNormalized)) + subpathSuffix;
     ctx.staged.set(inputKey, specRel);
     return specRel;
   }
@@ -551,6 +592,7 @@ import { validateHandoffSchema } from '../../validation/validate-handoff-schema'
 import { completeDispatchResult } from '../../posttool/skill-completion';
 import { resolveGateApplicability, executeVerificationGates, gateBindingMatches } from '../../infrastructure/verification-gates';
 import { resolveCheckpointGate, getCheckpointGate, type StampedCheckpointGate } from '../../infrastructure/hook-state';
+import { computePhaseSlots } from '../../infrastructure/phase-actor';
 import { collectDeniedDispatches, withProgression, armManualCheckpointGate } from '../../infrastructure/hook-state';
 import { parseEffectivePhases } from '../../infrastructure/phase-actor';
 import { parseWorkspaceStateSnapshot } from '../../infrastructure/phase-actor';
@@ -743,6 +785,28 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     }
   }
 
+  // Blueprint-pinned canonical inputs carry real producer content the row
+  // declares: a pinned input is a path the upstream phase wrote, so the row
+  // plants its recorded bytes there rather than leaving a placeholder.
+  for (const [key, rel] of Object.entries(row.canonicalContent ?? {})) {
+    const parts = key.split(':');
+    const keySkill = parts[0];
+    const inputKeyResolved = parts[parts.length - 1];
+    if (keySkill !== phase.skill) continue;
+    const pinned = inputs[inputKeyResolved];
+    if (typeof pinned !== 'string') continue;
+    const source = path.join(rowDataFolder(row), rel);
+    if (!fs.existsSync(source)) throw new Error('row canonicalContent fixture missing: ' + source);
+    const target = path.join(process.cwd(), pinned.replace(/^\/+/, ''));
+    if (fs.statSync(source).isDirectory()) {
+      fs.rmSync(target, { recursive: true, force: true });
+      fs.cpSync(source, target, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(source, target);
+    }
+  }
+
   const validation = validateHandoffSchema(handoff as never, phase.skill);
   record.schemaValid = validation.valid;
   record.schemaErrors = validation.errors;
@@ -819,14 +883,25 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     record.notes.push('gates bind-only: ' + bindingGateIds.filter((id) => bindOnly.has(id)).join(','));
   }
   if (executableGateIds.length > 0 && !bindOnly.has(phase.name)) {
-    const execution = executeVerificationGates({
-      skillName: phase.skill,
-      handoff: handoff as never,
-      phase: phase.name,
-      attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
-    });
-    if (execution.error !== null) record.notes.push('gate executor error: ' + execution.error);
-    if (execution.ran.length > 0) record.notes.push('gates ran: ' + execution.ran.join(','));
+    // Browser adapters are outside work: the walk puts the gate's own stub
+    // blepsis first on PATH, so script-execution drives the simulated
+    // browser against the served dist instead of launching Chrome.
+    const savedPath = process.env.PATH;
+    if (executableGateIds.includes('script-execution')) {
+      process.env.PATH = path.join(SOURCE_ROOT, '.claude/skills/dev-build-astro/scripts/fixtures/script-execution-gate/bin') + ':' + (savedPath ?? '');
+    }
+    try {
+      const execution = executeVerificationGates({
+        skillName: phase.skill,
+        handoff: handoff as never,
+        phase: phase.name,
+        attempt: { session: dispatch.session_id, window_key: dispatch.window_key, opened_at: dispatch.opened_at }
+      });
+      if (execution.error !== null) record.notes.push('gate executor error: ' + execution.error);
+      if (execution.ran.length > 0) record.notes.push('gates ran: ' + execution.ran.join(','));
+    } finally {
+      process.env.PATH = savedPath;
+    }
   }
 
   const result = withLeaseLock(null, (held) => completeDispatchResult(dispatch, {
@@ -911,7 +986,7 @@ export function walkCheckpointPhase(row: WalkRowDef, phase: BlueprintPhaseRow, i
     record.notes.push('checkpoint resolution failed: ' + JSON.stringify(resolution).slice(0, 300));
     return record;
   }
-  record.advancedTo = resolution.advancement?.to ?? null;
+  record.advancedTo = (resolution.advancement as { to?: string } | undefined)?.to ?? null;
   return record;
 }
 
@@ -996,12 +1071,21 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
 
   for (let index = 0; index < phases.length; index++) {
     const phase = phases[index];
+    const slots = computePhaseSlots(phases.map((raw) => ({
+      ...raw,
+      parallel_with: raw.parallel_with ?? raw['parallel-with'] ?? null
+    })) as never);
+    const ownSlot = slots.find((slot) => slot.phases.some((member) => member.name === phase.name)) ?? null;
     if (!seeded) {
       seedWalkPhase(row, phase, index);
       seeded = true;
     } else {
       const current = readWalkState(row);
-      if (current.phase !== phase.name) {
+      // Inside a cohort the state sits at the slot's first member while
+      // siblings complete; the chain expectation is slot membership.
+      const inSlot = ownSlot !== null && ownSlot.phases.length > 1
+        && ownSlot.phases.some((member) => member.name === current.phase);
+      if (current.phase !== phase.name && !inSlot) {
         records.push({
           phase: phase.name,
           kind: 'skill',
@@ -1027,27 +1111,13 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
     if (record.completionOutcome !== 'passed') continue;
 
     const after = readWalkState(row);
-    if (phase.parallelizable === true) {
-      // Parallelizable phases close on the manifest rule.
-      const manifest = unitManifestPath(row, phase);
-      const close = runAdvance(row, phase.name, { manifest });
-      record.notes.push('parallel close: ' + close.status + (close.message ? ' — ' + close.message.slice(0, 200) : ''));
-      if (close.status !== 'advanced') record.completionOutcome = 'close-failed';
-    } else if (phase.repairs_with !== undefined) {
-      // repairs_with gates close on the latest completed gate handoff plus
-      // an empty repairs file.
-      const gateHandoff = '.spec/orchestrator/handoffs/walk-' + row.blueprint + '-' + phase.name + '.json';
-      emptyRepairsFile(row, phase, 'walk-' + row.blueprint + '-' + phase.name);
-      const close = runAdvance(row, phase.name, { gateHandoff });
-      record.notes.push('gate close: ' + close.status + (close.message ? ' — ' + close.message.slice(0, 200) : ''));
-      if (close.status !== 'advanced') record.completionOutcome = 'close-failed';
-    } else if (phase.checkpoint === true) {
-      // Skill checkpoint phases: completion gated the chain; resolve as the
-      // operator approval path does.
+    if (phase.checkpoint === true) {
+      // Checkpointed skill phases close on the operator approval path; the
+      // repairs_with and parallelizable close rules never apply to them.
       const gate = getCheckpointGate();
       if (gate === null) {
         record.notes.push('checkpoint completion set no gate');
-        record.completionOutcome = 'gate-missing';
+        record.completionOutcome = 'approval-failed';
       } else {
         const stamped = { ...gate, prompt_stamp: { key: 'walk-stamp-' + phase.name, at: Date.now(), text: 'approved' } };
         mutateHookStateStrict((state): void => {
@@ -1062,6 +1132,20 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
         record.notes.push('checkpoint approval: ' + resolution.status);
         if (resolution.status !== 'resolved') record.completionOutcome = 'approval-failed';
       }
+    } else if (phase.parallelizable === true) {
+      // Parallelizable phases close on the manifest rule.
+      const manifest = unitManifestPath(row, phase);
+      const close = runAdvance(row, phase.name, { manifest });
+      record.notes.push('parallel close: ' + close.status + (close.message ? ' — ' + close.message.slice(0, 200) : ''));
+      if (close.status !== 'advanced' && close.status !== 'cohort-waiting') record.completionOutcome = 'close-failed';
+    } else if (phase.repairs_with !== undefined) {
+      // repairs_with gates close on the latest completed gate handoff plus
+      // an empty repairs file.
+      const gateHandoff = '.spec/orchestrator/handoffs/walk-' + row.blueprint + '-' + phase.name + '.json';
+      emptyRepairsFile(row, phase, 'walk-' + row.blueprint + '-' + phase.name);
+      const close = runAdvance(row, phase.name, { gateHandoff });
+      record.notes.push('gate close: ' + close.status + (close.message ? ' — ' + close.message.slice(0, 200) : ''));
+      if (close.status !== 'advanced') record.completionOutcome = 'close-failed';
     } else {
       record.advancedTo = after.phase;
     }
@@ -1105,7 +1189,7 @@ export function demonstrateMissingOutputRefusal(row: WalkRowDef, phase: Blueprin
     argsPath: handoffPath,
     handoff: handoff as never
   }, held));
-  const completionBlocked = result !== null && result.outcome !== 'passed'
+  const completionBlocked = result !== null && (result as { outcome: string }).outcome !== 'passed'
     ? ('code' in result ? String((result as { code?: unknown }).code) : result.outcome)
     : null;
   const refusal = runAdvance(row, phase.name);

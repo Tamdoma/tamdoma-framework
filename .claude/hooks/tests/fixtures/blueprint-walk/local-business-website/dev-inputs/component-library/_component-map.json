@@ -1,0 +1,31 @@
+{
+ "$schema": "component-map-v1",
+ "variant": "walk",
+ "ecommerce_page_types": [],
+ "components": {
+  "comp-section-content": {
+   "status": "matched",
+   "source": "variant",
+   "category": "sections",
+   "notes": "walk fixture binding",
+   "imageEligible": false,
+   "astroComponent": "sections/SectionContent.astro"
+  },
+  "comp-section-cta": {
+   "status": "matched",
+   "source": "variant",
+   "category": "sections",
+   "notes": "walk fixture binding",
+   "imageEligible": false,
+   "astroComponent": "sections/SectionCta.astro"
+  },
+  "comp-section-stats": {
+   "status": "matched",
+   "source": "variant",
+   "category": "sections",
+   "notes": "walk fixture binding",
+   "imageEligible": false,
+   "astroComponent": "sections/SectionStats.astro"
+  }
+ }
+}

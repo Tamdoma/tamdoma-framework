@@ -17,7 +17,11 @@ const row: WalkRowDef = {
     // folder carries; dist_root stays under it for every route.
     'dev-build-astro:*:project_path': { fixtureDir: '../website-project' },
     'dev-build-astro:*:composition_maps_path': { fixtureDir: '../website-project', subpath: 'composition-maps' },
-    'dev-build-astro:*:component_library_path': { fixtureDir: '../website-project', subpath: 'src/components' },
+    'dev-build-astro:*:component_library_path': { fixtureDir: '../website-project', subpath: 'component-library' },
+    'dev-build-astro:*:analytics_config_path': { fixture: 'dev-inputs/analytics/walk-proj/analytics-config.yaml' },
+    'dev-build-astro:*:schema_recommendations_path': { fixture: 'dev-inputs/seo/schema-recommendations.md' },
+    'dev-build-astro:*:forms_path': { fixture: 'dev-inputs/forms/forms.yaml' },
+    'dev-build-astro:*:business_data_path': { fixtureDir: 'business', into: 'business' },
     'arch-create-wireframe:*:evidence_path': { fixtureDir: 'evidence' },
     'arch-create-wireframe:*:business_data_path': { fixtureDir: 'business', into: 'business' },
     'arch-create-wireframe:*:ia_path': { fixture: 'ia/architecture.md' },
@@ -25,12 +29,20 @@ const row: WalkRowDef = {
     'arch-create-wireframe:*:competitor_marks_path': { fixture: 'competition/marks.yaml' },
     'arch-create-wireframe:*:page_plan_path': { fixture: 'ia/architecture.md' },
     'arch-create-wireframe:*:output_path': { fixtureDir: 'wireframes', into: 'project' },
-    'design-create-design-system:*:output_path': { fixtureDir: 'design-system', as: '/.spec/workspaces/website/deliverables/design/brand-tokens/walk-proj/' }
+    'design-create-design-system:*:output_path': { fixtureDir: 'design-system', as: '/.spec/workspaces/website/deliverables/design/brand-tokens/walk-proj/' },
+    'arch-create-analytics-config:execute:deliverable_dir': { fixtureDir: 'analytics-deliverable', as: '/.spec/workspaces/website/deliverables/analytics/walk-proj/' }
+  },
+  canonicalContent: {
+    'dev-build-astro:analytics_config_path': 'dev-inputs/analytics/walk-proj/analytics-config.yaml',
+    'dev-build-astro:schema_recommendations_path': 'dev-inputs/seo/schema-recommendations.md',
+    'dev-build-astro:forms_path': 'dev-inputs/forms/forms.yaml',
+    'dev-build-astro:component_library_path': 'dev-inputs/component-library',
+    'dev-build-astro:composition_maps_path': 'dev-inputs/composition-maps'
   },
   // Browser gates execute through the route-verdict reuse branch, seeded
   // against the recorded dist; parity and script-execution have no reuse
   // path, so the row proves their binding without executing them.
-  assertGatesBindOnly: ['parity', 'script-execution'],
+  assertGatesBindOnly: ['parity'],
   outputsPatches: {
     'write-review-copy:*:deliverable_dir': '/.spec/workspaces/website/deliverables/writing/walk-proj-review/'
   },
@@ -102,7 +114,7 @@ test('local-business-website chain walks every phase through the real machinery'
       completion: record.completionOutcome,
       advancedTo: record.advancedTo,
       notes: record.notes.map((note) => note.slice(0, 500)),
-      errors: record.errors
+      errors: record.schemaErrors
     }));
   }
   expect(finalState.phase).toBe('completed');

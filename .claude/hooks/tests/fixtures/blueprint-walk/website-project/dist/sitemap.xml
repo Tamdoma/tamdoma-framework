@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://walk.example/</loc></url>
+  <url><loc>https://walk.example/contact/</loc></url>
+  <url><loc>https://walk.example/services/plumbing/</loc></url>
+  <url><loc>https://walk.example/services/drain-cleaning/</loc></url>
+</urlset>
