@@ -1,0 +1,39 @@
+# file: .claude/hooks/tests/apply-change-routes.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/apply-change-routes.test.ts:
+(pass) apply-change route resolves targeted/apply-change and handoff validates: design-create-compositions [4.30ms]
+(pass) retired targeted route refused by schema and injector: design-create-compositions [46.41ms]
+(pass) apply-change route resolves targeted/apply-change and handoff validates: write-content [0.47ms]
+(pass) retired targeted route refused by schema and injector: write-content [53.50ms]
+(pass) apply-change route resolves targeted/apply-change and handoff validates: dev-build-astro [1.02ms]
+(pass) retired targeted route refused by schema and injector: dev-build-astro [53.50ms]
+(pass) apply-change route resolves targeted/apply-change and handoff validates: write-draft-landing-copy [0.67ms]
+(pass) retired targeted route refused by schema and injector: write-draft-landing-copy [51.57ms]
+(pass) wrapper route renders the shared skeleton once under its own title: arch-create-analytics-config targeted [106.88ms]
+(pass) wrapper route renders the shared skeleton once under its own title: arch-create-ia targeted [96.12ms]
+(pass) wrapper route renders the shared skeleton once under its own title: arch-create-wireframe targeted [98.73ms]
+(pass) wrapper route renders the shared skeleton once under its own title: design-create-components targeted [100.92ms]
+(pass) wrapper route renders the shared skeleton once under its own title: design-create-compositions apply-change [103.02ms]
+(pass) wrapper route renders the shared skeleton once under its own title: design-create-design-system targeted [95.82ms]
+(pass) wrapper route renders the shared skeleton once under its own title: design-create-mockup targeted [110.24ms]
+(pass) wrapper route renders the shared skeleton once under its own title: dev-build-astro apply-change [112.39ms]
+(pass) wrapper route renders the shared skeleton once under its own title: dev-build-emdash targeted/apply-change [107.94ms]
+(pass) wrapper route renders the shared skeleton once under its own title: test-audit-technical-seo apply-change [108.20ms]
+(pass) wrapper route renders the shared skeleton once under its own title: write-content apply-change [108.61ms]
+(pass) wrapper route renders the shared skeleton once under its own title: write-draft-landing-copy apply-change [105.34ms]
+(pass) arch-research-keywords targeted route renders no shared skeleton section [101.82ms]
+(pass) repair kind resolves subroutine and handoff validates: design-compose-batch missing_slots [54.64ms]
+(pass) repair kind resolves subroutine and handoff validates: dev-extract-batch missing_fields [54.34ms]
+(pass) repair kind resolves subroutine and handoff validates: dev-assemble-batch failing_checks [59.93ms]
+(pass) repair kind resolves subroutine and handoff validates: write-batch missing_sections [59.52ms]
+(pass) repair kind resolves subroutine and handoff validates: write-batch violations [61.65ms]
+(pass) repair unit missing spec_path refused naming batch-missing-read [50.90ms]
+(pass) recorded apply-change runs replay: handoff validates and diff touches only the target [10.56ms]
+
+ 28 pass
+ 0 fail
+ 174 expect() calls
+Ran 28 tests across 1 file. [2.06s]

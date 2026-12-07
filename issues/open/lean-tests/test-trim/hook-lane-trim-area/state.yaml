@@ -1,12 +1,11 @@
 slug: hook-lane-trim-area
-phase: check.fix
+phase: merged
 created: 2026-12-05
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
-busy_since:
-  A: 2026-12-06T15:57:57.757Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -22,12 +21,11 @@ done: []
 fix_rounds: 2
 verdict: {}
 tab: akafa2f631bb68ddf2649f3d5de65b1f
-worktree: /home/ivan/.akrogon/worktrees/framework/hook-lane-trim-area
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
   - GOOGLE_OAUTH_CLIENT_SECRET
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
@@ -35,12 +33,10 @@ seat:
     address: t5jt
   B:
     session: infra
-    address: t5jy
-prompted:
-  A:
-    turn: 3
-    address: t5jt
+    address: t5q1
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-06T23:28:06.292Z
 frozen: {}
 frozen_cited: []

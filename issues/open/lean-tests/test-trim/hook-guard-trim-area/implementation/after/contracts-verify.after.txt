@@ -1,0 +1,46 @@
+# file: .claude/hooks/tests/contracts-verify.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/contracts-verify.test.ts:
+(pass) T30 high skill pinned low fires effort-mismatch [3.03ms]
+(pass) T31 medium skill pinned high fires effort-mismatch [0.67ms]
+(pass) T32 skill with no effort fires missing-effort [0.37ms]
+(pass) T33 skill with no model fires missing-model [0.34ms]
+(pass) T34 skill on claude-opus-4-8 fires model-mismatch [0.32ms]
+(pass) T35 slot with no pins fires missing-model [0.32ms]
+(pass) T36 worker pin differing from slot pin fires slot-worker-pin-mismatch [0.35ms]
+(pass) T37 template on claude-opus-4-8 fires template-pin-mismatch [0.29ms]
+(pass) T38 oracle key for a missing skill dir fires stale-oracle-entry [0.26ms]
+(pass) T39 operator-basis entry not in the frozen list fires unknown-operator-basis [0.24ms]
+(pass) T40 paired_check record path missing fires paired-check-record-missing [0.25ms]
+(pass) T42 new skill not in the oracle pinned low fires non-medium-without-basis [0.31ms]
+(pass) T43 new skill not in the oracle pinned medium exits 0 [0.31ms]
+(pass) T44 paired_check entry with a non-empty record exits 0 [0.28ms]
+(pass) T45 inline skill pinned effort fires effort pinned without context: fork [0.24ms]
+(pass) T47 moved skill pinned Opus fires model-mismatch [0.27ms]
+(pass) T50 tree without the moved-skill oracle entry fails [0.26ms]
+(pass) T68 live tree yields no effort oracle finding [7.43ms]
+(pass) T52 divergent slot pin inside a group fires slot-group-pin-divergent:<group> [0.54ms]
+(pass) T54 blueprint phase on a routed skill missing route fires phase-route-missing [0.53ms]
+(pass) T56 blueprint phase with unknown route fires phase-route-unknown [0.43ms]
+(pass) T58 exempt phases produce no route findings [0.35ms]
+(pass) T59 blueprint-shaped _template.md phase missing route fires phase-route-missing [0.29ms]
+(pass) T60 routed phases with declared routes exit 0 [0.29ms]
+(pass) T61 gate routes bound to declared skill routes exit 0 [0.28ms]
+(pass) T62 gate naming an undeclared route fires [0.16ms]
+(pass) T63 gate carrying routes and phases fires [0.18ms]
+(pass) T64 gate routes empty or not a string array fires [0.32ms]
+(pass) T65 legacy phases-bound gates produce no route findings [0.11ms]
+(pass) T53 worker pin matching no group fires worker-pin-matches-no-group:<skill> [0.52ms]
+(pass) T61 lens-client-review route without connectors/publish fires phase-mockup-route-missing-publish [0.37ms]
+(pass) T62 lens-client-review route default exits 0 [0.25ms]
+(pass) T64 non-lens-client-review name and non-dev-lens-connector skill produce no publish findings [0.28ms]
+(pass) T65 lens-client-review without route only fires phase-route-missing [0.27ms]
+(pass) T69 blueprint without Phase Contracts section exits 0 [0.24ms]
+
+ 35 pass
+ 0 fail
+ 70 expect() calls
+Ran 35 tests across 1 file. [39.00ms]

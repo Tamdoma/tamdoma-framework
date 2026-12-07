@@ -1,12 +1,11 @@
 slug: hook-guard-trim-area
-phase: implement
+phase: merged
 created: 2026-12-06
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
-busy_since:
-  A: 2026-12-06T16:04:23.639Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -19,25 +18,25 @@ errored:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 2
 verdict: {}
 tab: ak7dfda5bdd4f2d66185bb2119579ef6
-worktree: /home/ivan/.akrogon/worktrees/framework/hook-guard-trim-area
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
   - GOOGLE_OAUTH_CLIENT_SECRET
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
     session: infra
-    address: t5km
-prompted:
-  A:
-    turn: 1
-    address: t5km
+    address: t5q0
+  B:
+    session: infra
+    address: t5q8
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-07T02:12:19.254Z
 frozen: {}
 frozen_cited: []

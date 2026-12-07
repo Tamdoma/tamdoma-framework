@@ -1,0 +1,34 @@
+# file: .claude/hooks/tests/ensure-spec-exists.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+Mode Source Migration Tests
+==================================================
+
+Patch Archive Migration Tests
+==================================================
+[hook] Auto-created root .spec/ from template
+[hook] Seeded workspace runtime state from template
+[hook] Ensured workspace artifact root exists
+[hook] Migrated legacy root state: stripped mode:
+[hook] Migrated legacy root state: stripped mode:
+[hook] Migrated legacy root state: stripped mode:
+[hook] Migrated legacy root state: stripped mode:
+
+.claude/hooks/tests/ensure-spec-exists.test.ts:
+(pass) workspace-pathing-migration > ensureSpecExists seeds workspace execution surfaces without copying root-only files [3.61ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > strips legacy root mode without creating a corrections file [0.19ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > handles CRLF without leaving stray carriage returns [0.05ms]
+(pass) ensure-spec-exists-migrations > migrate-mode-source > strips root mode again when it reappears [0.05ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > copies nested patch content before removing the legacy tree [0.56ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > is a silent no-op when the legacy tree is absent [0.02ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > deduplicates a byte-identical destination [0.10ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > rejects a conflicting destination with both absolute paths [0.11ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > rejects unexpected legacy residue before mutation [0.09ms]
+(pass) ensure-spec-exists-migrations > migrate-patch-archive > copy-stage failure preserves the complete source and rerun converges duplicates [0.16ms]
+
+ 10 pass
+ 0 fail
+ 51 expect() calls
+Ran 10 tests across 1 file. [14.00ms]

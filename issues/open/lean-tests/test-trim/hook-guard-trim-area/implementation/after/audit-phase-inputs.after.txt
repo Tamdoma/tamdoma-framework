@@ -1,0 +1,16 @@
+# file: .claude/hooks/tests/audit-phase-inputs.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/audit-phase-inputs.test.ts:
+(pass) handoff admitted for technical SEO setup phase [12.52ms]
+(pass) handoff admitted for technical SEO crawl phase [0.15ms]
+(pass) handoff admitted for technical SEO planning phase [0.15ms]
+(pass) handoff admitted for technical SEO validation phase [0.14ms]
+(pass) handoff admitted for meta-create-skill default phase [0.11ms]
+
+ 5 pass
+ 0 fail
+ 10 expect() calls
+Ran 5 tests across 1 file. [132.00ms]

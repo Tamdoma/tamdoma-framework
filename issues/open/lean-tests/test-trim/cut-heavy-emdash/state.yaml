@@ -1,7 +1,42 @@
 slug: cut-heavy-emdash
-phase: plan.synthesis
+phase: merged
 created: 2026-12-06
 repo: framework
 blocked-by:
-  - "heavy-out"
+  - heavy-out
   - verify-area-lanes
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2cdc0112f83f8e739ee05214e70168
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5pz
+  B:
+    session: infra
+    address: t5qf
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T02:22:20.791Z
+frozen: {}
+frozen_cited: []

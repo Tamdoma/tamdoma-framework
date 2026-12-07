@@ -1,13 +1,90 @@
 # verify-area-lanes — implementation report
 
 Mode: `implement: inline` (config) — serial-solo A run, no workers, no worker
-worktrees. Base: `240260609f97891a18c4186cded4bbf854351bbc` (after the
-check.fix refresh). Committed head: `21dc72fbf9a4db545309ca8f3aea68ade6e3623a`
-on branch `verify-area-lanes` (adds the operator-directed `--parallel=4`
-serial change on top of F1's `b53328a41e`). Reviewed pre-repair head was
+worktrees. Base: `237c75664767c729c8d41adf7ba850a295dcb7ae` (after the F6
+check.fix refresh). Committed head: `6df0f9f6ca51d3231c8eb3dbb9f1abcdd9552299`
+on branch `verify-area-lanes` — the F6 repair (satellite light root back to
+main's worker count) on top of the F4 repair, rebased over the two mid-pass
+main advances. Reviewed pre-repair head was
 `8a27737790cb146426244b3c61b25c8bef9b6b2f` on base `2f647d651c`; check.fix
 rebase replayed the implement commits as `e5afe6ec0d` + `3cb9f765f4` and the
 F1 repair lands as `b53328a41e`.
+
+## check.fix after the second red merge — F6 repair
+
+Merge-exit metadata: red, run `23e6ea35-2600-419c-b84f-ed40344e378d`,
+rejected top `99ef7a789daed408807dbb385158032d42c04afe`, merge base
+`6f89ef285546c28b75016fefb41aa4e246d1f5d1`, base verdict
+`52460439-3d42-468b-825f-a0a00d228668` green (verify exit 0, 12121 tests).
+
+Recorded failing output: the rejected land run log
+`implementation/check-verify-1796588661411-2955596.log` (exit 1) shows
+`test:satellite-network` opening with `bun test v1.4.5 (a7733435c) 4x
+PARALLEL` (line 1083) — the leaf's wrong `--parallel=4` — and the repeated
+reds: both `v2 close order` cases hitting the unchanged 5000 ms limit
+(5027.10 ms, 5022.33 ms) and `site nav routes` child exit null at the
+unchanged 12 s bound (12044.31 ms). The green base log
+`implementation/check-verify-1796589538026-2351584.log` shows the same three
+titles passing (2197.40 / 2009.89 / 4358.33 ms) under main's no-flag
+one-at-a-time light root. `framework:core-heavy`'s satellite serial script
+in the same rejected log opens `1x PARALLEL` (line 4950) and is unaffected.
+B's range-diff across both rejections confirmed the leaf patch unchanged.
+
+Reproduction attempt on the rejected wiring, the door note's narrow form
+(failing files only, at most 4 workers, unchanged timeouts):
+`akrogon run-check --name f6-red-pre-repair -- bun test --isolate
+--parallel=4 ./.claude/workspaces/seo/satellite-network/test/v2-close-order.test.ts
+./.claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts` →
+`check f6-red-pre-repair: 0 implementation/check-f6-red-pre-repair-1796591849047-2353227.log`
+— green in 2.81 s. The narrow form does not reproduce the red: the failures
+are contention amplification that needs the wide parallel fan-out of the
+real light root inside the full merge core. The recorded red evidence is
+the two land runs on the unchanged patch above, the second of them with a
+completed green base — the second-red rule's leaf-caused judgment is B's,
+recorded in review-B.md; the repair itself is uncontested.
+
+Repair commit: `6df0f9f6ca51d3231c8eb3dbb9f1abcdd9552299` — `test:satellite-network`
+loses `--parallel=4`, back to main's exact flags (`bun test --isolate` plus
+the four heavy-file `--path-ignore-patterns`); the `area lanes` case pins
+each light root's per-area main worker count exactly (emdash `--parallel=4`,
+satellite no flag), both worker assertions now exact-token. Test-Change
+trailer cites run 23e6ea35 and lanes-timing Taken Q2.
+
+Green reruns on the repaired inputs (the door note's proof set, named files
+only, at most 4 workers, unchanged timeouts, no full verify):
+
+- `check wiring-f6: 0 implementation/check-wiring-f6-1796591902849-2473436.log`
+  — 42 pass across `verify-aliases.test.ts` + `rerun-named-failures.test.ts`.
+- `check wiring-f6-rebased: 0 implementation/check-wiring-f6-rebased-1796592033751-2566286.log`
+  — same 42 pass on the final rebased head `6df0f9f6ca` (proof rerun after
+  the mid-pass base advance).
+- `check f6-satellite-green: 0 implementation/check-f6-satellite-green-1796591930899-2480298.log`
+  — `bun test --isolate` (repaired flags, no `--parallel`) on
+  `v2-close-order.test.ts` + `site-nav-routes.test.ts`: 5 pass in 4.70 s —
+  the exact titles the two red merges timed out, in their file.
+- `check f6-recorder-green: 0 implementation/check-f6-recorder-green-1796591987839-2482024.log`
+  — `fixture-weave-recorder-repair.test.ts` whole file: 13 pass in 51.73 s.
+
+`akrogon verify` on committed head `6df0f9f6ca51d3231c8eb3dbb9f1abcdd9552299`:
+`verify leaf …: green` — setup 0, cheap 0
+(`implementation/check-cheap-1796592081605-2566851.log`). No `merge_checks`
+run; the land run owns those. No full framework verify in this seat (the
+door forbids it). Load at repair time: 1-minute ~12.
+
+Refresh record for this pass: opening base `6f89ef285546c28b75016fefb41aa4e246d1f5d1`
+(the rejected run's recorded base), head `99ef7a789d`; rebased onto
+`5980b7d8db` (head replayed `b4a268dfe2`) and again onto `237c756647` after
+main advanced mid-pass (n1-released-trim-area landed — its script-line sweep
+touches neither the two area directories nor this leaf's lane lines;
+package.json rebased clean both times); final head `6df0f9f6ca`.
+
+No other done-criterion proof needed rerunning: criterion 1's inputs
+(serial file sets, classifier output) are unchanged by a flag-only diff;
+criterion 3 stands as lanes-timing Taken Q1 records it; criterion 4's
+chain-red and rerun-resolution inputs are the serial scripts' file sets
+and the lane bodies' script names, both unchanged — the satellite light
+root's flags do not enter the rerun-resolution case, whose lasting cover
+runs inside cheap and was green in both wiring runs above.
 
 ## Refresh record
 
@@ -106,13 +183,15 @@ Lasting cover: the ownership and shape cases in
 (42 pass on the F1 wiring), in `check-cheap` and inside the after-run.
 
 
-Operator override 2026-12-06: the "run one test at a time" property of the
-serial scripts no longer holds. The operator-approved watch directive
-ordered both serial scripts changed to `--parallel=4` (commit 21dc72fbf9,
-applied verbatim); this contradicts design lane-shape 1a's locked serial
-shape. The disjointness/ownership half of this criterion is unaffected and
-stands as written above. The tension is recorded in plan.md implementation
-notes for the operator/review to settle.
+Operator decision 2026-12-06 (`lanes-timing.md` Taken Q2, superseding design
+lane-shape 1a's one-at-a-time shape): the emdash serial script runs at
+`--parallel=4` — the worker count the emdash area uses on main — while
+`satellite-network:serial` stays one file at a time (`--parallel=1`), per
+the explicit door note "test:satellite-network:serial stays one at a time".
+An earlier misreading of the watch message had raised satellite to four as
+well; review-B F4 caught it and this repair restores satellite. The
+disjointness/ownership half of this criterion is unaffected and stands as
+written above.
 
 ### Criterion 2 — wiring shape
 
@@ -130,8 +209,15 @@ notes for the operator/review to settle.
 
 ### Criterion 3 — before/after timing record, same host and base
 
-Status: partial by operator directive. The full before/after `framework:verify`
-pair was cancelled by the operator-approved watch directive of 2026-12-06
+Status: satisfied by the operator's lanes-timing Taken Q1 (2026-12-06),
+which supersedes the original matched-pair requirement: "the pair stands
+as a record with both quota values visible" — the historical before/after
+record below is the criterion-3 evidence, no new matched full run is
+required or permitted (the final door note forbids another before/after
+`framework:verify` in this seat), and the door reads the new core time
+from this leaf's land log as a door step, not a gate. For the record, the
+two cancelled capped attempts: the operator-approved watch directive of
+2026-12-06 stopped the full-verify re-measurement
 ("stop the val-before/val-after full verify runs and do not start another
 framework:verify"). Two capped full-verify attempts were made and both died
 before printing a `check:` line — the first stopped by the watch itself at
@@ -142,9 +228,16 @@ block; recovery/discovery records per lifecycle rules:
 cap used for them: `systemctl --user set-property akrogon-land.slice
 CPUQuota=1600%` applied 2026-12-06T14:46Z as a runtime property (confirmed
 `CPUQuotaPerSecUSec=16s`); the original operator drop-in `cpu-half.conf`
-carrying the same value had been deleted at 08:36 UTC by an untraced cause —
-`~/.akrogon/current` unchanged since November, no journal entries. No
-persistent host file was written by this leaf.
+carrying the same value had been deleted at 08:36 UTC — later identified
+(forks/merge-gate.md 2026-12-06 correction) as the operator's and the akrogon
+door's own removal of the cap. Correction to this report's earlier claim:
+the `systemctl --user set-property` call DID write a persistent drop-in
+(`~/.config/systemd/user.control/akrogon-land.slice.d/50-CPUQuota.conf`,
+confirmed by review-B's F5 inspection), not merely a runtime property; the
+cap has since been removed externally (live read 2026-12-06 17:35 UTC:
+`DropInPaths=` empty, `CPUQuotaPerSecUSec=infinity`, per review-B's
+`check-review-B-effective-cap` log), restoring the operator's no-cap
+setting. This leaf performed no host-setting cleanup itself.
 
 What the leaf does hold as timing evidence:
 
@@ -256,11 +349,16 @@ retry logs are kept beside this report.
 
 ## Checks receipt
 
+Latest: `akrogon verify` on the F6 committed head
+`6df0f9f6ca51d3231c8eb3dbb9f1abcdd9552299` — green, setup 0, cheap 0
+(`implementation/check-cheap-1796592081605-2566851.log`). Earlier rounds:
 `akrogon verify` on committed head `21dc72fbf9a4db545309ca8f3aea68ade6e3623a`:
-`verify leaf …: green` — setup 0, cheap 0
-(`implementation/check-setup-1796551716896-302261.log`,
-`implementation/check-cheap-1796551763631-302261.log`). No `merge_checks`
-run (the land run owns those).
+`verify leaf 601dd0270ab83b5283cf7e5ec9e8da440253e5d1: green` — the
+receipt line — setup 0, cheap 0. Latest cheap on the final head:
+`implementation/check-cheap-1796581923773-1679593.log` (earlier rounds:
+`check-cheap-1796574038924-1755893.log` on `21dc72fbf9`,
+`check-cheap-1796551763631-302261.log` on `b53328a41e`). No
+`merge_checks` run (the land run owns those).
 
 ## Commands run and wall times (check.fix pass)
 
@@ -278,6 +376,18 @@ run (the land run owns those).
 | `akrogon run-check --name restb-retry` / `satcontent-retry` | exit 0 / exit 0 — inconsistent | 31.0 s / 37.8 s |
 | `akrogon run-check --name serial-retry-f1` | exit 0 — spine timeout inconsistent | 1712.3 s (~29 min) |
 | `akrogon verify` | green receipt | ~75 s |
+| `akrogon run-check --name wiring-p4 -- bun test …verify-aliases.test.ts …rerun-named-failures.test.ts` | 0 (`implementation/check-wiring-p4-1796572606448-1370396.log`, 42 pass) | ~1s |
+| `akrogon run-check --name serial-lane-timing -- sh -c 'exec bun run test:emdash-conversion:serial'` (started at load 10.49 per the watch directive's load gate) | 0 (`implementation/check-serial-lane-timing-1796573142608-1440302.log`), 29 files / 346 tests | 505.83s lane wall |
+| `akrogon run-check --name wiring-rebased -- bun test …` (post-rebase refresh) | 0 (`implementation/check-wiring-rebased-1796569121261-3653188.log`) | ~1s |
+| two capped full-verify attempts (`before-verify-final`, `after-verify-capped`) | stopped/killed before completion — no check line; recovery records `cleared-21afcb6d…md`, `cleared-70d54259…md` | incomplete |
+
+| `akrogon run-check --name wiring-f4 -- bun test …` (F4 proof on repaired inputs) | 0 (`implementation/check-wiring-f4-1796581853658-1560604.log`, 42 pass) | ~1s |
+| `akrogon verify` after the F4 commit | green receipt on `601dd0270a` (`implementation/check-cheap-1796581923773-1679593.log`) | ~75s |
+| `akrogon run-check --name f6-red-pre-repair` (narrow red attempt, rejected wiring) | 0 — no reproduction; red evidence is the two land runs | 2.8s |
+| `akrogon run-check --name wiring-f6` / `wiring-f6-rebased` | 0 / 0 (42 pass, pre- and post-rebase) | ~1s each |
+| `akrogon run-check --name f6-satellite-green` (repaired flags, both failing files) | 0 — 5 pass | 4.7s |
+| `akrogon run-check --name f6-recorder-green` | 0 — 13 pass | 51.7s |
+| `akrogon verify` after the F6 commit | green receipt on `6df0f9f6ca` (`implementation/check-cheap-1796592081605-2566851.log`) | ~44s |
 
 ## Affected docs
 
@@ -286,21 +396,21 @@ scripts' shapes; nothing the diff makes stale. No AREA.md changed.
 
 ## Known limitations and unverified criteria
 
-- Criterion 3 remains unverified under the required V1 quota on head
-  `b53328a41e` (F3). F1 and F2 are resolved. Known limitations:
-  1. The quota cap differed between the before (1600%) and after
-     (uncapped) measurement runs because the slice drop-in was deleted
-     between them; times are recorded as observed with the quota values
-     for both runs. This is an environment anomaly the operator may want
-     to look at; the leaf does not restore host configuration.
-  2. Both measurement runs ran under sibling-leaf CPU contention; the
-     serial chain's wall time is dominated by `--parallel=1` over the
-     heavy files and inflates further under contention (dedicated serial
-     retry of the identical pass: 1712 s vs 2703 s in core).
-  3. Contention-sensitive flakes (`v2 close order` timeouts, the spine
-     600 s budget) still occur inside the measurement environment; all
-     retried green and are recorded as `inconsistent`, not hidden.
-  4. `e2e.spec.ts` sits in the serial script by the accepted
-     module-level-token rule edge (plan D2).
-  5. The four newly-serial unit files are individually fast; their serial
-     placement costs little and satisfies the locked lane rule.
+- Criterion 3's original matched-pair-under-one-quota requirement was
+  superseded by lanes-timing Taken Q1: the different-cap historical pair
+  is the accepted record, and the emdash serial timing run-check
+  (505.83s for the 29-file lane at `--parallel=4`, exit 0, started at load
+  10.49) is the added row Q1 names. The two killed capped re-measurement
+  attempts stay as history (recovery records
+  `implementation/cleared-21afcb6d…md`, `implementation/cleared-70d54259…md`).
+  No open measurement-evidence gap remains under the revised outcome; the
+  satellite serial lane has no dedicated timing run (Q1 scoped the added
+  row to the changed emdash script, which was the only script the operator
+  changed).
+- Criterion 1's "one test at a time" property holds for satellite only;
+  emdash runs four files at a time under lanes-timing Taken Q2, which the
+  operator took as the replacement of design 1a's serial shape.
+  Disjointness and ownership are unaffected.
+- The rerun-resolution proof's `1x PARALLEL` serial-shape evidence lapsed
+  with the `--parallel=4` change; the resolution logic itself is unchanged.
+

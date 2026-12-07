@@ -1,0 +1,366 @@
+{
+  "_comment": "Recorded per-file verdicts for the cut-heavy-hooks-shared nomination (F2 repair). kind: boot|build means the file executed a heavy primitive in recurring runs, with file:line evidence read in the base tree 7823fe2262. Files absent here are fast: their scan hits are shim/string/comment or in-process references recorded in exclusions.json. Spawn-indirect entries name the edge chain. Manual entries (no scan pattern matches) state the machinery instead.",
+  "verdicts": {
+    ".claude/hooks/tests/schema-spine.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/schema-spine.test.ts:373 const build = run(['bunx', 'astro', 'build'], project);",
+        ".claude/hooks/tests/schema-spine.test.ts:724 const first = run(['bunx', 'astro', 'build'], project);",
+        ".claude/hooks/tests/schema-spine.test.ts:809 const built = run(['bunx', 'astro', 'build'], project);"
+      ],
+      "note": "stages 8-9 ran real astro builds; cut to committed recorded dists in 44a2820008"
+    },
+    ".claude/hooks/tests/composition-spine.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/composition-spine.test.ts:1643 throw new Error('astro build failed: ' + ...) after the stage-11 build spawn",
+        ".claude/hooks/tests/composition-spine.test.ts:1760 test('real astro build emits both service pages')"
+      ],
+      "note": "stage 11 real astro build; cut to committed recorded build in 70b15741a2"
+    },
+    ".claude/hooks/tests/csp-spine.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/csp-spine.test.ts:218 // Builds the fixture site (writes policy + headers first, then astro build).",
+        ".claude/hooks/tests/csp-spine.test.ts:505 describe('stage 4: fixture astro build ships the written policy')"
+      ],
+      "note": "stage 4 fixture astro build; cut to committed recorded dist in 21d2b9cfaa"
+    },
+    ".claude/hooks/tests/media-intake-spine.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/media-intake-spine.test.ts:1464 [process.execPath, ..., 'astro', 'bin', 'astro.mjs'), 'build', '--root', site]",
+        ".claude/hooks/tests/media-intake-spine.test.ts:1552 same spawn repeated for the data-value rewrite case"
+      ],
+      "note": "two astro build regions; cut in 4a1d9a78af"
+    },
+    ".claude/hooks/tests/build-routes.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/build-routes.test.ts:179 if (build.status !== 0) throw new Error('astro build failed: ' + ...)",
+        ".claude/hooks/tests/build-routes.test.ts:197 test('astro build emits each member at its exact IA route ...')"
+      ],
+      "note": "one build case; deleted in 59d9903d15, file survives with fast cases"
+    },
+    ".claude/hooks/tests/page-map-bindings.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/page-map-bindings.test.ts:142 test('a real astro build of a fixture with a colliding pair exits non-zero')",
+        ".claude/hooks/tests/page-map-bindings.test.ts:181 expect(build.status, `astro build output: ...`).not.toBe(0)"
+      ],
+      "note": "build-wired collision case; deleted in 59d9903d15"
+    },
+    ".claude/hooks/tests/page-data-build-entry.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/page-data-build-entry.test.ts:4 * Heavy half: real `astro build` runs over a scratch workspace.",
+        ".claude/hooks/tests/page-data-build-entry.test.ts:42 const BUILD_ENTRY = .../dev-build-astro/scripts/build-entry.ts spawned per case",
+        ".claude/hooks/tests/page-data-build-entry.test.ts:553 expect(fs.existsSync(headers), 'dist/_headers missing - write-policy did not run before astro build')"
+      ],
+      "note": "file deleted in 59d9903d15; the build-entry spawn executes npm run astro build (build-entry.ts:220)"
+    },
+    ".claude/hooks/tests/page-data-annotations-dispatch.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/page-data-annotations-dispatch.test.ts:68 const BUILD_ENTRY = .../dev-build-astro/scripts/build-entry.ts",
+        ".claude/hooks/tests/page-data-annotations-dispatch.test.ts:529 run([BUILD_ENTRY, '--project', ...]) executes build-entry whose step 4 is npm run astro build .claude/skills/dev-build-astro/scripts/build-entry.ts:218-231)"
+      ],
+      "note": "missed by the first audit, surfaced by the rebuilt inventory; deleted in 00e3d433ce"
+    },
+    ".claude/hooks/tests/wireframe-readers-move.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/hooks/tests/wireframe-readers-move.test.ts:9 * - the dev-build-astro section container pattern builds in a tmp Astro project with the repo Astro"
+      ],
+      "note": "c4 case built astro; deleted in a3ef51df76, file survives"
+    },
+    ".claude/hooks/tests/verification-gates.test.ts": {
+      "kind": "fast",
+      "evidence": [],
+      "note": "hits are in-process astro:build:done hook invocation (line 1016) on fixture dirs \u2014 no build executes; the hook itself is the unit under test"
+    },
+    ".claude/hooks/tests/csp-build-materialization.test.ts": {
+      "kind": "fast",
+      "evidence": [],
+      "note": "hits are in-process astro:build:done hook invocation (line 106) \u2014 no build executes"
+    },
+    ".claude/skills/test-verify/test/site-capture.test.ts": {
+      "kind": "fast",
+      "evidence": [],
+      "note": "lines 269/288 invoke the pattern-build-origin integration hooks in-process; no astro build executes. Survives."
+    },
+    ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:220 const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });",
+        ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:354 spawn('node', [... 'playwright', 'cli.js'), 'test', '--config', ...])",
+        ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:189 const b = await pm.launchIsolatedBrowser();"
+      ],
+      "note": "file deleted in 44a2820008 batch; drove real chromium by design"
+    },
+    ".claude/skills/_shared/libraries/page-measure.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/page-measure.test.ts:53 const browser = await pageMeasure.launchIsolatedBrowser();",
+        ".claude/skills/_shared/libraries/page-measure.test.ts:2305 const srv = createServer((req, res) => { fixture server for captured pages }",
+        ".claude/skills/_shared/libraries/page-measure.test.ts:2843 const browser = await launchIsolatedBrowser();"
+      ],
+      "note": "file deleted; 30+ cases each launching real chromium"
+    },
+    ".claude/skills/_shared/libraries/page-measure-runtime.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/page-measure-runtime.test.ts:47 const browser = await launchIsolatedBrowser();",
+        ".claude/skills/_shared/libraries/page-measure-runtime.test.ts:143 await launchIsolatedBrowser({ launchTimeoutMs: 2000 });"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/_shared/libraries/page-measure-lifecycle.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/page-measure-lifecycle.test.ts:19 await launchIsolatedBrowser()",
+        ".claude/skills/_shared/libraries/page-measure-lifecycle.test.ts:80 await launchIsolatedBrowser()"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/_shared/libraries/page-measure-full-id.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/page-measure-full-id.test.ts:18 const browser = await pageMeasure.launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/_shared/libraries/page-measure-text-style.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/page-measure-text-style.test.ts:74 const browser = await pageMeasure.launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/_shared/libraries/satellite-site-capture.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/libraries/satellite-site-capture.test.ts:120 await pageMeasure.launchIsolatedBrowser()",
+        ".claude/skills/_shared/libraries/satellite-site-capture.test.ts:416 const browser = await launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-verify/test/site-capture-by-unit.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-verify/test/site-capture-by-unit.test.ts:55 if (browser === null) browser = await launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-verify/test/site-capture-reuse.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-verify/test/site-capture-reuse.test.ts:406 env: { ... CAPTURE_TEST_CHROMIUM: chromium, CDP_BROWSER_BINARY: override, SITE_REVIEW_CAPTURE_STUB: \"0\" } \u2014 the one case spawning the capture CLI with the real managed chromium",
+        ".claude/skills/test-verify/test/site-capture-reuse.test.ts:396 const chromium: string | null = managedChromiumPath();"
+      ],
+      "note": "only the changed-browser case booted; deleted in 600e9ecd73, the stubbed cases survive"
+    },
+    ".claude/skills/test-verify/test/storefront-evidence.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-verify/test/storefront-evidence.test.ts:48 spawnSync('bun', [cliPath, ...]) -> .claude/skills/test-verify/scripts/run-site-capture.ts:27 imports launchIsolatedBrowser -> :149 await launchIsolatedBrowser() \u2014 every capture drives a real browser"
+      ],
+      "note": "file deleted; edge chain through join()-composed spawn"
+    },
+    ".claude/skills/test-verify/test/storefront-capture-repairs.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-verify/test/storefront-capture-repairs.test.ts:2 spawnSync -> .claude/skills/test-verify/scripts/run-site-capture.ts:149 await launchIsolatedBrowser() \u2014 same CLI chain as storefront-evidence"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/_shared/scripts/check-site-design-header-fit.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/scripts/check-site-design-header-fit.test.ts:37 spawnSync('bun', [CLI, siteRoot]) -> .claude/skills/_shared/scripts/check-site-design.ts:282 pinnedRendererViolations(..., { measureHeaderFit: violations.length === 0 }) -> .claude/skills/_shared/libraries/pinned-renderer-check.ts:154 const browser = await launchIsolatedBrowser()"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts:24 spawnSync('bun', [CLI, siteRoot]) -> check-site-design.ts -> .claude/skills/_shared/libraries/pinned-renderer-check.ts:154 launchIsolatedBrowser (state-contrast hover/focus measures)"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts:31 shared.browser = await launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:48 shared.browser = await launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:53 spawnEnv carries TAMDOMA_BROWSER_HELPER and the capture spawns drive real capture browsers"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts:32 const browser = await pm.launchIsolatedBrowser();"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts:2 import type { Browser, Page } from '@playwright/test'; \u2014 Playwright spec driving the motion fixture server"
+      ],
+      "note": "folder deleted with its runner/config/servers"
+    },
+    ".claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:2 import type { Page, Request } from '@playwright/test'; \u2014 Playwright page fixture with the fixture-server child"
+      ],
+      "note": "deleted in F1 repair d13847e281"
+    },
+    ".claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:8 import { test as base, expect, type Page, type Request } from '@playwright/test'; plus upload-serve.mjs spawn at :74"
+      ],
+      "note": "deleted in F1 repair d13847e281"
+    },
+    ".claude/workflow/scripts/e2e/mockup-bundle.spec.mjs": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/workflow/scripts/e2e/mockup-bundle.spec.mjs:24 import { expect, test } from '@playwright/test';"
+      ],
+      "note": "file deleted with the e2e folder's other specs"
+    },
+    ".claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:43 import { chromium, expect, test } from '@playwright/test';",
+        ".claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs:376 const browser = await launchTestBrowser(chromium, { args: ['--autoplay-policy=user-gesture-required'] });"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/workflow/scripts/e2e/satellite-live-replay.spec.mjs:17 import { expect, test } from '@playwright/test';"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/workflow/scripts/e2e/satellite-update-replay.spec.mjs:14 import { expect, test } from '@playwright/test';"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/dev-lens-connector/test/selection-rendered.test.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/dev-lens-connector/test/selection-rendered.test.ts:26 spawnSync('bun', [join(repo, '.claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs'), ...]) -> review-variants.mjs run() default launch launchIsolatedBrowser (base :221) -> page-measure.mjs real chrome launch"
+      ],
+      "note": "deleted in F1 repair d13847e281; the exact miss that demonstrated the resolver gap"
+    },
+    ".claude/skills/admin-factory-update/test/release-strays.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/release-strays.fixtures.ts:62 buildReleaseCommit({ repoDir: cloneDir, ref: head, previousRef: null }) constructs a full release tree per run"
+      ],
+      "note": "file deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/accept-release-runner.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/accept-release-runner.fixtures.ts:37 RUNNER_REL resolves the real run-factory-update.ts driven against full consumer clones \u2014 full-release construction"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/bun-pin-drop.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/bun-pin-drop.fixtures.ts:114 runRunnerWithGenesis(consumerDir, [], RELEASE_GENESIS) drives the real update over full clones"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/history-read-count.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/history-read-count.fixtures.ts:16 buildChain(small, 1) constructs the full-release history chain the probe spawns measure"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/history-read-parity.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/history-read-parity.fixtures.ts:11 imports the run-factory-update HISTORY_CHUNK_BYTES to parity-check full-release history reads"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/project-wrangler.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/project-wrangler.fixtures.ts:102 spawnBun(['bun', GENESIS_RUNNER, '--genesis', OLD_BASE], consumerDir) drives the genesis runner over full clones"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/transition-five.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/transition-five.fixtures.ts:125 spawnBun(GENESIS_RUNNER, consumerDir, ['--genesis', OLD_BASE]) drives the genesis runner over full clones"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/transition-single.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/transition-single.fixtures.ts:104 resolves the pre-leaf runner and drives it over full clones"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/skills/admin-factory-update/test/framework-history/wrangler-removed.fixtures.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/skills/admin-factory-update/test/framework-history/wrangler-removed.fixtures.ts:88 spawn(['bun', GENESIS_RUNNER, '--genesis', PIN_COMMIT, '--check'], consumerDir) drives the genesis runner over full clones"
+      ],
+      "note": "folder deleted in 78c4599c02"
+    },
+    ".claude/scoreboard/release-drop.test.ts": {
+      "kind": "build",
+      "evidence": [
+        ".claude/scoreboard/release-drop.test.ts:46 buildReleaseCommit({ repoDir: clone, ref, previousRef: null }) per case over a full clone; case 2 executed the whole suite"
+      ],
+      "note": "file survives with the reduced case"
+    },
+    ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js:35 spawn(cmd, args) drives the playwright runner against the fixture server"
+      ],
+      "note": "folder deleted"
+    },
+    ".claude/workflow/scripts/e2e/playwright.config.ts": {
+      "kind": "boot",
+      "evidence": [
+        ".claude/workflow/scripts/e2e/playwright.config.ts:33 testDir: '.' \u2014 the e2e folder's playwright runner configuration driving browsers through its specs"
+      ],
+      "note": "file deleted"
+    },
+    ".claude/skills/test-verify/test/capture-chain-evidence.test.ts": {
+      "kind": "fast",
+      "evidence": [],
+      "note": "no scan hits; capture evidence assertions in-process \u2014 survives, unchanged"
+    }
+  }
+}

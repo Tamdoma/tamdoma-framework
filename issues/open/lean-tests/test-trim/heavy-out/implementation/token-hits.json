@@ -1,0 +1,1940 @@
+{
+ ".claude/hooks/tests/analytics-config-contracts.test.ts": {
+  "astro-build": [
+   252
+  ]
+ },
+ ".claude/hooks/tests/analytics-preflight-election.test.ts": {
+  "astro-build": [
+   230
+  ]
+ },
+ ".claude/hooks/tests/apply-change-routes.test.ts": {
+  "astro-build": [
+   6,
+   62,
+   88
+  ]
+ },
+ ".claude/hooks/tests/batch-lane-fixtures.test.ts": {
+  "astro-build": [
+   655
+  ]
+ },
+ ".claude/hooks/tests/batch-scripts.test.ts": {
+  "astro-build": [
+   46,
+   154,
+   202,
+   561,
+   575
+  ]
+ },
+ ".claude/hooks/tests/binding-checks.test.ts": {
+  "astro-build": [
+   17
+  ]
+ },
+ ".claude/hooks/tests/blueprint-phase-split.test.ts": {
+  "astro-build": [
+   42,
+   43,
+   47,
+   48,
+   150
+  ]
+ },
+ ".claude/hooks/tests/browser-default-chain.test.ts": {
+  "blepsis": [
+   52
+  ]
+ },
+ ".claude/hooks/tests/browser-policy-hooks.test.ts": {
+  "blepsis": [
+   94
+  ]
+ },
+ ".claude/hooks/tests/build-routes.test.ts": {
+  "astro-build": [
+   7,
+   12,
+   30,
+   31,
+   33
+  ]
+ },
+ ".claude/hooks/tests/client-handover.test.ts": {
+  "astro-build": [
+   176
+  ],
+  "wrangler/workerd": [
+   169,
+   437
+  ],
+  "serve": [
+   78
+  ]
+ },
+ ".claude/hooks/tests/composition-spine.test.ts": {
+  "astro-build": [
+   12,
+   49,
+   52,
+   1097,
+   1584
+  ]
+ },
+ ".claude/hooks/tests/conditional-consumer-ts-binding.test.ts": {
+  "astro-build": [
+   39
+  ]
+ },
+ ".claude/hooks/tests/content-authority-normalizer.test.ts": {
+  "astro-build": [
+   15
+  ]
+ },
+ ".claude/hooks/tests/context-page-cli.test.ts": {
+  "astro-build": [
+   15
+  ]
+ },
+ ".claude/hooks/tests/context-pages.test.ts": {
+  "astro-build": [
+   146,
+   151,
+   163,
+   164
+  ]
+ },
+ ".claude/hooks/tests/contracts-verify.test.ts": {
+  "astro-build": [
+   149
+  ]
+ },
+ ".claude/hooks/tests/csp-build-materialization.test.ts": {
+  "astro-build": [
+   8,
+   16,
+   34,
+   45,
+   106
+  ]
+ },
+ ".claude/hooks/tests/csp-compiler.test.ts": {
+  "astro-build": [
+   932,
+   939,
+   988,
+   989
+  ]
+ },
+ ".claude/hooks/tests/csp-freshness-gate.test.ts": {
+  "astro-build": [
+   4,
+   34,
+   182
+  ]
+ },
+ ".claude/hooks/tests/csp-headers-freshness.test.ts": {
+  "astro-build": [
+   38
+  ]
+ },
+ ".claude/hooks/tests/csp-headers-region.test.ts": {
+  "astro-build": [
+   35
+  ]
+ },
+ ".claude/hooks/tests/csp-spine.test.ts": {
+  "astro-build": [
+   39,
+   83,
+   91,
+   99,
+   218
+  ]
+ },
+ ".claude/hooks/tests/declared-output-window.test.ts": {
+  "astro-build": [
+   932,
+   933,
+   934
+  ]
+ },
+ ".claude/hooks/tests/default-browser-policy.test.ts": {
+  "astro-build": [
+   69,
+   81,
+   85
+  ],
+  "browser": [
+   79,
+   83,
+   87
+  ]
+ },
+ ".claude/hooks/tests/deferred-gates-enable.test.ts": {
+  "astro-build": [
+   38,
+   81,
+   84,
+   195
+  ]
+ },
+ ".claude/hooks/tests/deliverable-verification.test.ts": {
+  "astro-build": [
+   355,
+   357,
+   363,
+   369,
+   377
+  ]
+ },
+ ".claude/hooks/tests/extension-verify-gates.test.ts": {
+  "astro-build": [
+   475,
+   480,
+   553
+  ]
+ },
+ ".claude/hooks/tests/extract-template-family-spine.test.ts": {
+  "astro-build": [
+   68,
+   103,
+   197,
+   283
+  ]
+ },
+ ".claude/hooks/tests/extracted-entries-regressions.test.ts": {
+  "astro-build": [
+   14,
+   28,
+   142,
+   153
+  ]
+ },
+ ".claude/hooks/tests/fidelity-role-source.test.ts": {
+  "astro-build": [
+   26
+  ]
+ },
+ ".claude/hooks/tests/finished-site-review.test.ts": {
+  "astro-build": [
+   922
+  ]
+ },
+ ".claude/hooks/tests/fixture-weave-recorder-repair.test.ts": {
+  "browser": [
+   537,
+   585,
+   639,
+   695
+  ]
+ },
+ ".claude/hooks/tests/fixture-weave-recorder.test.ts": {
+  "browser": [
+   98
+  ]
+ },
+ ".claude/hooks/tests/foundation-split-acceptance.test.ts": {
+  "astro-build": [
+   195,
+   210,
+   430
+  ]
+ },
+ ".claude/hooks/tests/gate-input-sources.test.ts": {
+  "astro-build": [
+   466,
+   469,
+   544,
+   556,
+   563
+  ]
+ },
+ ".claude/hooks/tests/gate-repairs-adapter.test.ts": {
+  "astro-build": [
+   351
+  ]
+ },
+ ".claude/hooks/tests/gate-route-binding-live-list.test.ts": {
+  "astro-build": [
+   24,
+   42,
+   45,
+   108,
+   190
+  ]
+ },
+ ".claude/hooks/tests/gate-route-binding.test.ts": {
+  "astro-build": [
+   238,
+   241
+  ]
+ },
+ ".claude/hooks/tests/gate-runs-outside-hooks.test.ts": {
+  "astro-build": [
+   958
+  ]
+ },
+ ".claude/hooks/tests/handoff-fit.test.ts": {
+  "astro-build": [
+   42
+  ]
+ },
+ ".claude/hooks/tests/handoff-resolver.test.ts": {
+  "astro-build": [
+   101,
+   262,
+   281,
+   599,
+   614
+  ]
+ },
+ ".claude/hooks/tests/handoff-route.test.ts": {
+  "astro-build": [
+   9,
+   89,
+   176,
+   179,
+   180
+  ]
+ },
+ ".claude/hooks/tests/heading-only-extraction.test.ts": {
+  "astro-build": [
+   17,
+   123,
+   154,
+   169,
+   198
+  ]
+ },
+ ".claude/hooks/tests/inject-context.test.ts": {
+  "astro-build": [
+   12,
+   90,
+   140,
+   292,
+   298
+  ]
+ },
+ ".claude/hooks/tests/internal-gate-function.test.ts": {
+  "astro-build": [
+   8,
+   44,
+   47,
+   48
+  ]
+ },
+ ".claude/hooks/tests/joint-step-order.test.ts": {
+  "astro-build": [
+   24
+  ]
+ },
+ ".claude/hooks/tests/landing-composition.test.ts": {
+  "astro-build": [
+   387
+  ]
+ },
+ ".claude/hooks/tests/landing-label-coverage.test.ts": {
+  "astro-build": [
+   17,
+   51
+  ]
+ },
+ ".claude/hooks/tests/media-intake-spine.test.ts": {
+  "astro-build": [
+   55,
+   63,
+   557,
+   689,
+   1260
+  ]
+ },
+ ".claude/hooks/tests/page-assembly-fidelity-carrier.test.ts": {
+  "astro-build": [
+   33,
+   35,
+   36,
+   66
+  ]
+ },
+ ".claude/hooks/tests/page-data-annotations-dispatch.test.ts": {
+  "astro-build": [
+   68,
+   69,
+   269
+  ]
+ },
+ ".claude/hooks/tests/page-data-build-entry-docs.test.ts": {
+  "astro-build": [
+   35,
+   219,
+   236
+  ]
+ },
+ ".claude/hooks/tests/page-data-build-entry.test.ts": {
+  "astro-build": [
+   4,
+   42,
+   43,
+   44,
+   366
+  ]
+ },
+ ".claude/hooks/tests/page-map-bindings.test.ts": {
+  "astro-build": [
+   19,
+   35,
+   36,
+   141,
+   142
+  ]
+ },
+ ".claude/hooks/tests/parallel-execution-mandate.test.ts": {
+  "astro-build": [
+   368,
+   369,
+   374,
+   375
+  ]
+ },
+ ".claude/hooks/tests/parallel-with-phase-flow.test.ts": {
+  "astro-build": [
+   22,
+   78,
+   85,
+   90,
+   118
+  ]
+ },
+ ".claude/hooks/tests/phase-actor.test.ts": {
+  "astro-build": [
+   166
+  ]
+ },
+ ".claude/hooks/tests/phase-aware-residue.test.ts": {
+  "astro-build": [
+   342,
+   345
+  ]
+ },
+ ".claude/hooks/tests/phase-close-commit.test.ts": {
+  "astro-build": [
+   103,
+   121,
+   501
+  ]
+ },
+ ".claude/hooks/tests/phase-decomposition-rules.test.ts": {
+  "astro-build": [
+   120,
+   140,
+   141,
+   142,
+   143
+  ],
+  "astro-dev/preview": [
+   190
+  ]
+ },
+ ".claude/hooks/tests/port-contract.test.ts": {
+  "astro-build": [
+   13,
+   14,
+   15,
+   16
+  ],
+  "browser": [
+   13,
+   14,
+   15,
+   16,
+   85
+  ],
+  "serve": [
+   3,
+   21,
+   34,
+   35
+  ]
+ },
+ ".claude/hooks/tests/posttool-skill.test.ts": {
+  "astro-build": [
+   511
+  ]
+ },
+ ".claude/hooks/tests/prereq-fails.test.ts": {
+  "browser": [
+   51
+  ]
+ },
+ ".claude/hooks/tests/pretool-bash-lease.test.ts": {
+  "blepsis": [
+   144,
+   145
+  ]
+ },
+ ".claude/hooks/tests/pretool-skill.test.ts": {
+  "wrangler/workerd": [
+   1493,
+   1615,
+   1617
+  ]
+ },
+ ".claude/hooks/tests/producer-consumer-bindings.test.ts": {
+  "astro-build": [
+   48,
+   53,
+   58,
+   117,
+   134
+  ]
+ },
+ ".claude/hooks/tests/projection-builder.test.ts": {
+  "astro-build": [
+   19
+  ]
+ },
+ ".claude/hooks/tests/projection-extraction.test.ts": {
+  "astro-build": [
+   28
+  ]
+ },
+ ".claude/hooks/tests/reader-consistency.test.ts": {
+  "astro-build": [
+   55,
+   56,
+   58
+  ]
+ },
+ ".claude/hooks/tests/rerun-named-failures.test.ts": {
+  "convert": [
+   39,
+   43,
+   47,
+   48,
+   53
+  ]
+ },
+ ".claude/hooks/tests/residue-disposition-branches.test.ts": {
+  "astro-build": [
+   99,
+   102
+  ]
+ },
+ ".claude/hooks/tests/residue-gate-runner.test.ts": {
+  "astro-build": [
+   520,
+   524
+  ]
+ },
+ ".claude/hooks/tests/satellite-review-spine.test.ts": {
+  "render-site": [
+   343
+  ]
+ },
+ ".claude/hooks/tests/scan-skill-shape.test.ts": {
+  "astro-build": [
+   520
+  ]
+ },
+ ".claude/hooks/tests/schema-spine.test.ts": {
+  "astro-build": [
+   6,
+   8,
+   18,
+   73,
+   324
+  ]
+ },
+ ".claude/hooks/tests/scratch-root-inventory.test.ts": {
+  "astro-build": [
+   574,
+   585
+  ],
+  "wrangler/workerd": [
+   444,
+   451,
+   454
+  ],
+  "browser": [
+   76
+  ]
+ },
+ ".claude/hooks/tests/scratch-writer-isolation.test.ts": {
+  "browser": [
+   44,
+   71,
+   75
+  ]
+ },
+ ".claude/hooks/tests/section-field-roles.test.ts": {
+  "astro-build": [
+   17
+  ]
+ },
+ ".claude/hooks/tests/shape-membership-contract.test.ts": {
+  "astro-build": [
+   19
+  ]
+ },
+ ".claude/hooks/tests/site-media-publisher.test.ts": {
+  "astro-build": [
+   4,
+   25,
+   31
+  ]
+ },
+ ".claude/hooks/tests/skill-registry.test.ts": {
+  "wrangler/workerd": [
+   76,
+   77,
+   173
+  ]
+ },
+ ".claude/hooks/tests/step-commit.test.ts": {
+  "astro-build": [
+   45
+  ]
+ },
+ ".claude/hooks/tests/tailwind-integration-guide.test.ts": {
+  "astro-build": [
+   23,
+   24
+  ]
+ },
+ ".claude/hooks/tests/template-shared-source.test.ts": {
+  "astro-build": [
+   8,
+   19
+  ]
+ },
+ ".claude/hooks/tests/test-run-isolation-fixture-roots.test.ts": {
+  "astro-build": [
+   22,
+   26
+  ],
+  "serve": [
+   90
+  ]
+ },
+ ".claude/hooks/tests/thin-composition-gates.test.ts": {
+  "astro-build": [
+   27,
+   28,
+   29,
+   30
+  ]
+ },
+ ".claude/hooks/tests/validate-handoff-schema.test.ts": {
+  "astro-build": [
+   1074,
+   1075,
+   1076,
+   1077,
+   1123
+  ],
+  "wrangler/workerd": [
+   1405,
+   4312
+  ],
+  "lighthouse": [
+   1389,
+   4281
+  ],
+  "blepsis": [
+   6462,
+   6488,
+   6513,
+   6534
+  ]
+ },
+ ".claude/hooks/tests/validate-phase-sequence.test.ts": {
+  "astro-build": [
+   68,
+   406,
+   414,
+   461,
+   470
+  ]
+ },
+ ".claude/hooks/tests/validate-spec-path.test.ts": {
+  "blepsis": [
+   152
+  ]
+ },
+ ".claude/hooks/tests/validate-yaml-frontmatter.test.ts": {
+  "astro-build": [
+   57,
+   75,
+   98,
+   120,
+   143
+  ]
+ },
+ ".claude/hooks/tests/verification-gates.test.ts": {
+  "astro-build": [
+   183,
+   191,
+   204,
+   221,
+   228
+  ]
+ },
+ ".claude/hooks/tests/verify-aliases.test.ts": {
+  "astro-build": [
+   214,
+   215,
+   745
+  ],
+  "browser": [
+   217,
+   365,
+   1022,
+   1025,
+   1032
+  ],
+  "convert": [
+   1376,
+   1389,
+   1390,
+   1393,
+   1397
+  ]
+ },
+ ".claude/hooks/tests/walk-gates-carry-phase.test.ts": {
+  "astro-build": [
+   426
+  ]
+ },
+ ".claude/hooks/tests/website-writer-context.test.ts": {
+  "astro-build": [
+   208
+  ]
+ },
+ ".claude/hooks/tests/wireframe-readers-move.test.ts": {
+  "astro-build": [
+   9,
+   20,
+   33,
+   34,
+   35
+  ]
+ },
+ ".claude/hooks/tests/worker-command-scope.test.ts": {
+  "blepsis": [
+   156,
+   158,
+   161,
+   164,
+   165
+  ]
+ },
+ ".claude/hooks/tests/writer-proof.test.ts": {
+  "astro-build": [
+   24
+  ]
+ },
+ ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts": {
+  "browser": [
+   20,
+   21,
+   22,
+   64,
+   216
+  ],
+  "blepsis": [
+   200
+  ]
+ },
+ ".claude/skills/_shared/libraries/browser-owner/runtime.test.ts": {
+  "browser": [
+   16,
+   19
+  ]
+ },
+ ".claude/skills/_shared/libraries/cf-transport/doh-pinned.test.ts": {
+  "serve": [
+   190,
+   249
+  ]
+ },
+ ".claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts": {
+  "serve": [
+   281
+  ]
+ },
+ ".claude/skills/_shared/libraries/markdown-leak-walker/raw-comments.test.js": {
+  "astro-build": [
+   30
+  ]
+ },
+ ".claude/skills/_shared/libraries/motion-vocabulary/scripts/verify-fixtures.ts": {
+  "astro-build": [
+   138,
+   162
+  ]
+ },
+ ".claude/skills/_shared/libraries/page-measure-full-id.test.ts": {
+  "blepsis": [
+   66,
+   67,
+   68,
+   70
+  ]
+ },
+ ".claude/skills/_shared/libraries/page-measure-lifecycle.test.ts": {
+  "blepsis": [
+   21,
+   50,
+   52,
+   73,
+   76
+  ]
+ },
+ ".claude/skills/_shared/libraries/page-measure-runtime.test.ts": {
+  "browser": [
+   68,
+   302
+  ],
+  "serve": [
+   72
+  ],
+  "blepsis": [
+   8,
+   69,
+   71,
+   78
+  ]
+ },
+ ".claude/skills/_shared/libraries/page-measure-text-style.test.ts": {
+  "blepsis": [
+   3,
+   36,
+   38,
+   46,
+   70
+  ]
+ },
+ ".claude/skills/_shared/libraries/page-measure.test.ts": {
+  "browser": [
+   112,
+   120,
+   1158,
+   1164
+  ],
+  "serve": [
+   4,
+   2305,
+   2808,
+   2813
+  ],
+  "blepsis": [
+   64,
+   69,
+   809,
+   812,
+   819
+  ]
+ },
+ ".claude/skills/_shared/libraries/render-paragraph-coverage/scripts/verify-fixtures.ts": {
+  "astro-build": [
+   32
+  ]
+ },
+ ".claude/skills/_shared/scripts/recording-capture.test.ts": {
+  "wrangler/workerd": [
+   14,
+   24
+  ]
+ },
+ ".claude/skills/_shared/scripts/recording-import-check.test.ts": {
+  "wrangler/workerd": [
+   25
+  ]
+ },
+ ".claude/skills/_shared/scripts/recording-replay.test.ts": {
+  "wrangler/workerd": [
+   13,
+   14,
+   15,
+   52,
+   53
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/backup-site.test.ts": {
+  "wrangler/workerd": [
+   71
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/register.test.ts": {
+  "wrangler/workerd": [
+   121
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/restore-drill.test.ts": {
+  "wrangler/workerd": [
+   206,
+   254,
+   256,
+   258,
+   261
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/run-backup.test.ts": {
+  "wrangler/workerd": [
+   261,
+   262,
+   264,
+   321
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/setup.test.ts": {
+  "wrangler/workerd": [
+   15,
+   24,
+   73
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/watch-install.test.ts": {
+  "wrangler/workerd": [
+   6,
+   117,
+   122
+  ]
+ },
+ ".claude/skills/admin-emdash-fleet/test/wrangler-pin.test.ts": {
+  "wrangler/workerd": [
+   23,
+   37,
+   40,
+   71,
+   98
+  ]
+ },
+ ".claude/skills/arch-discover-providers/test/probe-source.test.ts": {
+  "serve": [
+   15,
+   16,
+   92
+  ]
+ },
+ ".claude/skills/arch-plan-satellite-network/test/network-plan.test.ts": {
+  "render-site": [
+   42,
+   2283,
+   2339,
+   3511
+  ]
+ },
+ ".claude/skills/arch-plan-satellite-network/test/schema-mapper.test.ts": {
+  "render-site": [
+   8,
+   9,
+   114,
+   182,
+   230
+  ]
+ },
+ ".claude/skills/cast-satellite-status-report/test/run-fixtures.ts": {
+  "wrangler/workerd": [
+   202,
+   224
+  ]
+ },
+ ".claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js": {
+  "astro-build": [
+   14
+  ]
+ },
+ ".claude/skills/design-satellite-homepage/test/design-prep.test.ts": {
+  "render-site": [
+   10
+  ]
+ },
+ ".claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js": {
+  "astro-build": [
+   270,
+   273,
+   281
+  ]
+ },
+ ".claude/skills/dev-build-astro/scripts/verify-script-execution.js": {
+  "serve": [
+   239
+  ],
+  "blepsis": [
+   15,
+   18,
+   57,
+   112,
+   114
+  ]
+ },
+ ".claude/skills/dev-build-astro/scripts/verify-variant-parity.ts": {
+  "astro-build": [
+   299
+  ],
+  "browser": [
+   46,
+   47,
+   48,
+   58
+  ],
+  "serve": [
+   85
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/action-activation/run.js": {
+  "astro-build": [
+   40,
+   44
+  ],
+  "browser": [
+   86,
+   104,
+   106
+  ],
+  "serve": [
+   47,
+   48,
+   92
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/buffalo-pages.test.ts": {
+  "astro-build": [
+   33,
+   34
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/buffalo-snapshot.test.ts": {
+  "astro-build": [
+   33
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/committed-site-env.test.mjs": {
+  "astro-build": [
+   99
+  ],
+  "vite": [
+   110
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/consent-ad-signals.test.ts": {
+  "browser": [
+   5,
+   34,
+   51
+  ],
+  "blepsis": [
+   5
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/baseline.test.ts": {
+  "vite": [
+   66
+  ],
+  "wrangler/workerd": [
+   21,
+   31,
+   37,
+   50,
+   51
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/cache-response.test.ts": {
+  "astro-build": [
+   35
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts": {
+  "wrangler/workerd": [
+   53,
+   54,
+   69,
+   199,
+   200
+  ],
+  "browser": [
+   1
+  ],
+  "serve": [
+   82
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/fixture.test.ts": {
+  "vite": [
+   36
+  ],
+  "wrangler/workerd": [
+   43,
+   83,
+   84,
+   86
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts": {
+  "astro-dev/preview": [
+   9,
+   140
+  ],
+  "wrangler/workerd": [
+   119,
+   145
+  ],
+  "serve": [
+   47
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts": {
+  "astro-build": [
+   128,
+   145
+  ],
+  "astro-dev/preview": [
+   117
+  ],
+  "wrangler/workerd": [
+   103,
+   122,
+   148
+  ],
+  "serve": [
+   22
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts": {
+  "browser": [
+   1,
+   9,
+   16,
+   43
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts": {
+  "wrangler/workerd": [
+   8,
+   19,
+   58,
+   60,
+   65
+  ],
+  "serve": [
+   89
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/emit-site-chrome.test.ts": {
+  "astro-build": [
+   8
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/footer-offices-check.test.ts": {
+  "astro-build": [
+   8
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/hero-first-paint/run.js": {
+  "astro-build": [
+   112,
+   113,
+   114
+  ],
+  "browser": [
+   442,
+   447,
+   466,
+   501,
+   502
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/hero-small-h1/run.js": {
+  "astro-build": [
+   11,
+   45,
+   49
+  ],
+  "browser": [
+   91,
+   109,
+   111
+  ],
+  "serve": [
+   52,
+   53,
+   97
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/distinct-ga4.spec.ts": {
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/extracted-gtm.spec.ts": {
+  "browser": [
+   1,
+   22,
+   41,
+   50
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts": {
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/owned-none.spec.ts": {
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm-deferred.spec.ts": {
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm.spec.ts": {
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lead-trigger/run.js": {
+  "astro-build": [
+   168,
+   172
+  ],
+  "browser": [
+   10,
+   218,
+   228,
+   230,
+   339
+  ],
+  "serve": [
+   175,
+   176,
+   220
+  ],
+  "blepsis": [
+   348,
+   350
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/lighthouse-floor.test.ts": {
+  "lighthouse": [
+   1,
+   16,
+   19,
+   20,
+   56
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/mpa-navigation/drift-meta.test.mjs": {
+  "browser": [
+   40
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts": {
+  "browser": [
+   1,
+   28,
+   38
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts": {
+  "astro-build": [
+   7
+  ],
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts": {
+  "browser": [
+   1
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/mpa-navigation/run.js": {
+  "astro-build": [
+   190,
+   196,
+   205,
+   229,
+   247
+  ],
+  "browser": [
+   14,
+   17,
+   18,
+   283,
+   285
+  ],
+  "serve": [
+   26,
+   274
+  ],
+  "blepsis": [
+   306,
+   329
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts": {
+  "astro-build": [
+   3
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/offer-privacy/run-fixtures.ts": {
+  "astro-build": [
+   3,
+   41
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/offer-scoping/run-fixtures.ts": {
+  "astro-build": [
+   3,
+   309
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/remote-image/run.js": {
+  "astro-build": [
+   30,
+   69,
+   72,
+   83,
+   324
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/section-reader.test.ts": {
+  "astro-build": [
+   40
+  ]
+ },
+ ".claude/skills/dev-build-astro/test/thin-build.test.ts": {
+  "astro-build": [
+   41,
+   521,
+   528
+  ],
+  "vite": [
+   509,
+   513,
+   525
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts": {
+  "wrangler/workerd": [
+   14,
+   20,
+   71,
+   79,
+   80
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts": {
+  "wrangler/workerd": [
+   23,
+   72,
+   172,
+   354,
+   355
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts": {
+  "wrangler/workerd": [
+   37,
+   39,
+   110,
+   112,
+   118
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts": {
+  "wrangler/workerd": [
+   31,
+   33,
+   91,
+   113,
+   144
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts": {
+  "wrangler/workerd": [
+   59,
+   65,
+   118,
+   121,
+   122
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts": {
+  "serve": [
+   165
+  ]
+ },
+ ".claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts": {
+  "wrangler/workerd": [
+   2,
+   3,
+   28,
+   59,
+   61
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts": {
+  "astro-build": [
+   68,
+   830,
+   850,
+   1796,
+   1822
+  ],
+  "vite": [
+   1795
+  ],
+  "wrangler/workerd": [
+   16,
+   69,
+   154,
+   155,
+   600
+  ],
+  "browser": [
+   2,
+   7322,
+   7323,
+   7324,
+   7325
+  ],
+  "serve": [
+   463,
+   6564,
+   8319,
+   8376
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts": {
+  "astro-build": [
+   14,
+   21,
+   68
+  ],
+  "wrangler/workerd": [
+   67,
+   147
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts": {
+  "wrangler/workerd": [
+   22,
+   30,
+   40,
+   78,
+   83
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts": {
+  "serve": [
+   79,
+   207
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/media-range.test.ts": {
+  "wrangler/workerd": [
+   22,
+   27,
+   32,
+   52,
+   53
+  ],
+  "serve": [
+   2,
+   394
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts": {
+  "wrangler/workerd": [
+   9,
+   22,
+   30,
+   31,
+   32
+  ]
+ },
+ ".claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts": {
+  "wrangler/workerd": [
+   2,
+   12,
+   16,
+   17,
+   18
+  ]
+ },
+ ".claude/skills/dev-create-pitch/scripts/verify-pitch-motion-coverage.js": {
+  "astro-build": [
+   14
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts": {
+  "lighthouse": [
+   238,
+   245
+  ],
+  "render-site": [
+   3,
+   12,
+   50,
+   51,
+   435
+  ],
+  "serve": [
+   278
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/frozen-contact-package.test.ts": {
+  "render-site": [
+   8
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/home-display-freshness.test.ts": {
+  "render-site": [
+   21,
+   22,
+   39,
+   74
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/home-display-render.test.ts": {
+  "render-site": [
+   39,
+   40,
+   103
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts": {
+  "render-site": [
+   7,
+   35,
+   260,
+   285,
+   325
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/link-states-stylesheet.test.ts": {
+  "browser": [
+   13,
+   14,
+   65
+  ],
+  "render-site": [
+   17
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts": {
+  "render-site": [
+   39
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/menu-photo-release.test.ts": {
+  "browser": [
+   37,
+   39,
+   201
+  ],
+  "render-site": [
+   55
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/new-pooled-refusal.test.ts": {
+  "render-site": [
+   6,
+   26
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts": {
+  "lighthouse": [
+   5,
+   126
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts": {
+  "render-site": [
+   28,
+   51,
+   101,
+   133,
+   150
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/package-freeze.test.ts": {
+  "render-site": [
+   29
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/package-menu.test.ts": {
+  "browser": [
+   14,
+   15,
+   44
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/package-nav-groups.test.ts": {
+  "render-site": [
+   54
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/package-output-signatures.test.ts": {
+  "render-site": [
+   32,
+   33,
+   98
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/package-scriptless-menu.test.ts": {
+  "browser": [
+   17,
+   18,
+   137
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/page-measure-case-browser.test.ts": {
+  "serve": [
+   30
+  ],
+  "blepsis": [
+   19,
+   59,
+   61
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/photo-display-bound.test.ts": {
+  "browser": [
+   24,
+   25,
+   180
+  ],
+  "render-site": [
+   40,
+   41,
+   198
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/photo-gate.test.ts": {
+  "lighthouse": [
+   1659,
+   1666
+  ],
+  "render-site": [
+   66,
+   67,
+   905,
+   935,
+   944
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/photo-generate.test.ts": {
+  "serve": [
+   19,
+   531,
+   566
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/render-page.test.ts": {
+  "render-site": [
+   2
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/render-pinned-runtime.test.ts": {
+  "render-site": [
+   6
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/run-render-sites.test.ts": {
+  "lighthouse": [
+   1300,
+   1306,
+   1307
+  ],
+  "render-site": [
+   42,
+   61,
+   258,
+   1129,
+   1190
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/site-address-binding.test.ts": {
+  "render-site": [
+   7,
+   52,
+   53,
+   230,
+   276
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts": {
+  "render-site": [
+   16,
+   18,
+   160,
+   186
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts": {
+  "render-site": [
+   3,
+   27,
+   29,
+   80,
+   123
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/site-dist-photos.test.ts": {
+  "render-site": [
+   9,
+   54,
+   55,
+   212,
+   236
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/site-package-render.test.ts": {
+  "render-site": [
+   4,
+   5,
+   40,
+   103
+  ]
+ },
+ ".claude/skills/dev-render-satellite/test/variant-assignment.test.ts": {
+  "render-site": [
+   22
+  ]
+ },
+ ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts": {
+  "blepsis": [
+   86,
+   142
+  ]
+ },
+ ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts": {
+  "browser": [
+   36,
+   39,
+   48,
+   53,
+   56
+  ]
+ },
+ ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs": {
+  "browser": [
+   22
+  ],
+  "blepsis": [
+   3,
+   13,
+   19,
+   240
+  ]
+ },
+ ".claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts": {
+  "astro-build": [
+   13
+  ],
+  "browser": [
+   2,
+   21,
+   23
+  ],
+  "blepsis": [
+   17
+  ]
+ },
+ ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js": {
+  "browser": [
+   29,
+   61,
+   62,
+   63,
+   67
+  ],
+  "blepsis": [
+   2,
+   71
+  ]
+ },
+ ".claude/skills/test-audit-live-site/test/plan-audit.test.ts": {
+  "astro-build": [
+   737
+  ]
+ },
+ ".claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts": {
+  "serve": [
+   8,
+   22,
+   26,
+   44,
+   115
+  ]
+ },
+ ".claude/skills/test-audit-satellite-network/test/dilutor-probe-identity.test.ts": {
+  "serve": [
+   20
+  ]
+ },
+ ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts": {
+  "browser": [
+   5391,
+   5405
+  ],
+  "lighthouse": [
+   114,
+   115,
+   466,
+   472,
+   594
+  ],
+  "serve": [
+   168,
+   171,
+   4152
+  ]
+ },
+ ".claude/skills/test-audit-technical-seo/test/ingest-spider-findings.test.ts": {
+  "lighthouse": [
+   933
+  ]
+ },
+ ".claude/skills/test-audit-technical-seo/test/rank-pagespeed.test.ts": {
+  "lighthouse": [
+   65,
+   260,
+   444,
+   455
+  ]
+ },
+ ".claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts": {
+  "wrangler/workerd": [
+   166,
+   176,
+   177,
+   610,
+   622
+  ],
+  "serve": [
+   1996,
+   1997
+  ]
+ },
+ ".claude/skills/test-verify/scripts/verify-spec-contracts.ts": {
+  "astro-build": [
+   180
+  ]
+ },
+ ".claude/skills/test-verify/test/file-format-capture.test.ts": {
+  "astro-build": [
+   6
+  ]
+ },
+ ".claude/skills/test-verify/test/link-style-findings.test.ts": {
+  "astro-build": [
+   73
+  ]
+ },
+ ".claude/skills/test-verify/test/site-capture-reuse.test.ts": {
+  "astro-build": [
+   386,
+   387
+  ],
+  "browser": [
+   382,
+   383,
+   396,
+   397,
+   406
+  ]
+ },
+ ".claude/skills/test-verify/test/site-capture.test.ts": {
+  "astro-build": [
+   269,
+   288
+  ]
+ },
+ ".claude/skills/test-verify/test/spec-contracts.test.ts": {
+  "astro-build": [
+   25
+  ]
+ },
+ ".claude/skills/test-verify/test/storefront-capture-repairs.test.ts": {
+  "blepsis": [
+   117
+  ]
+ },
+ ".claude/skills/test-verify/test/storefront-evidence.test.ts": {
+  "blepsis": [
+   291,
+   292,
+   296,
+   297,
+   302
+  ]
+ },
+ ".claude/skills/test-verify/test/text-contrast-reuse.test.ts": {
+  "astro-build": [
+   200
+  ],
+  "browser": [
+   197,
+   198
+  ]
+ },
+ ".claude/skills/write-satellite-content/test/chrome-gate.test.ts": {
+  "render-site": [
+   10
+  ]
+ },
+ ".claude/skills/write-satellite-content/test/no-test-respawn.test.ts": {
+  "astro-build": [
+   22
+  ]
+ },
+ ".claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts": {
+  "render-site": [
+   5,
+   21,
+   248,
+   249,
+   253
+  ]
+ },
+ ".claude/skills/write-satellite-content/test/verify-network.test.ts": {
+  "render-site": [
+   23,
+   8152
+  ]
+ },
+ ".claude/workflow/scripts/test-satellite-network-blueprint.ts": {
+  "astro-build": [
+   99
+  ],
+  "blepsis": [
+   19,
+   604
+  ]
+ },
+ ".claude/workspaces/seo/data-led-pr-campaign/tests/journalist-pitch-scripts.test.mjs": {
+  "blepsis": [
+   223,
+   224
+  ]
+ },
+ "integrations/tests/pagespeed.test.ts": {
+  "lighthouse": [
+   74,
+   77,
+   79,
+   80,
+   84
+  ]
+ }
+}

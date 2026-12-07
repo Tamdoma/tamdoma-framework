@@ -1,0 +1,902 @@
+{
+  "deleted_cases": 227,
+  "deleted_ms": 1839664.85,
+  "time_unit": "milliseconds",
+  "capture_logs": [
+    "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/cut-heavy-emdash/implementation/check-review-b-current-area-lanes-1796609075524-2399207.log",
+    "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/cut-heavy-emdash/implementation/check-repair-b-f4-on-demand-1796609537956-2439413.log"
+  ],
+  "supplemental_before_rows": [
+    {
+      "file": ".claude/skills/dev-build-emdash/test/e2e.spec.ts",
+      "title": "emdash-conversion e2e › admin shows branding; logo meets the contrast check",
+      "ms": 8900,
+      "lane": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/cut-heavy-emdash/implementation/check-runner-timing-1796601510235-1474669.log",
+      "line": 17
+    },
+    {
+      "file": ".claude/skills/dev-build-emdash/test/e2e.spec.ts",
+      "title": "emdash-conversion e2e › croatian labels in picker and form; kind select reads plain options",
+      "ms": 8900,
+      "lane": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/cut-heavy-emdash/implementation/check-runner-timing-1796601510235-1474669.log",
+      "line": 18
+    },
+    {
+      "file": ".claude/skills/dev-build-emdash/test/e2e.spec.ts",
+      "title": "emdash-conversion e2e › sidebar collections and list rows load",
+      "ms": 8800,
+      "lane": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/cut-heavy-emdash/implementation/check-runner-timing-1796601510235-1474669.log",
+      "line": 20
+    }
+  ],
+  "note": "before rows are the land-log case_timings plus the separately recorded Playwright runner cases; after captures must cover every surviving file, on-demand files included; compare each file's test names without describe prefixes, which changed when booting suite wrappers were removed; a missing displayed duration contributes zero at the log's display precision",
+  "deleted_files": [
+    {
+      "path": ".claude/skills/dev-build-emdash/test/acceptance-labels.test.ts",
+      "cases": 8,
+      "ms": 21751.87
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/add-offer-sitemap.test.ts",
+      "cases": 1,
+      "ms": 65005.49
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/build-seed.test.ts",
+      "cases": 18,
+      "ms": 56788.09
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/client-acceptance.test.ts",
+      "cases": 2,
+      "ms": 11510.36
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/content-fix-flow.test.ts",
+      "cases": 11,
+      "ms": 33014.69
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/content-update-lock.test.ts",
+      "cases": 2,
+      "ms": 569.76
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/content-update.test.ts",
+      "cases": 13,
+      "ms": 15892.73
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/crawl-compare.test.ts",
+      "cases": 12,
+      "ms": 371596.51
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/e2e.spec.ts",
+      "cases": 3,
+      "ms": 26600
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/export.test.ts",
+      "cases": 1,
+      "ms": 20635.52
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/fill-local.test.ts",
+      "cases": 4,
+      "ms": 68722.8
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/import.test.ts",
+      "cases": 7,
+      "ms": 183218.49
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/json-ld-route-map.test.ts",
+      "cases": 1,
+      "ms": 29600.8
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/live/cache-proof-live.ts",
+      "cases": 0,
+      "ms": 0
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/live/cache-proof-report.ts",
+      "cases": 0,
+      "ms": 0
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/live/fresh-bringup-live.ts",
+      "cases": 0,
+      "ms": 0
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/live/launch-recovery-live.ts",
+      "cases": 0,
+      "ms": 0
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/removal-persistence.test.ts",
+      "cases": 1,
+      "ms": 28105.55
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/route-buckets.test.ts",
+      "cases": 5,
+      "ms": 17712.32
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/route-fidelity.test.ts",
+      "cases": 1,
+      "ms": 81839.35
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/served-rest-routes.test.ts",
+      "cases": 9,
+      "ms": 16698.85
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/simple-banner.test.ts",
+      "cases": 1,
+      "ms": 78459.65
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/spine.test.ts",
+      "cases": 2,
+      "ms": 151388.1
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/write-profile.test.ts",
+      "cases": 60,
+      "ms": 89971.73
+    }
+  ],
+  "reduced_files": [
+    {
+      "path": ".claude/skills/dev-build-emdash/test/add-offer-publish.test.ts",
+      "before_cases": 20,
+      "before_ms": 53973.48,
+      "trimmed_cases": 17,
+      "trimmed_ms": 53968.47,
+      "after_cases": 3,
+      "after_ms": 1.41,
+      "trimmed_titles": [
+        "entry id > writeOfferEntryId records offers[<collection>] and keeps the first offer's id byte for byte",
+        "entry id > a second write after a stop writes the same id and no second entry",
+        "entry id > a changed id is ENTRY_ID_CONFLICT and writes nothing",
+        "routes > the run resumes after the entry-id write and makes one commit of exactly the route files",
+        "routes > a resumed run with the commit done makes no second commit",
+        "rendered offer > the new offer renders its sections with every block type registered",
+        "rendered offer > the draft entry carries the offer's meta title and description as its SEO and the approved page carries the same description",
+        "rendered offer > the route commit holds the offer's registry entries and keeps the first offer's",
+        "preview compare > a changed block throws PREVIEW_MISMATCH, keeps both captures and the trace and publishes nothing",
+        "preview compare > publish stops before publishing when the approved side has a changed block",
+        "preview compare > matching blocks pass, every response is private, no-store and the evidence redacts the _preview value",
+        "publish and served checks > publish runs preview compare, publish and served checks in that order",
+        "publish and served checks > publish records entry id, _rev and updated_at and never published_at",
+        "publish and served checks > served checks pass for the new offer and the running offer",
+        "publish and served checks > a resume after publish done does not publish again",
+        "publish and served checks > a done publish step with an entry that is not published is RECEIPT_DRIFT",
+        "served checks on a running offer's variant > a change only on the running variant's page fails with SERVED_CHECK_FAILED naming that route and not the main route"
+      ],
+      "after_case_times": [
+        {
+          "title": "routes without draft_entry and entry_id done is STEP_NOT_DONE",
+          "ms": 0.81,
+          "line": 10
+        },
+        {
+          "title": "publish without route_commit done is STEP_NOT_DONE",
+          "ms": 0.42,
+          "line": 11
+        },
+        {
+          "title": "the publish mode needs --approved-dist",
+          "ms": 0.18,
+          "line": 12
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/add-offer.test.ts",
+      "before_cases": 24,
+      "before_ms": 127433.03,
+      "trimmed_cases": 13,
+      "trimmed_ms": 127373.36,
+      "after_cases": 15,
+      "after_ms": 55.62,
+      "trimmed_titles": [
+        "setup not complete > SETUP_NOT_COMPLETE on a real hub whose setup was never claimed",
+        "full run on a real hub > the check passes on the claimed hub and writes add-offer-check.json",
+        "full run on a real hub > the manifest lists the collection and every new block type",
+        "full run on a real hub > the created offer collection stores seo revisions and drafts supports on the hub",
+        "full run on a real hub > every receipt step is done and the entry is a draft with its id and rev",
+        "full run on a real hub > the uploaded media contentHash equals sha1: plus the file sha1",
+        "full run on a real hub > the first offer page is unchanged under compareSites and both captures are in the receipt",
+        "full run on a real hub > a second run changes nothing: no second collection, entry or block type",
+        "resume > stopping after draft_entry and resuming creates no second block type, collection or entry",
+        "resume > an entry on the hub that the receipt does not record stops with ENTRY_ID_CONFLICT",
+        "resume > a receipt id the site no longer returns stops with RECEIPT_DRIFT and creates nothing",
+        "resume from a stopped run > a receipt with draft_entry but no entry_id resumes to entry_id with no create request and no listing",
+        "resume from a stopped run > a recorded media id the site no longer returns stops with RECEIPT_DRIFT naming it, before any create request"
+      ],
+      "after_case_times": [
+        {
+          "title": "writeOfferEntryId refuses a conflicting receipt ID without changing the existing entry-ID file",
+          "ms": 0.72,
+          "line": 364
+        },
+        {
+          "title": "planOfferSchema > orders writes block types, then the collection, then fields",
+          "ms": 0.03,
+          "line": 365
+        },
+        {
+          "title": "planOfferSchema > hyphenated offer and role give the spring_sale_body_prose slug pair",
+          "ms": 0.02,
+          "line": 366
+        },
+        {
+          "title": "planOfferSchema > the planned offer collection carries seo revisions and drafts supports",
+          "ms": 0.02,
+          "line": 367
+        },
+        {
+          "title": "project block-map rows > schema and routes modes read block-map.project.json from --composition-maps",
+          "ms": 11.85,
+          "line": 385
+        },
+        {
+          "title": "refusals that send no request > a non-string select option is refused before the first POST",
+          "ms": 1.58,
+          "line": 386
+        },
+        {
+          "title": "refusals that send no request > an image over 20 MB fails before any upload request",
+          "ms": 14.63,
+          "line": 392
+        },
+        {
+          "title": "runAddOfferCheck refusals > HUB_CHECK_NOT_PASSED when hub-check.json is missing",
+          "ms": 2.8,
+          "line": 393
+        },
+        {
+          "title": "runAddOfferCheck refusals > HUB_CHECK_NOT_PASSED when hub-check.json has pass false",
+          "ms": 1.2,
+          "line": 394
+        },
+        {
+          "title": "runAddOfferCheck refusals > HUB_CHECK_NOT_PASSED when the join prep evidence names another offer",
+          "ms": 1,
+          "line": 395
+        },
+        {
+          "title": "runAddOfferCheck refusals > RUNTIME_NOT_EMDASH when deploy.yaml worker.runtime is static",
+          "ms": 2.03,
+          "line": 396
+        },
+        {
+          "title": "runAddOfferCheck refusals > HUB_CHECK_NOT_PASSED when the two files sit only in the evidence dir, not in the deploy dir",
+          "ms": 0.86,
+          "line": 397
+        },
+        {
+          "title": "receipt data-loss guards on a port-0 mock EmDash > an entry the hub no longer returns stops verifyReceipt with RECEIPT_DRIFT and no write",
+          "ms": 14.53,
+          "line": 403
+        },
+        {
+          "title": "receipt data-loss guards on a port-0 mock EmDash > an entry already on the hub the receipt does not record stops createDraftEntry with ENTRY_ID_CONFLICT and no write",
+          "ms": 2.77,
+          "line": 404
+        },
+        {
+          "title": "receipt data-loss guards on a port-0 mock EmDash > a media id the hub no longer returns stops verifyReceipt with RECEIPT_DRIFT before any write",
+          "ms": 1.58,
+          "line": 405
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/end-offer.test.ts",
+      "before_cases": 44,
+      "before_ms": 1532.26,
+      "trimmed_cases": 22,
+      "trimmed_ms": 81.45,
+      "after_cases": 22,
+      "after_ms": 1605.42,
+      "trimmed_titles": [
+        "end offer on_site via functions > the offer had two real variants and the sitemap listed the offer before the run",
+        "end offer on_site via functions > each variant path answers the chosen end",
+        "end offer off_site via functions > the offer had two real variants and the sitemap listed the offer before the run",
+        "end offer off_site via functions > each variant path answers the chosen end",
+        "end offer off_site via functions > the redirect exists before the first unpublish call",
+        "end offer off_site via functions > the Worker table matches each source and keeps the hub's earlier rules",
+        "end offer gone via the CLI > the offer had two real variants and the sitemap listed the offer before the run",
+        "end offer gone via the CLI > each variant path answers the chosen end",
+        "end offer gone via the CLI > the disclaimer and privacy routes still return 200",
+        "end offer gone via the CLI > the sitemap no longer lists the offer or its variants",
+        "end offer gone via the CLI > the hub's other routes match their earlier captureSite",
+        "end offer gone via the CLI > ended-checks.json is written and passes",
+        "end offer gone via the CLI > the receipt records the six steps in order, all done, and is on disk",
+        "end offer gone via the CLI > the redirect exists before the first unpublish call",
+        "end offer gone via the CLI > the request log holds no DELETE",
+        "end offer gone via the CLI > each unpublished entry reads back by id as a draft",
+        "end offer gone via the CLI > GET /schema/collections still lists the hidden collection",
+        "resume > the stopped run left redirects done and unpublish not done",
+        "resume > the resumed run creates no second redirect",
+        "resume > the resumed run repeats no done step",
+        "resume > the resumed run finishes every step and the entry reads back as a draft",
+        "resume > a recorded entry id missing from the hub stops with RECEIPT_DRIFT and sends no write"
+      ],
+      "after_case_times": [
+        {
+          "title": "planOfferEnd > sources are the offer path plus one path per variant",
+          "ms": 0.13,
+          "line": 15
+        },
+        {
+          "title": "planOfferEnd > the disclaimer and privacy routes are kept and never sources",
+          "ms": 0.03,
+          "line": 16
+        },
+        {
+          "title": "planOfferEnd > on_site writes one 301 per source to the path in group offer-end-<slug>",
+          "ms": 0.04,
+          "line": 17
+        },
+        {
+          "title": "planOfferEnd > gone writes one 410 per source with no destination key",
+          "ms": 0.05,
+          "line": 18
+        },
+        {
+          "title": "planOfferEnd > off_site writes one worker table rule per source",
+          "ms": 0.02,
+          "line": 19
+        },
+        {
+          "title": "planOfferEnd > an on_site path that is one of the sources is a loop",
+          "ms": 0.04,
+          "line": 20
+        },
+        {
+          "title": "refusals > applyOfferEnd without the ads confirmation throws ADS_NOT_CONFIRMED and sends zero requests",
+          "ms": 5.95,
+          "line": 21
+        },
+        {
+          "title": "refusals > the CLI without --confirm-ads-stopped throws ADS_NOT_CONFIRMED and sends zero requests",
+          "ms": 1.47,
+          "line": 22
+        },
+        {
+          "title": "refusals > assertAdsConfirmed passes when confirmed",
+          "ms": 0.05,
+          "line": 23
+        },
+        {
+          "title": "refusals > a bad --target value throws END_TARGET_INVALID",
+          "ms": 0.12,
+          "line": 24
+        },
+        {
+          "title": "captures of the other routes > an unchanged site matches its earlier capture when a different route gets the full script answer in the second capture",
+          "ms": 965.85,
+          "line": 25
+        },
+        {
+          "title": "captures of the other routes > a changed route still fails the comparison",
+          "ms": 625.97,
+          "line": 26
+        },
+        {
+          "title": "finalAnswerOf > a same-origin redirect to 200 reads as 200",
+          "ms": 5.4,
+          "line": 27
+        },
+        {
+          "title": "parseEndTarget > accepts the three forms",
+          "ms": 0.16,
+          "line": 28
+        },
+        {
+          "title": "parseEndTarget > rejects \"\"",
+          "ms": 0.12,
+          "line": 29
+        },
+        {
+          "title": "parseEndTarget > rejects \"gone:/x\"",
+          "ms": 0.02,
+          "line": 30
+        },
+        {
+          "title": "parseEndTarget > rejects \"on_site:about\"",
+          "ms": 0,
+          "line": 31
+        },
+        {
+          "title": "parseEndTarget > rejects \"on_site://evil.example\"",
+          "ms": 0,
+          "line": 32
+        },
+        {
+          "title": "parseEndTarget > rejects \"off_site:/about\"",
+          "ms": 0,
+          "line": 33
+        },
+        {
+          "title": "parseEndTarget > rejects \"off_site:ftp://x.example\"",
+          "ms": 0,
+          "line": 34
+        },
+        {
+          "title": "parseEndTarget > rejects \"off_site:https://\"",
+          "ms": 0,
+          "line": 35
+        },
+        {
+          "title": "parseEndTarget > rejects \"other:/x\"",
+          "ms": 0,
+          "line": 36
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/first-boot.test.ts",
+      "before_cases": 59,
+      "before_ms": 124135.03,
+      "trimmed_cases": 6,
+      "trimmed_ms": 118060.89,
+      "after_cases": 53,
+      "after_ms": 6073.16,
+      "trimmed_titles": [
+        "lens widget present fails",
+        "cache permanent HIT fails",
+        "draft publication fails when the same URL keeps a cached 404",
+        "sitemap that keeps listing a deleted slug fails",
+        "acceptance draft publication fails when the same URL keeps a cached 404",
+        "acceptance undoes menu and setting writes newest-first when the setting proof fails"
+      ],
+      "after_case_times": [
+        {
+          "title": "complete recording passes",
+          "ms": 6.45,
+          "line": 408
+        },
+        {
+          "title": "admin proof fails closed without client env",
+          "ms": 0.84,
+          "line": 409
+        },
+        {
+          "title": "collection drift on missing entry",
+          "ms": 0.4,
+          "line": 410
+        },
+        {
+          "title": "collection drift on bad receipt",
+          "ms": 0.61,
+          "line": 411
+        },
+        {
+          "title": "crawl failure maps to collection drift check 2",
+          "ms": 0.63,
+          "line": 412
+        },
+        {
+          "title": "site url set fails",
+          "ms": 0.56,
+          "line": 413
+        },
+        {
+          "title": "draft visible fails",
+          "ms": 0.55,
+          "line": 414
+        },
+        {
+          "title": "publish slow on put conflict",
+          "ms": 0.4,
+          "line": 415
+        },
+        {
+          "title": "sitemap stale fails",
+          "ms": 0.5,
+          "line": 416
+        },
+        {
+          "title": "field fixtures round-trip and cleanup deletes temp",
+          "ms": 0.54,
+          "line": 417
+        },
+        {
+          "title": "field create transport failure becomes a finding, not a throw",
+          "ms": 0.51,
+          "line": 418
+        },
+        {
+          "title": "field roundtrip fails on boolean type and still deletes",
+          "ms": 0.55,
+          "line": 419
+        },
+        {
+          "title": "field roundtrip fails on served content",
+          "ms": 0.46,
+          "line": 420
+        },
+        {
+          "title": "check 5 writes all six values into the first text field of a custom home collection",
+          "ms": 0.67,
+          "line": 421
+        },
+        {
+          "title": "check 5 carries a schema-declared eventDate through the verbatim clone",
+          "ms": 0.56,
+          "line": 422
+        },
+        {
+          "title": "check 5 fails naming the missing text field when no home block has one",
+          "ms": 0.46,
+          "line": 423
+        },
+        {
+          "title": "check 5 fails naming the missing urlPattern when the home collection lacks one",
+          "ms": 0.43,
+          "line": 424
+        },
+        {
+          "title": "check 5 reports the redacted response body when the fixture create is not 201",
+          "ms": 0.49,
+          "line": 425
+        },
+        {
+          "title": "cron missing fails",
+          "ms": 0.53,
+          "line": 426
+        },
+        {
+          "title": "signed-in leak on bad passkey via real openAdminSession",
+          "ms": 3.76,
+          "line": 427
+        },
+        {
+          "title": "cache headers fail via local server",
+          "ms": 5.53,
+          "line": 428
+        },
+        {
+          "title": "media headers fail via local server",
+          "ms": 1.91,
+          "line": 429
+        },
+        {
+          "title": "cache purge publishes home before MISS then HIT",
+          "ms": 0.62,
+          "line": 430
+        },
+        {
+          "title": "cache purge stops without publishing when the home entry has a pending draft",
+          "ms": 1.1,
+          "line": 431
+        },
+        {
+          "title": "cache purge with no home entry fails without HOME mutation",
+          "ms": 0.28,
+          "line": 432
+        },
+        {
+          "title": "media upload passes without listing",
+          "ms": 0.5,
+          "line": 433
+        },
+        {
+          "title": "media bad headers fails",
+          "ms": 0.59,
+          "line": 434
+        },
+        {
+          "title": "media upload failure fails",
+          "ms": 0.5,
+          "line": 435
+        },
+        {
+          "title": "sitemap unchanged-200 fails",
+          "ms": 0.51,
+          "line": 436
+        },
+        {
+          "title": "sitemap presence then absence passes",
+          "ms": 0.54,
+          "line": 437
+        },
+        {
+          "title": "sitemap read right after delete may be stale and still passes within the window",
+          "ms": 2001.87,
+          "line": 472
+        },
+        {
+          "title": "acceptance reports a failing undo beside the original failure",
+          "ms": 4.54,
+          "line": 473
+        },
+        {
+          "title": "acceptance stops at the first failing step and does not write the menu or the setting",
+          "ms": 0.54,
+          "line": 474
+        },
+        {
+          "title": "acceptance deletes the uploaded media when no image field exists",
+          "ms": 0.42,
+          "line": 475
+        },
+        {
+          "title": "acceptance undo preserves a concurrent editor save to another field",
+          "ms": 0.21,
+          "line": 476
+        },
+        {
+          "title": "acceptance undo refuses to overwrite a concurrent editor save of the same field",
+          "ms": 0.15,
+          "line": 477
+        },
+        {
+          "title": "acceptance deletes the draft entry when its publish fails",
+          "ms": 0.26,
+          "line": 478
+        },
+        {
+          "title": "acceptance surfaces a failed media delete instead of treating it as completed cleanup",
+          "ms": 0.49,
+          "line": 479
+        },
+        {
+          "title": "acceptance CLI reports the undo failure beside the original error with redaction",
+          "ms": 11.75,
+          "line": 480
+        },
+        {
+          "title": "acceptance undo does not make a concurrent unpublished editor save live",
+          "ms": 0.43,
+          "line": 481
+        },
+        {
+          "title": "acceptance CLI redacts the full error body before clipping so no token fragment leaks",
+          "ms": 12.02,
+          "line": 482
+        },
+        {
+          "title": "acceptance undo preserves an editor draft saved after a successful publish",
+          "ms": 0.45,
+          "line": 483
+        },
+        {
+          "title": "acceptance undo restores the live entry when the publish response is lost after commit",
+          "ms": 0.23,
+          "line": 484
+        },
+        {
+          "title": "acceptance undo cleans live when the original publish commits between the rollback reads",
+          "ms": 0.22,
+          "line": 485
+        },
+        {
+          "title": "acceptance keeps the upload when the live image revert is refused",
+          "ms": 0.54,
+          "line": 486
+        },
+        {
+          "title": "acceptance keeps the upload when an editor draft references it during cleanup",
+          "ms": 0.48,
+          "line": 487
+        },
+        {
+          "title": "acceptance keeps the upload when a second published reference survives the image revert",
+          "ms": 0.44,
+          "line": 488
+        },
+        {
+          "title": "revert conflict fails",
+          "ms": 0.85,
+          "line": 489
+        },
+        {
+          "title": "findings never echo the env token when the crawl output contains it",
+          "ms": 0.52,
+          "line": 490
+        },
+        {
+          "title": "findings never echo the token read from the client env file",
+          "ms": 0.74,
+          "line": 491
+        },
+        {
+          "title": "acceptance errors never echo the token from a failing response body",
+          "ms": 0.15,
+          "line": 492
+        },
+        {
+          "title": "acceptance undoes the image write before deleting the media when its publish fails",
+          "ms": 0.45,
+          "line": 493
+        },
+        {
+          "title": "cache stale HIT then MISS passes",
+          "ms": 4003.43,
+          "line": 503
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/gates/script-execution-base-url.test.ts",
+      "before_cases": 3,
+      "before_ms": 31224.25,
+      "trimmed_cases": 1,
+      "trimmed_ms": 30993.81,
+      "after_cases": 2,
+      "after_ms": 213.32,
+      "trimmed_titles": [
+        "converted gate judges the live loader when the HTML snapshot has no loader asset"
+      ],
+      "after_case_times": [
+        {
+          "title": "--base-url runs against the given origin without a dist dir",
+          "ms": 193.18,
+          "line": 389
+        },
+        {
+          "title": "--base-url rejects a non-absolute URL",
+          "ms": 20.14,
+          "line": 400
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/route-cli.test.ts",
+      "before_cases": 15,
+      "before_ms": 13385.87,
+      "trimmed_cases": 1,
+      "trimmed_ms": 10305.21,
+      "after_cases": 14,
+      "after_ms": 2787.15,
+      "trimmed_titles": [
+        "route-cli first-boot writes evidence and fails closed on bad credentials"
+      ],
+      "after_case_times": [
+        {
+          "title": "route-cli preflight writes preflight.json on success",
+          "ms": 35.03,
+          "line": 443
+        },
+        {
+          "title": "route-cli launch writes launch.json on stubbed success",
+          "ms": 31.38,
+          "line": 450
+        },
+        {
+          "title": "route-cli recover-gate-close closes an open gate with stubbed client",
+          "ms": 12.83,
+          "line": 452
+        },
+        {
+          "title": "route-cli recover-gate-close placeholder deploy reads the --registry registry",
+          "ms": 14.32,
+          "line": 454
+        },
+        {
+          "title": "route-cli go-live writes go-live-checks.json on stubbed success",
+          "ms": 3.38,
+          "line": 456
+        },
+        {
+          "title": "route-cli client-acceptance writes client-acceptance.json on stubbed invite",
+          "ms": 0.7,
+          "line": 458
+        },
+        {
+          "title": "route-cli preflight propagates a mid-run failure",
+          "ms": 244.15,
+          "line": 459
+        },
+        {
+          "title": "route-cli launch propagates a mid-run failure",
+          "ms": 11.26,
+          "line": 460
+        },
+        {
+          "title": "route-cli recover-gate-close refuses an unsafe close",
+          "ms": 241.84,
+          "line": 461
+        },
+        {
+          "title": "route-cli go-live propagates a mid-run finding and still writes evidence",
+          "ms": 1.19,
+          "line": 462
+        },
+        {
+          "title": "route-cli client-acceptance propagates an invite failure",
+          "ms": 0.25,
+          "line": 463
+        },
+        {
+          "title": "route-cli client-acceptance propagates a verify finding",
+          "ms": 0.78,
+          "line": 464
+        },
+        {
+          "title": "route-cli first-boot propagates a mid-run failure",
+          "ms": 2189.83,
+          "line": 496
+        },
+        {
+          "title": "route-cli new parsers reject unknown flags",
+          "ms": 0.21,
+          "line": 497
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/served-page-proof.test.ts",
+      "before_cases": 7,
+      "before_ms": 22032.96,
+      "trimmed_cases": 2,
+      "trimmed_ms": 16008.12,
+      "after_cases": 5,
+      "after_ms": 6005.45,
+      "trimmed_titles": [
+        "prove fails when new text shows only on a cache-busting query URL",
+        "prove fails after 10s when the page never changes"
+      ],
+      "after_case_times": [
+        {
+          "title": "prove matches present and absent strings against entity-decoded page text",
+          "ms": 1.88,
+          "line": 317
+        },
+        {
+          "title": "prove reports absent strings served only in escaped form as found",
+          "ms": 2001.07,
+          "line": 467
+        },
+        {
+          "title": "prove decodes entities once, so an escaped ampersand keeps its escaped shape",
+          "ms": 0.59,
+          "line": 468
+        },
+        {
+          "title": "prove matches uppercase hexadecimal references and replaces out-of-range code points",
+          "ms": 0.42,
+          "line": 469
+        },
+        {
+          "title": "prove passes when new appears and old is gone on the canonical URL",
+          "ms": 4001.49,
+          "line": 500
+        }
+      ]
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/static-parity.test.ts",
+      "before_cases": 4,
+      "before_ms": 114125.8,
+      "trimmed_cases": 3,
+      "trimmed_ms": 113790.88,
+      "after_cases": 1,
+      "after_ms": 266.13,
+      "trimmed_titles": [
+        "an always-slash static build converts keeping slashes, noindex and the real 404",
+        "bare static titles convert unchanged on collection and kept static routes",
+        "a noindex retained storefront page keeps robots parity and leaves the sitemap"
+      ],
+      "after_case_times": [
+        {
+          "title": "a static build mixing title forms stops at convert-fit naming the pages",
+          "ms": 266.13,
+          "line": 446
+        }
+      ]
+    }
+  ],
+  "unwired_surviving_files": []
+}

@@ -1,6 +1,45 @@
 slug: cut-heavy-astro-deploy
-phase: plan.synthesis
+phase: check.fix
 created: 2026-12-06
 repo: framework
 blocked-by:
-  - "heavy-out"
+  - heavy-out
+busy_since:
+  A: 2026-12-07T09:56:59.620Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ake801ccff3e8badf03dfcb81a8fd478
+worktree: /home/ivan/.akrogon/worktrees/framework/cut-heavy-astro-deploy
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5qk
+  B:
+    session: infra
+    address: t5r3
+prompted:
+  A:
+    turn: 2
+    address: t5qk
+prompted_at: {}
+delivery_error: {}
+frozen: {}
+frozen_cited: []

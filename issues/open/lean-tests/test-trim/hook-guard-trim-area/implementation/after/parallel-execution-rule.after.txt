@@ -1,0 +1,25 @@
+# file: .claude/hooks/tests/parallel-execution-rule.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+Parallel Execution Rule Tests
+==================================================
+
+.claude/hooks/tests/parallel-execution-rule.test.ts:
+[tamdoma][BLOCK][PARALLEL_EXECUTION_MANDATE_VIOLATION] [tamdoma][BLOCK][unit-execution-required] test-audit-technical-seo violates PARALLEL_EXECUTION_MANDATE_VIOLATION: unit_execution.batching skills must enter units/* or unit_execution.allowed_prep; 'phases/…
+(pass) F1 null skillName with work.items blocks with mandate [99.83ms]
+(pass) F2 null skillPath emits zero diagnostics [2.88ms]
+[tamdoma][WARN][parallel-recommended] [tamdoma][NOTICE][parallel-unknown] test-audit-technical-seo is parallelizable but spawn had no handoff.work.items; add handoff.work.items for enforcement. skill=test-audit-technical-seo path=/home/ivan/.akrogon/worktrees…
+(pass) F3 no work.items warns parallel-unknown [1.06ms]
+[tamdoma][BLOCK][PARALLEL_EXECUTION_MANDATE_VIOLATION] [tamdoma][BLOCK][unit-execution-required] test-audit-technical-seo violates PARALLEL_EXECUTION_MANDATE_VIOLATION: unit_execution.batching skills must enter units/* or unit_execution.allowed_prep; 'phases/…
+(pass) F4 incomplete override blocks with mandate [0.75ms]
+[tamdoma][NOTICE][parallel-mandate-override] [tamdoma][NOTICE][parallel-mandate-override] test-audit-technical-seo used options.parallel_override to bypass PARALLEL_EXECUTION_MANDATE_VIOLATION. skill=test-audit-technical-seo applies_to_round=1 reason=r author…
+(pass) F5 complete override allows with notice [0.77ms]
+[tamdoma][BLOCK][PARALLEL_EXECUTION_MANDATE_VIOLATION] [tamdoma][BLOCK][unit-execution-required] test-audit-technical-seo violates PARALLEL_EXECUTION_MANDATE_VIOLATION: unit_execution.batching skills must enter units/* or unit_execution.allowed_prep; 'phases/…
+(pass) F6 work.items without options blocks with mandate [0.63ms]
+
+ 6 pass
+ 0 fail
+ 7 expect() calls
+Ran 6 tests across 1 file. [115.00ms]

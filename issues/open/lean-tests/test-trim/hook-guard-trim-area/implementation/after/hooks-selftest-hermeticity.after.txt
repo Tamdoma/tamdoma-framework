@@ -1,0 +1,15 @@
+# file: .claude/hooks/tests/hooks-selftest-hermeticity.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/hooks-selftest-hermeticity.test.ts:
+(pass) fixture lane has no direct control-root spec construction [70.61ms]
+(pass) hermeticity classifier rejects every filesystem-reaching construction family [0.14ms]
+(pass) hermeticity classifier permits logical handoff data strings [0.01ms]
+(pass) explicit child project-root rebinds preserve or deliberately bind sandbox state [36.77ms]
+
+ 4 pass
+ 0 fail
+ 16 expect() calls
+Ran 4 tests across 1 file. [115.00ms]

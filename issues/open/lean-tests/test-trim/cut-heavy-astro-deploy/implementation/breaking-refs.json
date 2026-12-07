@@ -1,0 +1,136 @@
+{
+ ".claude/skills/dev-build-astro/test/thin-build.test.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lighthouse-floor.test.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/committed-site-env.test.mjs": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/action-activation/run.js": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/action-activation/playwright.config.ts": [
+  ".claude/hooks/tests/port-contract.test.ts"
+ ],
+ ".claude/skills/dev-build-astro/test/hero-first-paint/run.js": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/hero-small-h1/run.js": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/hero-small-h1/playwright.config.ts": [
+  ".claude/hooks/tests/port-contract.test.ts"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/run.js": [
+  ".claude/hooks/tests/verify-aliases.test.ts",
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/distinct-ga4.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/extracted-gtm.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts": [
+  ".claude/hooks/tests/verify-aliases.test.ts",
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/owned-none.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm-deferred.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/lead-trigger/playwright.config.ts": [
+  ".claude/hooks/tests/port-contract.test.ts"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/run.js": [
+  ".claude/hooks/tests/verify-aliases.test.ts",
+  ".claude/hooks/tests/verify-on-demand.txt",
+  ".claude/skills/_shared/libraries/schema-plan/schema-plan.md"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/drift-meta.test.mjs": [
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/mpa-navigation/playwright.config.ts": [
+  ".claude/hooks/tests/port-contract.test.ts"
+ ],
+ ".claude/skills/dev-build-astro/test/remote-image/run.js": [
+  ".claude/hooks/tests/verify-on-demand.txt",
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/remote-image/proxy-control.js": [
+  ".claude/hooks/tests/verify-on-demand.txt",
+  "learnings/history/2026-10-18-expected-negative-control-output.md"
+ ],
+ ".claude/skills/dev-build-astro/test/remote-image/probe-ignore.js": [
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/version-migration/run.js": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts": [
+  ".claude/hooks/tests/scratch-root-inventory.test.ts",
+  ".claude/hooks/tests/verify-on-demand.txt",
+  ".claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts",
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt"
+ ],
+ ".claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt",
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt",
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-replace.test.ts": [
+  ".claude/hooks/tests/verify-on-demand.txt",
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/declared-surfaces/e2e.spec.ts": [
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/declared-surfaces/playwright.config.ts": [
+  "package.json"
+ ],
+ ".claude/skills/dev-build-astro/test/ga4-click-binding/run.js": [
+  "package.json"
+ ],
+ ".claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts": [
+  ".claude/hooks/tests/test-run-isolation-fixture-roots.test.ts",
+  "package.json"
+ ],
+ ".claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts": [
+  ".claude/hooks/tests/test-run-isolation-fixture-roots.test.ts",
+  "package.json"
+ ],
+ ".claude/skills/dev-cf-workers-deploy/test/media-range.test.ts": [
+  ".claude/hooks/tests/test-run-isolation-fixture-roots.test.ts",
+  "learnings/history/2026-10-19-stream-window-fixture-under-one-chunk.md",
+  "learnings/history/2026-11-28-workerd-asset-etag-per-file-path.md",
+  "package.json"
+ ],
+ ".claude/skills/dev-cf-workers-deploy/test/media-range-live-harness.test.ts": [
+  "package.json"
+ ]
+}

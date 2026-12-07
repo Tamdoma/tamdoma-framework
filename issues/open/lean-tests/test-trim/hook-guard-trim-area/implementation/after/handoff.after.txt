@@ -1,0 +1,23 @@
+# file: .claude/hooks/tests/handoff.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+Handoff Path Extraction Tests
+=============================
+
+
+.claude/hooks/tests/handoff.test.ts:
+(pass) matches root handoff paths [0.13ms]
+(pass) matches workspace handoff paths
+(pass) normalizes Windows path separators
+(pass) returns null for non-handoff text
+(pass) does not mistake a library sidecar for a handoff JSON path
+(pass) returns null for null input
+(pass) parses one handoff given as absolute in-repo, repo-relative and slash-rooted convention spellings [1.51ms]
+(pass) absolute path under a spec root outside the repo resolves to its file [0.74ms]
+(pass) sibling-root prefix and symlink escape make parseHandoffFile return null [0.70ms]
+
+ 9 pass
+ 0 fail
+ 16 expect() calls
+Ran 9 tests across 1 file. [12.00ms]

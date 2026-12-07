@@ -1,0 +1,41 @@
+# file: .claude/hooks/tests/context-delivery.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/context-delivery.test.ts:
+(pass) reason words match the contract [0.12ms]
+(pass) good full-size build returns ok [2.57ms]
+(pass) good padded build returns ok (trailing pages fingerprint-only) [0.22ms]
+(pass) prompt carried as text blocks returns ok [0.15ms]
+(pass) persisted-output marker returns persisted naming bashOutputMaxChars [0.06ms]
+(pass) policy replacement returns shell-disabled naming disableSkillShellExecution [0.03ms]
+(pass) literal unexpanded page line returns shell-disabled [0.02ms]
+(pass) missing page returns incomplete with the count [1.22ms]
+(pass) swapped pages return incomplete naming the order [1.96ms]
+(pass) fingerprints disagreeing on sha256 return pages-differ [3.12ms]
+(pass) body corruption under equal fingerprints returns joined-body mismatch [1.16ms]
+(pass) prompt with zero fingerprint lines returns incomplete [0.04ms]
+(pass) missing transcript file returns transcript-unreadable [0.06ms]
+(pass) null transcript path returns transcript-unreadable [0.01ms]
+(pass) unparseable transcript returns transcript-unreadable [0.04ms]
+(pass) malformed line before the prompt returns prompt-ambiguous [0.05ms]
+(pass) prompt without matching agentId returns prompt-ambiguous [0.03ms]
+(pass) null agentId returns prompt-ambiguous [0.12ms]
+(pass) two candidates before the first assistant entry return prompt-ambiguous [0.10ms]
+(pass) second candidate after the first assistant entry is ignored [0.14ms]
+(pass) tool_result user entry before the prompt does not disqualify it [0.11ms]
+(pass) prompt that is not the first non-tool_result user entry returns prompt-ambiguous [0.09ms]
+(pass) isMeta flag on the first prompt does not disqualify it (real host shape) [0.07ms]
+(pass) host reminder after the prompt returns the same verdict as without it [3.45ms]
+(pass) host reminder before the prompt is not the first user entry [1.50ms]
+(pass) two real prompts before the first assistant entry still refuse with a reminder between [2.34ms]
+(pass) a reminder block plus other text is still a prompt candidate [0.66ms]
+(pass) an entry holding two reminder blocks is still a prompt candidate [0.95ms]
+(pass) corrupt fingerprints with the reminder present keep the same refusal [3.41ms]
+(pass) missing pages with the reminder present keep the same refusal [1.96ms]
+
+ 30 pass
+ 0 fail
+ 79 expect() calls
+Ran 30 tests across 1 file. [41.00ms]

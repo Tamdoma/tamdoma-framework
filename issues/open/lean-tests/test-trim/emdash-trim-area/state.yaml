@@ -21,7 +21,6 @@ done: []
 fix_rounds: 8
 verdict: {}
 tab: ak21053bc05a4418f746aa2d04f2e9f7
-worktree: /home/ivan/.akrogon/worktrees/framework/emdash-trim-area
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID

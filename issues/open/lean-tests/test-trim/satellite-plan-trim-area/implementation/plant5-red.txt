@@ -1,0 +1,4 @@
+(fail) negative cases (plan C7) > citation with a whitespace-only publisher halts POOLS_SCHEMA_INVALID [3.25ms]
+(fail) negative cases (plan C7) > citation with a whitespace-only publisher halts POOLS_SCHEMA_INVALID [3.25ms]
+ 43 pass
+ 1 fail

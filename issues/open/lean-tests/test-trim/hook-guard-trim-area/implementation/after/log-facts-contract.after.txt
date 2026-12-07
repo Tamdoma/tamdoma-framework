@@ -1,0 +1,14 @@
+# file: .claude/hooks/tests/log-facts-contract.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/log-facts-contract.test.ts:
+(pass) routed buildContext emits the injected ## Log facts section verbatim [4.58ms]
+(pass) slot render carries the injected ## Log facts section verbatim [1.27ms]
+(pass) contracts-verify freshness seam reports stale on a tampered doc [0.12ms]
+
+ 3 pass
+ 0 fail
+ 8 expect() calls
+Ran 3 tests across 1 file. [48.00ms]

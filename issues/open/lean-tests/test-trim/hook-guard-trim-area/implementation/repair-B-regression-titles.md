@@ -1,0 +1,873 @@
+# Regression titles retained for review
+
+Source: repair-B-regression-scan.json. Window starts 2026-11-12. Includes failed command records and the failed rerun fields of subsequently successful records. Missing historical logs remain unproven. The former unsaved 1544-title claim is not reproduced.
+
+## Matched owned titles
+
+- criterion 2 gateExcused arm: an excused gate finding cannot clear a unit outcome block > T-H: an excused gate arm passes without a unit defect; the same completion with a unit defect blocks UNIT_OUTCOMES | .claude/hooks/tests/unit-verdict-blocks.test.ts
+- explicit child project-root rebinds preserve or deliberately bind sandbox state | .claude/hooks/tests/hooks-selftest-hermeticity.test.ts
+- fixture lane has no direct control-root spec construction | .claude/hooks/tests/hooks-selftest-hermeticity.test.ts
+- gitStageFiles: timeoutMs is honored and failures never throw | .claude/hooks/tests/git-ops.test.ts
+- repair kind resolves subroutine and handoff validates: write-batch missing_sections | .claude/hooks/tests/apply-change-routes.test.ts
+- repair kind resolves subroutine and handoff validates: write-batch violations | .claude/hooks/tests/apply-change-routes.test.ts
+- write-content prep route does not require inputs only its second entry declares | .claude/hooks/tests/thin-admission.test.ts
+
+## Unmatched titles
+
+- (a) each batch-backed phase is the prep/exec/finalize triple with exec parallelizable and the batch skill
+- (f) split blueprints run data then component foundation checks before page assembly
+- (g) advertising-landing-page orders forms-declaration < build-verify < render-verify and its tables agree
+- --render prints transformed arch-template-build-batch body
+- --render prints transformed design-compose-batch body
+- --render prints transformed design-variant-batch body
+- --render prints transformed dev-assemble-batch body
+- --render prints transformed dev-extract-batch body
+- --render prints transformed test-check-batch body
+- --render prints transformed test-meta-tag-batch body
+- --render prints transformed test-schema-batch body
+- --render prints transformed write-batch body
+- 10. Invalid parallel-with target is blocked by validator
+- 11. Phase missing name is blocked
+- 12. Phase missing skill is blocked
+- 13. Phase missing checkpoint is blocked
+- 16. Phase inputs scalar is blocked
+- 3. Return to prior phase from later index is allowed
+- A after the files are fixed clears and proceeds
+- A preserves a failed placeholder check until its inventory file is repaired
+- A resolves with a notice pending and the notice still drains after
+- Approve after an excused completion accepts a still-missing accepted file with no second answer
+- Approve refuses after promotion moved an accepted existing file, then one fresh acceptance clears it
+- B-F3: a three-handoff copy repair launches within the shared batch pool and records nothing
+- BLOCK_RENDERER_MISSING for a missing component file
+- CLI reads EMDASH_TOKEN, fails coded, and never prints it
+- CUSTOM entries are read from the documented sections envelope
+- F1: baseline precedes writing and a new outside finding refuses without fixture changes
+- F2: baseline residue still requires copy judgment and a verifying rerun before recording
+- F2: direct recordless completion retains an executable selector through recovery
+- F3: chrome-only recording reaches the real chrome repair handoff without page sessions
+- IMAGE_FILE_MISSING for a missing image
+- IMAGE_TOO_LARGE for an oversized image
+- JSON-LD price range from a built business page is preserved verbatim
+- LOCAL templates exit 0: every template row resolves
+- LOSSY_MARKDOWN for markdown that does not round trip
+- METADATA_IN_CONTENT for text past the boundary
+- REDIRECT_CHAIN for a redirect hop
+- REDIRECT_DUPLICATE_SOURCE for a repeated source
+- REDIRECT_LOOP for a redirect cycle
+- ROLE_UNMAPPED for an unknown composition shape
+- SEED_OPTION_NOT_STRING for a non-string kind
+- a CMS page absent from the captured route map emits no JSON-LD
+- a JSON-LD block on every static page lands once per route in the layout map
+- a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)
+- a STATUS render failure is recorded in the run log instead of claiming the artifact
+- a bound receipt drains its held stop inside the one write; suspended recording is the second acquisition
+- a changed browser at the same override path recaptures reviewed routes
+- a changed recorded versions deploy exit code halts and pending holds the uploaded version id
+- a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on the next run
+- a collection dropped from the record leaves the sitemap while the rest stay
+- a consumer repo with no framework objects > test:satellite-content exits 0
+- a converted fixture rerun has zero findings
+- a dedicated custom page keeps its original body after conversion
+- a deployed cycle re-emits a recorded planned_slug at its position without drift
+- a deployments status failure that is not the absent-worker answer still halts
+- a drawn archetype without its slug pool halts SLUG_POOL_MISSING
+- a drifted ledger whose last cycle is closed writes no phase entry
+- a fragment arrival under the pinned header still reports covered
+- a generated file edited after conversion is a finding on rerun
+- a geo-scope value in two geography files is drawn by at most one site
+- a handed-off affected site halts UPDATE_SITE_HANDED_OFF
+- a later published offer is committed to the served-route record and listed in the sitemap
+- a layout-mounted overlay component keeps its mount in the converted layout
+- a live site whose Worker has no deployment records previous_version_id null and reconciles under the first-publication identity
+- a network larger than the identity pool halts before any write naming both counts
+- a new_article appends under the drawn topic_hub sharing its group
+- a new_article group with no matching section halts PLAN_IDEA_UNPLACEABLE
+- a new_article slug colliding with a drawn slug is rejected TITLE_COLLISION
+- a new_article title matching a peer sitemap page rejects TITLE_COLLISION naming the holder
+- a new_article with a reserved slug rejects TITLE_COLLISION with the check detail
+- a noindex retained storefront page keeps robots parity and leaves the sitemap
+- a page with no matching video records unknown with a reason and wait time
+- a process exits promptly after closing its blepsis serve session
+- a project block-map row seeds a new block type and keeps content_source binding
+- a reconcile-halted pending holder outside the affected set forces NETWORK_INCOMPLETE
+- a reconcile-halted site is captured while remaining sites still deploy
+- a recorded build appends only new citations, then --check names fit then facts
+- a recorded build gates probes on new urls only and writes nothing on reject
+- a recorded build halts on malformed frozen citations before writing
+- a recorded network under an open cycle reports the fit verdict and appends citations without touching pools or peers
+- a recorded network with undersized frozen pools passes --check on citations and evidence
+- a recorded www hostname survives the write-site-domain plan boundary
+- a recordless Skill call on each inline positional skill leaves nothing and prints nothing
+- a repair unit staged from a frozen copy reads complete at close
+- a repeated finalize judgment changes the recorded fresh-plan input identity
+- a rerun binds the site base URL to the ledger-recorded domain
+- a rerun with the same --now produces byte-identical artifacts
+- a run already carrying --parallel=2 starts one runner only
+- a run appends one completed entry per covered site with that site's deliverables
+- a run killed between the reset and the redeploy leaves debt that the next run deploys
+- a same-port restart waits for the replacement Astro server
+- a site business_name_override names the persona; a site without takes its working_title
+- a site failure appends a failed entry and completes no network
+- a site owing a deploy that is not in a deployable state is reported, not deployed
+- a slug pool too small halts mid-loop with a failed entry naming the site
+- a social-image fetch answered with HTML fails non-zero naming the URL
+- a social-image fetch answered with a non-success status fails non-zero naming the URL
+- a source paragraph cannot be certified by a truncated substring
+- a subset rerun keeps an excluded site's failure uncovered
+- a successful AAAA reply lands in its own positive beside A
+- a trailing 1.1.0 peer reserves its identity and a 1.0.0 peer contributes nothing
+- a write-profile rerun with a public server asset in the static dist still stages the approved tree
+- a write-profile rerun with a public worker config download in the static dist still stages the approved tree
+- a write-profile rerun with the emdash build in dist preserves the approved static tree
+- about identity titles > a kept persona retains its recorded identity and the about title it carries
+- about identity titles > a pool one short of the summed need halts the plan SLUG_POOL_TOO_SMALL
+- about identity titles > criterion 1: 10 sites on a summed-size about pool draw 10 distinct identity titles and distinct slugs, and the preview agrees
+- about identity titles > criterion 3: a recorded plan keeps recorded about titles through a replan and the pages hash stays current
+- accepted failure lets A proceed
+- activated attempt with rebuilt build record resets and redeploys in the same run
+- adding client_target_url to a copy of a bound config refuses CONFIG_HASH_MISMATCH
+- admission over a #479-shaped scratch session (criterion 4) > returns the recorded base verdict: allow, with the reclaim applied
+- an English fixture seeds kind options standard and landing with standard as the default
+- an affected site that would draw a reserved trailing-peer identity redraws past it
+- an always-slash conversion passes both gates for an editor-noindexed offer and rejects its listing
+- an always-slash static build converts keeping slashes, noindex and the real 404
+- an exact producer still overwrites its own declared file
+- an existing complete registry is kept, not overwritten
+- an extra top-level envelope key survives repair with raw byte-identical (failed envelope)
+- an inline Skill call still delivers completion notices other dispatches queued
+- an invalid ledger-recorded domain name halts the run before any plan file write
+- an open cycle affects only its sites and appends new_article pages
+- an unknown path answers 404
+- an update --check after a non-identity edit still sizes pools from the ledger seed
+- an update cycle keeps a recorded pooled contact slug and title
+- an update cycle replays the recorded contact pair instead of redrawing it
+- an update replan against a snapshot with old titles completes without PLAN_DRIFT and keeps recorded titles
+- an update run refuses a region override before the first mutation
+- an update run refuses identity and domain edits before the first mutation
+- an update run with a missing or non-string ledger config_hash halts naming the field
+- an update run with calibration and drip_cadence drift replans from the ledger seed
+- analytics config contracts hold
+- anchor capture navigates at final viewport: reflow cannot strand the target under the header
+- anchor capture reports the truth when every h2 id is hidden
+- appended-page-records end-to-end (plan D12) > a title matching a peer sitemap page rejects TITLE_COLLISION while the plan exits 0
+- appended-page-records end-to-end (plan D12) > an appended page takes its dilutors from the bound proposal fit
+- appended-page-records end-to-end (plan D12) > an article group with no matching topic_hub halts PLAN_IDEA_UNPLACEABLE naming site, idea, group
+- appended-page-records end-to-end (plan D12) > positive chain: authored slug, subject, group parent, / parent, briefs, replay
+- apply PUTs recorded rev publishes returned rev then compare false
+- apply-change repair is followed by a build running the enabled set
+- approve --from-recorded-intent > a cycle needing purchase caps refuses PURCHASE_CAPS_MISSING
+- array URL fields resolve page routes rather than media files
+- assemble parity (criterion 4) > assembled pages and evidence drafts are byte-identical to the pre-extraction assembler
+- assemble parity (criterion 4) > assembly brief recorded > a swap-repaired page records its repair brief and reassembles through it
+- autoplay rejection records the reason instead of passing the toggle proof
+- backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does
+- backlink-audit-spine deliberate breaks > completion-check stage: a recorded agent result that no longer matches its report goes red
+- backlink-audit-spine known-good replay > deterministic stages rerun identically, agent outputs bind, completion passes
+- backlink-audit-spine promotion stage > a destination entry outside the promoted nine refuses and restores the pack
+- backlink-audit-spine promotion stage > a failure after a destination change restores the prior pack
+- backlink-audit-spine promotion stage > a manifest whose path disagrees with its recorded identity refuses with the destination unchanged
+- backlink-audit-spine promotion stage > a missing mapped source refuses naming its path before any destination change
+- backlink-audit-spine promotion stage > promotion writes exactly the mapped nine artifacts byte-equal, leaving run bytes and ledger unchanged
+- backlink-audit-spine promotion stage > the promote script reproduces the recorded review session's pack byte-for-byte
+- backlink-audit-spine second-audit diff stage > zero-link clean traces on either side do not abort or become surges
+- backlink-audit-spine version-1 prior disclosure > the recorded reports render the disclosure with both numbers and no gained/lost reading
+- backlink-audit-spine version-2 brand counting > the branded-share finding, benchmark diff, and shares.json hold one value
+- bare static titles convert unchanged on collection and kept static routes
+- batch handoff units carry pass-through keys, output_path, and include file-present units
+- batch isolation: each handoff commits only its assigned files
+- batch mode emits repair subroutine for repair.kind present
+- batch mode missing mapped file exits non-zero
+- batch spec_path pass-through and repo-rooted path (create)
+- biome scope is free of file-URL pathname > no import.meta.url).pathname construction remains in files.includes scope
+- blog collection appears only with templates/blog.json
+- blueprint commit: subject "<blueprint>: <phase> done (<i>/<total>)", exactly the declared files, on current branch
+- blueprint-output-declarations > every non-manual shipped phase has a complete canonical handoff encoding or an explicit sibling block
+- bounded remote renditions and width-srcset fallbacks are not flagged
+- bucket entries in different collections keep their own SEO descriptions after fill-local
+- build gate refusal > a body repeat against package template text refuses, writes the package-side request, and survives body repair through prep and build
+- build-disavow negative matrix (criterion 2) > each case failing exactly one trigger predicate renders no uploadable line
+- byte port > composition-spine and schema-spine fixture copies match the kit file; the recorded copy stays as recorded
+- byte port > kit file equals the canonical Buffalo reader with only Surface widened to string
+- c2: a Botpoison form whose SDK script is blocked posts without _botpoison and is a distinct finding
+- c2: a dist with no _headers runs with no policy and the report says so
+- c2: a submit still working after the deadline without a POST is a submit_timeout finding
+- c2: form-action block is a distinct finding
+- c3-protections: own obligations and live-work signals suspend without a notice
+- c3: WebSockets are blocked and listed without contacting their server
+- canonical published SectionImage targets and aliases resolve without checking metadata as paths
+- capture cancels a fetched response disposed during its own context close
+- capture enforces its settle bound while a load handler blocks page tasks
+- capture enforces its settle bound while a page task blocks the order proof
+- capture fails its settle bound naming route, width and a load-blocking request
+- capture fails its settle bound naming route, width and a request hung after load
+- capture fulfills the page with decoded gzip bytes and digests them
+- capture manifest > manifest evidence keys recompute from the committed seed and packages
+- capture plan > capture starts live collection when a matching state has a missing recording
+- capture plan > matching capture leaves manifest bytes unchanged and starts no audit tools
+- capture plan > only the changed state captures live; a shared input moves every state
+- capture records and finishes a page that pings past load without a quiet window
+- capture records requests whose observation stalls past the old quiet window
+- capture records the sha256 of a zero-byte response
+- capture refuses a module worker that registers only with its options
+- capture rejects naming a registered service worker and settles every handler
+- capture replays redirect statuses for the browser and digests non-redirect bodies
+- capture reset asset rejects naming its URL and settles every handler
+- capture resolves past a request the server never answers
+- capture reuse through the mirrored capture CLI > a checker-code, MIME-map, checklist or design-input change re-runs every route (criterion 3)
+- capture settles a CSP-restricted document without allowing its blocked assets
+- capture settles a fetch the page starts inside its own load handler
+- capture waits for a fetch chained off a delayed response at both widths
+- capture waits for the current document load after a previous document loads during goto
+- capture's settle bound survives a rejected sibling registration of the same URL
+- capture-settle > criterion 3: every capture op reads the animated page at its end state
+- captureSite runs on the injected browser and opens a fresh context per route
+- carry through the mirrored capture CLI > a checker-code, MIME-map, checklist or design-input change re-runs every route
+- cast-draft-changelog/scripts/humanizer-wrapper.ts routes scratch through os.tmpdir() [exit 1 on a humanizer block is a normal outcome]
+- cast-draft-changelog/test/run-fixtures.ts routes scratch through os.tmpdir()
+- chain recorded audit > a chromium revision drift refuses naming both revisions
+- chain recorded audit > a missing recording set refuses with the capture command
+- chain recorded audit > a one-byte chrome.json change refuses before the audited render
+- chain recorded audit > a stale held site blocks network-build and review prep until the same network is rebuilt
+- chain recorded audit > the chain builds replay recorded evidence with tool stubs on PATH
+- chain recorded audit > the fixture-network script replays with tools unable to start and reports the recorded set
+- changed pools after a published snapshot halt PLAN_DRIFT before renames
+- check-apply-change-proof.ts re-verifies cases while its scratch repo root is removed routes scratch through os.tmpdir() [exit 1 on the empty fabricated evidence is expected]
+- check-candidate-bindings: blank collection props follow the declared thin form > a blank collection passes when the component declares thin_form
+- check-candidate-bindings: blank collection props follow the declared thin form > an invalid thin_form value counts as undeclared
+- check-design-instructions > published generic, list and chrome bindings pass the real save check
+- check-dilutor-liveness > a URL cited on several pages is requested once
+- check-effort-guard-live.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the empty evidence fails the run check]
+- check-ingest-input-completeness > each promised security filter needs its own file and Address column
+- check-review-edit > website > a structural break yields a finding
+- check-review-edit > website > unchanged copy and a prose-only edit are clean
+- check-site-design client-link own-block rule > a slot alone in its own block passes with other footer text in sibling blocks
+- check-site-design pinned renderer prepare > a site pinned to 1.12.0 fails on the frozen contact rule; the same package at 1.15.0 passes
+- check-site-design pinned renderer prepare > resolution order: upgrade file over build record over RENDERER_VERSION
+- check-site-design render coverage > a sticky-declared package with a sticky or fixed header rule passes
+- check-site-design render coverage > the committed packages pass the save check silently
+- check-slot-scratch-run.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the fabricated transcript fails the check]
+- checkpoint audit accounts for every blueprint source including non-production fixtures
+- chrome-copy-complete gate > a below-floor site design-prep admits is upgraded and its migrated chrome passes the gate
+- chrome-copy-complete gate > a pinned site named in a renderer-upgrade intent resolves by the upgrade
+- chrome-copy-complete gate > an affected site missing its chrome.json fails even when other files exist on disk
+- chrome-copy-complete gate > an ordered selection covering a subset of section roots passes the gate
+- chrome-copy-complete gate > each nav contract refusal line names the resolved renderer and its source
+- chrome-copy-complete gate > first cycle (no ledger cycle) expects every configured site: a missing file fails CHROME_COPY_MISSING
+- clean rerun republishes a missing snapshot and reports already_deployed
+- cleanup after a changed dist validates the missing snapshot on the next run
+- client acceptance on scratch local EmDash
+- client expert fields make every question_detail author a named Person
+- colliding normalized ids exit 1 naming both
+- committed recorded receipt replays clean (pending until the run lands)
+- component loader: state- and root-aware Props reads > check-extracted-entries loads Props through the same state-aware loader
+- consent-ad-signals > accept-scope-pass: pass
+- consent-ad-signals > legacy-fail: fail
+- consent-ad-signals > reject-fail: fail
+- content-forecast > content run baseline: the settled run reproduces base bytes
+- content-forecast > forecast answers the real run per site (title, add, drop, sibling)
+- content-verify closes through the repairs_with branch with the gate handoff
+- content-verify gate: a halted dispatch superseded by a decision-bearing completion still closes; an unrelated failure refuses
+- content-verify operator dispositions > a floor item still routed on an accepted page refuses close
+- content-verify operator dispositions > the halted bound run refuses close, the accepted rerun closes
+- contexts without page-prose writers are untouched > routes and a prose-less batch are byte-for-byte the base build
+- conversion materializes the compiled Worker policy and exports its path
+- converted layout omits astro's own scripts but keeps analytics verbatim
+- correct build passes the four gates through the hook
+- crawl-compare crawls local and --base-url on a filled project
+- crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes files
+- crawled pages carry production social tags and dist-emdash holds the served card bytes
+- create emits exact coverage for a valid grouped partition
+- create emits one VALID handoff per non-empty batch
+- create exits 1 naming the unit assigned to two batches
+- create exits 1 naming units that share an output path
+- create exits 1 naming units when a batch exceeds units_per_batch
+- create exits 1 naming units when a batch holds two group values
+- create fails fatally on manifest units assigned to no batch
+- create fails on a batch unit_id with no manifest match
+- create fails on an unknown batch worker naming the skill
+- create fails when the worker pin matches no pool group
+- create normalizes a manifest blueprint path to the qualified handoff name
+- create trusts the supplied partition and never recomputes it
+- create unit missing spec_path fails in preflight naming unit/mode/key
+- create-only lane: missing-file Writes pass, existing files and Edits refuse
+- criteria 1, 2, 6: owned instruction text > Q4 example files show no main service under /services/<service>
+- criteria 1, 2, 6: owned instruction text > no owned file builds a /services/ href from a slug
+- criteria 2 and 6: every route has the documented method, path, body and headers
+- criteria 2+3: two distinct drafted handoffs of the same gate complete; state.md is unchanged
+- criterion 1+2: package sites fill or remove every content-weaver marker > frozen 1.13.2 fills site-1 the same as the dev route; 1.13.1 emits its markers
+- criterion 1+2: package sites fill or remove every content-weaver marker > frozen 1.13.2 fills site-3 and site-4 the same as the dev route; 1.13.1 emits their markers
+- criterion 1+4: frozen pools the plan accepts pass the check; absent fit evidence reports it without failing the pools
+- criterion 1: a 10-site one-topic network plans with no two names clashing
+- criterion 1: draft --mode direct derives the earlier repairs phase and the whole lane runs
+- criterion 1: fitted allocation draws only eligible URLs, keeps the configured count and per-page uniqueness, and reuses URLs across pages
+- criterion 1: package local_qa loses answer attribution at the new renderer > site-4 emits no Answer author/url, no answer-author node or ref, no client host; equals 1.13.2 otherwise
+- criterion 1: per-site menu label, no renderer glyph > the frozen page prints the escaped menu_label, no glyph, same open/close behaviour
+- criterion 1: plumbing fixture outputs stay byte-identical to the recorded baseline
+- criterion 1: reconcile retires b, adds d, carries c, prints a and d
+- criterion 2 (cap): a plan whose draws keep every URL under 3 sites writes the identical dilutor entries the uncapped draw produced
+- criterion 2+4: a group-capacity draw failure fails the check naming site, need and have, later sites blocked, and the plan rejects the same draw
+- criterion 2: a page with fewer eligible URLs than its count halts naming page, subject, need and candidates, taking nothing from other sets
+- criterion 2: one page file serving two composition templates > selects a member of each template
+- criterion 2: owned files outside contracts.md keep no old URL depth or pattern form > criterion 2: no route with 3 or more segments
+- criterion 2: section photo painted around the card > a package rule with a bare element selector replaces the default section geometry
+- criterion 2: section photo painted around the card > exposed photo edges around the card at 390px and 1440px under the default stylesheet
+- criterion 3 (cap): a page whose eligible URLs all sit on 3 other sites refuses INSUFFICIENT_AUTHORITIES naming site, page, need, candidates and the at-cap URLs
+- criterion 3+4: page fit shortages fail the check naming page, subject, need and candidates, every shortage listed, and the plan refuses
+- criterion 3: a missing artifact or a stale config, citations or pages hash fails naming the stale axis
+- criterion 3: every other site type emits 1.13.2-equal JSON-LD > site-1 partner_business, site-2 review_or_comparison, site-3 info_or_blog emit identical graphs
+- criterion 3: vocabulary, validator and contract surfaces > rule 13 and Gate 8 item 6 name the related-links collection items
+- criterion 4 (cap): an update run seeds the tally from preserved files and pending candidates, skips at-cap URLs, and keeps a recorded fit verbatim
+- criterion 4: 200-HTML pages carry title, meta, headings and JSON-LD rows > title, meta description, h1 and h2 rows copy the parsed values
+- criterion 4: on agreeing inputs the new release emits 1.16.0's dist bytes > two clones, one input set: dist trees are file-for-file identical
+- criterion 4: the finished state derives the same identity and admits the handoff and repair handoffs
+- criterion 5: a drawn name never takes a later site’s configured override
+- criterion 5: looping animation held at the stated time > two captures from one build give equal tile and evidence hashes, origin-relative URLs
+- criterion 5: route and office-service rows copy plan.json; one-office routes carry office-service ids > every plan route and service row is an evidence row
+- criterion 5: without ownership the pool build writes no ownership file and the live preview draws what it drew before the leaf
+- criterion 5a: a snapshotted fitted network keeps every drawn page dilutor through an update except recorded swaps
+- criterion 5b: a legacy network update keeps its append and swap results with no artifact
+- criterion 5b: two clashing overrides halt naming both sites
+- criterion 6: carry by render key > a shared CSS change on one looked-at page carries the other; a judging-input change carries nothing
+- criterion 6: pools frozen with eligibility absent never pass as fitted, then the artifact completes the plan
+- criterion 6: the same frozen ownership with its id lists reordered gives a byte-identical plan for the same seed and --now
+- criterion 7: an earlier-renderer record keeps its renderer until the upgrade intent lists the site > recorded pin keeps output; renderer-upgrade.json re-pins and binds
+- criterion 7: clashing business_name overrides halt the plan and fail the check with need/have
+- crossing both bodies of a split step list is a blocking relation failure
+- declared spec_path absent on disk fails in preflight
+- deliverable verification is guarded by !verificationGatesFailed
+- deliverable verification remains deferred until after verification gates in the extracted flow
+- deploy binds each site's purchase-log account across all three lanes
+- deployed snapshot keeps a recorded persona through the update run
+- deploying site without pending record fails instead of blind redeploy
+- design-lane routing > the gate-written request blocks a spent carrier and a cleared repeat emits no repair then builds past the gate
+- design-phase close survives pruned handoffs > criterion 1: plan, site designs, a repair round and a zero-unit prep close on the frozen manifest
+- design-prep + evaluator + advance-phase: manifest unit is the only identity
+- design-prep attempt identities > a DONE plan-1 log raises the generation and legacy DONE site logs get cycle+revision ids pretool accepts
+- design-prep home rebind > a partial update rebinds qualifying sites outside the cycle without routing their ordinary requests
+- design-prep home rebind > an operator redesign overrides pending review or binding repairs after the rebind saves
+- design-prep rerun sequence > one two-cycle sequence: display-copy redispatch after a DONE log, pending upgrade members kept through repairs, at-target drop beside a later admission
+- design-prep site-design constraint (network-design-draw) > a partial update's network-plan spec carries every config site's constraint
+- desktop nav measure on the frozen package render > a 1.13.2 package whose desktop nav is only the closed menu measures collapsed
+- desktop nav measure on the frozen package render > an unrelated header contact list cannot replace hidden navigation
+- desktop nav measure on the frozen package render > links left of the nav container or viewport report overflow
+- dev-cf-domain-purchase/test/run-fixtures.ts routes scratch through os.tmpdir()
+- dev-lens-connector/scripts/verify-connector-fixtures.ts routes scratch through os.tmpdir()
+- dev-render-satellite e2e > --dev-source renders dist without record, ledger or audit writes
+- dev-render-satellite e2e > a body edited after its review binding halts the build naming the page and content-review, tree byte-identical
+- dev-render-satellite e2e > fixture variant assignment is honored verbatim
+- dev-render-satellite e2e > injected audit failure keeps the site-render receipt and fails network-build
+- dev-render-satellite e2e > network spread: four fixture sites render with distinct (hero, columns) pairs
+- dev-render-satellite e2e > open cycle re-renders only site-1; site-2 stays a read-only comparison peer
+- dev-render-satellite e2e > recorded renderer_version pins the site; missing frozen dir halts RENDERER_VERSION_UNAVAILABLE
+- dev-render-satellite e2e > renderer deploy preflight passes and refuses each mutated input e2e
+- dev-render-satellite e2e > renderer_upgrade intent is recorded and applied
+- dev-render-satellite e2e > renderer_upgrade migrates the assignment: removed module halts, upgrade renders
+- dev-render-satellite e2e > renders all sites, audits pass unmodified, ledger carries receipts
+- dev-render-satellite e2e > rerender is deterministic (same dist tree hash)
+- dev-render-satellite e2e > stale unbuilt assignment recovers through gate and build (criterion 3)
+- dev-render-satellite e2e > text gate: body and late-source refusals write nothing; the repaired body builds
+- dev-render-satellite e2e > upgrade recovery: file matching neither record nor target migrates per source and renders; repeat writes nothing
+- dev-render-satellite e2e > upgraded site's migrated pair is never drawn for a new site (criterion 5)
+- dilutor liveness pre-pass > criterion 5: dev_source sends no liveness request; the same URL halts audited
+- disabled config: runs no git, marks nothing, prints nothing
+- discard edge cases > discarding a site whose row is live restores the tree but leaves the row live
+- discard edge cases > discarding the last open site empties affectedSites
+- discard ledger reconcile > one mutate appends the D2 entries, moves halted to live with the reason cleared, closes only that site
+- discard restart states > a corrupted staged T is rebuilt and the run finishes clean
+- discard restore > the restored tree hashes to meta.tree_hash minus 09-maintenance, drops cycle bytes, keeps maintenance
+- disk capture refuses an encoded traversal request that escapes the dist root
+- disk capture resolves local requests without route.fetch and matches server capture
+- dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED
+- documented convert and import routes forward gate inputs and land evidence in the resolved dir
+- duplicate batch ids exit 1 naming both
+- duplicate delivery: same commitKey commits once
+- each served route carries its own static JSON-LD and no other
+- each split check is accepted only by its own empty-envelope run, in sequence
+- edited source with missing snapshot halts SNAPSHOT_SOURCE_CHANGED naming the input
+- editorial identity end-to-end > a network larger than the identity pool halts identity_pool_exhausted naming both counts
+- editorial identity end-to-end > real generator, planner, prep and repeat check over a mixed peer network
+- effort runner receipts remain checkable after exporting state and removing scratch consumers
+- emdash site fresh clone builds from committed .env.production with SITE and CF_PAGES_URL unset
+- emitted code decode > an assembly-only finding needs a record to compile
+- emitted handoff log basename equals the shared logBasename output and its date is UTC
+- end offer gone via the CLI > (unnamed)
+- end offer off_site via functions > (unnamed)
+- end offer on_site via functions > (unnamed)
+- env names come from the registry, never the label
+- every mapped route answers 200 with its own entry content
+- every page request in a live deploy run is pinned
+- evidence key > one-input changes move the key; a rerun over the same tree is identical
+- explicit --registry still wins over the shared fallback (F2)
+- export writes the package and conversion receipt with complete written_paths
+- extension_points item missing after_phase is rejected
+- extension_points item missing extension_ids is rejected
+- extracted data matches the recorded goldens and passes render coverage
+- fail-mixed-outcomes: one member's failure never masks the selected member's report > a family abort still fails a selected member that never derived
+- favicon e2e > --favicon-reassign accepts a recorded live site pinned to 1.7.0 (criterion 3)
+- favicon e2e > --favicon-reassign gives only the named site a new unused mark (criterion 4)
+- favicon e2e > --favicon-reassign of a non-target halts before any artifact write (criterion 4)
+- favicon e2e > a failed redraw halts FAVICON_RENDER_FAILED; record and dist stay unchanged (criterion 7)
+- favicon e2e > a live held site blocks its mark; an archived site's mark is released (criterion 6)
+- favicon e2e > a recorded site pinned to 1.8.4 rebuilds with its recorded favicon and passes the per-site audit (criterion 1)
+- favicon e2e > a recordless site pinned to 1.9.1 gains a recorded mark, dist favicon.png and a completed audit (criterion 1)
+- favicon e2e > a site pinned to 1.6.3 renders without favicon artifacts; the audit halts its comparison FAVICON_RECORD_MISSING (criterion 8)
+- favicon e2e > exhausted pool for a reassigned site's letter halts with no artifact writes (criterion 5)
+- favicon e2e > multiple reassignments use marks outside every held site's previous assignment
+- favicon e2e > photo-gate preview pages carry the icon link and the mark written beside them (criterion 1)
+- favicon e2e > re-render keeps record and PNG bytes after persona/tokens change; a drifting record halts FAVICON_RECORD_MISMATCH (criterion 3)
+- favicon e2e > render gives every site a recorded mark and /favicon.png link (criteria 1, 2, 10)
+- fill-local fails MANIFEST_COLLECTION_MISSING on a ghost collection
+- fill-local fills through a real local server
+- fill-local rerun publishes edited seed content to the live page
+- finalize membership checker at the CLI boundary > the recorded composer output dir with companion artifacts refuses the undeclared hero
+- first-publication holder cleanup with no cycle history does not enter deploy preflight
+- fixture network built once, cloned per run > a --seed child clones the fixture instead of rebuilding it
+- fixture package.json > dependencies equal the baseline-derived map exactly
+- fixture planning freezes bound topic facts from committed captures and preserves a staged artifact
+- fixture planning preserves a staged judgment and checks its binding and allocated URLs
+- fixture stream-contract ownership > no fixture file asserts empty stdout on a runner result
+- font gate at the browser boundary > corrupt font bytes with a matching manifest sha refuse
+- forced git failure (.git removed): prints command + exit code + stderr, work uncommitted
+- framework patch documentation stays bound to reachable lanes and snapshot update recovery
+- fresh collision retry excludes retired kept identity ids from the handoff
+- fresh plan titles home pages with the persona business_name and schema/anchors read it
+- fresh plan titles provider_review, service_city and geo_cluster pages from their source fields
+- frozen 1.10.0 sourced titles > equal titles drop the suffix; punctuated provider title renders byte-true
+- frozen 1.11.3 nav > pinned site renders section-roots-plus-About nav unchanged
+- frozen renderer persona bounds > a frozen copy with one maxLength restored halts on the long persona
+- frozen renderer persona bounds > long-input persona renders a site without PERSONA_SCHEMA_DRIFT
+- frozen renderer persona bounds > short tone_of_voice and writing_instructions still halt PERSONA_SCHEMA_DRIFT
+- full run on a real hub > (unnamed)
+- full-window stillness catches off-target writes
+- gate wiring: URL capture equals dist capture
+- gate-after-repair: a named repair clears co-attributed outside findings and records
+- gate-after-repair: surviving novel outside findings refuse without fixture changes
+- gate-route-binding build-verify recording > enabled route-bound gates ran exactly once each, in list order
+- gate-run-receipts live replay: committed receipt replays clean
+- gate: a clean rerun closes after an earlier rerun still lists repairs
+- gate: a later success of a different producer does not supersede the failed repair record
+- gate: a split-envelope repair record closes on the rerun that shared its receipt folder
+- gate: an unsplit-envelope repair record closes on the rerun that overwrote repairs.json
+- halted prep -> lane records -> unchanged state -> rerun admitted
+- handoff-schema-conformance > direct-mode + build-verify + all inputs but forms_path is refused naming forms_path
+- handoff-schema-subroutine-contracts > write-content-prep-candidate-provenance > prep handoff accepts a not-yet-written batch candidate under a trailing-slash spec_output_path
+- handoff-schema-write-destination > (unnamed)
+- happy path builds setup and fill seeds
+- happy path converts the fixture
+- hash-identical update publishes the snapshot and closes without any wrangler call
+- hook follows the published build when it breaks
+- hook pends architecture-compliance on its own functional break
+- hook pends consent-lifecycle on its own functional break
+- hook pends schema-conformance on its own functional break
+- hook pends sitemap-shape on its own functional break
+- hook state holding legacy pending-log keys loads and the keys have no effect
+- humanizer-validator/scripts/run-validator.ts --stdin routes scratch through os.tmpdir() [exit 1 on validator findings is a normal outcome; the scratch contract is what is proven]
+- identical pending new_article ideas across open sites record one slug and reject one TITLE_COLLISION
+- image evidence records size, srcset choice, lazy state, bytes and remote flags
+- index.lock: bounded retries fail with lock error, work uncommitted
+- ingest-spider-findings CLI > criterion 1: each committed bundle emits the contracted findings and is byte-identical on rerun
+- input-manifest-vocabulary > every live skill and subroutine manifest uses the shared vocabulary
+- input-manifest-vocabulary > live manifests carry no unlisted type: object inputs
+- input-manifest-vocabulary > live runner scripts carry no unlisted undeclared input reads
+- input-manifest-vocabulary > live subroutine manifests carry no unlisted required-vs-optional conflicts
+- interrupted first build resumes unfinished sites only
+- invalid log dir exits 1 before any handoff file exists (batch)
+- invalid log dir exits 1 before any handoff file exists (repair)
+- join prep refuses an emdash hub when a protected live-built route is dropped
+- joint coverage cannot certify reversed steps from partial values
+- judgment ceiling stops a third copy judgment above the session limit
+- kept site whose business_name_override differs from the recorded business_name halts
+- kept site whose recorded cell disagrees with the preview halts naming the site
+- kept site whose recorded persona does not parse halts naming the site
+- kept site with a changed temperament halts naming that site
+- kill after versions deploy reconciles the receipt with no second upload or deploy
+- kill between upload and deploy returns to prior state and deploys once
+- kit copy is byte-identical
+- kit layout ships no tracking; converted layout preserves approved markup (F4)
+- kit site builds through buildEmdashProject's real spawn and fails without the SITE injection
+- kit-smoke-check rejects duplicate resolver rows in the root index
+- label-lines header measure > criterion 3: brand never listed; #contact, external-root and Home item listed; closed group panels and rootless pages not
+- landing chain proof (producer-walk-check) > Gate 0 and Gate 12 replay against the same census; planned pages match the census
+- landing labels do not hide omitted display heading, bridge or note bodies
+- launches exactly two real Lighthouse runs across the suite (budget criterion)
+- literal pathspecs: bracket filename commits exactly the declared file
+- live repository has no unreachable declared write lanes
+- live scan probes subroutine outputs_written and blueprint literal spec paths
+- live: every shipped blueprint resolves and the walk scan reports its classes
+- live: the four skills carry no variant keyed on subroutines or target
+- liveness 503 leaves pending; a 200 rerun finishes without redeploy
+- mergeReviewFindings names the re-place route in PHOTO_REPAIR_REQUIRED
+- mergeReviewFindings photo listing > a failed review holding only a fail verdict halts PHOTO_REPAIR_REQUIRED
+- mergeReviewFindings photo listing > a page_content finding beside a photo fail on the first failed site decides
+- mergeReviewFindings photo listing > a photo halt from the first site lists a later site's fail verdict
+- mergeReviewFindings photo listing > every failed site's relevance fails and broken photos are listed one per line
+- mergeReviewFindings photo listing > the first failed site's page_content finding decides
+- mixed failure dispatches the data finding to the batch lane and the component finding to apply-change
+- nav-chrome ops measure a synthetic fixture page
+- network deploy runs the offline .bin wrangler, never PATH
+- network deploy runs the offline tool-folder wrangler, never root .bin or PATH
+- network dry-run mutates no ledger, pending record, or remote state
+- network pre-pass through the photo gate > criterion 1: fresh 5-site network spreads pairs, prepare writes no assignment, files equal renderSites output, rerun stable
+- network pre-pass through the photo gate > criterion 2: duplicate unbuilt seeds re-spread, protected holders keep and win, protected pairs halt
+- network pre-pass through the photo gate > criterion 4: built site with migrated file completes with upgrade; without upgrade halts VARIANT_ASSIGNMENT_INVALID
+- network pre-pass through the photo gate > criterion 5 gate leg: a new site never draws the upgraded site's migrated pair
+- network pre-pass through the photo gate > criterion 6: done reply omitting a placed site halts PHOTO_PLACEMENT_INVALID naming it and writes nothing
+- network-distinct-slugs F1: a fresh earlier site avoids a later affected site's recorded slug
+- network-distinct-slugs criterion 6: a repeated recorded slug keeps its page through an update cycle and swaps
+- no expert fields leaves every question_detail author an Organization without jobTitle
+- no hooks selftest file imports the browser launcher
+- no redirect map means no seed redirects
+- no selection records the whole pages directory and check flags unselected-page drift
+- no static JSON-LD emits no blocks and src-only JSON-LD is not picked
+- no-baseline cycle entry: first deploy runs the real path and closes the entry deployed
+- noindex scan root: prep records all_noindex for a real astro build in a subfolder and at the root
+- objective with newline and quote survives intact
+- offer lane byte-freeze > .claude/workspaces/landing-pages/blueprints/advertising-landing-page.md is unchanged versus main
+- offer slug builds a grouped offer collection
+- offer slug writes offer routes
+- one-client-link e2e: six-site network, mixed placements, real verify and audit
+- one-site network runs clean
+- openAdminSession two-session signCount proof
+- operator dispositions survive mixed fail without batch staging
+- operator-photos e2e > canned skip: drop folders for affected sites only; dist identical to a no-gate build
+- operator-photos e2e > canned supplied set: all four placement kinds render at targets; alt and opaque wrapper hold; second build keeps photo bytes
+- operator-photos e2e > same photo bytes on two sites fail the comparison PHOTO_HASH_SHARED naming both
+- operator-photos e2e > unresolved target halts the gate naming site, page and file
+- oversized template members[] refuses batch-lane fit with a reason= line
+- owned surfaces spawn no test files, lanes or self-test runs > no banned literal inside any spawn call
+- p12-missing-list: a waiting child absent from background_tasks still suspends the parent
+- package chrome measurement > nav-group capture opens each group and reports panel overflow and hidden links
+- package chrome measurement > package chrome measures menu, brand, fit and pinned through renderer-owned hooks
+- package merge keeps project's own tailwind version
+- package merge writes baseline tailwind when absent
+- package-era gates > criterion 2: pooled, package and package-less sites in one gate write per-lane outputs
+- page-records end-to-end (plan C9) > real chain: pools, init, plan, briefs, peer exclusion, rerun identity
+- pause persistence observes the page re-entry callback inside the window
+- pending first deployment whose Worker was never created reconciles through the recorded 10007 answer
+- pending with no deployment resets and publishes normally
+- photo gate favicon pins > a recordless site pinned to 1.9.1 gains record and PNG while a 1.6.3 pin gains none (criteria 1, 2)
+- photo gate folders and request > creates drop folders for affected sites only, writes and prints the request
+- photo gate keep reply > keep halts PHOTO_BODY_CHANGED naming site and page when an inline placement has no recorded _content_hashes entry
+- photo gate keep reply > keep halts PHOTO_BODY_CHANGED naming site, page and the done --placements route, leaves every photos.json byte-identical, and done --placements records the current hash
+- photo gate keep reply > keep halts PHOTO_ENTRY_INVALID when a placed photo file is gone
+- photo gate keep reply > keep on a site with no photos.json writes the same empty doc as skip
+- photo gate keep reply > keep on unchanged inline placements completes and writes the same photos.json doc
+- photo gate keep reply > keep with only non-inline placements on a changed body re-records _content_hashes
+- photo gate keep reply > the build halts PHOTO_PLACEMENT_STALE after an inline-placed body edit and renders after done --placements records the new hash
+- photo gate placements > halts PHOTO_ENTRY_INVALID naming site, page and file: bad entry (unsupported format)
+- photo gate placements > halts PHOTO_ENTRY_INVALID naming site, page and file: missing file
+- photo gate placements > halts PHOTO_TARGET_UNRESOLVED naming site, page and file: unresolved target
+- photo gate placements > valid canned placements write photos.json entries with _content_hashes after prepare
+- photo gate replies > done with empty folders writes empty photos.json
+- photo gate replies > skip writes empty photos.json per affected site and exits ok
+- photo-generate gate half > a generated.jpg saved under 06-images/pages/<slug>/ is accepted by --reply done --placements as a hero-image entry
+- playback-probe CLI records on a configured CHROME_PATH when PATH has no Chrome
+- pool-build negatives (plan C9 criterion 4) > combined records below summed need names file plus have plus need
+- pool-build negatives (plan C9 criterion 4) > dangling article group names the child slug and group
+- pool-build negatives (plan C9 criterion 4) > duplicate record title halts case-insensitively
+- pool-build negatives (plan C9 criterion 4) > formulaic record title builds with the hit printed as evidence
+- pool-build negatives (plan C9 criterion 4) > formulaic record title halts POOLS_SCHEMA_INVALID
+- pool-build negatives (plan C9 criterion 4) > reserved record slug halts POOLS_SCHEMA_INVALID
+- pool-build negatives (plan C9 criterion 4) > topic_hub group below minimum builds and prints its count
+- pool-build negatives (plan C9 criterion 4) > topic_hub group below minimum names group plus have plus need
+- post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url
+- post-step crashes rerun the remaining finishing steps with no second deploy
+- predeploy replan route > replan c10: a rerun after a killed writer at each write boundary recovers the same recorded plan
+- predeploy replan route > replan c11: the drop mutates only update_cycles; domains, config_hash and recorded names hold
+- predeploy replan route > replan c1: preview of an unchanged planned network reports no change and a run keeps bytes identical
+- predeploy replan route > replan c2: preview on a network holding early records lists names, addresses, pages, the content redo, waiting links and dropped records, and writes nothing
+- predeploy replan route > replan c3: the run drops every cycle record, keeps withdrawn_dilutors, replans every site and removes update-choices
+- predeploy replan route > replan c4: a withdrawn URL never lands in the fresh link pick
+- predeploy replan route > replan c5: a pool change is listed by the preview and lands under the fresh run
+- predeploy replan route > replan c6: a deployed network with no cycles refuses before any write
+- predeploy replan route > replan c7: a leftover deploy_pending.json refuses naming the deploy reconciliation
+- predeploy replan route > replan c8: a live network with an open cycle keeps the update path
+- predeploy replan route > replan c9: invalid snapshot evidence is an error, never a fresh plan
+- predeploy replan route > replan walk > replan F1: preview and design prep skip a completed operator redesign after an unchanged replan
+- predeploy replan route > replan walk > stock c4: after a fitted stock replan, forecast, content prep and build freshness redo changed pages and keep unchanged ones
+- predeploy replan route > replan walk > walk c3: after a title replan, content prep lists the changed page as unfinished and only pages whose recorded input moved
+- predeploy replan route > replan walk > walk c4: an added and a dropped page emit the added unit, delete the dropped files and re-emit the preview count
+- predeploy replan route > replan walk > walk c5: after the early-record drop, content prep emits no idea unit and no saved choice reaches a later step
+- predeploy replan route > replan walk > walk c6: a saved design is not admitted for a site whose name or page list moved, and the preview names it
+- predeploy replan route > replan walk > walk c7: a pre-replan build is refused naming the changed input, and a no-change replan keeps it valid
+- preflight failure keeps 09-deploy and the recorded deploy log path in place
+- preflight failure on a live redeploy returns the site to live
+- prep review files leave the consumer build output unchanged
+- pretool-skill-write-destination > (unnamed)
+- print-plan builds the recorded research inputs before planning
+- private browser boundary > a held font check and a finished font check both deliver their own verdict
+- private browser boundary > after a font check ends its private browser and runtime are gone; the version read cleans up the same way
+- private browser boundary > the private launch picks CDP_BROWSER_BINARY, then CHROME_PATH, then the pinned Chromium — never PATH — and chromeVersion is its --version
+- production blueprint checkpoint cadence matches the reviewed exact sets
+- project_binding naming an undeclared binding is rejected
+- project_binding without bindings is rejected
+- proof CLI preserves operator trust for a clean untrusted source
+- proof CLI preserves operator trust for a dirty source
+- proposal boundary (criteria 2-6) > a committed refresh inside the cap is refused RECENCY_VIOLATION
+- proposal boundary (criteria 2-6) > banned and sibling domains refused
+- proposal boundary (criteria 2-6) > mismatched site set fails PROPOSAL_SITE_MISMATCH
+- public resolution fails certificate for expired and untrusted certs via real TLS
+- public resolution fails http when TLS verifies but a route fails
+- pull, evidence, finalize and a reused-only second pull on committed recordings
+- r2b hero top-level heading plans applies and proves on served home
+- real capture persists missing-menu failure and its screenshot
+- real gate list runs the full enabled set on direct build-verify
+- real gate list runs the full enabled set on direct default
+- real gate list runs the full enabled set on direct page-assembly-finalize
+- real recorded background controls must be reachable to prove visitor pause
+- recapture checks changed package fonts even when a recording trio exists
+- reconcile of an activated pending is stopped by the URL smoke before live
+- record reads survive reconcile --add and a later write-batch repair
+- recorded URL components halt the plan before writing artifacts
+- recorded cadence chain replay (criterion 7) > the recorded proposal commits through the real engine and real ledger consumers
+- recorded provenance replays without its original Git object and still rejects epilogue drift
+- recorded replay > both audited chain passes replay the committed set without live tools
+- recorded skill source replays in a fresh shallow checkout without the source commit
+- recorded-fit-pages > criterion 3d: build-pools --check on adequate pools binds the recorded verdict
+- recorded-fit-pages > criterion 5: a fresh plan refuses a fit bound to other pages
+- recorded-id first publication reconciles; unrecorded resets and redeploys; foreign recorded id halts UNRESOLVED
+- recorded-pair-rederive > criterion 1: a cycle-free rerun on an unchanged recorded network leaves every pair byte-identical under a different --now
+- recorded-pair-rederive > criterion 2: a provider_review change rebuilds only the semantically changed pair and preserves the others byte-identical
+- recorded-pair-rederive > criterion 3: a recorded pair holding an outdated client target is rebuilt to the effective client_target_url with slugs unchanged
+- recorded-pair-rederive > criterion 4: a rerun whose fit lacks eligibility for a drawn page halts the existing refusal before any rename and records no completed entry
+- redeploy deploys only the open-cycle site via tagged versions; peers byte-unchanged
+- reject 0.4.0 branch (criteria 3-5) > a crafted intent plus first-site-discarded plus deleted-envelope state reruns without the evidence check and discards only the second site
+- reject 0.4.0 branch (criteria 3-5) > all-open reject returns reenter null
+- reject 0.4.0 branch (criteria 3-5) > whole-network reject on 0.4.0 records an intent over all open sites and returns reenter review-prep (L1)
+- reject on a no-baseline cycle entry (criterion 6) > a named open site with the never-deployed baseline form halts; it is never discarded
+- release build drops the scoreboard folder > a release tree ships no verification reference to the dropped scoreboard and its cheap lane executes
+- remote pinned crawl keeps the HTTPS hostname through curl
+- render fails for skill without batch frontmatter
+- render fails for slot name without batch
+- render fails when handoff file is malformed
+- render fails when handoff file is missing
+- render fails when worker body has two inject lines
+- render fails when worker body has zero inject lines
+- render fails when worker page lines are not 1..10 ascending
+- render.js prepare mode > writes tokens, assignment and a no-photo preview per slug
+- rendered batch worker carries the body-link sentinel rule
+- repair B-F5 accepts the actual current static kit layout
+- repair chunks entries in file order within each group and never mixes groups
+- repair emits repair units with extra keys passed through
+- repair entries require unit_id and last-batch failure leaves nothing
+- repair entry missing path is rejected at the envelope boundary
+- repair entry preserves spec_path and extra fields with repo-rooted path
+- repair fails on an unknown batch worker naming the skill
+- repair handoff carries scratch_dir for its own id and validates
+- repair proceeds past the gate-log rule for a DONE, complete log whose only halt text is prose (halt-line-signal criterion 3)
+- repair refuses a stale envelope against a newer gate handoff even though the old log is valid
+- repair rejects a kind-less entry at the envelope boundary
+- repair stages each call from a frozen per-call envelope copy
+- repair still emits a unit whose output file exists on disk
+- repair unit missing spec_path fails in preflight
+- replan F1: a live update rerun preserves its pending dilutor choice
+- replan F2: a refused preview preserves the ledger and network bytes
+- replan F3: content redo uses the proposed added and dropped pages
+- replan F4: preview lists proposed pages awaiting fit without allocating stale links
+- replan F5: preview exposes identity, redo sizes and empty dropped site records
+- replan-fit-selection > criterion 1+5: plan selection binds emitted pages with final titles, the gate accepts them and refuses recorded-only evidence on the pages axis
+- replan-fit-selection > criterion 2: the default selection binds the recorded pages, loadSwapContext accepts recorded evidence and refuses the prospective binding
+- replan-fit-selection > criterion 3: unchanged prospective pages equal the recorded binding and the plan-selection checks pass without rewriting evidence
+- replan-fit-selection > criterion 4: a failed prospective draw halts the plan-selection preview and check naming the site, while the default preview keeps the recorded pages
+- replan-fit-selection > criterion 6: an abandoned replan regenerates recorded evidence the recorded consumers accept, without touching the saved sitemaps
+- replan-fit-selection > recorded-pair-rederive criterion 5: a plan-selection dilutor-fit freeze then network-plan rebuilds pairs over the emitted review-site sitemaps
+- replay-injection matches and leaves no temp file (criterion 7)
+- repo provisioning prefers matching ambient transport while REST keeps the API token
+- repo provisioning refuses user-owner create when the token user differs
+- republished live site with changed dist deploys through the live cycle branch
+- required gallery images cannot have blank media targets
+- rerun skips sites already deployed at their current dist hash
+- rerunning conversion accepts a Worker policy refreshed by the CSP writer
+- rerunning on converted output succeeds (F9)
+- resume > (unnamed)
+- resume > a receipt id the site no longer returns stops with RECEIPT_DRIFT and creates nothing
+- resume > an entry on the hub that the receipt does not record stops with ENTRY_ID_CONFLICT
+- resume > stopping after draft_entry and resuming creates no second block type, collection or entry
+- resume from a stopped run > (unnamed)
+- reuse: checker, helper, static server or mockup-types code changes rerun every sampled page
+- review_only and missing-path selection unchanged
+- review_only unit with existing artifact passes with repo-rooted path
+- review_only unit with missing artifact fails in preflight
+- root-routes fixture crawls clean in production under offer conversion
+- root-state-guard > absent sentinel remains absent when child leaves it unchanged
+- root-state-guard > child cwd remains the repository while the guarded root comes from CLAUDE_PROJECT_DIR
+- root-state-guard > child nonzero plus sentinel mutation reports both facts once
+- root-state-guard > deleted sentinel fails without recreating it
+- root-state-guard > destructive child fails both guarded public package entry points
+- root-state-guard > guard run sweeps a free lane under the sandboxed proof-34b parent
+- root-state-guard > materialized sentinel fails without deleting it
+- root-state-guard > modified sentinel fails without restoring original bytes
+- root-state-guard > parallel --no-exit-on-error waits for slow child and preserves failing exit code
+- root-state-guard > present sentinel remains byte-identical when child leaves it unchanged
+- root-state-guard > spawn error is reported after unchanged-state comparison
+- root-state-guard > terminated child mutation reports state drift and the normalized child outcome once
+- root-state-guard > unchanged child nonzero status is preserved
+- root-state-guard > unchanged terminated child preserves the direct normalized outcome
+- root-state-guard > worktree guard sweeps shared lanes and preserves a held shared lane
+- root-state-guard > zero-byte present sentinel is distinct from absence and changed bytes
+- route-buckets conversion writes the handler, removes rest files, keeps the prerendered storefront file and writes the record
+- route-buckets legacy fixture keeps today's routes and writes dir-parent record rows
+- route-families adapts a kept static route listed in .page-map.json
+- route-families build-seed keeps SSR family out of seeds
+- route-families keeps an SSR family route byte-unchanged with no collection
+- route-families repair A-F2 reruns an adapted kept static route
+- route-families repair B-F1 reruns its own offer routes and still rejects changed output
+- run-effort-guard-live: caller --scratch-root keeps consumers verbatim after nonzero stub exits
+- run-effort-guard-live: nonzero stub exits still record receipts, export .spec, and remove the owned root
+- run-network failed log resolves FAILED through the dispatch-context reader
+- run-network log resolves DONE through the dispatch-context reader
+- runDesignPhase writes design-step rows through its batch callback while the phase is still open
+- satellite lane rerun on a built network > edited body blocks assemble, refreshed evidence converges, finalize and verify pass
+- satellite record --units stores the scope and every body hash; check reports an out-of-scope edit and passes an in-scope edit
+- satellite record keeps the prior fixture when the verifier exits nonzero
+- satellite-network deploys every domain-ready affected site in order and renders STATUS
+- scan-kind-warning > (unnamed)
+- scratch-root inventory > no scratch root reachable from framework:verify:core or hooks:selftest is anchored inside the checkout
+- scriptless-menu upgrade path > a renderer_upgrade intent moves a recorded site to the new version and leaves the unlisted pinned
+- scroll-0 evidence is identical with and without card measurement
+- scrolled tiles cover a smooth-scrolling page at both widths
+- secondary pages require the metadata consumed by their prose layout
+- section vocabulary field roles > component_props keys match the D3 role table per role
+- section vocabulary field roles > no entry carries extractor_projection or blocks paths
+- security.headers entries merge into the baseline map, including x-robots-tag
+- sender name and admin siteName fill from the site title, including $&, across reruns
+- seo-spider blueprint and subroutine contracts > technical SEO skill defines the setup and crawl scopes used by the seo blueprint
+- serveMediaRange streams a late window and cancels the source before it ends
+- served proof polls canonical every 2s and needs single poll pass
+- session limit trips on a copy judgment over the limit
+- session limit trips on a create batch over the limit
+- session limit trips on a repair batch over the limit
+- session-ended close refuses when a new file lands under a declared directory mid-window
+- session-ended close refuses while a launched shell output file is held
+- session-ended close retains an unclaimed worker shell proof across pruning
+- setup not complete > SETUP_NOT_COMPLETE on a real hub whose setup was never claimed
+- shared .spec registry resolves without --registry (F2)
+- shared H3 slices reject split steps rendered in reverse order
+- shipped unit-execution catalog remains 74 lane-shaped entries
+- simple_banner fixture converts with banner preserved and all gates green
+- site nav routes > every dist page emits the chrome.json nav_routes selection in order
+- site-design chain stages > a broken fixture package halts the chain at chain-per-site-design-check
+- site-design chain stages > a missing copied package fails at the real save-check stage
+- site-design chain stages > the site-render stage builds audited package dists for both sites
+- site-design chain stages > the two stages run in order and pass on the committed packages
+- sitemap.xml lists the served indexable entry routes plus the retained static routes
+- sites omitting client_target_url fall back to primary_site and identity stays on primary_site
+- skill-completion wraps commitStepOutputs in a fail-open boundary
+- skill-completion.ts consumes verification before core progression dispatch
+- skills-typecheck-switch > the fixed-list lesson is retired and its history records Applied
+- skip-liveness halt rerun performs liveness without the flag and re-halts with it
+- source-backed blocks must fit the actual array Props
+- spaced root: batch-lane stdout is one bare absolute handoff path per line
+- spam-signal detection list (spam-list-markdown) > the four backlink checks pass on an isolated copy whose spam-signal kits are CRLF
+- spawned validator honors TAMDOMA_TEST_SPEC_ROOT sandbox
+- spine exits 1 naming the conversion stage on a broken fill seed
+- spine runs four stages with real and recorded modes and leaves the committed fixture identical
+- split checks share one logs folder with distinct run dirs
+- split phase and resumed redispatch run the same full enabled set
+- split step certification follows title then body regardless of JSON key order
+- stage 10: repair dispatch carries schema_facts > a failing planned route emits a repair handoff carrying that route facts
+- stage 10: repair dispatch carries schema_facts > a real gate failure on drain-cleaning feeds emit and repair with schema_facts
+- stage 2: phrases > Buffalo market regions: the office-city region is no longer refused, a null-volume tie picks the first covering region in record order [mr-c1][mr-c3][mr-c5]
+- stage 2: phrases > each written file with one unknown key is refused naming the file and keyword research; vendor answer keys stay open; an old-shape phrases.yaml is refused [kig-c11]
+- stage 4: write > satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed) > (a) real prepare-briefs on the seed reproduces the recorded briefs
+- stage 6: emdash worker responses carry the compiled CSP > a redirect response carries Content-Security-Policy equal to the policy header
+- stage 6: wireframes > [wf-c14] two offices sharing a stem: each page brief names only its own read and its own office records, a stale office stops assembly naming plan-units.ts, and an <office> stem ref resolves per office
+- stage 6: wireframes > [wf-p3] the gate accepts a punished drop or ban naming a real read, topic and reason whatever the share, and refuses a missing one (criterion 2)
+- stale populated build beside the published build keeps the hook green
+- startLocalEmDash listens on the requested origin when the project already has a server
+- startLocalEmDash rejects a start that dies before listen
+- startLocalEmDash rejects at its deadline and leaves no child on the port
+- startLocalEmDash resolves a start slower than 30 s and stop leaves no server
+- startLocalEmDash resolves after listen on 127.0.0.1 and localhost
+- static pages and the offer route answer as before
+- subject_identity rides manifest (create) and repairs envelope (repair) into emitted handoffs
+- successful composition capture reports evidence that survives disposal
+- sync binds status to the enclosing - unit_id: item, not parsed order
+- sync marks units from the outcome store and never emits in_progress
+- sync rewrites only status and updated lines
+- t1b-subagentstop: a worker terminal stop executes no gate script
+- t9-selector: recordless recovery names and accepts the retained selector
+- targeted rerun keeps conversion removals in the receipt
+- ten-site config with five client_target_url values routes every site to its own target
+- test-satellite-network-blueprint.ts routes scratch through os.tmpdir()
+- the CLI applies the same blueprint scope as the import builder
+- the CLI entry exits 1 with the typed error on a halt
+- the CLI entry runs a full plan and exits 0
+- the create-only window closes with the dispatch
+- the dispose witness removes its scratch after reporting the deliberate leftover
+- the named install command installs the real 4.54.0 pin from another directory
+- the recorded-pass chain test enforces its measured deadline
+- the review lane, writing brief, batch step and prep carry the new rules > the batch page-unit step places the sentinel by the writing brief rule
+- the setup-produced run folder binds through the pull and analysis handoffs
+- the storefront rest file serves /products/skillet from its kept static route
+- thin rendering: stacked notes share one surface > adjacent note roots collapse padding and unify onto canvas; own-form trust keeps its surface
+- thin rendering: static dist HTML > the empty member renders empty thin roots for faq, features and trust, each on its own data-section root
+- thin rendering: static dist HTML > the full member renders no thin root at all
+- thin rendering: static dist HTML > the prose member keeps data-state but drops the note marker on the prose root
+- thin rendering: static dist HTML > the single member collapses its faq into the note form on the faq root, and its features thin root holds heading, intro and item text
+- thin-state-in-capture: data-state in the signature and the cover union > the measured signature records data-state; absent or empty records no state key (criteria 1+2)
+- two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical
+- two contexts on the shared browser cannot see each other's cookies, storage or service workers
+- two local_qa sites draw disjoint QA identities against each other and a staged peer, reruns byte-identical
+- two same-sized images swapped fails image-digest
+- two-city network: every affected site gets all eight files and the ledger entry shape holds
+- unchanged inputs on a fully recorded live site take the normal finish with no reset
+- unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE
+- unrelated active version halts DEPLOY_RECONCILE_UNRELATED_VERSION naming both ids
+- update replay first-build planning refuses a missing research judgment without synthesizing one
+- update where a fresh site precedes a kept site never draws the kept identity
+- uppercase/underscore id-prefix produces a lane-valid dated basename (batch)
+- uppercase/underscore id-prefix produces a lane-valid dated basename (repair)
+- usage refusal for --grant fixture-weave re-record under the 2026-11-11 operator grant --units site-3/our-story --max-sessions -1 exits 2, builds nothing and leaves the fixture
+- usage refusal for --grant fixture-weave re-record under the 2026-11-11 operator grant --units site-3/our-story --max-sessions 25 exits 2, builds nothing and leaves the fixture
+- v2 close order at 10 sites (one batch) > manifest, completion and gate closes land on network-human-gate
+- v2 close order at 11 sites (two batches) > the same order holds with two batch records per manifest
+- verify-aliases > framework:verify closure preserves fast steps, base verify files and base verify names
+- verify-closures reads one relative path under each root for the entry that routes there
+- verify-closures refuses a mockup content closure without --content-dir, naming the flag
+- verify-closures refuses a writer path that escapes the content root before reading it
+- verify-closures reports a writer file that lacks the applied text as unsubstantiated
+- verify-closures substantiates a mockup content closure checked under both roots
+- website metadata suffix > an edit that changes only a writer note after the delimiter is clean
+- working-title-name > C1: a fresh no-override network plans each site under its working_title through persona, sitemap and schema
+- working-title-name > C2: business_name_override still wins over the working_title
+- working-title-name > C4: a pre-cycle replan keeps a recorded persona name over the title
+- working-title-name > C4: an update-cycle site with an artifact persona and no snapshot keeps its recorded name over an edited title
+- working-title-name > C5: a cycle-free legacy ledger draws for a clashing title, keeps the earlier title and logs why
+- working-title-name > C5: a cycle-free legacy ledger draws for a failing title and logs why
+- working-title-name > C5: a ledger-less preview draws for failing or clashing titles and never halts on a name
+- working-title-name > C5: an update-cycle site whose title clashes with a peer’s recorded name fails naming both and the rule
+- working-title-name > C5: an update-cycle site with no recorded persona and a failing title fails naming the site, the title and the rule
+- working-title-name > C5: titles are reserved before any draw, so a draw never takes a later site’s title
+- write-profile reads the build profile from dist-static when both trees exist
+
+## Unmatched titles with an owned-file log hint
+
+- analytics config contracts hold | .claude/hooks/tests/handoff.test.ts
+- effort runner receipts remain checkable after exporting state and removing scratch consumers | .claude/hooks/tests/temp-project-root.test.ts
+- handoff-schema-conformance > direct-mode + build-verify + all inputs but forms_path is refused naming forms_path | .claude/hooks/tests/blueprint-resolution.test.ts
+- handoff-schema-write-destination > (unnamed) | .claude/hooks/tests/handoff.test.ts
+- print-plan builds the recorded research inputs before planning | .claude/hooks/tests/handoff.test.ts
+- proof CLI preserves operator trust for a clean untrusted source | .claude/hooks/tests/handoff.test.ts
+- proof CLI preserves operator trust for a dirty source | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > absent sentinel remains absent when child leaves it unchanged | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > child cwd remains the repository while the guarded root comes from CLAUDE_PROJECT_DIR | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > child nonzero plus sentinel mutation reports both facts once | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > deleted sentinel fails without recreating it | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > destructive child fails both guarded public package entry points | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > guard run sweeps a free lane under the sandboxed proof-34b parent | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > materialized sentinel fails without deleting it | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > modified sentinel fails without restoring original bytes | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > parallel --no-exit-on-error waits for slow child and preserves failing exit code | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > present sentinel remains byte-identical when child leaves it unchanged | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > spawn error is reported after unchanged-state comparison | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > terminated child mutation reports state drift and the normalized child outcome once | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > unchanged child nonzero status is preserved | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > unchanged terminated child preserves the direct normalized outcome | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > worktree guard sweeps shared lanes and preserves a held shared lane | .claude/hooks/tests/handoff.test.ts
+- root-state-guard > zero-byte present sentinel is distinct from absence and changed bytes | .claude/hooks/tests/handoff.test.ts
+- satellite record keeps the prior fixture when the verifier exits nonzero | .claude/hooks/tests/temp-project-root.test.ts
+- session-ended close refuses when a new file lands under a declared directory mid-window | .claude/hooks/tests/effort-preflight.test.ts
+- skills-typecheck-switch > the fixed-list lesson is retired and its history records Applied | .claude/hooks/tests/effort-preflight.test.ts, .claude/hooks/tests/formspark-offer-path.test.ts, .claude/hooks/tests/run-manifest-validator.test.ts
+- successful composition capture reports evidence that survives disposal | .claude/hooks/tests/handoff.test.ts
+- verify-aliases > framework:verify closure preserves fast steps, base verify files and base verify names | .claude/hooks/tests/blueprint-resolution.test.ts, .claude/hooks/tests/effort-preflight.test.ts, .claude/hooks/tests/handoff.test.ts

@@ -1,0 +1,18 @@
+# file: .claude/hooks/tests/handoff-fit.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/handoff-fit.test.ts:
+(pass) oversize handoff file refuses with reason=handoff-over-limit [9.76ms]
+(pass) slot invocation routes through buildSlotRender: render failure lands verbatim [0.58ms]
+(pass) slot invocation with a renderable worker passes [0.80ms]
+(pass) small valid write-batch handoff stays valid with a handoffPath [0.52ms]
+(pass) no handoffPath in context skips the fit step [0.45ms]
+(pass) a handoff with existing errors skips the fit step [0.47ms]
+(pass) foreign CLAUDE_PROJECT_DIR skips the fit step [1.60ms]
+
+ 7 pass
+ 0 fail
+ 14 expect() calls
+Ran 7 tests across 1 file. [172.00ms]

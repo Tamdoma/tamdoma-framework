@@ -1,0 +1,65 @@
+{
+  "head": "85126f39d4230abdb2e651ef355484d32e741dcd",
+  "fixtures_restored_from": "6d6d14c107b41d32a6f3597e40fb9c8248e8972d",
+  "fixture_files_restored_then_removed": 32,
+  "readers": [
+    {
+      "file": ".claude/hooks/tests/context-delivery.test.ts",
+      "before-fixed": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-reader-before-fixed-context-delivery-1796605731879-501962.log",
+        "counts": {
+          "pass": 30,
+          "fail": 0
+        },
+        "expect": 79
+      },
+      "after": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-reader-after-context-delivery-1796605787985-513854.log",
+        "counts": {
+          "pass": 30,
+          "fail": 0
+        },
+        "expect": 79
+      }
+    },
+    {
+      "file": ".claude/hooks/tests/video-intake-recordings.test.ts",
+      "before-fixed": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-reader-before-fixed-video-intake-recordings-1796605732141-502052.log",
+        "counts": {
+          "pass": 2,
+          "fail": 0
+        },
+        "expect": 13
+      },
+      "after": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-reader-after-video-intake-recordings-1796605788268-514003.log",
+        "counts": {
+          "pass": 2,
+          "fail": 0
+        },
+        "expect": 13
+      }
+    },
+    {
+      "file": ".claude/hooks/tests/video-intake-optimizer.test.ts",
+      "before-fixed": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-reader-before-fixed-video-intake-optimizer-1796605733820-502486.log",
+        "counts": {
+          "pass": 25,
+          "fail": 0
+        },
+        "expect": 216
+      },
+      "after": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-reader-after-video-intake-optimizer-1796605789999-514566.log",
+        "counts": {
+          "pass": 25,
+          "fail": 0
+        },
+        "expect": 216
+      }
+    }
+  ],
+  "heavy_waiver": ".claude/hooks/tests/media-intake-spine.test.ts builds a site; not run or filtered, per the plan Implementation notes and heavy-out list"
+}

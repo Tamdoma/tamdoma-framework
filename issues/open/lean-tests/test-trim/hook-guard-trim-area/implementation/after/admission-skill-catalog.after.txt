@@ -1,0 +1,12 @@
+# file: .claude/hooks/tests/admission-skill-catalog.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/admission-skill-catalog.test.ts:
+(pass) catalog discovery (criterion 2) > finds the same SKILL.md set the base walk finds on the fixture tree [15.66ms]
+
+ 1 pass
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [29.00ms]

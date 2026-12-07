@@ -1,0 +1,20 @@
+# file: .claude/hooks/tests/unit-execution-lanes.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+Unit Execution Lane Tests
+================================
+
+
+.claude/hooks/tests/unit-execution-lanes.test.ts:
+(pass) unit_execution lanes allow: arch-create-wireframe [0.16ms]
+(pass) unit_execution lanes allow: design-create-compositions
+(pass) unit_execution lanes allow: design-create-mockup
+(pass) unit_execution lanes allow: test-audit-deliverable
+(pass) unit_execution lanes allow: test-audit-technical-seo
+(pass) unit_execution lanes allow: write-content
+
+ 6 pass
+ 0 fail
+ 17 expect() calls
+Ran 6 tests across 1 file. [25.00ms]

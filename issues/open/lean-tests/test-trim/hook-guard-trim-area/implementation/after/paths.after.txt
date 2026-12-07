@@ -1,0 +1,28 @@
+# file: .claude/hooks/tests/paths.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+Workspace Path Helper Tests
+==================================================
+
+.claude/hooks/tests/paths.test.ts:
+(pass) workspace-paths > activeWorkspace returns null for empty workspace field [1.23ms]
+(pass) workspace-paths > activeWorkspace returns null when workspace field is missing [0.08ms]
+(pass) workspace-paths > activeWorkspace returns null when state.md is missing [0.03ms]
+(pass) workspace-paths > activeWorkspace returns workspace name when set [0.09ms]
+(pass) workspace-paths > activeWorkspace warns once per cached malformed state read [0.20ms]
+(pass) workspace-paths > isWorkspaceScoped returns false when no workspace is active [0.07ms]
+(pass) workspace-paths > isWorkspaceScoped returns true when workspace is active [0.04ms]
+(pass) workspace-paths > specPath resolves inside the active workspace runtime directory [0.07ms]
+(pass) workspace-paths > specPath falls back to root .spec when no workspace is active [0.09ms]
+(pass) workspace-paths > rootSpecPath always stays rooted at the repo control plane [0.01ms]
+(pass) workspace-paths > activeWorkspace reads only the root bootstrap sentinel [0.11ms]
+(pass) workspace-paths > resolveRepoPathField resolves marker-root canonical paths under repo root [1.30ms]
+(pass) workspace-paths > resolveRepoPathField resolves bare repo-relative paths under repo root [0.04ms]
+(pass) workspace-paths > resolveRepoPathField preserves genuine absolute paths [0.07ms]
+
+ 14 pass
+ 0 fail
+ 24 expect() calls
+Ran 14 tests across 1 file. [12.00ms]

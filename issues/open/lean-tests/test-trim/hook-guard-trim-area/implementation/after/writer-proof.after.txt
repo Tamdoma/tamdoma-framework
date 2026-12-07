@@ -1,0 +1,14 @@
+# file: .claude/hooks/tests/writer-proof.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/writer-proof.test.ts:
+(pass) writer output structures > repair page carries price, spec, feature, gallery and link structures [1.36ms]
+(pass) writer output structures > plans page carries tiers, matrix, lists and links [0.42ms]
+(pass) page-map writer unit_id contract > writer refuses a binding missing unit_id and copies a present one [26.93ms]
+
+ 3 pass
+ 0 fail
+ 16 expect() calls
+Ran 3 tests across 1 file. [110.00ms]

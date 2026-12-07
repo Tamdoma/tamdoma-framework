@@ -1,0 +1,23 @@
+# file: .claude/hooks/tests/halt-signal.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/halt-signal.test.ts:
+(pass) the #545 prose reply is no signal [0.19ms]
+(pass) a HALT: line at line start is a halt carrying the raw line [0.03ms]
+(pass) a lowercase halt: at a line start is no signal
+(pass) a whole status: failed line is a failed signal [0.02ms]
+(pass) status: failed trims surrounding whitespace and case
+(pass) a halt wins over an earlier status: failed line; the earliest match returns [0.01ms]
+(pass) .claude/hooks/posttool/skill-completion.ts keeps no HALT or status-failed regex of its own [1.06ms]
+(pass) .claude/hooks/posttool/posttool-core.ts keeps no HALT or status-failed regex of its own [0.51ms]
+(pass) .claude/skills/_shared/scripts/batch-lane.ts keeps no HALT or status-failed regex of its own [0.53ms]
+(pass) .claude/workflow/scripts/lib/satellite-trial-ledger.ts keeps no HALT or status-failed regex of its own [0.16ms]
+(pass) .claude/skills/test-audit-satellite-network/test/run-fixtures.ts keeps no HALT or status-failed regex of its own [2.18ms]
+(pass) the trial ledger keeps only its status: partial and result: FAILED|PARTIAL branch [0.12ms]
+
+ 12 pass
+ 0 fail
+ 15 expect() calls
+Ran 12 tests across 1 file. [14.00ms]

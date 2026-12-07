@@ -1,0 +1,21 @@
+# file: .claude/hooks/tests/temp-project-root.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/temp-project-root.test.ts:
+(pass) cleanup restores an originally absent project root and is idempotent [0.20ms]
+(pass) cleanup restores an originally present project root [0.05ms]
+(pass) a case that throws after binding a root leaves env changed [0.03ms]
+(pass) the case after a throw starts from the per-case baseline [0.02ms]
+(pass) a case that never calls cleanup leaves its root bound with a fresh workspace selection [1.03ms]
+(pass) the case after a missing cleanup starts from the baseline and a late cleanup leaves its root alone [0.17ms]
+(pass) a scope root bound before its cases (file-scope shape) > a per-case root inside the scope root restores the scope root [0.02ms]
+(pass) a scope root bound before its cases (file-scope shape) > the next case in the scope still starts inside the scope root
+(pass) after the scope root cleans up, env is back to the file baseline
+(pass) a plain bun --preload process loads the preload and removes its spec root on exit [10.81ms]
+
+ 10 pass
+ 0 fail
+ 31 expect() calls
+Ran 10 tests across 1 file. [21.00ms]

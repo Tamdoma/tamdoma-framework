@@ -1,0 +1,13 @@
+# file: .claude/hooks/tests/video-intake-recordings.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/video-intake-recordings.test.ts:
+(pass) video-intake recordings > judge seam replays the recorded verdicts > quality-acceptable verdict produces a map entry carrying the recording [120.01ms]
+(pass) video-intake recordings > judge seam replays the recorded verdicts > quality-degraded verdict holds the use and no output remains [89.76ms]
+
+ 2 pass
+ 0 fail
+ 13 expect() calls
+Ran 2 tests across 1 file. [241.00ms]

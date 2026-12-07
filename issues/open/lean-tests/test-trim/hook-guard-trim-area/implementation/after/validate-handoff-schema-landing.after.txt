@@ -1,0 +1,14 @@
+# file: .claude/hooks/tests/validate-handoff-schema-landing.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/validate-handoff-schema-landing.test.ts:
+(pass) landing: true is valid [13.61ms]
+(pass) absent landing is valid [0.39ms]
+(pass) landing: "yes" is invalid with a boolean type error [3.14ms]
+
+ 3 pass
+ 0 fail
+ 6 expect() calls
+Ran 3 tests across 1 file. [108.00ms]

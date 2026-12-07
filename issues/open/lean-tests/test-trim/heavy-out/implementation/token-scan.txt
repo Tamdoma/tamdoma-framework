@@ -1,0 +1,795 @@
+== .claude/hooks/tests/browser-default-chain.test.ts [light]
+  52: [BLEPSIS] /connector entrypoint mismatch: expected blepsis, got/
+== .claude/hooks/tests/browser-policy-hooks.test.ts [light]
+  94: [BLEPSIS] expect(result.stderr.includes('`blepsis <op>`'), cases.blockedSkill).toBe(true);
+== .claude/hooks/tests/build-routes.test.ts [heavy]
+  12: [ASTRO-RUN] * - Criterion 3 (behavior): a real astro build over a scratch site whose route
+  33: [ASTRO-BIN] const ASTRO_MJS: string = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
+  179: [ASTRO-RUN] if (build.status !== 0) throw new Error('astro build failed: ' + build.stderr + build.stdout);
+  197: [ASTRO-RUN] test('astro build emits each member at its exact IA route with its own family output', () => {
+== .claude/hooks/tests/client-handover.test.ts [heavy]
+  78: [BUN-SERVE] const server = Bun.serve({
+  169: [WRANGLER] 'site/wrangler.jsonc': `{
+  437: [WRANGLER] 'astro.config.mjs', 'package.json', 'bun.lock', 'tsconfig.json', 'wrangler.jsonc',
+== .claude/hooks/tests/composition-spine.test.ts [heavy]
+  1584: [ASTRO-RUN] // The real astro build runs once per process; the red lane mutates a copy of
+  1588: [ASTRO-BIN] const ASTRO_MJS = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
+  1643: [ASTRO-RUN] throw new Error('astro build failed: ' + (build.stderr ?? '') + (build.stdout ?? ''));
+  1760: [ASTRO-RUN] test('real astro build emits both service pages', () => {
+== .claude/hooks/tests/csp-spine.test.ts [heavy]
+  39: [ASTRO-RUN] * No network in the test itself: astro build uses the fixture's installed
+  218: [ASTRO-RUN] // Builds the fixture site (writes policy + headers first, then astro build).
+  505: [ASTRO-RUN] describe('stage 4: fixture astro build ships the written policy', () => {
+== .claude/hooks/tests/default-browser-policy.test.ts [heavy]
+  79: [PLAYWRIGHT] test('playwright control code outside the documented exception still violates', () => {
+  83: [PLAYWRIGHT] fs.copyFileSync(path.join(__dirname, 'fixtures', 'browser-policy', 'copycat-playwright.js'), target);
+  87: [PLAYWRIGHT] `expected copycat playwright file flagged; got ${JSON.stringify(result.violations)}`).toBe(true);
+== .claude/hooks/tests/media-intake-spine.test.ts [light]
+  1260: [ASTRO-RUN] // (never the repo's own tree), and a real astro build proves the mapped
+  1385: [ASTRO-RUN] test('map, publish, check and the offer lane run real; astro build proves dist bytes', async () => {
+  1464: [ASTRO-BIN] [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
+  1467: [ASTRO-RUN] expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
+  1508: [ASTRO-RUN] // rewrite the data value, and the astro build consumes the published url.
+  1552: [ASTRO-BIN] [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
+  1555: [ASTRO-RUN] expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
+== .claude/hooks/tests/page-data-annotations-dispatch.test.ts [light]
+  269: [ASTRO-BIN/ASTRO-REF] scripts: { build: 'node node_modules/astro/bin/astro.mjs build' },
+== .claude/hooks/tests/page-data-build-entry.test.ts [light]
+  366: [ASTRO-BIN/ASTRO-REF] scripts: { build: 'node node_modules/astro/bin/astro.mjs build' },
+  553: [ASTRO-RUN] expect(fs.existsSync(headers), 'dist/_headers missing - write-policy did not run before astro build').toBe(true);
+== .claude/hooks/tests/page-map-bindings.test.ts [light]
+  19: [ASTRO-RUN] *   unit ids and fail. A real astro build of a fixture with such a pair
+  36: [ASTRO-BIN/ASTRO-REF] const ASTRO_MJS: string = path.join(repoRoot, 'node_modules/astro/bin/astro.mjs');
+  141: [ASTRO-RUN] describe('criterion 4: astro build exits non-zero on a colliding pair', () => {
+  142: [ASTRO-RUN] test('a real astro build of a fixture with a colliding pair exits non-zero', () => {
+== .claude/hooks/tests/port-contract.test.ts [heavy]
+  13: [PLAYWRIGHT] ['.claude/skills/dev-build-astro/test/mpa-navigation/playwright.config.ts', 'MPA_BASE_URL', /:4333\b/],
+  14: [PLAYWRIGHT] ['.claude/skills/dev-build-astro/test/lead-trigger/playwright.config.ts', 'LEAD_BASE_URL', /:4334\b/],
+  15: [PLAYWRIGHT] ['.claude/skills/dev-build-astro/test/hero-small-h1/playwright.config.ts', 'HERO_BASE_URL', /:4335\b/],
+  16: [PLAYWRIGHT] ['.claude/skills/dev-build-astro/test/action-activation/playwright.config.ts', 'ACTION_BASE_URL', /:4336\b/],
+  21: [CREATE-SERVER] const srv = createServer();
+  85: [PLAYWRIGHT] describe('astro playwright configs require an allocated URL', () => {
+== .claude/hooks/tests/prereq-fails.test.ts [heavy]
+  51: [PLAYWRIGHT] return { ...process.env, PATH: bin, CDP_BROWSER_BINARY: '', CHROME_PATH: '', PLAYWRIGHT_BROWSERS_PATH: path.join(bin, 'no-playwrig
+== .claude/hooks/tests/pretool-bash-lease.test.ts [light]
+  144: [BLEPSIS] 'blepsis screenshot T dir/shot.png',
+  145: [BLEPSIS] 'blepsis html T > dir/page.html',
+== .claude/hooks/tests/pretool-skill.test.ts [light]
+  1493: [WRANGLER] const WRANGLER_PATH = FIXTURE_ROOT + '/wrangler.jsonc';
+== .claude/hooks/tests/satellite-review-spine.test.ts [heavy]
+  343: [RENDER] // renderSites is gone from the review path; the ledger seeds the
+== .claude/hooks/tests/schema-spine.test.ts [light]
+  6: [ASTRO-RUN] * dev-assemble-batch output -> real astro build -> published build record ->
+  18: [ASTRO-RUN] *   batch-lane.ts create/repair, bunx astro build, pattern-build-origin.cjs
+  361: [ASTRO-RUN] // Stage 8: real astro build over fixture-site + the recorded worker pages.
+  374: [ASTRO-RUN] expect(build.status, 'astro build failed: ' + build.stdout + build.stderr).toBe(0);
+  436: [ASTRO-RUN] // stage-8 runs `bunx astro build` under SCRATCH; the link lets bunx resolve
+  660: [ASTRO-RUN] describe('stages 8-9: real astro build, published record, post-build gate', () => {
+  661: [ASTRO-RUN] test('astro build emits every emitted route plus the build records, the thank-you route noindexed', () => {
+  725: [ASTRO-RUN] expect(first.status, 'first astro build failed: ' + first.stdout + first.stderr).toBe(0);
+  735: [ASTRO-RUN] expect(second.status, 'second astro build failed: ' + second.stdout + second.stderr).toBe(0);
+  810: [ASTRO-RUN] expect(built.status, 'astro build failed: ' + built.stdout + built.stderr).toBe(0);
+== .claude/hooks/tests/scratch-root-inventory.test.ts [heavy]
+  76: [PLAYWRIGHT] if (args[0] === 'playwright' && args[1] === 'test' && args[2]?.includes('/')) {
+  444: [WRANGLER] // Base bytes of the .wrangler purge removed from emdash-kit/e2e.spec.ts:30-34,194-197.
+  451: [MINIFLARE/WRANGLER] '      // Miniflare persists local D1/KV under .wrangler across runs; a stale',
+  454: [WRANGLER] '      rmSync(path.join(SOURCE, ".wrangler"), { recursive: true, force: true });',
+== .claude/hooks/tests/scratch-writer-isolation.test.ts [heavy]
+  44: [BROWSER-HELPER] import { mintBrowserRuntime, removeBrowserRuntime } from '../../skills/_shared/libraries/browser-owner/index.mjs';
+  71: [PLAYWRIGHT] // (playwright singleton) even when the inherited TMPDIR is a deep per-run
+  75: [BROWSER-HELPER] const scratchRuntime: { link: string; dir: string } = mintBrowserRuntime('swi-');
+== .claude/hooks/tests/skill-registry.test.ts [light]
+  76: [WRANGLER] writeSkill(fixtureRoot, 'test-docs-valid', ['name: test-docs-valid', 'description: Fixture valid docs.', 'docs:', '  - library: as
+  77: [WRANGLER] writeSkill(fixtureRoot, 'test-docs-malformed', ['name: test-docs-malformed', 'description: Fixture malformed docs.', 'docs:', '  -
+  173: [WRANGLER] expect(report.validDocs?.[1], 'valid docs second entry').toEqual({ library: 'wrangler', query: 'deploy', version_source: 'file:dat
+== .claude/hooks/tests/validate-handoff-schema.test.ts [light]
+  4281: [LIGHTHOUSE] { skill: 'test-audit-satellite-network', entry: 'validation/check-lighthouse', required: ['site_root', 'network_config_path'] },
+  6462: [BLEPSIS] skill: 'blepsis',
+  6488: [BLEPSIS] }, 'blepsis');
+  6513: [BLEPSIS] skill: 'blepsis',
+  6534: [BLEPSIS] }, 'blepsis');
+== .claude/hooks/tests/validate-spec-path.test.ts [light]
+  152: [BLEPSIS] active_skill: blepsis
+== .claude/hooks/tests/verify-aliases.test.ts [heavy]
+  217: [PLAYWRIGHT] // Runners that launch playwright inside a verify step but never name their
+  365: [PLAYWRIGHT] // `sh -c` quoting (playwright bodies name their spec and config bare inside
+  1022: [PLAYWRIGHT] // sh -c playwright bodies name their spec and config bare inside the quoted
+  1025: [PLAYWRIGHT] `sh -c 'out=$(mktemp -d "\${TMPDIR:-/tmp}/x-XXXXXX") && playwright test ${spec} --config ${config} --output="$out"'`;
+  1032: [PLAYWRIGHT] const config = '.claude/t/playwright.config.ts';
+  1036: [PLAYWRIGHT] expect(scriptFileTargets(sh(spec, config))).toEqual(['.claude/t/e2e.spec.ts', '.claude/t/playwright.config.ts']);
+== .claude/hooks/tests/wireframe-readers-move.test.ts [light]
+  35: [ASTRO-BIN] const ASTRO_MJS = path.join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
+== .claude/hooks/tests/worker-command-scope.test.ts [light]
+  156: [BLEPSIS] test('criterion 1: an undeclared blepsis op is refused', () => {
+  158: [BLEPSIS] expectRefused(call('Bash', 'blepsis open_tab https://example.com'), 'undeclared blepsis op', 'open_tab');
+  161: [BLEPSIS] test('criterion 1: blepsis navigate to file: URLs is refused in every spelling', () => {
+  164: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t file://' + abs), 'file:///', 'file://' + abs);
+  165: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t FILE://' + abs), 'FILE:///', 'FILE://' + abs);
+  166: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t file:' + abs), 'file:/abs', 'file:' + abs);
+  167: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t f\\ile://' + abs), 'backslash spelling', 'f\\ile');
+  168: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t f\'ile\'://' + abs), 'adjacent-quote spelling', 'ile');
+  169: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t "file://' + abs + '"'), 'double-quoted file url', 'file://' + abs);
+  174: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate {t,file:///etc/passwd} https://ok.example'), 'brace expansion', '{t,file');
+  175: [BLEPSIS] expectRefused(call('Bash', 'blepsis navigate t\tfile:///etc/passwd https://ok.example'), 'tab-separated url', 'file:///etc/passwd'
+  201: [BLEPSIS] expectRefused(call('Bash', 'blepsis eval t "document.querySelector(\'$x\')"'), 'dollar in double quotes', '$');
+  212: [BLEPSIS] test('criterion 1: a trailing newline after a declared blepsis form is refused the same way', () => {
+  214: [BLEPSIS] expectRefused(call('Bash', 'blepsis quit\n'), 'trailing newline', 'blepsis quit');
+== .claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts [heavy]
+  20: [PLAYWRIGHT] // /tmp lanes must import the repo's own @playwright/test copy — a bare
+  21: [PLAYWRIGHT] // specifier resolves a different (global) playwright with no matching browser.
+  22: [PLAYWRIGHT] const PW_URL: string = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('@playwright/test')).href;
+  189: [BROWSER-HELPER] const b = await pm.launchIsolatedBrowser();
+  200: [BLEPSIS] // runtimeDir is the pm- link blepsis ops use; realDir is the runtime dir
+  218: [BROWSER-HELPER] const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
+  220: [BROWSER-HELPER] const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
+  261: [BROWSER-HELPER] const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
+  263: [BROWSER-HELPER] const b = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
+  272: [PLAYWRIGHT] test('a playwright lane that closes normally leaves no browser process and no runtime dir', async () => {
+  290: [BROWSER-HELPER/PLAYWRIGHT] test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane browsers die with their runner', async () => {
+  291: [BROWSER-LAUNCH] // Direct chromium.launch lane through the wrapper.
+  311: [PLAYWRIGHT] // playwright-test lane: a real `playwright test` process whose config tags
+  315: [PLAYWRIGHT] // preamble as the repo's CJS playwright configs (TLA/import.meta cannot
+== .claude/skills/_shared/libraries/browser-owner/runtime.test.ts [light]
+  16: [BROWSER-HELPER] import { mintBrowserRuntime, removeBrowserRuntime } from ${JSON.stringify(join(import.meta.dir, 'index.mjs'))};
+  19: [BROWSER-HELPER] removeBrowserRuntime(mintBrowserRuntime('runtime-'));
+== .claude/skills/_shared/libraries/cf-transport/doh-pinned.test.ts [heavy]
+  190: [CREATE-SERVER] const server = https.createServer({ key, cert }, (req, res) => {
+  249: [CREATE-SERVER] const stalled: net.Server = net.createServer((socket: net.Socket): void => { sockets.add(socket); });
+== .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts [heavy]
+  281: [BUN-SERVE] const receiver: Bun.Server<undefined> = Bun.serve({
+== .claude/skills/_shared/libraries/page-measure-full-id.test.ts [heavy]
+  18: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  48: [BROWSER-HELPER] " const browser = await m.launchIsolatedBrowser();" +
+  66: [BLEPSIS] test("openBlankTab refuses a short target id naming blepsis 8f3ec8e", () => {
+  67: [BLEPSIS] const shimDir = mkdtempSync(join(tmpdir(), "blepsis-shim-"));
+  68: [BLEPSIS] const runtimeDir = mkdtempSync(join(tmpdir(), "blepsis-shim-rt-"));
+  70: [BLEPSIS] const stubPath = join(shimDir, "blepsis");
+== .claude/skills/_shared/libraries/page-measure-lifecycle.test.ts [heavy]
+  6: [BROWSER-HELPER] import { capturePage, closeBrowser, launchIsolatedBrowser, openPage } from './page-measure.mjs';
+  19: [BROWSER-HELPER] const browser: Awaited<ReturnType<typeof launchIsolatedBrowser>> = await launchIsolatedBrowser();
+  21: [BLEPSIS] // $XDG_RUNTIME_DIR/pm- link blepsis ops use (browser-socket-runtime).
+  50: [BLEPSIS] // Pids of `blepsis serve` processes bound to a runtime dir: /proc environ
+  52: [BLEPSIS] // arg so one-shot `blepsis stop` spawns never count.
+  73: [BLEPSIS] // session-transport criterion 7: accepted ops run through one `blepsis serve`
+  76: [BLEPSIS] test('closeBrowser ends the blepsis serve session', async () => {
+  80: [BROWSER-HELPER] const browser: Awaited<ReturnType<typeof launchIsolatedBrowser>> = await launchIsolatedBrowser();
+  102: [BLEPSIS] test('a process exits promptly after closing its blepsis serve session', () => {
+  106: [BROWSER-HELPER] const browser = await pm.launchIsolatedBrowser();
+== .claude/skills/_shared/libraries/page-measure-runtime.test.ts [light]
+  8: [BLEPSIS] // and blepsis bind their unix sockets through a short
+  45: [BROWSER-HELPER] import { launchIsolatedBrowser, closeBrowser, openPage } from ${JSON.stringify(modulePath)};
+  47: [BROWSER-HELPER] const browser = await launchIsolatedBrowser();
+  69: [BLEPSIS] // blepsis binds its browser-core-<target>.sock when a daemon first
+  71: [BLEPSIS] // a real navigate through the link (blepsis rejects about:blank).
+  72: [CREATE-SERVER] const srv = (await import('node:http')).createServer((req, res) => { res.end('<!doctype html><p>x</p>'); });
+  78: [BLEPSIS] assert.ok(sockets.some((s) => s.includes('browser-core-')), 'no blepsis socket under the link after a tab op: ' + JSON.stringify(s
+  126: [BROWSER-HELPER] import { launchIsolatedBrowser } from ${JSON.stringify(modulePath)};
+  143: [BROWSER-HELPER] await launchIsolatedBrowser({ launchTimeoutMs: 2000 });
+  191: [BROWSER-HELPER] import { launchIsolatedBrowser, closeBrowser } from ${JSON.stringify(modulePath)};
+  207: [BROWSER-HELPER] const other = await launchIsolatedBrowser();
+  212: [BROWSER-HELPER] await launchIsolatedBrowser();
+  247: [BROWSER-HELPER] import { launchIsolatedBrowser, closeBrowser } from ${JSON.stringify(modulePath)};
+  248: [BROWSER-HELPER] const browser = await launchIsolatedBrowser();
+== .claude/skills/_shared/libraries/page-measure-text-style.test.ts [heavy]
+  3: [BLEPSIS] * copy of blepsis extract_text_style_evidence. On one static page at rest
+  36: [BLEPSIS] const blepsisRecords = (url: string): Promise<TextStyleEvidence[]> =>
+  38: [BLEPSIS] const child = spawn('blepsis', ['extract_text_style_evidence', url, '--color-scheme', 'light']);
+  46: [BLEPSIS] reject(new Error('blepsis extract_text_style_evidence exited ' + code + ': ' + Buffer.concat(err).toString('utf8')));
+  70: [BLEPSIS] describe('textStyleEvidenceExpression agrees with blepsis', () => {
+  73: [BLEPSIS] const expected = await blepsisRecords(url);
+  74: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+== .claude/skills/_shared/libraries/page-measure.test.ts [heavy]
+  27: [BROWSER-HELPER] expect(typeof pageMeasure.launchIsolatedBrowser).toBe("function");
+  50: [BROWSER-HELPER] test("launchIsolatedBrowser resolves Playwright-managed Chromium with extensions disabled", async () => {
+  53: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  64: [BLEPSIS] // A PATH holding only node + blepsis contains no browser name, so a launch
+  66: [BROWSER-HELPER] test("launchIsolatedBrowser launches with no browser binary on PATH", () => {
+  69: [BLEPSIS] for (const tool of ["node", "blepsis"]) {
+  77: [BROWSER-HELPER] " const browser = await m.launchIsolatedBrowser();" +
+  86: [BROWSER-HELPER] // launchIsolatedBrowser logs runtime dir lines to stderr by design
+  99: [BROWSER-HELPER] test("launchIsolatedBrowser halts BROWSER_UNAVAILABLE when the managed browser is missing", () => {
+  105: [BROWSER-HELPER] `import(${JSON.stringify(moduleUrl)}).then((m) => m.launchIsolatedBrowser())`,
+  112: [PLAYWRIGHT] PLAYWRIGHT_BROWSERS_PATH: join(tmpdir(), "ms-playwright-missing-e2e"),
+  120: [PLAYWRIGHT] expect(run.stderr).toContain("ms-playwright-missing-e2e");
+  166: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  447: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+== .claude/skills/_shared/libraries/satellite-site-capture.test.ts [heavy]
+  120: [BROWSER-HELPER] const browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> = await pageMeasure.launchIsolatedBrowser();
+  416: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  433: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+== .claude/skills/_shared/scripts/recording-capture.test.ts [light]
+  14: [WRANGLER] const STD_PIN = '.claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt';
+  24: [WRANGLER] fs.writeFileSync(path.join(tmp, 'cases.json'), JSON.stringify({ version: '4.143.1', tool: 'wrangler', pin_file: STD_PIN, cases }, 
+== .claude/skills/_shared/scripts/recording-import-check.test.ts [light]
+  25: [WRANGLER] 'const rec = ".claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard";\n',
+== .claude/skills/_shared/scripts/recording-replay.test.ts [light]
+  13: [WRANGLER] const PAGES_PIN = '.claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt';
+  14: [WRANGLER] const STD_PIN = '.claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt';
+  15: [WRANGLER] const EMDASH_PIN = '.claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt';
+  52: [WRANGLER] expect(result.stdout).toBe(read('.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard/p2-r2-bucket-creat
+  53: [WRANGLER] expect(result.stderr).toBe(read('.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard/p2-r2-bucket-creat
+  58: [WRANGLER] const recorded: string = read('.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard/p2-r2-bucket-create/
+  89: [WRANGLER] const recordedRel = '.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/p3-d1-export/files/export.sql';
+  136: [WRANGLER] expect(err!.message).toContain('wrangler-4.54.0');
+  146: [WRANGLER] const recordingsRoot = path.join(tmp, 'data', 'recordings', 'wrangler-1.0.0');
+  148: [WRANGLER] fs.writeFileSync(path.join(tmp, 'data', 'wrangler-version.txt'), '1.0.0\n');
+  152: [WRANGLER] tool: 'wrangler',
+  154: [WRANGLER] pin_file: 'data/wrangler-version.txt',
+  165: [WRANGLER] tool: 'wrangler',
+  167: [WRANGLER] pin_file: 'data/wrangler-version.txt',
+== .claude/skills/admin-emdash-fleet/test/backup-site.test.ts [light]
+  71: [WRANGLER] // Whitelist: only the calls a backup is allowed to make. Any other wrangler call throws.
+== .claude/skills/admin-emdash-fleet/test/register.test.ts [light]
+  121: [WRANGLER] throw new Error(`unexpected wrangler call: ${args.join(" ")}`);
+== .claude/skills/admin-emdash-fleet/test/restore-drill.test.ts [light]
+  206: [WRANGLER] throw new Error(`unexpected wrangler call: ${argsKey(args)}`);
+  254: [WRANGLER] world.config = JSON.parse(readFileSync(path.join(cwd, "wrangler.jsonc"), "utf8")) as EmdashWranglerConfig;
+  256: [WRANGLER] mkdirSync(path.join(cwd, ".wrangler/deploy"), { recursive: true });
+  258: [WRANGLER] writeFileSync(path.join(cwd, ".wrangler/deploy/config.json"), JSON.stringify({ configPath: "../../dist/server/wrangler.json" }));
+  261: [WRANGLER] path.join(cwd, "dist/server/wrangler.json"),
+  433: [WRANGLER] test("assertEmdashDeployedConfig runs before wrangler deploy: a missing drill binding stops the deploy", async () => {
+  708: [WRANGLER] expect(existsSync(path.join(worktree, "wrangler.jsonc"))).toBe(false);
+== .claude/skills/admin-emdash-fleet/test/run-backup.test.ts [light]
+  261: [WRANGLER] "node_modules/.bin/wrangler",
+  262: [WRANGLER] `#!/bin/sh\nexec bun ${JSON.stringify(path.join(import.meta.dir, "helpers/store-wrangler.ts"))} ${JSON.stringify(storeDir)} "$@"\n
+  264: [WRANGLER] chmodSync(path.join(repoRoot, "node_modules/.bin/wrangler"), 0o755);
+  321: [WRANGLER] cmd: [path.join(repoRoot, "node_modules/.bin/wrangler"), "r2", "object", "put", "u11-backups/key", "--file", payload, "--remote", 
+== .claude/skills/admin-emdash-fleet/test/setup.test.ts [light]
+  15: [WRANGLER] "wrangler-4.143.1",
+  24: [WRANGLER] // The recorded rule-list outputs (wrangler 4.143.1, label format).
+  73: [WRANGLER] throw new Error(`unexpected wrangler call: ${args.join(" ")}`);
+== .claude/skills/admin-emdash-fleet/test/watch-install.test.ts [light]
+  6: [WRANGLER] import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+  117: [WRANGLER] test("writes wrangler.jsonc in a temp dir, deploys with --config and cleans up", async () => {
+  122: [WRANGLER] expect(path.basename(configPath)).toBe("wrangler.jsonc");
+== .claude/skills/admin-emdash-fleet/test/wrangler-pin.test.ts [light]
+  23: [WRANGLER] "wrangler-4.143.1",
+  37: [WRANGLER] path.join(dir, "node_modules", ".bin", "wrangler"),
+  40: [WRANGLER] chmodSync(path.join(dir, "node_modules", ".bin", "wrangler"), 0o755);
+  71: [WRANGLER] test("a root without a project-local wrangler halts WRANGLER_NOT_INSTALLED before any other call", async () => {
+  98: [WRANGLER] // shim is not wrangler — what matters is the argv order in the log.
+  121: [WRANGLER] // own site run on a subfolder fixture site, with recording wrangler shims in
+  124: [WRANGLER] // --preload fetch shim; wrangler answers come from the recorded 4.143.1
+  125: [WRANGLER] // world through store-wrangler. On main every script hands the repo root to
+  170: [WRANGLER] expect(entries.length, `expected wrangler invocations in the shim log at ${fixture.logPath}`).toBeGreaterThanOrEqual(2);
+  177: [WRANGLER] // alert is written; the wrangler cwd observations exist by then, so the test
+  197: [WRANGLER] describe("criterion 1: every fleet script runs wrangler in the site app root", () => {
+  200: [WRANGLER] // EMDASH_TOKEN in the spawn env lets main reach wrangler instead of halting in
+== .claude/skills/arch-discover-providers/test/probe-source.test.ts [heavy]
+  16: [BUN-SERVE] const server = Bun.serve({
+  92: [BUN-SERVE] const dead = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("x") });
+== .claude/skills/dev-build-astro/scripts/verify-script-execution.js [heavy]
+  15: [BLEPSIS] const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Nod
+  18: [BLEPSIS] // during --self-test so the stub blepsis shadows any real install.
+  57: [BLEPSIS] // Evaluated in page context through `blepsis eval`. Reads the stored choice
+  112: [BLEPSIS] lastAdapterInvocation = { file: 'blepsis', args };
+  114: [BLEPSIS] const child = spawn('blepsis', args, {
+  239: [CREATE-SERVER] const server = http.createServer((request, response) => {
+  442: [BLEPSIS] // open_tab spawns the daemon and browser: blepsis marks its whole
+  511: [BLEPSIS] // blepsis prints the JSON.stringify result as one line; anything else
+  867: [BLEPSIS] const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'bin', 'blepsis');
+  1000: [BLEPSIS] if (lastAdapterInvocation.file !== 'blepsis') {
+  1001: [BLEPSIS] console.error(`self-test: adapter spawn file is ${lastAdapterInvocation.file}, expected blepsis`);
+  1006: [BLEPSIS] console.error(`self-test: adapter argv[0] ${adapterArg} is not a blepsis op name`);
+== .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts [heavy]
+  46: [PLAYWRIGHT] const { chromium, errors } = await import('@playwright/test');
+  47: [BROWSER-HELPER] const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
+  48: [BROWSER-LAUNCH] type Browser = Awaited<ReturnType<typeof chromium.launch>>;
+  58: [BROWSER-HELPER] return launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
+  85: [CREATE-SERVER] const server = http.createServer((req, res) => {
+== .claude/skills/dev-build-astro/test/action-activation/run.js [heavy]
+  40: [ASTRO-RUN] console.log('action-activation: astro build...');
+  44: [ASTRO-RUN] if (b.code !== 0) { console.error('action-activation: astro build failed'); process.exit(1); }
+  47: [CREATE-SERVER] function createServer() {
+  48: [CREATE-SERVER] return http.createServer((req, res) => {
+  86: [PLAYWRIGHT] // TAMDOMA_DIAGNOSTIC_RERUN=1 turns Playwright tracing on (playwright.config.ts);
+  92: [CREATE-SERVER] const server = createServer();
+  104: [PLAYWRIGHT] const spec = await run('bunx', ['playwright', 'test', 'e2e/actions.spec.ts', '--project=chromium', '--output=' + outputDir], {
+== .claude/skills/dev-build-astro/test/consent-ad-signals.test.ts [heavy]
+  5: [BLEPSIS/BROWSER-HELPER] * blepsis, the browser runtime isolated through mintBrowserRuntime the same
+  34: [BROWSER-HELPER] import { mintBrowserRuntime, removeBrowserRuntime } from "../../_shared/libraries/browser-owner/index.mjs";
+  51: [BROWSER-HELPER] browserRuntime = mintBrowserRuntime("cas-");
+== .claude/skills/dev-build-astro/test/emdash-kit/baseline.test.ts [light]
+  21: [WRANGLER] 'wrangler-emdash-version.txt',
+  31: [WRANGLER] 'wrangler',
+  50: [WRANGLER] test('wrangler pin equals the dev-cf-workers-deploy pin file', () => {
+  51: [WRANGLER] expect(EMDASH_BASELINE.wrangler).toBe(wranglerPin);
+  70: [WRANGLER] test('devDependencies holds exactly wrangler at the baseline version', () => {
+  72: [WRANGLER] wrangler: EMDASH_BASELINE.wrangler,
+== .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts [heavy]
+  1: [PLAYWRIGHT] import { expect, test } from "@playwright/test";
+  53: [WRANGLER] let WRANGLER_JSONC = path.join(SITE, "wrangler.jsonc");
+  54: [WRANGLER] let LOCAL_WRANGLER = path.join(SITE, ".emdash", "wrangler.local.jsonc");
+  82: [CREATE-SERVER] const probe = net.createServer();
+  199: [WRANGLER] WRANGLER_JSONC = path.join(SITE, "wrangler.jsonc");
+  200: [WRANGLER] LOCAL_WRANGLER = path.join(SITE, ".emdash", "wrangler.local.jsonc");
+  576: [WRANGLER] test("local origin everywhere; wrangler.jsonc byte-identical", async ({ request }) => {
+== .claude/skills/dev-build-astro/test/emdash-kit/fixture.test.ts [light]
+  43: [WRANGLER] wrangler: EMDASH_BASELINE.wrangler,
+  83: [WRANGLER] test('lockfile resolves wrangler to exactly the baseline pin', () => {
+  84: [WRANGLER] const entry = lock.packages['wrangler'];
+  86: [WRANGLER] expect(entry[0]).toBe('wrangler@' + EXPECTED_DEV_DEPENDENCIES.wrangler);
+== .claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts [heavy]
+  47: [CREATE-SERVER] const probe = net.createServer();
+  119: [WRANGLER] // origin and dev log, and the local wrangler config is removed. Absence is
+  140: [ASTRO-RUN] expect(message).toContain("bunx astro dev");
+  145: [WRANGLER] expect(existsSync(path.join(root.fixtureDir, ".emdash", "wrangler.local.jsonc"))).toBe(false);
+== .claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts [heavy]
+  22: [CREATE-SERVER] const probe = net.createServer();
+  103: [WRANGLER] // removes .emdash/wrangler.local.jsonc.
+  117: [ASTRO-RUN] expect(message).toContain("bunx astro dev");
+  122: [WRANGLER] expect(existsSync(path.join(root.fixtureDir, ".emdash", "wrangler.local.jsonc"))).toBe(false);
+  128: [ASTRO-RUN] // criterion 2: a production twin whose astro build fails rejects naming the
+  145: [ASTRO-RUN] expect(message).toContain("bunx astro build exited");
+  148: [WRANGLER] expect(message).toContain(path.join(".emdash", "wrangler-dev.log"));
+== .claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts [light]
+  1: [PLAYWRIGHT] import { defineConfig } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts [heavy]
+  8: [MINIFLARE] type MiniflareInstance = {
+  19: [WORKERD] // (running in workerd) reaches it over loopback: the stub handler marks its
+  58: [MINIFLARE] mf: MiniflareInstance;
+  60: [MINIFLARE] bootWorker: (siteDir: string) => Promise<MiniflareInstance>;
+  65: [MINIFLARE] mf?: MiniflareInstance;
+  72: [MINIFLARE] const { Miniflare, convertV4MiniflareOptions } = requireFromSite("miniflare") as {
+  73: [MINIFLARE] Miniflare: new (options: unknown) => MiniflareInstance;
+  74: [MINIFLARE] convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+  89: [BUN-SERVE] const control = Bun.serve({
+  119: [WORKERD] // Observe the workerd contexts at the entrypoint. An inline call to sweep
+  237: [WORKERD] // cloudflare:workers stays external for workerd to resolve: the class entry
+  266: [MINIFLARE] async function bootWorker(siteDir: string): Promise<MiniflareInstance> {
+  268: [MINIFLARE] const mf = new Miniflare(
+  269: [MINIFLARE] convertV4MiniflareOptions({
+== .claude/skills/dev-build-astro/test/hero-first-paint/run.js [light]
+  112: [ASTRO-RUN] console.log('hero-first-paint: astro build...');
+  114: [ASTRO-RUN] report(build.code === 0, 'fixture astro build', build.stderr.slice(-2000));
+  466: [PLAYWRIGHT] 'gate case playwright-missing', 'exit ' + res.code + ' :: ' + output.slice(-800));
+  501: [PLAYWRIGHT] report(res.code !== 0 && output.includes('FIRST_PAINT_CHROMIUM_MISSING') && output.includes('npx playwright install chromium'),
+== .claude/skills/dev-build-astro/test/hero-small-h1/run.js [heavy]
+  45: [ASTRO-RUN] console.log('hero-small-h1: astro build...');
+  49: [ASTRO-RUN] if (b.code !== 0) { console.error('hero-small-h1: astro build failed'); process.exit(1); }
+  52: [CREATE-SERVER] function createServer() {
+  53: [CREATE-SERVER] return http.createServer((req, res) => {
+  91: [PLAYWRIGHT] // TAMDOMA_DIAGNOSTIC_RERUN=1 turns Playwright tracing on (playwright.config.ts);
+  97: [CREATE-SERVER] const server = createServer();
+  109: [PLAYWRIGHT] const spec = await run('bunx', ['playwright', 'test', 'e2e/hero.spec.ts', '--project=chromium', '--output=' + outputDir], {
+== .claude/skills/dev-build-astro/test/lead-trigger/e2e/distinct-ga4.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/lead-trigger/e2e/extracted-gtm.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+  22: [PLAYWRIGHT] async function holdWindowLoad(page: import('@playwright/test').Page): Promise<() => Promise<void>> {
+  41: [PLAYWRIGHT] async function snapshotAtDomReady(page: import('@playwright/test').Page): Promise<void> {
+  50: [PLAYWRIGHT] const dataLayerAtDomReady = (page: import('@playwright/test').Page): Promise<DlEntry[]> =>
+== .claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/lead-trigger/e2e/owned-none.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm-deferred.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/lead-trigger/run.js [heavy]
+  10: [BROWSER-HELPER] import { mintBrowserRuntime, removeBrowserRuntime, stopBrowsersByProfile, browserEnvTags } from '../../../_shared/libraries/browse
+  168: [ASTRO-RUN] console.log('lead-trigger: ' + name + ' astro build...');
+  172: [ASTRO-RUN] if (b.code !== 0) { console.error('lead-trigger: ' + name + ' astro build failed'); process.exit(1); }
+  175: [CREATE-SERVER] function createServer(distDir) {
+  176: [CREATE-SERVER] return http.createServer((req, res) => {
+  218: [PLAYWRIGHT] // playwright empties the output dir per invocation; per-phase dirs keep every trace.
+  220: [CREATE-SERVER] const server = createServer(distDir);
+  228: [PLAYWRIGHT] const spec_ = await run('bunx', ['playwright', 'test', spec, '--project=chromium', '--output=' + outputDir], {
+  339: [BROWSER-HELPER] const browserRuntime = mintBrowserRuntime('lead-gate-');
+  348: [BLEPSIS] const launch = await run('blepsis', ['launch'], { env: gateEnv });
+  350: [BLEPSIS] throw new Error('lead-trigger: blepsis launch failed (' + launch.code + '): ' + launch.stderr);
+  353: [PLAYWRIGHT] const { chromium } = createRequire(path.join(here, 'package.json'))('@playwright/test');
+== .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts [light]
+  1: [LIGHTHOUSE] // lighthouse-floor gate tests (leaf lighthouse-proof-shrink done-criteria).
+  16: [LIGHTHOUSE] const GATE = path.join(SKILL_DIR, 'scripts', 'verify-lighthouse-floor.js');
+  19: [LIGHTHOUSE] const FIXTURE_DIR = path.join(SKILL_DIR, 'test', 'lighthouse-floor');
+  20: [LIGHTHOUSE] const BUILD_ID = 'lighthouse-floor-fixture';
+  71: [LIGHTHOUSE] return (out.match(/lighthouse-floor: route=|LIGHTHOUSE_RUN_FAILED|LIGHTHOUSE_REPORT_MISSING|LIGHTHOUSE_SCORE_MISSING/g) || []).len
+  151: [LIGHTHOUSE] test('registry lists lighthouse-floor blocking on the first-paint routes and binds the page map', () => {
+  154: [LIGHTHOUSE] const gateEntry = gates.find((entry) => entry.id === 'lighthouse-floor');
+  155: [LIGHTHOUSE] expect(gateEntry, 'no lighthouse-floor entry in verification-gates.json').toBeDefined();
+  161: [LIGHTHOUSE] expect(gateEntry!.script).toBe('scripts/verify-lighthouse-floor.js');
+  351: [LIGHTHOUSE] expect(result.stdout).not.toMatch(/lighthouse-floor: route=/);
+  362: [LIGHTHOUSE] expect(shape.stdout).not.toMatch(/lighthouse-floor: route=/);
+  396: [LIGHTHOUSE] '^lighthouse-floor: route=/ version=12\\.8\\.2 chrome="[^"]*" throttling=simulate'
+  405: [LIGHTHOUSE] expect(passVerdict.routeLine).toMatch(/^lighthouse-floor: route=\/ version=.* score=100 benchmarkIndex=\d+(\.\d+)? load1=\d+(\.\d+
+  427: [LIGHTHOUSE] expect(product.routeLine).toMatch(/^lighthouse-floor: route=\/products\/a\//);
+== .claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+  28: [PLAYWRIGHT] async function fillFormsparkForm(page: import('@playwright/test').Page): Promise<void> {
+  38: [PLAYWRIGHT] async function submitFormspark(page: import('@playwright/test').Page): Promise<URLSearchParams> {
+== .claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect, type Page } from '@playwright/test';
+  7: [ASTRO-RUN] // Run through run-e2e.mjs (fixture install + astro build + dist server).
+== .claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts [light]
+  1: [PLAYWRIGHT] import { test, expect } from '@playwright/test';
+== .claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs [light]
+  43: [PLAYWRIGHT] // playwright spawn; the copied config cannot resolve it relatively.
+== .claude/skills/dev-build-astro/test/mpa-navigation/run.js [heavy]
+  17: [BROWSER-HELPER] const { mintBrowserRuntime, removeBrowserRuntime, stopBrowsersByProfile, browserEnvTags } = await import(
+  190: [ASTRO-RUN] console.log('mpa-navigation: kit-template astro build...');
+  196: [ASTRO-RUN] console.log('mpa-navigation: unset-SITE astro build...');
+  205: [ASTRO-RUN] console.log('mpa-navigation: sentinel astro build...');
+  229: [ASTRO-RUN] console.log('mpa-navigation: old-form (ESM helper imports) unset-SITE astro build...');
+  247: [ASTRO-RUN] console.log('mpa-navigation: astro build...');
+  251: [ASTRO-RUN] if (build.code !== 0) { console.error('mpa-navigation: astro build failed'); process.exit(1); }
+  274: [CREATE-SERVER] const server = createServer(distDir);
+  283: [PLAYWRIGHT] console.log('mpa-navigation: playwright test...');
+  285: [PLAYWRIGHT] const spec = await run('bunx', ['playwright', 'test', ...SPECS, '--project=chromium', '--output=' + outputDir], { cwd: here, env: 
+  288: [PLAYWRIGHT] if (spec.code !== 0) { console.error('mpa-navigation: playwright spec failed'); failed = true; }
+  306: [BLEPSIS] // Isolated blepsis runtime pair (browser-socket-runtime): the shared
+  312: [BROWSER-HELPER] const browserRuntime = mintBrowserRuntime('mpa-br-');
+  329: [BLEPSIS] // blepsis launches its Chrome detached and `blepsis stop` stops daemons
+== .claude/skills/dev-build-astro/test/remote-image/run.js [heavy]
+  69: [ASTRO-RUN] console.log('remote-image: astro build (proxied, recording)...');
+  83: [ASTRO-RUN] console.error('remote-image: astro build failed');
+== .claude/skills/dev-build-astro/test/thin-build.test.ts [light]
+  521: [ASTRO-BIN/ASTRO-REF] scripts: { build: 'node node_modules/astro/bin/astro.mjs build' },
+== .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts [light]
+  14: [WRANGLER] import { assertWranglerVersion, parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
+  71: [WRANGLER] const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "_helpers/wrangler-shim.mjs");
+  79: [WRANGLER] await writeFile(path.join(fixture.binDir, "wrangler.cmd"), `@echo off\r\n${cmdSet}\r\n${wranglerShimInvocation(shimPath).cmd}\r\n`
+  80: [WRANGLER] await writeFile(path.join(fixture.binDir, "wrangler"), `#!/usr/bin/env sh\n${shSet} ${wranglerShimInvocation(shimPath).sh}\n`);
+  262: [WRANGLER] const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as { compatibility_dat
+  501: [WRANGLER] test("wrangler version parser handles real prefixed output", () => {
+  502: [WRANGLER] expect(parseWranglerVersion("wrangler 4.54.0\n")).toBe("4.54.0");
+  540: [WRANGLER] test("denied scripts list halts deploy preflight before wrangler deploy", async () => {
+  750: [WRANGLER] test("wrangler deploy retries transient failure then succeeds", async () => {
+  761: [WRANGLER] test("wrangler deploy retry exhaustion uses deploy halt code", async () => {
+  767: [WRANGLER] test("wrangler quota exhaustion uses quota halt code", async () => {
+  779: [WRANGLER] test("worker deploy writes wrangler config outside immutable dist", async () => {
+  1218: [WRANGLER] const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
+  1256: [WRANGLER] const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as {
+== .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts [light]
+  23: [WRANGLER] (await readOfflineCalls(fixture.offline)).filter((call) => call.kind === "wrangler" && kind.test(call.detail));
+  72: [WRANGLER] // First publications use wrangler deploy once each; no versions pipeline.
+  172: [WRANGLER] const calls = (await readOfflineCalls(fixture.offline)).slice(callsBefore).filter((call) => call.kind === "wrangler");
+  354: [WRANGLER] // project-wrangler leaf (brief criterion 4): the spawned network deploy runs
+  355: [WRANGLER] // the fixture-root .bin fake, never a PATH wrangler.
+  444: [WRANGLER] // the site stays already_deployed and no mutating wrangler call runs.
+  457: [WRANGLER] // pages-wrangler-home criterion 3, spawned lane: the bound repo's tool
+  458: [WRANGLER] // folder supplies wrangler even with a different root .bin version and a
+  459: [WRANGLER] // wrangler decoy first on a PATH otherwise free of it; TAMDOMA_WRANGLER_ROOT
+  461: [WRANGLER] test("network deploy runs the offline tool-folder wrangler, never root .bin or PATH", async () => {
+  462: [WRANGLER] const fixture = await setupNetwork("wrangler-local-bin", [
+  469: [WRANGLER] await writeFile(path.join(rootBinDir, "wrangler"), `#!/usr/bin/env sh\necho root-bin > "${rootBinMarker}"\nprintf 'wrangler 9.9.9\
+  470: [WRANGLER] await chmod(path.join(rootBinDir, "wrangler"), 0o755);
+  471: [WRANGLER] const decoyDir = await plantDecoy(fixture.root, "wrangler");
+== .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts [light]
+  37: [WRANGLER] const wrangler = async (installed: OfflineCloudflare, args: string[], extra: Record<string, string> = {}) => {
+  110: [WRANGLER] test("wrangler version and deploy round-trip", async () => {
+  112: [WRANGLER] const version = await wrangler(installed, ["--version"]);
+  118: [WRANGLER] const whoami = await wrangler(installed, ["whoami", "--json"]);
+  122: [WRANGLER] const configPath = join(installed.bin_dir, "..", "wrangler.toml");
+  124: [WRANGLER] const deploy = await wrangler(installed, ["deploy", "--config", configPath]);
+  136: [WRANGLER] const status = await wrangler(installed, ["deployments", "status", "--name", "net-worker-1", "--json"]);
+== .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts [light]
+  33: [WRANGLER] (call) => call.kind === "wrangler" && pattern.test(call.detail),
+  175: [WRANGLER] test("hash-identical update publishes the snapshot and closes without any wrangler call", async () => {
+  558: [WRANGLER] // The finish ran without a mutating wrangler call: deployments status and
+  606: [WRANGLER] // mutating wrangler call (deployments status + versions view are reads).
+== .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts [light]
+  125: [WRANGLER] test("denied scripts list halts shutdown preflight before wrangler deploy", async () => {
+  172: [WRANGLER] test("receipt account drift halts before access read and wrangler", async () => {
+  176: [WRANGLER] // The wrapper logs every wrangler process spawn, including the direct
+  192: [WRANGLER] // shim captures the real generated wrangler.jsonc; removing the shutdown
+  197: [WRANGLER] // project-wrangler leaf (brief criterion 4): shutdown runs the project-local
+  198: [WRANGLER] // fake, never a PATH wrangler, and a dry run touches no binary.
+  200: [WRANGLER] test("shutdown runs the project-local wrangler, never PATH", async () => {
+  201: [WRANGLER] const fixture = await createShutdownFixture("wrangler-local-bin", { logWranglerCalls: true });
+  204: [WRANGLER] const decoy = path.join(decoyDir, "wrangler");
+  209: [WRANGLER] const stripped = (process.env.PATH ?? "").split(path.delimiter).filter((dir) => dir !== "" && !existsSync(path.join(dir, "wrangler
+  218: [WRANGLER] test("shutdown dry run touches no wrangler binary", async () => {
+  219: [WRANGLER] const fixture = await createShutdownFixture("wrangler-dry", { dryRun: true });
+  221: [WRANGLER] await rm(path.join(fixture.binDir, "wrangler"));
+  222: [WRANGLER] await rm(path.join(fixture.binDir, "wrangler.cmd"));
+== .claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts [heavy]
+  165: [BUN-SERVE] const server = Bun.serve({
+== .claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts [light]
+  2: [WRANGLER] // Pages fakes emit (the generated offline `wrangler` bin and the
+  3: [WRANGLER] // `_helpers/wrangler-shim.mjs` bin) starts from a wrangler-4.54.0 recording,
+  28: [WRANGLER] ".claude/skills/dev-cf-pages-deploy/data/recordings/wrangler-4.54.0",
+  59: [WRANGLER] const wrangler = async (installed: OfflineCloudflare, args: string[], extra: Record<string, string> = {}) => {
+  77: [WRANGLER] cmd: [join(fixture.binDir, "wrangler"), ...args],
+  96: [WRANGLER] const configPath = join(installed.bin_dir, "..", "wrangler.toml");
+  110: [WRANGLER] const result = await wrangler(installed, ["--version"]);
+  119: [WRANGLER] const result = await wrangler(installed, ["deploy", "--config", configPath]);
+  122: [WRANGLER] expect(result.stdout).toContain("wrangler 4.54.0");
+  137: [WRANGLER] const result = await wrangler(installed, [
+  141: [WRANGLER] expect(result.stdout).toContain("wrangler 4.54.0");
+  153: [WRANGLER] const upload = await wrangler(installed, [
+  157: [WRANGLER] const deploy = await wrangler(installed, [
+  163: [WRANGLER] const status = await wrangler(installed, ["deployments", "status", "--name", "net-worker-1", "--json"]);
+== .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts [heavy]
+  2: [PLAYWRIGHT] import { chromium, request, type APIResponse, type BrowserContext, type Frame, type Page, type Request as PlaywrightRequest } from
+  69: [WRANGLER] import { wranglerAnswer, wranglerProc, type CaseSelector, type Inject } from "./wrangler-replay";
+  154: [WRANGLER] const WRANGLER_STD_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt";
+  155: [WRANGLER] const WRANGLER_EMDASH_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt";
+  463: [CREATE-SERVER] const server = https.createServer({ key, cert }, handler);
+  601: [WRANGLER] path.basename(spec.cmd.at(-1) ?? "").startsWith("wrangler.go-live.")
+  747: [WRANGLER] if ((cmd[0] ?? "").endsWith("wrangler")) return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_STD_PIN));
+  749: [WRANGLER] stdout: streamFrom("{}"), // unrecorded: non-wrangler argv (bun, git) keeps the typed answer
+  850: [ASTRO-RUN] scripts: { build: "tsc && astro build" },
+  971: [WRANGLER] const wranglerShimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
+  1210: [WRANGLER] const version = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).
+  1211: [WRANGLER] const configPath = path.join(fixture.projectRoot, "wrangler-bundle.jsonc");
+  1220: [WRANGLER] `wrangler@${version}`,
+  1226: [WRANGLER] "wrangler-bundle.jsonc",
+== .claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts [heavy]
+  67: [WRANGLER] "node_modules/\n.emdash/\ndist/\n.astro/\n.wrangler/\nemdash-env.d.ts\n.env*\n"
+  147: [WRANGLER] const builtConfigPath: string = path.join(green.fixtureDir, "dist", "server", "wrangler.json");
+== .claude/skills/dev-cf-workers-deploy/test/emdash-profile.test.ts [light]
+  22: [WRANGLER] import { createWranglerRunner } from "../scripts/libraries/wrangler-runner";
+  30: [WRANGLER] import { wranglerAnswer, wranglerProc, type CaseSelector, type Inject } from "./wrangler-replay";
+  40: [WRANGLER] const EMDASH_WRANGLER_PIN_PATH = path.join(SKILL_DIR, "data", "wrangler-emdash-version.txt");
+  78: [WRANGLER] const receiptPath = path.join(projectRoot, ".wrangler", "deploy", "config.json");
+  83: [WRANGLER] const distPath = path.join(projectRoot, "dist", "server", "wrangler.json");
+  88: [WRANGLER] const bin = path.join(projectRoot, "node_modules", ".bin", "wrangler");
+  371: [WRANGLER] config_path: path.resolve(projectRoot, "dist/server/wrangler.json"),
+  393: [WRANGLER] config_path: path.resolve(projectRoot, "dist/server/wrangler.json"),
+  399: [WRANGLER] test("emdash checker halts when the receipt configPath misses dist/server/wrangler.json", async () => {
+  404: [WRANGLER] expect(halt.context.config_path).toBe("../../dist/other/wrangler.json");
+  433: [WRANGLER] const distPath = path.join(projectRoot, "dist", "server", "wrangler.json");
+  528: [WRANGLER] expect(wranglerBin.endsWith("wrangler")).toBe(true);
+  562: [WRANGLER] installSpawnStub([], undefined, (recorded) => ({ ...recorded, stdout: "wrangler 0.0.1\n" }));
+  566: [WRANGLER] // Byte-exact (project-wrangler criterion 5).
+== .claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts [heavy]
+  79: [BUN-SERVE] const server = Bun.serve({
+  207: [BUN-SERVE] const divergent = Bun.serve({
+== .claude/skills/dev-cf-workers-deploy/test/media-range.test.ts [heavy]
+  22: [MINIFLARE] type MiniflareInstance = {
+  27: [MINIFLARE] type WorkerBoot = { mf: MiniflareInstance; origin: URL; workerDir: string };
+  32: [WORKERD] // Several workerd ASSETS chunks long: the 3,145,851-byte charting measurement
+  52: [MINIFLARE] Miniflare: new (options: unknown) => MiniflareInstance;
+  53: [MINIFLARE] convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+  63: [MINIFLARE] const { Miniflare, convertV4MiniflareOptions } = requireFromFixture("miniflare") as {
+  64: [MINIFLARE] Miniflare: new (options: unknown) => MiniflareInstance;
+  65: [MINIFLARE] convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+  86: [MINIFLARE] async function bootWorker(entryFile: string, runWorkerFirst: true | string[]): Promise<{ mf: MiniflareInstance; origin: URL; worke
+  106: [MINIFLARE] const mf = new Miniflare(
+  107: [MINIFLARE] convertV4MiniflareOptions({
+  137: [WORKERD] // The asset etag workerd attaches to a file is not observable through the
+  146: [MINIFLARE] const mf = new Miniflare(
+  147: [MINIFLARE] convertV4MiniflareOptions({
+== .claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts [heavy]
+  9: [MINIFLARE] type MiniflareInstance = {
+  22: [MINIFLARE] const created: { fixtureFx?: { fixtureDir: string; dispose(): void }; booted: { mf: MiniflareInstance; workerDir: string }[] } = {
+  30: [MINIFLARE] const { Miniflare, convertV4MiniflareOptions } = requireFromFixture("miniflare") as {
+  31: [MINIFLARE] Miniflare: new (options: unknown) => MiniflareInstance;
+  32: [MINIFLARE] convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
+  38: [MINIFLARE] async function bootReviewWorker(): Promise<{ mf: MiniflareInstance; origin: URL; workerDir: string }> {
+  52: [WRANGLER] // The deployed bundle exposes only the fetch handler: wrangler tree-shakes
+  53: [WORKERD] // the wrapper's string re-exports, while workerd rejects named non-handler
+  65: [MINIFLARE] const mf = new Miniflare(
+  66: [MINIFLARE] convertV4MiniflareOptions({
+== .claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts [light]
+  2: [WRANGLER] // (wrangler-replay.ts) answers every Wrangler argv from the recordings beside
+  12: [WRANGLER] import { wranglerAnswer } from "./wrangler-replay";
+  16: [WRANGLER] const RECORDINGS = path.join(SKILL, "data", "recordings", "wrangler-4.143.1");
+  17: [WRANGLER] const STD_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt";
+  18: [WRANGLER] const EMDASH_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt";
+  19: [WRANGLER] const BIN = path.join("proj", "node_modules", ".bin", "wrangler");
+  33: [WRANGLER] const deploy = await wranglerAnswer(spec(["deploy", "--config", "/proj/wrangler.jsonc"]), STD_PIN);
+  57: [WRANGLER] const outdir = mkdtempSync(path.join(tmpdir(), "wrangler-replay-outdir-"));
+  76: [WRANGLER] const attach = await wranglerAnswer(spec(["deploy", "--config", "/proj/wrangler.go-live.go-live-1-2.jsonc"]), STD_PIN);
+  106: [WRANGLER] const recordingsRoot = path.join(tmp, "data", "recordings", "wrangler-1.0.0");
+  110: [WRANGLER] writeFileSync(path.join(tmp, "data", "wrangler-version.txt"), "1.0.0\n");
+  114: [WRANGLER] tool: "wrangler",
+  116: [WRANGLER] pin_file: "data/wrangler-version.txt",
+  132: [WRANGLER] tool: "wrangler",
+== .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts [heavy]
+  3: [RENDER] * renderSites runs the audit's check-dilutor-liveness over every target's
+  12: [RENDER] * network once, renderSites runs in process in audited mode through
+  50: [RENDER] renderSites,
+  245: [LIGHTHOUSE] writeJson(join(evidenceDir, "lighthouse.json"), {
+  278: [BUN-SERVE] const dilutorServer = Bun.serve({
+  435: [RENDER] renderSites(NETWORK_ID, ids, { frozen_time_iso: FROZEN }),
+  461: [RENDER] renderSites(NETWORK_ID, ["site-1"], { frozen_time_iso: FROZEN }),
+  497: [RENDER] const summary = await renderSites(NETWORK_ID, ["site-1"], {
+  542: [RENDER] renderSites(NETWORK_ID, ids, {
+  580: [RENDER] renderSites(NETWORK_ID, ids, { frozen_time_iso: FROZEN }),
+  606: [RENDER] renderSites(NETWORK_ID, ids, { frozen_time_iso: FROZEN }),
+  630: [RENDER] const summary = await renderSites(NETWORK_ID, ["site-1"], {
+  637: [RENDER] renderSites(NETWORK_ID, ["site-1"], { frozen_time_iso: FROZEN }),
+  666: [RENDER] const summary = await renderSites(NETWORK_ID, ["site-1"], {
+== .claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts [light]
+  7: [RENDER] * rendered through renderSites emits no content-weaver text; descriptions
+  35: [RENDER] import { renderSites, RENDERER_VERSION } from "../scripts/render-sites";
+  260: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-1"], { dev_source: true });
+  285: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-2"], { dev_source: true });
+  325: [RENDER] await renderSites(NETWORK_ID, ["site-3", "site-4"], { dev_source: true });
+  483: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-1"], { dev_source: true });
+  510: [RENDER] const summary = await renderSites(CHAIN_NETWORK_ID, ["site-1"], { dev_source: true });
+  536: [RENDER] const pinned = await renderSites(CHAIN_NETWORK_ID, ["site-1"], { dev_source: true });
+  538: [RENDER] const upgraded = await renderSites(CHAIN_NETWORK_ID, ["site-1"], {
+== .claude/skills/dev-render-satellite/test/link-states-stylesheet.test.ts [heavy]
+  13: [PLAYWRIGHT] import { chromium, type Browser } from '@playwright/test';
+  14: [BROWSER-HELPER] import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
+  65: [BROWSER-HELPER] browser = await launchTestBrowser(chromium);
+== .claude/skills/dev-render-satellite/test/menu-photo-release.test.ts [heavy]
+  37: [PLAYWRIGHT] import { chromium, type Browser, type Page } from "@playwright/test";
+  39: [BROWSER-HELPER] import { launchTestBrowser } from "../../_shared/libraries/browser-owner/index.mjs";
+  201: [BROWSER-HELPER] if (browser === null) browser = await launchTestBrowser(chromium);
+== .claude/skills/dev-render-satellite/test/new-pooled-refusal.test.ts [light]
+  6: [RENDER] import { renderSites } from '../scripts/render-sites';
+  26: [RENDER] await expect(renderSites(NETWORK_ID, ['site-1'], {
+== .claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts [light]
+  5: [LIGHTHOUSE] * bun: no exiftool, lighthouse or browser exists on the run, so a passing lane
+  126: [LIGHTHOUSE] * shells node -p for package versions), while exiftool, lighthouse and every
+== .claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts [heavy]
+  102: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  134: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  151: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  170: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  210: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  231: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  251: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  275: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  309: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+  327: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+== .claude/skills/dev-render-satellite/test/package-menu.test.ts [heavy]
+  14: [PLAYWRIGHT] import { chromium, type Browser } from '@playwright/test';
+  15: [BROWSER-HELPER] import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
+  44: [BROWSER-HELPER] browser = await launchTestBrowser(chromium);
+== .claude/skills/dev-render-satellite/test/package-scriptless-menu.test.ts [heavy]
+  17: [PLAYWRIGHT] import { chromium, type Browser, type Locator, type Page } from '@playwright/test';
+  18: [BROWSER-HELPER] import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
+  137: [BROWSER-HELPER] browser = await launchTestBrowser(chromium);
+== .claude/skills/dev-render-satellite/test/page-measure-case-browser.test.ts [heavy]
+  19: [BLEPSIS] // blepsis eval awaits top-level promises (Runtime.evaluate awaitPromise).
+  30: [CREATE-SERVER] const server = http.createServer((req, res) => {
+  59: [BLEPSIS] // Pids of `blepsis serve` children bound to a runtime dir: environ carries
+  61: [BLEPSIS] // `blepsis stop` spawns never count.
+  104: [BROWSER-HELPER] const browser = await pageMeasure.launchIsolatedBrowser();
+== .claude/skills/dev-render-satellite/test/photo-display-bound.test.ts [heavy]
+  24: [PLAYWRIGHT] import { chromium, type Browser } from "@playwright/test";
+  25: [BROWSER-HELPER] import { launchTestBrowser } from "../../_shared/libraries/browser-owner/index.mjs";
+  180: [BROWSER-HELPER] if (browser === null) browser = await launchTestBrowser(chromium);
+== .claude/skills/dev-render-satellite/test/photo-gate.test.ts [light]
+  66: [RENDER] renderSites,
+  905: [RENDER] test("criterion 1: fresh 5-site network spreads pairs, prepare writes no assignment, files equal renderSites output, rerun stable"
+  935: [RENDER] // renderSites on the untouched clone produces byte-identical files.
+  944: [RENDER] const summary = await renderSites(NETWORK_ID, undefined, { dev_source: true });
+  1378: [RENDER] // renderSites wraps the per-site halt into RenderNetworkHalt
+  1380: [RENDER] const failure = await renderSites(NETWORK_ID, ["site-2"], { dev_source: true })
+  1394: [RENDER] const summary = await renderSites(NETWORK_ID, ["site-2"], { dev_source: true });
+  1499: [RENDER] // and renderSites validates legacy homepage-design folders only for
+  1546: [RENDER] * Make the ledger writable through updateNetworkLedger for a renderSites
+  1666: [LIGHTHOUSE] writeJson(join(evidenceDir, "lighthouse.json"), {
+  1991: [RENDER] renderSites(NETWORK_ID, ["site-1"], {
+  2051: [RENDER] const summary = await renderSites(NETWORK_ID, ["site-1"], {
+  2064: [RENDER] renderSites(NETWORK_ID, ["site-2"], {
+  2080: [RENDER] renderSites(NETWORK_ID, ["site-3"], {
+== .claude/skills/dev-render-satellite/test/photo-generate.test.ts [light]
+  531: [CREATE-SERVER] const probe = createServer();
+  566: [CREATE-SERVER] const server = createServer((request) => {
+== .claude/skills/dev-render-satellite/test/run-render-sites.test.ts [light]
+  42: [RENDER] import { RenderNetworkHalt, RENDERER_VERSION, renderSites } from "../scripts/render-sites";
+  1129: [RENDER] await renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
+  1190: [RENDER] const summary = await renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
+  1300: [LIGHTHOUSE] // Recorded replay consumes the manifest's lighthouse pin, the
+  1301: [RENDER] // same way chainRunBuild's recorded leg does. renderSites runs
+  1306: [LIGHTHOUSE] ) as { versions: { lighthouse: string } };
+  1307: [LIGHTHOUSE] process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = manifest.versions.lighthouse;
+  1308: [RENDER] const summary = await renderSites(CHAIN_NETWORK_ID, ["site-1", "site-2"], {
+== .claude/skills/dev-render-satellite/test/site-address-binding.test.ts [light]
+  7: [RENDER] * (renderSites dev_source for the orchestrated lookup + pipeline arm, the
+  52: [RENDER] import { RENDERER_VERSION, renderSites } from "../scripts/render-sites";
+  230: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-1"], { dev_source: true });
+  276: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-2"], { dev_source: true });
+  296: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-2"], { dev_source: true });
+  394: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-2"], { dev_source: true });
+  410: [RENDER] await renderSites(CHAIN_NETWORK_ID, ["site-2"], { dev_source: true });
+== .claude/skills/dev-render-satellite/test/site-package-render.test.ts [light]
+  4: [RENDER] * site packages, and renders through the real entry (renderSites dev_source —
+  40: [RENDER] import { RenderNetworkHalt, RENDERER_VERSION, renderSites } from '../scripts/render-sites';
+  103: [RENDER] renderSites(CHAIN_NETWORK_ID, undefined, {
+== .claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts [heavy]
+  18: [BROWSER-HELPER] closeBrowser, closeCaseBrowser, closePage, evalOnPage, launchIsolatedBrowser,
+  31: [BROWSER-HELPER] shared.browser = await launchIsolatedBrowser();
+== .claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts [light]
+  86: [BLEPSIS] for (const tool of ['which', 'node', 'blepsis']) {
+  142: [BLEPSIS] for (const tool of ['which', 'node', 'blepsis', 'grep', 'readlink', 'dirname', 'mkdir', 'cat']) {
+== .claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts [heavy]
+  8: [BROWSER-HELPER] activateTab, bcOk, closeBrowser, closeCaseBrowser, closePage, evalOnPage, launchIsolatedBrowser,
+  48: [BROWSER-HELPER] shared.browser = await launchIsolatedBrowser();
+== .claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts [light]
+  36: [PLAYWRIGHT] test('two formspark playwright runs pass concurrently on different ports', async () => {
+  39: [PLAYWRIGHT] // @playwright/test resolves from the repo install).
+  56: [PLAYWRIGHT] spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], helperEnv),
+  57: [PLAYWRIGHT] spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], helperEnv),
+== .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs [heavy]
+  3: [BLEPSIS] * review-variants.mjs — measure rendered HTML variants through blepsis.
+  13: [BLEPSIS] * Pages are served over loopback HTTP (blepsis navigate is http-only);
+  19: [BLEPSIS] * pinned into an isolated BLEPSIS_RUNTIME_DIR via blepsis --port,
+  22: [PLAYWRIGHT] * @playwright/test.
+  46: [BROWSER-HELPER] closePage, evalOnPage, launchIsolatedBrowser, launchStats, openCaseBrowser, openPage,
+  217: [BROWSER-HELPER] // deps.launch (default launchIsolatedBrowser) supplies one this run closes.
+  221: [BROWSER-HELPER] browser = await (deps.launch ?? launchIsolatedBrowser)();
+  240: [BLEPSIS] // makes in-flight blepsis/CDP ops error out, and the finally below
+  645: [BROWSER-HELPER] const leaked = await launchIsolatedBrowser();
+  754: [BROWSER-HELPER] const sharedBrowser = await launchIsolatedBrowser();
+== .claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts [heavy]
+  2: [PLAYWRIGHT] import type { Browser, Page } from '@playwright/test';
+  17: [BLEPSIS] // blepsis probe stage runs against, so the two never drift apart.
+  21: [PLAYWRIGHT] // `playwright test --config ./playwright.config.ts` without the runner gets its own temp dir, printed below.
+  23: [PLAYWRIGHT] const OUT_FILE = path.join(SCRATCH, 'motion-probe-playwright-states.json');
+== .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js [light]
+  2: [BLEPSIS] // mapped states on the fixture pages, then the real blepsis probe runs over
+  29: [PLAYWRIGHT] const statesFile = path.join(SCRATCH, 'motion-probe-playwright-states.json');
+  61: [PLAYWRIGHT] console.log('motion-probe: playwright spec...');
+  62: [PLAYWRIGHT] const spec = await run('bunx', ['playwright', 'test', '--project=chromium'],
+  67: [PLAYWRIGHT] fail('motion-probe: playwright spec failed or wrote no states file');
+  71: [BLEPSIS] console.log('motion-probe: blepsis probe stage...');
+  86: [PLAYWRIGHT] console.log('motion-probe: comparing probe records to playwright observations...');
+  101: [PLAYWRIGHT] if (!exp) { problems.push(label + ': no playwright observation'); continue; }
+  119: [PLAYWRIGHT] console.log('motion-probe: ok — probe records match playwright observations on ' + PAGES.length + ' pages');
+== .claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts [heavy]
+  32: [BROWSER-HELPER] const browser = await pm.launchIsolatedBrowser();
+== .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts [heavy]
+  22: [BUN-SERVE] const server = Bun.serve({
+  44: [BUN-SERVE] const counted = Bun.serve({
+  127: [CREATE-SERVER] const netServer: Server = createServer((socket: Socket) => {
+  586: [BUN-SERVE] const stopped = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
+== .claude/skills/test-audit-satellite-network/test/dilutor-probe-identity.test.ts [heavy]
+  20: [BUN-SERVE] const server = Bun.serve({
+== .claude/skills/test-audit-satellite-network/test/run-fixtures.ts [heavy]
+  114: [LIGHTHOUSE] if (realLighthouseMode && !commandAvailable('lighthouse')) {
+  115: [LIGHTHOUSE] console.log('SKIP real Lighthouse integration: lighthouse CLI is not installed');
+  168: [BUN-SERVE] const dilutorServer = Bun.serve({
+  594: [LIGHTHOUSE] writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
+  872: [LIGHTHOUSE] writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
+  1354: [LIGHTHOUSE] const lighthousePath = lighthouseRecordedOutput || (realLighthouseMode ? undefined : join(siteRoot, 'lighthouse-recorded.json'));
+  1386: [LIGHTHOUSE] lighthouse_recorded_output: realLighthouseMode ? undefined : canonicalFixturePath(join(siteRoot, 'lighthouse-recorded.json')),
+  1558: [LIGHTHOUSE] const path = join(tempRoot, 'lighthouse-recorded.json');
+  1566: [LIGHTHOUSE] const binDir = join(tempRoot, 'lighthouse-stub-bin');
+  1568: [LIGHTHOUSE] const argvLog = join(tempRoot, 'lighthouse-stub-argv.log');
+  1569: [LIGHTHOUSE] const stdoutPath = join(tempRoot, 'lighthouse-stub-stdout.txt');
+  1571: [LIGHTHOUSE] writeFileSync(join(binDir, 'lighthouse'), `#!/bin/sh
+  1576: [LIGHTHOUSE] chmodSync(join(binDir, 'lighthouse'), 0o755);
+  1586: [LIGHTHOUSE] // satellite-lighthouse-repeat: a queue variant of the lighthouse stub. Each
+== .claude/skills/test-audit-technical-seo/test/rank-pagespeed.test.ts [light]
+  444: [LIGHTHOUSE] (file.urls[0]!.lab.mobile as { run_warnings: string[] }).run_warnings = ["lighthouse warning x"];
+  455: [LIGHTHOUSE] expect(urlOut.lab.mobile).toMatchObject({ score: 0.5, opportunities: [{ id: "unused-javascript", savings_ms: 1050 }], run_warnings
+== .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts [light]
+  166: [WRANGLER] const wranglerConfigPath = path.join(root, "wrangler.jsonc");
+  647: [WRANGLER] if (inputs.wranglerConfigPath !== undefined) args.push("--wrangler-config", inputs.wranglerConfigPath);
+  665: [WRANGLER] const tomlPath = path.join(fixture.root, "wrangler.toml");
+  670: [WRANGLER] test("wrangler config parses TOML discovered beside dist and JSON/JSONC by explicit flag", () => {
+  677: [WRANGLER] assert(tomlReport.wrangler_config?.path === path.join(fixture.root, "wrangler.toml"), "checked report should name the discovered T
+  679: [WRANGLER] fs.rmSync(path.join(fixture.root, "wrangler.toml"));
+  680: [WRANGLER] const jsonPath = path.join(fixture.root, "wrangler.json");
+  687: [WRANGLER] const jsoncPath = path.join(fixture.root, "wrangler.jsonc");
+  696: [WRANGLER] test("wrangler config failures are report errors naming the path", () => {
+  702: [WRANGLER] { name: "unknown extension", file: "wrangler.yaml", content: "assets:\n  directory: dist\n" },
+  723: [WRANGLER] test("wrangler discovery skips, checks one and refuses many", () => {
+  734: [WRANGLER] fs.writeFileSync(path.join(fixture.root, "wrangler.toml"), 'name = "fixture"\n\n[assets]\ndirectory = "dist"\n', "utf8");
+  735: [WRANGLER] const jsoncPath = path.join(fixture.root, "wrangler.jsonc");
+  740: [WRANGLER] assert(ambiguousReport.errors.some((error) => error.includes("wrangler.toml") && error.includes("wrangler.jsonc")), `ambiguous dis
+== .claude/skills/test-verify/test/site-capture-by-unit.test.ts [heavy]
+  31: [BROWSER-HELPER] launchIsolatedBrowser,
+  55: [BROWSER-HELPER] if (browser === null) browser = await launchIsolatedBrowser();
+== .claude/skills/test-verify/test/storefront-capture-repairs.test.ts [light]
+  117: [BLEPSIS] expect(measured.consent.error).toContain("blepsis click failed");
+== .claude/skills/test-verify/test/storefront-evidence.test.ts [light]
+  291: [BLEPSIS] // capture's PATH shim logs every blepsis process spawn and every session
+  292: [BLEPSIS] // request, so accepted ops are proven to travel through `blepsis serve`
+  296: [BLEPSIS] const realBlepsis = spawnSync("which", ["blepsis"], { encoding: "utf8" }).stdout.trim();
+  297: [BLEPSIS] expect(realBlepsis.length, "blepsis not on PATH").toBeGreaterThan(0);
+  302: [BLEPSIS] const shimPath = join(shimDir, "blepsis");
+  305: [BLEPSIS] // serve requests — while stdin streams through to real blepsis serve.
+  364: [BLEPSIS] // `blepsis serve` child; the only other blepsis spawns are the launch pin
+== .claude/skills/write-satellite-content/test/verify-network.test.ts [light]
+  23: [RENDER] import { renderSites } from '../../dev-render-satellite/scripts/render-sites';
+  8152: [RENDER] const summary = await renderSites(NETWORK_ID, undefined, { dev_source: true });
+== .claude/workflow/scripts/test-satellite-network-blueprint.ts [light]
+  19: [BLEPSIS] import { fixtureBlepsisSnapshot } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/f
+  604: [BLEPSIS] 'fixture-blepsis.ts',
+== .claude/workspaces/seo/data-led-pr-campaign/tests/journalist-pitch-scripts.test.mjs [light]
+  223: [BLEPSIS] writeFileSync(resolve(fakeBin, 'blepsis'), '#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify({ok:true})+"\\n");\n');
+  224: [BLEPSIS] chmodSync(resolve(fakeBin, 'blepsis'), 0o755);
+== integrations/tests/pagespeed.test.ts [light]
+  343: [LIGHTHOUSE] test('a lighthouse-domain 400 is page_error and never holds the step', async () => {
+  348: [LIGHTHOUSE] : fixtureResponse('recorded-psi-lighthouse-error.json', 400)
+  1126: [LIGHTHOUSE] () => () => fixtureResponse('recorded-psi-lighthouse-error.json', 400)

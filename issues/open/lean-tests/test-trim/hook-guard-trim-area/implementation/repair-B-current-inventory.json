@@ -1,0 +1,1669 @@
+{
+  "head": "85126f39d4230abdb2e651ef355484d32e741dcd",
+  "excluded_heavy_file": ".claude/hooks/tests/page-data-annotations-dispatch.test.ts",
+  "files": [
+    {
+      "file": ".claude/hooks/tests/unit-verdict-blocks.test.ts",
+      "check": "repair-B-current-unit-verdict-blocks",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-unit-verdict-blocks-1796605488308-474382.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 113,
+      "titles": [
+        "criterion 1: a directory output blocks the completion and names itself > T-A: blocked verdict names the unit and the directory with the fix instruction; no hard break, no commit, no progression",
+        "criterion 3: a missing declared output blocks the completion > T-B: blocked verdict names the unit and the missing path; no step commit, no progression",
+        "criterion 4: an evaluator throw for another reason blocks with the thrown message > T-C: an output path through a regular file blocks UNIT_OUTCOMES with the eval error, no hard break, nothing recorded",
+        "criterion 2 gateExcused arm: an excused gate finding cannot clear a unit outcome block > T-H: an excused gate arm passes without a unit defect; the same completion with a unit defect blocks UNIT_OUTCOMES",
+        "criterion 6: a delivered missing output under an unchanged log closes through recheck > T-E: recheck on the blocked record prints completed and the store reads the unit complete",
+        "criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-I1: corrected log recheck prints completed, step commit holds the outputs, advance-phase closes the phase",
+        "criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-J1: an edited sibling output under an unchanged log blocks the recheck instead of committing the drifted bytes",
+        "criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-K2: two concurrent batches sharing a nested parent commit only their own pages",
+        "criterion 2: the corrected same-attempt recheck commits every unit output and the phase closes > T-J2: a primary failure keeps the unit evidence in the dispatch record"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/unit-verdict-blocks.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/git-ops.test.ts",
+      "check": "repair-B-current-git-ops",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-git-ops-1796605488440-474778.log",
+      "exit": 0,
+      "pass": 10,
+      "fail": 0,
+      "bun_expect_count": 26,
+      "titles": [
+        "sanitizeCommitMessage: strips control chars",
+        "sanitizeCommitMessage: length limited to 4096",
+        "gitStatusPorcelain: lists changed paths scoped to pathspec",
+        "gitStatusPorcelain: directory pathspec reports every untracked file",
+        "gitStageFiles: stages listed files",
+        "gitStageFiles: empty list is a no-op",
+        "gitStageFiles: nonexistent path fails with exitCode, never throws",
+        "gitStageFiles: timeoutMs is honored and failures never throw",
+        "gitCommitOnly: commits only the listed files, returns sha",
+        "gitCommitOnly: missing files fail with exitCode, never throws"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/git-ops.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/activate-before-scaffold.test.ts",
+      "check": "repair-B-current-activate-before-scaffold",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-activate-before-scaffold-1796605488547-474909.log",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "bun_expect_count": 12,
+      "titles": [
+        "activate-before-scaffold > ordered sequence passes on a fresh project: sentinel write, then workspace writes",
+        "activate-before-scaffold > ordered sequence passes when switching from another active workspace",
+        "activate-before-scaffold > old order is blocked on a fresh project: first workspace write before the sentinel",
+        "activate-before-scaffold > old order is blocked while another workspace is active"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/activate-before-scaffold.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/admission-skill-catalog.test.ts",
+      "check": "repair-B-current-admission-skill-catalog",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-admission-skill-catalog-1796605488752-474985.log",
+      "exit": 0,
+      "pass": 2,
+      "fail": 0,
+      "bun_expect_count": 7,
+      "titles": [
+        "catalog discovery (criterion 2) > finds the same SKILL.md set the base walk finds on the fixture tree",
+        "catalog discovery (criterion 2) > finds the same SKILL.md set the base walk finds on the real skills tree"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/admission-skill-catalog.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/analytics-preflight-election.test.ts",
+      "check": "repair-B-current-analytics-preflight-election",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-analytics-preflight-election-1796605488956-475078.log",
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "bun_expect_count": 68,
+      "titles": [
+        "preflight route requires analytics_election and each website blueprint binds apply",
+        "a non-enum election is refused before any step runs",
+        "the apply script configures existing resources only"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/analytics-preflight-election.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/apply-change-routes.test.ts",
+      "check": "repair-B-current-apply-change-routes",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-apply-change-routes-1796605490604-475191.log",
+      "exit": 0,
+      "pass": 28,
+      "fail": 0,
+      "bun_expect_count": 174,
+      "titles": [
+        "apply-change route resolves targeted/apply-change and handoff validates: design-create-compositions",
+        "retired targeted route refused by schema and injector: design-create-compositions",
+        "apply-change route resolves targeted/apply-change and handoff validates: write-content",
+        "retired targeted route refused by schema and injector: write-content",
+        "apply-change route resolves targeted/apply-change and handoff validates: dev-build-astro",
+        "retired targeted route refused by schema and injector: dev-build-astro",
+        "apply-change route resolves targeted/apply-change and handoff validates: write-draft-landing-copy",
+        "retired targeted route refused by schema and injector: write-draft-landing-copy",
+        "wrapper route renders the shared skeleton once under its own title: arch-create-analytics-config targeted",
+        "wrapper route renders the shared skeleton once under its own title: arch-create-ia targeted",
+        "wrapper route renders the shared skeleton once under its own title: arch-create-wireframe targeted",
+        "wrapper route renders the shared skeleton once under its own title: design-create-components targeted",
+        "wrapper route renders the shared skeleton once under its own title: design-create-compositions apply-change",
+        "wrapper route renders the shared skeleton once under its own title: design-create-design-system targeted",
+        "wrapper route renders the shared skeleton once under its own title: design-create-mockup targeted",
+        "wrapper route renders the shared skeleton once under its own title: dev-build-astro apply-change",
+        "wrapper route renders the shared skeleton once under its own title: dev-build-emdash targeted/apply-change",
+        "wrapper route renders the shared skeleton once under its own title: test-audit-technical-seo apply-change",
+        "wrapper route renders the shared skeleton once under its own title: write-content apply-change",
+        "wrapper route renders the shared skeleton once under its own title: write-draft-landing-copy apply-change",
+        "arch-research-keywords targeted route renders no shared skeleton section",
+        "repair kind resolves subroutine and handoff validates: design-compose-batch missing_slots",
+        "repair kind resolves subroutine and handoff validates: dev-extract-batch missing_fields",
+        "repair kind resolves subroutine and handoff validates: dev-assemble-batch failing_checks",
+        "repair kind resolves subroutine and handoff validates: write-batch missing_sections",
+        "repair kind resolves subroutine and handoff validates: write-batch violations",
+        "repair unit missing spec_path refused naming batch-missing-read",
+        "recorded apply-change runs replay: handoff validates and diff touches only the target"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/apply-change-routes.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/audit-phase-inputs.test.ts",
+      "check": "repair-B-current-audit-phase-inputs",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-audit-phase-inputs-1796605490814-475810.log",
+      "exit": 0,
+      "pass": 5,
+      "fail": 0,
+      "bun_expect_count": 10,
+      "titles": [
+        "handoff admitted for technical SEO setup phase",
+        "handoff admitted for technical SEO crawl phase",
+        "handoff admitted for technical SEO planning phase",
+        "handoff admitted for technical SEO validation phase",
+        "handoff admitted for meta-create-skill default phase"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/audit-phase-inputs.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/backlink-run-identity.test.ts",
+      "check": "repair-B-current-backlink-run-identity",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-backlink-run-identity-1796605491052-475909.log",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "bun_expect_count": 10,
+      "titles": [
+        "setup handoff built from resolver new-audit output is admitted",
+        "pull handoff carrying resolver resume output is admitted",
+        "setup handoff missing site_slug is refused naming the key",
+        "no outputs_written path in test-audit-backlink-portfolio contains an angle-bracket placeholder"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/backlink-run-identity.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/block-ledger.test.ts",
+      "check": "repair-B-current-block-ledger",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-block-ledger-1796605492324-476040.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 206,
+      "titles": [
+        "hook blocks append to the common-dir ledger > C1/C2: a PreToolUse refusal in a linked worktree and in the registered checkout lands in one file",
+        "hook blocks append to the common-dir ledger > C1: an allowed call appends nothing",
+        "hook blocks append to the common-dir ledger > C2: a bash-lease refusal outside the engine appends its rule and code",
+        "hook blocks append to the common-dir ledger > C4: an unwritable ledger still refuses and names the path and error",
+        "hook blocks append to the common-dir ledger > C5: lines carry the test-run marker, from the env or the test preload",
+        "hook blocks append to the common-dir ledger > C6: an effort-guard refusal points to its unchanged decision record",
+        "contracts-verify findings append to the common-dir ledger > C3: one line per finding with kind, file and sha",
+        "contracts-verify findings append to the common-dir ledger > C3: singular-reference findings retain their file paths",
+        "contracts-verify findings append to the common-dir ledger > C3: a clean run appends nothing"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/block-ledger.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/blueprint-resolution.test.ts",
+      "check": "repair-B-current-blueprint-resolution",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-blueprint-resolution-1796605492589-476425.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 83,
+      "titles": [
+        "blueprint-output-declarations > shipped global blueprints remain the reviewed exclusion set",
+        "blueprint-output-declarations > every named blueprint root agrees across public placement, sentinel policy, and deliverable validation",
+        "workspace-pathing-migration > blueprint resolver prefers workspace package, falls back to global package, and keeps _template global-only",
+        "workspace-pathing-migration > package-qualified resolution returns placement metadata even without an active workspace",
+        "workspace-pathing-migration > resolution rejects invalid placement metadata for named and global packages",
+        "workspace-pathing-migration > listAvailableBlueprints flags duplicate visible names and surfaces qualified names",
+        "workspace-pathing-migration > no active workspace resolves only global package blueprints for bare lookup",
+        "workspace-pathing-migration > bare-name resolution scans the packages directory once and reads each manifest once",
+        "workspace-pathing-migration > invalid blueprint reference performs no directory scan"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/blueprint-resolution.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/browser-default-chain.test.ts",
+      "check": "repair-B-current-browser-default-chain",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-browser-default-chain-1796605492691-476519.log",
+      "exit": 0,
+      "pass": 2,
+      "fail": 0,
+      "bun_expect_count": 3,
+      "titles": [
+        "landing-pages flow resolves to the canonical browser entrypoint",
+        "a browser-core script entrypoint is rejected with the mismatch error"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/browser-default-chain.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/browser-path-policy.test.ts",
+      "check": "repair-B-current-browser-path-policy",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-browser-path-policy-1796605492808-476596.log",
+      "exit": 0,
+      "pass": 2,
+      "fail": 0,
+      "bun_expect_count": 31,
+      "titles": [
+        "Skill and Agent block browser capability names while preserving carve-outs",
+        "WebFetch is allowed without diagnostics"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/browser-path-policy.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/browser-policy.test.ts",
+      "check": "repair-B-current-browser-policy",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-browser-policy-1796605492902-476678.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 6,
+      "titles": [
+        "MCP classifier catches exact, suffix, engine, and execution-shape records"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/browser-policy.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/business-record-lane-delivery.test.ts",
+      "check": "repair-B-current-business-record-lane-delivery",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-business-record-lane-delivery-1796605493422-476755.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 12,
+      "titles": [
+        "the business record skill delivers its real injected context to the fork"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/business-record-lane-delivery.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/context-delivery.test.ts",
+      "check": "repair-B-current-context-delivery",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-context-delivery-1796605493547-476982.log",
+      "exit": 0,
+      "pass": 30,
+      "fail": 0,
+      "bun_expect_count": 79,
+      "titles": [
+        "reason words match the contract",
+        "good full-size build returns ok",
+        "good padded build returns ok (trailing pages fingerprint-only)",
+        "prompt carried as text blocks returns ok",
+        "persisted-output marker returns persisted naming bashOutputMaxChars",
+        "policy replacement returns shell-disabled naming disableSkillShellExecution",
+        "literal unexpanded page line returns shell-disabled",
+        "missing page returns incomplete with the count",
+        "swapped pages return incomplete naming the order",
+        "fingerprints disagreeing on sha256 return pages-differ",
+        "body corruption under equal fingerprints returns joined-body mismatch",
+        "prompt with zero fingerprint lines returns incomplete",
+        "missing transcript file returns transcript-unreadable",
+        "null transcript path returns transcript-unreadable",
+        "unparseable transcript returns transcript-unreadable",
+        "malformed line before the prompt returns prompt-ambiguous",
+        "prompt without matching agentId returns prompt-ambiguous",
+        "null agentId returns prompt-ambiguous",
+        "two candidates before the first assistant entry return prompt-ambiguous",
+        "second candidate after the first assistant entry is ignored",
+        "tool_result user entry before the prompt does not disqualify it",
+        "prompt that is not the first non-tool_result user entry returns prompt-ambiguous",
+        "isMeta flag on the first prompt does not disqualify it (real host shape)",
+        "host reminder after the prompt returns the same verdict as without it",
+        "host reminder before the prompt is not the first user entry",
+        "two real prompts before the first assistant entry still refuse with a reminder between",
+        "a reminder block plus other text is still a prompt candidate",
+        "an entry holding two reminder blocks is still a prompt candidate",
+        "corrupt fingerprints with the reminder present keep the same refusal",
+        "missing pages with the reminder present keep the same refusal"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/context-delivery.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/context-pages.test.ts",
+      "check": "repair-B-current-context-pages",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-context-pages-1796605493751-477066.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 87,
+      "titles": [
+        "pages join byte-exact, stay under PAGE_SIZE, carry a shared fingerprint",
+        "a line spanning the PAGE_USABLE boundary starts the next page",
+        "pages past the end of a short build are the fingerprint line alone",
+        "checkFit refuses in fixed order handoff, line, context",
+        "formatRefusal carries reason, skill, lane, size, pages_needed, max_pages",
+        "CLI refuses an over-limit handoff: exit 1, empty stdout, one stderr line",
+        "CLI --page outside 1..PAGE_COUNT exits 2",
+        "a blank line straddling a page cut never starts a body with a newline",
+        "a cut whose only in-budget newlines are run-initial refuses line-over-page"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/context-pages.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/contracts-verify.test.ts",
+      "check": "repair-B-current-contracts-verify",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-contracts-verify-1796605493893-477169.log",
+      "exit": 0,
+      "pass": 38,
+      "fail": 0,
+      "bun_expect_count": 75,
+      "titles": [
+        "T30 high skill pinned low fires effort-mismatch",
+        "T31 medium skill pinned high fires effort-mismatch",
+        "T32 skill with no effort fires missing-effort",
+        "T33 skill with no model fires missing-model",
+        "T34 skill on claude-opus-4-8 fires model-mismatch",
+        "T35 slot with no pins fires missing-model",
+        "T36 worker pin differing from slot pin fires slot-worker-pin-mismatch",
+        "T37 template on claude-opus-4-8 fires template-pin-mismatch",
+        "T38 oracle key for a missing skill dir fires stale-oracle-entry",
+        "T39 operator-basis entry not in the frozen list fires unknown-operator-basis",
+        "T40 paired_check record path missing fires paired-check-record-missing",
+        "T41 paired_check record file empty fires paired-check-record-empty",
+        "T42 new skill not in the oracle pinned low fires non-medium-without-basis",
+        "T43 new skill not in the oracle pinned medium exits 0",
+        "T44 paired_check entry with a non-empty record exits 0",
+        "T45 inline skill pinned effort fires effort pinned without context: fork",
+        "T47 moved skill pinned Opus fires model-mismatch",
+        "T50 tree without the moved-skill oracle entry fails",
+        "T68 live tree yields no effort oracle finding",
+        "T52 divergent slot pin inside a group fires slot-group-pin-divergent:<group>",
+        "T54 blueprint phase on a routed skill missing route fires phase-route-missing",
+        "T55 extension.yaml phase missing route fires phase-route-missing",
+        "T56 blueprint phase with unknown route fires phase-route-unknown",
+        "T57 extension.yaml phase with unknown route fires phase-route-unknown",
+        "T58 exempt phases produce no route findings",
+        "T59 blueprint-shaped _template.md phase missing route fires phase-route-missing",
+        "T60 routed phases with declared routes exit 0",
+        "T61 gate routes bound to declared skill routes exit 0",
+        "T62 gate naming an undeclared route fires",
+        "T63 gate carrying routes and phases fires",
+        "T64 gate routes empty or not a string array fires",
+        "T65 legacy phases-bound gates produce no route findings",
+        "T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>",
+        "T61 lens-client-review route without connectors/publish fires phase-mockup-route-missing-publish",
+        "T62 lens-client-review route default exits 0",
+        "T64 non-lens-client-review name and non-dev-lens-connector skill produce no publish findings",
+        "T65 lens-client-review without route only fires phase-route-missing",
+        "T69 blueprint without Phase Contracts section exits 0"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/contracts-verify.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/custom-page-registration.test.ts",
+      "check": "repair-B-current-custom-page-registration",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-custom-page-registration-1796605494001-477255.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 4,
+      "titles": [
+        "the custom-page subroutine file exists and its inputs manifest resolves"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/custom-page-registration.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/default-browser-policy.test.ts",
+      "check": "repair-B-current-default-browser-policy",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-default-browser-policy-1796605496124-477333.log",
+      "exit": 0,
+      "pass": 11,
+      "fail": 0,
+      "bun_expect_count": 45,
+      "titles": [
+        "repo tree has zero default-browser-policy violations",
+        "fixture is flagged when its allowlist entry is force-disabled for the selftest",
+        "synthetic root discovers every added scanner surface and both MCP schemas",
+        "hero-first-paint gate is allowlisted and reported as a sanctioned exception",
+        "playwright control code outside the documented exception still violates",
+        "MCP boundary failures name the source registry path",
+        "each scan root is walked exactly once on the live repo and at most once on fixtures",
+        "fixture scans match the captured file set and violation signatures",
+        "consumer scan routes consumer-only relay docs to migration findings and keeps shipped-file hits blocking",
+        "consumer scan without a readable installed-release marker throws ReleaseIdentityMissing",
+        "consumer scan with an unreadable marker throws ReleaseIdentityMissing"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/default-browser-policy.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/direct-variant-route.test.ts",
+      "check": "repair-B-current-direct-variant-route",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-direct-variant-route-1796605496506-477502.log",
+      "exit": 0,
+      "pass": 6,
+      "fail": 0,
+      "bun_expect_count": 32,
+      "titles": [
+        "validateParallelExecution accepts the planner prep lane",
+        "validateParallelExecution accepts slot and worker batch dispatches",
+        "planner stage renders prep/variant-planner",
+        "each slot stage renders its own unit brief and variant-builder",
+        "finalize stage renders finalize/variant-assembler",
+        "rendered-variants stage renders the route that exists today"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/direct-variant-route.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/effort-guard.test.ts",
+      "check": "repair-B-current-effort-guard",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-effort-guard-1796605496604-477669.log",
+      "exit": 0,
+      "pass": 24,
+      "fail": 0,
+      "bun_expect_count": 41,
+      "titles": [
+        "compareVersions > numeric tuple compare, not string suffix",
+        "evaluateDispatch > missing pin blocks as effort-pin-missing",
+        "evaluateDispatch > missing pin on an inline skill allows with no effort checks",
+        "evaluateDispatch > slot pin differing from worker pin blocks as slot-worker-pin-mismatch",
+        "evaluateDispatch > env override differing from pin blocks as effort-override-mismatch",
+        "evaluateDispatch > cap below pin blocks as effort-cap-below-pin",
+        "evaluateDispatch > cap equal to pin allows",
+        "evaluateDispatch > lowest of several caps applies",
+        "evaluateDispatch > model excluded by user list blocks as model-not-available",
+        "evaluateDispatch > model included by exact id allows",
+        "evaluateDispatch > model included by family alias allows",
+        "evaluateDispatch > managed list applies alone and blocks despite user list",
+        "evaluateDispatch > no readable list allows",
+        "classifyEvidence > complete matching evidence verifies",
+        "classifyEvidence > model disagreement on complete evidence is mismatch",
+        "classifyEvidence > below-floor host version is mismatch",
+        "classifyEvidence > incomplete evidence is unverified",
+        "classifyEvidence > closed interval with zero assistant entries is no-model-request",
+        "classifyEvidence > assistant entry missing a model is mismatch, not verified",
+        "readEffortSettings > reads caps and models from user, project and local settings",
+        "readEffortSettings > reads managed file and managed-settings.d entries",
+        "readEffortSettings > unparseable settings file is listed unreadable, not thrown",
+        "readEffortSettings > unreadable sources are always listed and never block",
+        "readEffortSettings > env override comes from CLAUDE_CODE_EFFORT_LEVEL"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/effort-guard.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/effort-preflight.test.ts",
+      "check": "repair-B-current-effort-preflight",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-effort-preflight-1796605496727-477745.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 11,
+      "titles": [
+        "preflight exits 0 and prints the installed-only report shape"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/effort-preflight.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/engine.test.ts",
+      "check": "repair-B-current-engine",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-engine-1796605497179-477840.log",
+      "exit": 0,
+      "pass": 10,
+      "fail": 0,
+      "bun_expect_count": 32,
+      "titles": [
+        "loads all 9 registered rules",
+        "rules are returned in registered priority order",
+        "a stray .ts file is never loaded and its top level never runs",
+        "throws naming the file and id when a registered rule file is missing",
+        "throws naming the file and id when a registered rule throws on load",
+        "throws naming the file and id when a registered rule exports a different id",
+        "throws naming the file and id when a registered rule has no run function",
+        "pretool-skill exits 2 naming the missing registered rule file on stderr",
+        "every shipped rules file is a registered rule",
+        "the shipped-folder check fails on a planted rules/stray.ts in a copy"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/engine.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/ensure-spec-exists.test.ts",
+      "check": "repair-B-current-ensure-spec-exists",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-ensure-spec-exists-1796605497278-478061.log",
+      "exit": 0,
+      "pass": 10,
+      "fail": 0,
+      "bun_expect_count": 51,
+      "titles": [
+        "workspace-pathing-migration > ensureSpecExists seeds workspace execution surfaces without copying root-only files",
+        "ensure-spec-exists-migrations > migrate-mode-source > strips legacy root mode without creating a corrections file",
+        "ensure-spec-exists-migrations > migrate-mode-source > handles CRLF without leaving stray carriage returns",
+        "ensure-spec-exists-migrations > migrate-mode-source > strips root mode again when it reappears",
+        "ensure-spec-exists-migrations > migrate-patch-archive > copies nested patch content before removing the legacy tree",
+        "ensure-spec-exists-migrations > migrate-patch-archive > is a silent no-op when the legacy tree is absent",
+        "ensure-spec-exists-migrations > migrate-patch-archive > deduplicates a byte-identical destination",
+        "ensure-spec-exists-migrations > migrate-patch-archive > rejects a conflicting destination with both absolute paths",
+        "ensure-spec-exists-migrations > migrate-patch-archive > rejects unexpected legacy residue before mutation",
+        "ensure-spec-exists-migrations > migrate-patch-archive > copy-stage failure preserves the complete source and rerun converges duplicates"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/ensure-spec-exists.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/formspark-offer-path.test.ts",
+      "check": "repair-B-current-formspark-offer-path",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-formspark-offer-path-1796605497379-478142.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 6,
+      "titles": [
+        "forms-declaration can write the canonical offer registry"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/formspark-offer-path.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/halt-signal.test.ts",
+      "check": "repair-B-current-halt-signal",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-halt-signal-1796605497484-478234.log",
+      "exit": 0,
+      "pass": 12,
+      "fail": 0,
+      "bun_expect_count": 15,
+      "titles": [
+        "the #545 prose reply is no signal",
+        "a HALT: line at line start is a halt carrying the raw line",
+        "a lowercase halt: at a line start is no signal",
+        "a whole status: failed line is a failed signal",
+        "status: failed trims surrounding whitespace and case",
+        "a halt wins over an earlier status: failed line; the earliest match returns",
+        ".claude/hooks/posttool/skill-completion.ts keeps no HALT or status-failed regex of its own",
+        ".claude/hooks/posttool/posttool-core.ts keeps no HALT or status-failed regex of its own",
+        ".claude/skills/_shared/scripts/batch-lane.ts keeps no HALT or status-failed regex of its own",
+        ".claude/workflow/scripts/lib/satellite-trial-ledger.ts keeps no HALT or status-failed regex of its own",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts keeps no HALT or status-failed regex of its own",
+        "the trial ledger keeps only its status: partial and result: FAILED|PARTIAL branch"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/halt-signal.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/handoff-fit.test.ts",
+      "check": "repair-B-current-handoff-fit",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-handoff-fit-1796605497718-478310.log",
+      "exit": 0,
+      "pass": 7,
+      "fail": 0,
+      "bun_expect_count": 14,
+      "titles": [
+        "oversize handoff file refuses with reason=handoff-over-limit",
+        "slot invocation routes through buildSlotRender: render failure lands verbatim",
+        "slot invocation with a renderable worker passes",
+        "small valid write-batch handoff stays valid with a handoffPath",
+        "no handoffPath in context skips the fit step",
+        "a handoff with existing errors skips the fit step",
+        "foreign CLAUDE_PROJECT_DIR skips the fit step"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/handoff-fit.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/handoff-input-contract.test.ts",
+      "check": "repair-B-current-handoff-input-contract",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-handoff-input-contract-1796605497825-478396.log",
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "bun_expect_count": 7,
+      "titles": [
+        "contracts checker refuses a subroutine declaring handoff as an input key",
+        "contracts checker refuses handoff declared under inputs.optional",
+        "contracts checker accepts subroutines without a handoff input declaration"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/handoff-input-contract.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/handoff-inputs-checked.test.ts",
+      "check": "repair-B-current-handoff-inputs-checked",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-handoff-inputs-checked-1796605498028-478481.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 21,
+      "titles": [
+        "handoff-inputs-checked docs > published phase-plan examples declare the route the dispatch validator requires"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/handoff-inputs-checked.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/handoff-route.test.ts",
+      "check": "repair-B-current-handoff-route",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-handoff-route-1796605498147-478575.log",
+      "exit": 0,
+      "pass": 19,
+      "fail": 0,
+      "bun_expect_count": 45,
+      "titles": [
+        "resolveHandoffPhaseDetailed duplicate names > dup without scope is ambiguous naming phase, count, blueprint, and scope need",
+        "resolveHandoffPhaseDetailed duplicate names > dup with scope a resolves to the scope a phase",
+        "resolveHandoffPhaseDetailed duplicate names > dup with scope b resolves to the scope b phase",
+        "resolveHandoffPhaseDetailed duplicate names > dup2 with skill test-verify resolves to the test-verify phase",
+        "resolveHandoffPhaseDetailed duplicate names > dup2 with skill dev-build-astro resolves to the dev-build-astro phase",
+        "resolveHandoffPhaseDetailed duplicate names > unknown phase is not-found naming the phase and blueprint",
+        "wrapper behavior > resolveHandoffPhase returns the phase for a resolving carrier",
+        "wrapper behavior > resolveHandoffPhase returns null for ambiguous, not-found, and non-blueprint carriers",
+        "wrapper behavior > resolveHandoffRouteEntries returns a null route for an unresolvable carrier",
+        "wrapper behavior > resolveHandoffRouteEntries honors an explicit route override",
+        "repair-skill-admission route ownership > the gate phase itself resolves for the repairs_with skill",
+        "repair-skill-admission route ownership > the repair skill resolves no route or subroutine entries from the gate phase",
+        "repair-skill-admission route ownership > the phase own skill still resolves the gate phase route and entries",
+        "repair-skill-admission route ownership > an explicit repair handoff route wins over the absent phase route",
+        "blueprint identity at the route check > qualified carrier against bare state resolves",
+        "blueprint identity at the route check > repo-path carrier against bare state resolves",
+        "blueprint identity at the route check > bare carrier against qualified state resolves",
+        "blueprint identity at the route check > an unresolvable carrier stays blueprint-mismatch",
+        "explicit-root isolation > synthetic blueprint resolves with the temp root and is unavailable without it"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/handoff-route.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/handoff.test.ts",
+      "check": "repair-B-current-handoff",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-handoff-1796605498250-478657.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 16,
+      "titles": [
+        "matches root handoff paths",
+        "matches workspace handoff paths",
+        "normalizes Windows path separators",
+        "returns null for non-handoff text",
+        "does not mistake a library sidecar for a handoff JSON path",
+        "returns null for null input",
+        "parses one handoff given as absolute in-repo, repo-relative and slash-rooted convention spellings",
+        "absolute path under a spec root outside the repo resolves to its file",
+        "sibling-root prefix and symlink escape make parseHandoffFile return null"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/handoff.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/hash-canonical.test.ts",
+      "check": "repair-B-current-hash-canonical",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-hash-canonical-1796605498353-478738.log",
+      "exit": 0,
+      "pass": 11,
+      "fail": 0,
+      "bun_expect_count": null,
+      "titles": [
+        "JSON key ordering and CRLF normalize to same hash",
+        "JSON meaningful value changes alter hash",
+        "YAML key ordering normalizes to same hash",
+        "YAML CRLF and LF normalize to same hash",
+        "YAML meaningful value changes alter hash",
+        "Markdown trailing whitespace and CRLF normalize to same hash",
+        "Markdown paragraph changes alter hash",
+        "BOM strips before semantic hashing",
+        "Binary fallback hashes raw bytes",
+        "Path hashing dispatches by extension",
+        "Directory hashing is stable by relative path and file hash"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/hash-canonical.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/hooks-selftest-hermeticity.test.ts",
+      "check": "repair-B-current-hooks-selftest-hermeticity",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-hooks-selftest-hermeticity-1796605498544-478819.log",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "bun_expect_count": 16,
+      "titles": [
+        "fixture lane has no direct control-root spec construction",
+        "hermeticity classifier rejects every filesystem-reaching construction family",
+        "hermeticity classifier permits logical handoff data strings",
+        "explicit child project-root rebinds preserve or deliberately bind sandbox state"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/hooks-selftest-hermeticity.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/log-facts-contract.test.ts",
+      "check": "repair-B-current-log-facts-contract",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-log-facts-contract-1796605498697-478904.log",
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "bun_expect_count": 8,
+      "titles": [
+        "routed buildContext emits the injected ## Log facts section verbatim",
+        "slot render carries the injected ## Log facts section verbatim",
+        "contracts-verify freshness seam reports stale on a tampered doc"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/log-facts-contract.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/override-validator.test.ts",
+      "check": "repair-B-current-override-validator",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-override-validator-1796605498802-478989.log",
+      "exit": 0,
+      "pass": 7,
+      "fail": 0,
+      "bun_expect_count": 13,
+      "titles": [
+        "valid inputs-only override passes",
+        "override with forbidden ops fails",
+        "override with forbidden selectors fails",
+        "override with forbidden outputs fails",
+        "override referencing unregistered pack id fails integrity check",
+        "override with unknown input key fails",
+        "override with type-mismatched input value fails"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/override-validator.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/pack-manifest-shared.test.ts",
+      "check": "repair-B-current-pack-manifest-shared",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-pack-manifest-shared-1796605498904-479068.log",
+      "exit": 0,
+      "pass": 8,
+      "fail": 0,
+      "bun_expect_count": 18,
+      "titles": [
+        "secret env guard accepts string and input forms",
+        "secret env guard rejects lowercase and extra-key forms",
+        "redactSecretBindings returns undefined unchanged",
+        "redactSecretBindings replaces string-form secret env bindings",
+        "redactSecretBindings replaces input-form secret env bindings shallowly",
+        "redactInterceptedRequest returns undefined unchanged",
+        "redactInterceptedRequest redacts sensitive headers and preserves safe headers",
+        "redactInterceptedRequest delegates secret_env-shaped nested records to redactSecretBindings"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/pack-manifest-shared.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/pack-registry.test.ts",
+      "check": "repair-B-current-pack-registry",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-pack-registry-1796605499002-479145.log",
+      "exit": 0,
+      "pass": 32,
+      "fail": 0,
+      "bun_expect_count": 92,
+      "titles": [
+        "minimal valid manifest passes",
+        "missing id fails",
+        "invalid id pattern fails",
+        "non-semver version fails",
+        "description over 200 chars fails",
+        "each valid pack status passes",
+        "invalid pack status fails",
+        "empty ops array fails (min_items 1)",
+        "unknown op name fails",
+        "op entry with if: conditional fails (DSL escape blocked)",
+        "op without with: is allowed (with is optional)",
+        "output with unknown format fails",
+        "output with optional description passes",
+        "output with unknown key fails (template DSL escape blocked)",
+        "output with non-string description fails",
+        "output name with template syntax fails pattern check",
+        "input with unknown type fails",
+        "all canonical ops are accepted",
+        "declared input reference inside with passes",
+        "undeclared input reference inside with fails",
+        "network_mutation contract declaration without reserved ops passes at candidate status",
+        "reserved interception ops reject while the allowlist is empty",
+        "reserved interception ops require network_mutation literal true",
+        "network_mutation requires a non-empty mutation_modes list",
+        "network_mutation rejects wildcard hosts and path prefixes",
+        "interception-capable packs cannot self-declare verified status",
+        "secret_env string binding is rejected on all ops while allowlist is empty",
+        "secret_env string binding rejects lowercase env names",
+        "secret_env string binding rejects extra keys instead of passing through as a literal",
+        "secret_env input indirection is structurally valid but rejected while allowlist is empty",
+        "secret_env input indirection still validates referenced input existence",
+        "validatePack(\"local-business-competitor-search\")"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/pack-registry.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/page-line-contract.test.ts",
+      "check": "repair-B-current-page-line-contract",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-page-line-contract-1796605499117-479228.log",
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "bun_expect_count": 35,
+      "titles": [
+        "SKILL.md paged inject lines > every skill declaring handoff arguments ships the strict ten-page shape",
+        "SKILL.md paged inject lines > positional skills exist and are skipped above",
+        "make-batch-slots.sh emitted shape > emits the strict slot page-line shape"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/page-line-contract.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/parallel-execution-rule.test.ts",
+      "check": "repair-B-current-parallel-execution-rule",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-parallel-execution-rule-1796605499337-479307.log",
+      "exit": 0,
+      "pass": 6,
+      "fail": 0,
+      "bun_expect_count": 7,
+      "titles": [
+        "F1 null skillName with work.items blocks with mandate",
+        "F2 null skillPath emits zero diagnostics",
+        "F3 no work.items warns parallel-unknown",
+        "F4 incomplete override blocks with mandate",
+        "F5 complete override allows with notice",
+        "F6 work.items without options blocks with mandate"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/parallel-execution-rule.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/path-security.test.ts",
+      "check": "repair-B-current-path-security",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-path-security-1796605499445-479429.log",
+      "exit": 0,
+      "pass": 38,
+      "fail": 0,
+      "bun_expect_count": 95,
+      "titles": [
+        "non-string path is rejected naming the key and the string requirement",
+        "empty path is rejected naming the key and the emptiness",
+        "absolute Windows path is rejected naming the key and the absolute-path ban",
+        "UNC path is rejected naming the key and the UNC ban",
+        "foreign absolute path is rejected naming the key and repo-relative policy",
+        "output path outside .spec/.temp is rejected naming the key and the output policy",
+        "relative path website/src/pages/[...home].astro passes without substring rejection",
+        "relative path website/a..b passes without substring rejection",
+        "relative path website/src/pages/credentials.astro passes without substring rejection",
+        "relative path website/.env.production passes without substring rejection",
+        "relative path website/.env.development passes without substring rejection",
+        "relative path website/.env.example passes without substring rejection",
+        "relative path assets/secrets passes without substring rejection",
+        "leading-slash /website/src/pages/[...home].astro passes under an active website workspace",
+        "leading-slash /website/a..b passes under an active website workspace",
+        "leading-slash /website/src/pages/credentials.astro passes under an active website workspace",
+        "traversal segment in ../secret.md is rejected naming traversal",
+        "traversal segment in a/../b is rejected naming traversal",
+        "traversal segment in a\\..\\b is rejected naming traversal",
+        "traversal segment in a/.. is rejected naming traversal",
+        "edge-decorated traversal \"x/.. \" is rejected naming traversal",
+        "edge-decorated traversal \"x/..\\\"\" is rejected naming traversal",
+        "edge-decorated traversal \"x/..'\" is rejected naming traversal",
+        "repeated-normalization traversal \"x/..  \\\"\" is refused before the consumer joins the parent",
+        "repeated-normalization traversal \"x/.. \\\"  \" is refused before the consumer joins the parent",
+        "literal '.. ' segment \"x/.. /y\" stays allowed",
+        "sensitive segment in website/.env is rejected naming the sensitive-path ban",
+        "sensitive segment in website/.ENV is rejected naming the sensitive-path ban",
+        "sensitive segment in website/.env.local is rejected naming the sensitive-path ban",
+        "sensitive segment in website/.env.staging.local is rejected naming the sensitive-path ban",
+        "sensitive segment in x/.env/y is rejected naming the sensitive-path ban",
+        "sensitive segment in .envrc is rejected naming the sensitive-path ban",
+        "sensitive segment in x/.envrc is rejected naming the sensitive-path ban",
+        "sensitive segment in .git/config is rejected naming the sensitive-path ban",
+        "sensitive segment in x/.git is rejected naming the sensitive-path ban",
+        "sensitive segment in x/secrets/y is rejected naming the sensitive-path ban",
+        "sensitive segment in x/secret/y is rejected naming the sensitive-path ban",
+        "sensitive segment in x/SECRETS/y is rejected naming the sensitive-path ban"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/path-security.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/paths.test.ts",
+      "check": "repair-B-current-paths",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-paths-1796605499556-479514.log",
+      "exit": 0,
+      "pass": 18,
+      "fail": 0,
+      "bun_expect_count": 28,
+      "titles": [
+        "workspace-paths > activeWorkspace returns null for empty workspace field",
+        "workspace-paths > activeWorkspace returns null when workspace field is missing",
+        "workspace-paths > activeWorkspace returns null when state.md is missing",
+        "workspace-paths > activeWorkspace returns workspace name when set",
+        "workspace-paths > activeWorkspace warns once per cached malformed state read",
+        "workspace-paths > isWorkspaceScoped returns false when no workspace is active",
+        "workspace-paths > isWorkspaceScoped returns true when workspace is active",
+        "workspace-paths > specPath resolves inside the active workspace runtime directory",
+        "workspace-paths > specPath falls back to root .spec when no workspace is active",
+        "workspace-paths > rootSpecPath always stays rooted at the repo control plane",
+        "workspace-paths > activeWorkspace reads only the root bootstrap sentinel",
+        "workspace-paths > resolveRepoPathField resolves marker-root canonical paths under repo root",
+        "workspace-paths > resolveRepoPathField resolves bare repo-relative paths under repo root",
+        "workspace-paths > resolveRepoPathField preserves genuine absolute paths",
+        "shared-deliverables > returns the workspace-local deliverable when no marker is present",
+        "shared-deliverables > follows promoted-to.txt to the shared deliverable when workspace-local marker exists",
+        "shared-deliverables > falls back directly to the shared deliverable when no workspace is active",
+        "shared-deliverables > returns null when neither a local nor shared deliverable exists"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/paths.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/posttool-read.test.ts",
+      "check": "repair-B-current-posttool-read",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-posttool-read-1796605499669-479594.log",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "bun_expect_count": 46,
+      "titles": [
+        "batch-log fixtures carry the contract shape"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/posttool-read.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/recipe-validator.test.ts",
+      "check": "repair-B-current-recipe-validator",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-recipe-validator-1796605499769-479686.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 22,
+      "titles": [
+        "valid recipe fixture passes shape validation and fork rule",
+        "recipe with forbidden id fails",
+        "recipe with forbidden version fails",
+        "recipe with invalid forked_from shape fails",
+        "recipe with unknown fork target fails reference validation",
+        "recipe missing ops fails",
+        "recipe with DSL key in ops fails",
+        "unannotated fork emits a warning when ops match a registered pack",
+        "collision helper fails when recipe id matches a registered pack id"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/recipe-validator.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/registry-path-normalization.test.ts",
+      "check": "repair-B-current-registry-path-normalization",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-registry-path-normalization-1796605499998-479771.log",
+      "exit": 0,
+      "pass": 10,
+      "fail": 0,
+      "bun_expect_count": 85,
+      "titles": [
+        "strict repo-relative conversion accepts contained Windows, POSIX, UNC, and drive-case paths",
+        "strict repo-relative conversion rejects root, sibling, drive, POSIX, and UNC escapes",
+        "native fixture stores exact registry paths and resolves only SKILL.md files",
+        "registries warn once each and skip entries whose strict conversion fails",
+        "resolver returns a regular registered SKILL.md file and null for an unknown skill",
+        "frontmatter reader adapter preserves null and parse-error compatibility",
+        "skill-not-found stays fail-closed and propagates through the rule envelope",
+        "skill-path-unreadable stays fail-closed and propagates through the rule envelope",
+        "skill-frontmatter-missing stays fail-closed and propagates through the rule envelope",
+        "frontmatter-parse-error stays fail-closed and propagates through the rule envelope"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/registry-path-normalization.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/rule-path.test.ts",
+      "check": "repair-B-current-rule-path",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-rule-path-1796605500104-479937.log",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "bun_expect_count": 4,
+      "titles": [
+        "dot-spec path resolves under spec root",
+        "backslash dot-spec path normalizes to spec root",
+        "leading-slash path resolves under repo root",
+        "relative path resolves under repo root"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/rule-path.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/run-manifest-validator.test.ts",
+      "check": "repair-B-current-run-manifest-validator",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-run-manifest-validator-1796605500206-480019.log",
+      "exit": 0,
+      "pass": 7,
+      "fail": 0,
+      "bun_expect_count": 14,
+      "titles": [
+        "valid run manifest passes",
+        "missing workspace fails",
+        "missing phase fails",
+        "both pack_id and recipe_id set fails",
+        "malformed timestamp fails",
+        "DSL key in ops fails",
+        "reserved interception op in a run manifest rejects deterministically while allowlist is empty"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/run-manifest-validator.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/satellite-config-gate.test.ts",
+      "check": "repair-B-current-satellite-config-gate",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-satellite-config-gate-1796605500459-480098.log",
+      "exit": 0,
+      "pass": 5,
+      "fail": 0,
+      "bun_expect_count": 14,
+      "titles": [
+        "a schema-valid config loads and returns network_id and network_concurrency_cap",
+        "a config with package.size outside the enum halts naming the stamped version and first failing path",
+        "a config stamped with an older schema version halts naming that version and the version path",
+        "a null config halts with the schema-mismatch error instead of a TypeError",
+        "the image-bootstrap-handoff-inputs command halts on a schema-invalid config"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/satellite-config-gate.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/scan-section-shape-alignment.test.ts",
+      "check": "repair-B-current-scan-section-shape-alignment",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-scan-section-shape-alignment-1796605500566-480222.log",
+      "exit": 0,
+      "pass": 7,
+      "fail": 0,
+      "bun_expect_count": 15,
+      "titles": [
+        "T01 live section scanner exits 0",
+        "T01b live vocabulary includes hero required heading",
+        "T01c live vocabulary declares required_fields on every entry",
+        "T02 fixture expectation mismatch fails",
+        "T03 report mode catches undeclared content component",
+        "T04 report mode emits legacy flat-consumer findings from Astro templates",
+        "T06 writer markdown mismatching its declared role is refused when the fixture does not expect it"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/scan-section-shape-alignment.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/skill-invocation-guard.test.ts",
+      "check": "repair-B-current-skill-invocation-guard",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-skill-invocation-guard-1796605500842-480303.log",
+      "exit": 0,
+      "pass": 5,
+      "fail": 0,
+      "bun_expect_count": 11,
+      "titles": [
+        "Skill invocation without a handoff path blocks with handoff-missing",
+        "Skill invocation with an unreadable handoff path blocks with handoff-invalid",
+        "Skill invocation with a valid test-verify handoff is allowed",
+        "Positional skill invocation without args is allowed",
+        "Skill with missing or invalid argument-kind blocks with argument-kind-invalid"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/skill-invocation-guard.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/skill-registry.test.ts",
+      "check": "repair-B-current-skill-registry",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-skill-registry-1796605501046-480415.log",
+      "exit": 0,
+      "pass": 5,
+      "fail": 0,
+      "bun_expect_count": 39,
+      "titles": [
+        "duplicate names return first registered, aliases return copies, and invalidation rebuilds nameMap",
+        "argument-kind parses valid values and nulls missing or invalid values",
+        "docs parses valid entries and nulls malformed entries",
+        "batch.reads rejects non-object reads and non-list mode values",
+        "selftest over folders missing argument-kind fails argument_kind_coverage naming both folders"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/skill-registry.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/spec-sandbox-paths.test.ts",
+      "check": "repair-B-current-spec-sandbox-paths",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-spec-sandbox-paths-1796605501171-480534.log",
+      "exit": 0,
+      "pass": 9,
+      "fail": 0,
+      "bun_expect_count": 24,
+      "titles": [
+        "preload installs an absolute spec sandbox root",
+        "paths exports no API that removes the spec override",
+        "unset override preserves production root and shared-business resolution",
+        "failed production-default assertion cannot expose following state seeding to live spec",
+        "override redirects root, workspace, business, and handoff path-field resolution",
+        "setter normalizes and restore restores the prior spec override",
+        "restore removes the spec root only when it was absent",
+        "runCliHook child inherits the parent spec sandbox",
+        "logical handoff paths resolve inside the spec sandbox"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/spec-sandbox-paths.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/strategy-output-relocation.test.ts",
+      "check": "repair-B-current-strategy-output-relocation",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-strategy-output-relocation-1796605501382-480640.log",
+      "exit": 0,
+      "pass": 6,
+      "fail": 0,
+      "bun_expect_count": 228,
+      "titles": [
+        "2x2 matrix resolves real producer plus five contributions to one concrete path",
+        "missing client slug placeholder is rejected",
+        "angle client slug placeholder is rejected",
+        "missing workspace placeholder is rejected",
+        "existing handoff client wins over overlay for strategy binding (F1)",
+        "concrete overlay overrides contribution template without client (F2)"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/strategy-output-relocation.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/subroutine-registry.test.ts",
+      "check": "repair-B-current-subroutine-registry",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-subroutine-registry-1796605501486-480749.log",
+      "exit": 0,
+      "pass": 19,
+      "fail": 0,
+      "bun_expect_count": 47,
+      "titles": [
+        "outputs result > missing file is file-missing",
+        "outputs result > no frontmatter is absent",
+        "outputs result > malformed yaml is frontmatter-unparseable",
+        "outputs result > missing field is absent",
+        "outputs result > read throw is frontmatter-unparseable",
+        "outputs result > non-array outputs is frontmatter-unparseable",
+        "outputs result > present passes entries through",
+        "inputs loader > missing file is null no warn",
+        "inputs loader > no frontmatter is null no warn",
+        "inputs loader > malformed yaml warns byte-exact",
+        "inputs loader > missing field is null no warn",
+        "inputs loader > read throw warns byte-exact",
+        "inputs loader > present passes inputs through",
+        "outputs wrapper > present returns entries",
+        "outputs wrapper > non-present returns empty",
+        "resolveRouteEntries > override beats phase route",
+        "resolveRouteEntries > phase route resolves when no override",
+        "resolveRouteEntries > routeless phase resolves null route with empty entries",
+        "resolveRouteEntries > null phase without override resolves null route with empty entries"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/subroutine-registry.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/temp-project-root.test.ts",
+      "check": "repair-B-current-temp-project-root",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-temp-project-root-1796605501597-480828.log",
+      "exit": 0,
+      "pass": 10,
+      "fail": 0,
+      "bun_expect_count": 31,
+      "titles": [
+        "cleanup restores an originally absent project root and is idempotent",
+        "cleanup restores an originally present project root",
+        "a case that throws after binding a root leaves env changed",
+        "the case after a throw starts from the per-case baseline",
+        "a case that never calls cleanup leaves its root bound with a fresh workspace selection",
+        "the case after a missing cleanup starts from the baseline and a late cleanup leaves its root alone",
+        "a scope root bound before its cases (file-scope shape) > a per-case root inside the scope root restores the scope root",
+        "a scope root bound before its cases (file-scope shape) > the next case in the scope still starts inside the scope root",
+        "after the scope root cleans up, env is back to the file baseline",
+        "a plain bun --preload process loads the preload and removes its spec root on exit"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/temp-project-root.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/thin-admission.test.ts",
+      "check": "repair-B-current-thin-admission",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-thin-admission-1796605501866-480921.log",
+      "exit": 0,
+      "pass": 7,
+      "fail": 0,
+      "bun_expect_count": 23,
+      "titles": [
+        "write-satellite-content prep handoff with every declared input and no verified_inputs is valid on non-existent paths",
+        "write-satellite-content prep handoff missing network_id is invalid and names it",
+        "write-satellite-content prep handoff with mode bogus is invalid",
+        "write-content prep route does not require inputs only its second entry declares",
+        "route whose receiving subroutine file is missing is refused with RECEIVING_CONTRACT_UNLOADABLE",
+        "route whose receiving subroutine frontmatter does not parse is refused with RECEIVING_CONTRACT_UNLOADABLE",
+        "a skill that declares no inputs is admitted on the envelope checks"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/thin-admission.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/typed-entry.test.ts",
+      "check": "repair-B-current-typed-entry",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-typed-entry-1796605502097-481041.log",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "bun_expect_count": 22,
+      "titles": [
+        "typed-entry-refusal > typed handoff skill by name is blocked before expansion",
+        "typed-entry-refusal > typed positional skill expands as before",
+        "typed-entry-refusal > skill with no valid argument kind expands as before",
+        "typed-entry-refusal > command naming no registered skill expands as before"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/typed-entry.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/unit-execution-lanes.test.ts",
+      "check": "repair-B-current-unit-execution-lanes",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-unit-execution-lanes-1796605502211-481177.log",
+      "exit": 0,
+      "pass": 6,
+      "fail": 0,
+      "bun_expect_count": 17,
+      "titles": [
+        "unit_execution lanes allow: arch-create-wireframe",
+        "unit_execution lanes allow: design-create-compositions",
+        "unit_execution lanes allow: design-create-mockup",
+        "unit_execution lanes allow: test-audit-deliverable",
+        "unit_execution lanes allow: test-audit-technical-seo",
+        "unit_execution lanes allow: write-content"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/unit-execution-lanes.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/validate-handoff-schema-at-most-one.test.ts",
+      "check": "repair-B-current-validate-handoff-schema-at-most-one",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-validate-handoff-schema-at-most-one-1796605502400-481258.log",
+      "exit": 0,
+      "pass": 4,
+      "fail": 0,
+      "bun_expect_count": 4,
+      "titles": [
+        "handoff-schema-at-most-one > both keys present -> rejected by at_most_one",
+        "handoff-schema-at-most-one > one key present -> accepted",
+        "handoff-schema-at-most-one > no keys present -> accepted",
+        "handoff-schema-at-most-one > manifest structure accepts mode at_most_one"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/validate-handoff-schema-at-most-one.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/validate-handoff-schema-landing.test.ts",
+      "check": "repair-B-current-validate-handoff-schema-landing",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-validate-handoff-schema-landing-1796605502610-481354.log",
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "bun_expect_count": 6,
+      "titles": [
+        "landing: true is valid",
+        "absent landing is valid",
+        "landing: \"yes\" is invalid with a boolean type error"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/validate-handoff-schema-landing.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts",
+      "check": "repair-B-current-validate-handoff-schema-variant-inputs",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-validate-handoff-schema-variant-inputs-1796605502811-481446.log",
+      "exit": 0,
+      "pass": 11,
+      "fail": 0,
+      "bun_expect_count": 14,
+      "titles": [
+        "variant_count: 1 with one supplied brief is valid",
+        "variant_count: 0 is refused naming the bound",
+        "three supplied briefs with no variant_count are valid against the default 3",
+        "four supplied briefs with no variant_count are refused against the default 3",
+        "more supplied briefs than an explicit variant_count are refused",
+        "a nonexistent supplied brief is admitted without an existence check",
+        "an empty supplied brief file is admitted without a nonempty check",
+        "a directory supplied as a brief is admitted without a stat check",
+        "an unreadable supplied brief is admitted without an access check",
+        "targeted apply-change handoff with a missing mockup_path is admitted",
+        "targeted apply-change handoff with no reference is valid"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/validate-parallel-execution.test.ts",
+      "check": "repair-B-current-validate-parallel-execution",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-validate-parallel-execution-1796605502949-481545.log",
+      "exit": 0,
+      "pass": 15,
+      "fail": 0,
+      "bun_expect_count": 26,
+      "titles": [
+        "design-create-components prep/content-shape-extraction is admissible-but-unrouted",
+        "write-content allowed prep/extract-unit-specs is ALLOWED",
+        "write-content unlisted prep/not-real is BLOCKED",
+        "write-content batch/batch-writer is BLOCKED (post-D9: batch/* is not an admitted lane)",
+        "plural selected subroutines enforce every applicable entry",
+        "isAllowedPrepSubroutine returns false on design frontmatter with no allowed_prep",
+        "parallelizable: true without batching or internal -> BLOCK",
+        "parallelizable: true with parallel_mode: internal -> ALLOW",
+        "parallelizable: true with parallel_mode: internal and whole-skill fallback -> BLOCK",
+        "parallel_mode: internal + unit_execution -> BLOCK (mixed mode)",
+        "parallelizable: true with unit_execution.batching -> ALLOW (existing behavior)",
+        "parallelizable: false is not subject to structural check",
+        "blueprint-mode phase infers the declared route entries",
+        "direct-mode style spawn without subroutine stays blocked",
+        "state-inferred unknown route resolves to zero entries while non-batch mirror stays outside the mandate"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/validate-parallel-execution.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/validate-partner-identity.test.ts",
+      "check": "repair-B-current-validate-partner-identity",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-validate-partner-identity-1796605503054-481624.log",
+      "exit": 0,
+      "pass": 10,
+      "fail": 0,
+      "bun_expect_count": 16,
+      "titles": [
+        "non-registry path is allowed",
+        "framework-style path is normalized to the registry path",
+        "invalid YAML is blocked",
+        "absent name blocks naming the field",
+        "reserved name master blocks naming the field",
+        "bracket token name blocks naming the field",
+        "uppercase name blocks naming the field",
+        "one-character name blocks naming the field",
+        "valid slug name is allowed",
+        "quoted placeholder wording outside name is allowed"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/validate-partner-identity.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/video-intake-recordings.test.ts",
+      "check": "repair-B-current-video-intake-recordings",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-video-intake-recordings-1796605503325-481703.log",
+      "exit": 0,
+      "pass": 2,
+      "fail": 0,
+      "bun_expect_count": 13,
+      "titles": [
+        "video-intake recordings > judge seam replays the recorded verdicts > quality-acceptable verdict produces a map entry carrying the recording",
+        "video-intake recordings > judge seam replays the recorded verdicts > quality-degraded verdict holds the use and no output remains"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/video-intake-recordings.test.ts"
+      ]
+    },
+    {
+      "file": ".claude/hooks/tests/writer-proof.test.ts",
+      "check": "repair-B-current-writer-proof",
+      "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/lean-tests/test-trim/hook-guard-trim-area/implementation/check-repair-B-current-writer-proof-1796605503521-482129.log",
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "bun_expect_count": 16,
+      "titles": [
+        "writer output structures > repair page carries price, spec, feature, gallery and link structures",
+        "writer output structures > plans page carries tiers, matrix, lists and links",
+        "page-map writer unit_id contract > writer refuses a binding missing unit_id and copies a present one"
+      ],
+      "command": [
+        "bun",
+        "test",
+        "--isolate",
+        "./.claude/hooks/tests/writer-proof.test.ts"
+      ]
+    }
+  ],
+  "total_files": 64,
+  "total_cases": 573
+}

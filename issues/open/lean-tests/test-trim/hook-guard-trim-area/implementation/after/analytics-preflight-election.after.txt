@@ -1,0 +1,14 @@
+# file: .claude/hooks/tests/analytics-preflight-election.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/analytics-preflight-election.test.ts:
+(pass) preflight route requires analytics_election and each website blueprint binds apply [29.29ms]
+(pass) a non-enum election is refused before any step runs [1.22ms]
+(pass) the apply script configures existing resources only [0.65ms]
+
+ 3 pass
+ 0 fail
+ 68 expect() calls
+Ran 3 tests across 1 file. [151.00ms]

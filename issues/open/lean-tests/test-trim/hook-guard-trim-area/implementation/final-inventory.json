@@ -1,0 +1,282 @@
+{
+ "note": "post-check.fix final inventory, 2026-12-07. cases = live test cases per file at head; the final run log is check-leaf-files-final-inventory-1796608711453-2351742.log (64 non-heavy files, 593 passes, 0 failures; the 2 heavy-out page-data-annotations-dispatch cases are excluded per the waiver). writer-proof transcript deletion lands in da8ee10877.",
+ "total_live_cases": 595,
+ "files": {
+  "activate-before-scaffold": {
+   "cases": 4,
+   "failures": 0
+  },
+  "admission-skill-catalog": {
+   "cases": 2,
+   "failures": 0
+  },
+  "analytics-preflight-election": {
+   "cases": 3,
+   "failures": 0
+  },
+  "apply-change-routes": {
+   "cases": 28,
+   "failures": 0
+  },
+  "audit-phase-inputs": {
+   "cases": 5,
+   "failures": 0
+  },
+  "backlink-run-identity": {
+   "cases": 4,
+   "failures": 0
+  },
+  "block-ledger": {
+   "cases": 9,
+   "failures": 0
+  },
+  "blueprint-resolution": {
+   "cases": 9,
+   "failures": 0
+  },
+  "browser-default-chain": {
+   "cases": 2,
+   "failures": 0
+  },
+  "browser-path-policy": {
+   "cases": 2,
+   "failures": 0
+  },
+  "browser-policy": {
+   "cases": 1,
+   "failures": 0
+  },
+  "business-record-lane-delivery": {
+   "cases": 1,
+   "failures": 0
+  },
+  "context-delivery": {
+   "cases": 30,
+   "failures": 0
+  },
+  "context-pages": {
+   "cases": 9,
+   "failures": 0
+  },
+  "contracts-verify": {
+   "cases": 39,
+   "failures": 0
+  },
+  "custom-page-registration": {
+   "cases": 1,
+   "failures": 0
+  },
+  "default-browser-policy": {
+   "cases": 11,
+   "failures": 0
+  },
+  "direct-variant-route": {
+   "cases": 6,
+   "failures": 0
+  },
+  "effort-guard": {
+   "cases": 30,
+   "failures": 0
+  },
+  "effort-preflight": {
+   "cases": 1,
+   "failures": 0
+  },
+  "engine": {
+   "cases": 10,
+   "failures": 0
+  },
+  "ensure-spec-exists": {
+   "cases": 12,
+   "failures": 0
+  },
+  "formspark-offer-path": {
+   "cases": 1,
+   "failures": 0
+  },
+  "git-ops": {
+   "cases": 10,
+   "failures": 0
+  },
+  "halt-signal": {
+   "cases": 16,
+   "failures": 0
+  },
+  "handoff": {
+   "cases": 9,
+   "failures": 0
+  },
+  "handoff-fit": {
+   "cases": 7,
+   "failures": 0
+  },
+  "handoff-input-contract": {
+   "cases": 3,
+   "failures": 0
+  },
+  "handoff-inputs-checked": {
+   "cases": 1,
+   "failures": 0
+  },
+  "handoff-route": {
+   "cases": 19,
+   "failures": 0
+  },
+  "hash-canonical": {
+   "cases": 11,
+   "failures": 0
+  },
+  "hooks-selftest-hermeticity": {
+   "cases": 4,
+   "failures": 0
+  },
+  "landing-writer-contract": {
+   "cases": 0,
+   "failures": 0
+  },
+  "log-facts-contract": {
+   "cases": 3,
+   "failures": 0
+  },
+  "motion-probe-judgment": {
+   "cases": 0,
+   "failures": 0
+  },
+  "override-validator": {
+   "cases": 7,
+   "failures": 0
+  },
+  "pack-manifest-shared": {
+   "cases": 8,
+   "failures": 0
+  },
+  "pack-registry": {
+   "cases": 33,
+   "failures": 0
+  },
+  "page-assembly-fidelity-carrier": {
+   "cases": 0,
+   "failures": 0
+  },
+  "page-data-annotations-dispatch": {
+   "cases": 2,
+   "failures": 0
+  },
+  "page-line-contract": {
+   "cases": 3,
+   "failures": 0
+  },
+  "parallel-execution-rule": {
+   "cases": 6,
+   "failures": 0
+  },
+  "path-security": {
+   "cases": 38,
+   "failures": 0
+  },
+  "paths": {
+   "cases": 18,
+   "failures": 0
+  },
+  "posttool-read": {
+   "cases": 1,
+   "failures": 0
+  },
+  "recipe-validator": {
+   "cases": 9,
+   "failures": 0
+  },
+  "registry-path-normalization": {
+   "cases": 10,
+   "failures": 0
+  },
+  "rule-path": {
+   "cases": 4,
+   "failures": 0
+  },
+  "run-manifest-validator": {
+   "cases": 7,
+   "failures": 0
+  },
+  "satellite-config-gate": {
+   "cases": 5,
+   "failures": 0
+  },
+  "scan-section-shape-alignment": {
+   "cases": 7,
+   "failures": 0
+  },
+  "secret-field-registry": {
+   "cases": 0,
+   "failures": 0
+  },
+  "skill-invocation-guard": {
+   "cases": 5,
+   "failures": 0
+  },
+  "skill-registry": {
+   "cases": 5,
+   "failures": 0
+  },
+  "spec-sandbox-paths": {
+   "cases": 9,
+   "failures": 0
+  },
+  "strategy-output-relocation": {
+   "cases": 6,
+   "failures": 0
+  },
+  "subroutine-registry": {
+   "cases": 19,
+   "failures": 0
+  },
+  "temp-project-root": {
+   "cases": 10,
+   "failures": 0
+  },
+  "thin-admission": {
+   "cases": 7,
+   "failures": 0
+  },
+  "typed-entry": {
+   "cases": 4,
+   "failures": 0
+  },
+  "unit-execution-lanes": {
+   "cases": 6,
+   "failures": 0
+  },
+  "unit-verdict-blocks": {
+   "cases": 9,
+   "failures": 0
+  },
+  "validate-handoff-schema-at-most-one": {
+   "cases": 4,
+   "failures": 0
+  },
+  "validate-handoff-schema-landing": {
+   "cases": 3,
+   "failures": 0
+  },
+  "validate-handoff-schema-variant-inputs": {
+   "cases": 11,
+   "failures": 0
+  },
+  "validate-parallel-execution": {
+   "cases": 19,
+   "failures": 0
+  },
+  "validate-partner-identity": {
+   "cases": 11,
+   "failures": 0
+  },
+  "video-intake-recordings": {
+   "cases": 2,
+   "failures": 0
+  },
+  "writer-proof": {
+   "cases": 4,
+   "failures": 0
+  }
+ }
+}

@@ -1,0 +1,26 @@
+# file: .claude/hooks/tests/default-browser-policy.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+Default Browser Policy Tests
+==================================================
+    default-browser-policy: 0 violations across 3732 files scanned, 0 migration findings; 3 sanctioned exceptions (.claude/skills/dev-build-astro/scripts/verify-first-paint.js, .claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js, .claude/workflow/scripts/capture-chain-evidence.ts), see .claude/docs/browser-default.md#documented-exceptions
+
+.claude/hooks/tests/default-browser-policy.test.ts:
+(pass) repo tree has zero default-browser-policy violations [795.36ms]
+(pass) fixture is flagged when its allowlist entry is force-disabled for the selftest [689.37ms]
+(pass) synthetic root discovers every added scanner surface and both MCP schemas [2.18ms]
+(pass) hero-first-paint gate is allowlisted and reported as a sanctioned exception [708.77ms]
+(pass) playwright control code outside the documented exception still violates [1.08ms]
+(pass) MCP boundary failures name the source registry path [0.26ms]
+(pass) each scan root is walked exactly once on the live repo and at most once on fixtures [574.60ms]
+(pass) fixture scans match the captured file set and violation signatures [1.48ms]
+(pass) consumer scan routes consumer-only relay docs to migration findings and keeps shipped-file hits blocking [19.32ms]
+(pass) consumer scan without a readable installed-release marker throws ReleaseIdentityMissing [12.37ms]
+(pass) consumer scan with an unreadable marker throws ReleaseIdentityMissing [4.11ms]
+
+ 11 pass
+ 0 fail
+ 45 expect() calls
+Ran 11 tests across 1 file. [2.82s]

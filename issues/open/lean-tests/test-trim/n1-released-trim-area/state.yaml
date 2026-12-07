@@ -1,5 +1,5 @@
 slug: n1-released-trim-area
-phase: merge
+phase: merged
 created: 2026-12-05
 repo: framework
 blocked-by: []
@@ -21,12 +21,11 @@ done: []
 fix_rounds: 1
 verdict: {}
 tab: ak252cfdef625c4ba5a53bc0ad8a67fb
-worktree: /home/ivan/.akrogon/worktrees/framework/n1-released-trim-area
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
   - GOOGLE_OAUTH_CLIENT_SECRET
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
@@ -34,24 +33,10 @@ seat:
     address: t5k1
   B:
     session: infra
-    address: t5kc
+    address: t5nx
 prompted: {}
 prompted_at: {}
 delivery_error: {}
-merge_stamp: 2026-12-06T16:19:58.962Z
-batch:
-  attempt: 938eedb0-592d-4563-8e21-43a1ea66a214
-  started: 2026-12-06T16:19:59.723Z
-  pressure_start:
-    cpu: 16366001691
-    memory: 1301347896
-    io: 1108151077
-    boot_id: 6a8427af-a02b-416b-878e-cbb3a3189720
-  built_on: 0841e3243bdce9accbe0f6c142ef60b626dd48f1
-  holder:
-    base: f924592564df5026e0decb0b150de260e14c94bd
-    head: caacb35ac91c7571127cbda0db5c0d38147dfc04
-  top: 61eb26ee1cbfbc9201aaea14fdc524f22d3ae3ee
-  applied: true
+merge_stamp: 2026-12-06T20:40:10.240Z
 frozen: {}
 frozen_cited: []

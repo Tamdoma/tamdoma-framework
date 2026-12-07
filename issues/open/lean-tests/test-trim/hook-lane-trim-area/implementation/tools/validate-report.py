@@ -161,6 +161,23 @@ fix_modified = sum(1 for l in diff_stat if l.startswith("M"))
 notes.append(f"COUNTS fixtures: deleted={fix_deleted} modified={fix_modified} added={sum(1 for l in diff_stat if l.startswith('A'))}")
 # Counts use tracked bytes and script entries, independently of case dispositions.
 changed_paths = set(subprocess.check_output(["git", "-C", WORKTREE, "diff", "--name-only", BASE, "HEAD"], text=True).splitlines())
+fixture_scope = {}
+for line in rep.splitlines():
+    parts = [part.strip() for part in line.split('|')[1:-1]]
+    if line.startswith('| ') and len(parts) == 5 and parts[3] in ('leaf-owned', 'orphan', 'shared'):
+        fixture_scope[parts[0]] = parts[3]
+base_fixtures = set(subprocess.check_output(["git", "-C", WORKTREE, "ls-tree", "-r", "--name-only", BASE, "--", ".claude/hooks/tests/fixtures/"], text=True).splitlines())
+head_fixtures = set(subprocess.check_output(["git", "-C", WORKTREE, "ls-tree", "-r", "--name-only", "HEAD", "--", ".claude/hooks/tests/fixtures/"], text=True).splitlines())
+fixture_totals = {}
+for group in ('owned', 'deferred'):
+    prefixes = tuple('.claude/hooks/tests/fixtures/' + folder + '/' for folder, ownership in fixture_scope.items() if (ownership == 'shared') == (group == 'deferred'))
+    old = {file for file in base_fixtures if file.startswith(prefixes)}
+    new = {file for file in head_fixtures if file.startswith(prefixes)}
+    fixture_totals[group] = {'base': len(old), 'retained': len(new), 'unchanged': len((old & new) - changed_paths), 'modified': len((old & new) & changed_paths), 'deleted': len(old - new), 'added': len(new - old)}
+notes.append('COUNTS scoped-fixtures: ' + json.dumps(fixture_totals, sort_keys=True))
+fixture_records = [json.loads(value) for value in re.findall(r'^Current fixture counts: (.+)$', rep, re.M)]
+if fixture_records != [fixture_totals]:
+    errors.append('current fixture count record differs from Git: ' + json.dumps({'reported': fixture_records, 'git': fixture_totals}, sort_keys=True))
 test_paths = {".claude/hooks/tests/" + stem + ".test.ts" for stem in design_files}
 modified_tests = len(test_paths & changed_paths)
 unchanged_tests = len(test_paths - changed_paths)
@@ -178,6 +195,19 @@ custom_scripts = {name for name, command in all_scripts.items() if re.search(r"\
 script_scope = named_scripts | custom_scripts
 script_counts = {"base": len(script_scope & set(base_scripts)), "retained": len(script_scope & set(head_scripts)), "unchanged": sum(name in base_scripts and name in head_scripts and base_scripts[name] == head_scripts[name] for name in script_scope), "modified": sum(name in base_scripts and name in head_scripts and base_scripts[name] != head_scripts[name] for name in script_scope), "deleted": len((script_scope & set(base_scripts)) - set(head_scripts)), "added": len((script_scope & set(head_scripts)) - set(base_scripts))}
 notes.append("COUNTS script-lines: " + json.dumps(script_counts, sort_keys=True))
+# diff-aware count: every script entry that differs between base and head is in this leaf's sweep by construction
+lane_diffs = sorted(name for name in set(base_scripts) | set(head_scripts) if base_scripts.get(name) != head_scripts.get(name))
+notes.append("COUNTS script-entries-diff: " + json.dumps({"modified_or_changed": lane_diffs, "count": len(lane_diffs)}))
+# consistency: the report's script tally claims 0 deleted and 0 added definitions
+if script_counts["deleted"] != 0 or script_counts["added"] != 0:
+    errors.append(f"script definitions deleted/added nonzero: {script_counts}")
+# the three lane lines are the only entries that may differ
+allowed_lane_diffs = {"framework:verify:rest-b", "framework:verify:rest-c", "framework:verify:rest-d"}
+extra = [n for n in lane_diffs if n not in allowed_lane_diffs]
+if extra:
+    errors.append(f"script entries changed outside the leaf's declared sweep: {extra}")
+if sorted(set(lane_diffs) & allowed_lane_diffs) != sorted(allowed_lane_diffs):
+    errors.append(f"lane-token removals missing from diff: {sorted(allowed_lane_diffs - set(lane_diffs))}")
 
 # --- 6. trailer set equality (criterion 8)
 trailers = subprocess.run(["git", "-C", WORKTREE, "log", "--format=%(trailers:key=Test-Change,valueonly,unfold)", f"{BASE}..HEAD"], capture_output=True, text=True).stdout

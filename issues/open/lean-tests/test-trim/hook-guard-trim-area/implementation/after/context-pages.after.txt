@@ -1,0 +1,20 @@
+# file: .claude/hooks/tests/context-pages.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/context-pages.test.ts:
+(pass) pages join byte-exact, stay under PAGE_SIZE, carry a shared fingerprint [1.59ms]
+(pass) a line spanning the PAGE_USABLE boundary starts the next page [0.10ms]
+(pass) pages past the end of a short build are the fingerprint line alone [0.04ms]
+(pass) checkFit refuses in fixed order handoff, line, context [0.83ms]
+(pass) formatRefusal carries reason, skill, lane, size, pages_needed, max_pages [0.06ms]
+(pass) CLI refuses an over-limit handoff: exit 1, empty stdout, one stderr line [58.16ms]
+(pass) CLI --page outside 1..PAGE_COUNT exits 2 [53.57ms]
+(pass) a blank line straddling a page cut never starts a body with a newline [0.65ms]
+(pass) a cut whose only in-budget newlines are run-initial refuses line-over-page [0.09ms]
+
+ 9 pass
+ 0 fail
+ 87 expect() calls
+Ran 9 tests across 1 file. [126.00ms]

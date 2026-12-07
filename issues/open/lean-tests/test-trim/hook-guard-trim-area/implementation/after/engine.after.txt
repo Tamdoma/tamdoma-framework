@@ -1,0 +1,22 @@
+# file: .claude/hooks/tests/engine.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+V2 Engine Smoke Tests
+==================================================
+
+.claude/hooks/tests/engine.test.ts:
+(pass) loads all 9 registered rules [0.08ms]
+(pass) rules are returned in registered priority order [0.05ms]
+(pass) a stray .ts file is never loaded and its top level never runs [140.25ms]
+(pass) throws naming the file and id when a registered rule file is missing [0.37ms]
+(pass) throws naming the file and id when a registered rule throws on load [45.87ms]
+(pass) throws naming the file and id when a registered rule exports a different id [42.95ms]
+(pass) throws naming the file and id when a registered rule has no run function [42.63ms]
+(pass) every shipped rules file is a registered rule [0.21ms]
+
+ 8 pass
+ 0 fail
+ 29 expect() calls
+Ran 8 tests across 1 file. [377.00ms]

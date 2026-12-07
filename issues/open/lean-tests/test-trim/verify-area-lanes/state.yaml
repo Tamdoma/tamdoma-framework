@@ -1,16 +1,15 @@
 slug: verify-area-lanes
-phase: check.fix
+phase: merged
 created: 2026-12-05
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#1015"
-busy_since:
-  A: 2026-12-06T15:43:54.040Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
-  A: 2
+  A: 0
   B: 0
 lost:
   A: 0
@@ -19,29 +18,26 @@ errored:
   A: 0
   B: 0
 done: []
-fix_rounds: 1
+fix_rounds: 3
 verdict: {}
 tab: ak98246f44692e408d7738f7a742ba6c
-worktree: /home/ivan/.akrogon/worktrees/framework/verify-area-lanes
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
   - GOOGLE_OAUTH_CLIENT_SECRET
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
     session: infra
-    address: t5h2
+    address: t5ph
   B:
     session: infra
-    address: t5hw
-prompted:
-  A:
-    turn: 6
-    address: t5h2
+    address: t5pb
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-06T21:26:01.892Z
 frozen:
   .claude/hooks/tests/rerun-named-failures.test.ts: 48ab1357c6eca939b1ddb3893351431a8e2f701c
   .claude/hooks/tests/verify-aliases.test.ts: 6762bb682b5f74ed3400742a1168ebeef69ab246

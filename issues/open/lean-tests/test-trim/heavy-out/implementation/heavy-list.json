@@ -1,0 +1,1401 @@
+{
+  "land_log": {
+    "run": "fd76d3cc-4900-4114-becb-e047d0fa584f",
+    "leaf": "verify-area-lanes",
+    "log": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log",
+    "note": "Latest completed merge at the handed-off base; use its full first leg, not the one-case retry"
+  },
+  "runner_times": {
+    "test:audit-design-impeccable": 25.09,
+    "test:audit-satellite-network:fixtures": 177.24,
+    "test:e2e:action-activation": 2.22,
+    "test:e2e:emdash-kit": 49.55,
+    "test:e2e:hero-small-h1": 1.74,
+    "test:lead-trigger": 13.29,
+    "test:lighthouse-floor": 42.73,
+    "test:motion-probe": 110.96,
+    "test:mpa-navigation": 22.79,
+    "test:playback-probe": 49.58,
+    "test:port-parallel": 4.0,
+    "test:remote-image": 2.7,
+    "test:satellite-fixture-network": 23.66,
+    "test:sb-hero-first-paint": 179.57,
+    "test:thin-build": 5.83,
+    "test:variant-parity": 185.23,
+    "test:variant-review": 29.25,
+    "test:version-migration": 95.91
+  },
+  "removed": [
+    {
+      "path": ".claude/hooks/tests/build-routes.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/build-routes.test.ts:178 (spawnSync bun astro.mjs build --root)",
+      "seconds": 1.957,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:8862-8889 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/composition-spine.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/composition-spine.test.ts:1641 (spawnSync bun astro.mjs build --root, stages 11-12)",
+      "seconds": 5.382,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17460-17971 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/csp-spine.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/csp-spine.test.ts:236 spawnSync bun run build of the Astro fixture",
+      "seconds": 1.997,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:15092-15301 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/schema-spine.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/schema-spine.test.ts:373 (astro build, stages 8-9)",
+      "seconds": 9.766,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:11748-12313 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/media-intake-spine.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/media-intake-spine.test.ts:1464 (astro build, stage 6)",
+      "seconds": 13.027,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17446-18988 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/page-data-build-entry.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/page-data-build-entry.test.ts:755 run BUILD_ENTRY with the real project; build-entry invokes its Astro build",
+      "seconds": 70.242,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:12411-19900 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/page-data-annotations-dispatch.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/page-data-annotations-dispatch.test.ts:528 run BUILD_ENTRY after the bounded writer edit; real Astro build",
+      "seconds": 4.182,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:12225-12226 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/wireframe-readers-move.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/wireframe-readers-move.test.ts:186 (spawnSync bun astro.mjs build --root)",
+      "seconds": 3.472,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:9828-9999 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/hooks/tests/page-map-bindings.test.ts",
+      "kind": "build",
+      "evidence": ".claude/hooks/tests/page-map-bindings.test.ts:180 spawnSync node astro.mjs build --root of the colliding-page fixture",
+      "seconds": 1.577,
+      "wired_scripts": [
+        "hooks:selftest"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:16486-16654 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/page-measure.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/page-measure.test.ts:53 pageMeasure.launchIsolatedBrowser in the shared browser fixture",
+      "seconds": 166.348,
+      "wired_scripts": [
+        "test:audit-satellite-network:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6718-22275 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/page-measure-lifecycle.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/page-measure-lifecycle.test.ts:19-29 (launchIsolatedBrowser + capturePage)",
+      "seconds": 14.948,
+      "wired_scripts": [
+        "test:audit-satellite-network:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:7138-7675 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/page-measure-runtime.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/page-measure-runtime.test.ts:47 generated child script calls launchIsolatedBrowser",
+      "seconds": 19.562,
+      "wired_scripts": [
+        "test:audit-satellite-network:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6800-7688 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/page-measure-text-style.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/page-measure-text-style.test.ts:77 (openCaseBrowser real capture)",
+      "seconds": 4.373,
+      "wired_scripts": [
+        "test:audit-satellite-network:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6704-6704 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/page-measure-full-id.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/page-measure-full-id.test.ts:48 (spawns page-measure module real launch)",
+      "seconds": 5.793,
+      "wired_scripts": [
+        "test:audit-satellite-network:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6580-6816 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:220 generated owner child calls launchTestBrowser(chromium)",
+      "seconds": 15.214,
+      "wired_scripts": [
+        "test:browser-owner"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:5667-5693 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/satellite-site-capture.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/satellite-site-capture.test.ts:120,416 (launchIsolatedBrowser real captures)",
+      "seconds": 34.741,
+      "wired_scripts": [
+        "test:audit-satellite-network:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6473-8639 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/scripts/check-site-design.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/scripts/site-package-render.ts:967 renderPackagePage for each source in checkPackagePagesRender; via check-site-design CLI",
+      "seconds": 39.837,
+      "wired_scripts": [
+        "test:homepage-design"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24591-25184 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/scripts/check-site-design-header-fit.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/scripts/check-site-design-header-fit.test.ts:201 (runCheck real browser measure)",
+      "seconds": 29.273,
+      "wired_scripts": [
+        "test:homepage-design"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24529-24860 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/scripts/check-site-design-state-contrast.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/scripts/site-package-render.ts:967 renderPackagePage for each source in checkPackagePagesRender; via check-site-design CLI",
+      "seconds": 57.01,
+      "wired_scripts": [
+        "test:homepage-design"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24542-25356 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/scripts/check-site-design-reachability.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/scripts/site-package-render.ts:967 renderPackagePage for each source in checkPackagePagesRender; via check-site-design CLI",
+      "seconds": 0.96,
+      "wired_scripts": [
+        "test:homepage-design"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24106-24178 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/thin-build.test.ts",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/thin-build.test.ts:554 spawnSync bun BUILD_ENTRY for a real project build",
+      "seconds": 5.729,
+      "wired_scripts": [
+        "test:thin-build"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6782-6785 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lighthouse-floor.test.ts",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js:208 spawn lighthouse CLI with headless Chrome; reached through the test GATE invocation",
+      "seconds": 42.707,
+      "wired_scripts": [
+        "test:lighthouse-floor"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24888-25634 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:204 startLocalEmDash in Playwright beforeAll boots the fixture",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:emdash-kit",
+        "test:e2e:emdash-kit"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-astro/test/emdash-kit/local-dev.test.ts:82 startLocalEmDash boots the local kit fixture",
+      "seconds": 90.144,
+      "wired_scripts": [
+        "test:emdash-kit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17540-24934 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts:96 startLocalEmDash boots the cold-start fixture",
+      "seconds": 83.592,
+      "wired_scripts": [
+        "test:emdash-kit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:12021-12395 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-replace.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-astro/test/emdash-kit/local-dev-replace.test.ts:30 startLocalEmDash boots the server to be replaced",
+      "seconds": 50.364,
+      "wired_scripts": [
+        "test:emdash-kit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17532-17532 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/committed-site-env.test.mjs",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/committed-site-env.test.mjs:99 (bunx astro build in fresh clone)",
+      "seconds": 1.772,
+      "wired_scripts": [
+        "test:committed-site-env"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25664-25732 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js:191 run bunx astro build; run-meta invokes copied runner with install/browser helper seams",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:sb-mpa-meta"
+      ],
+      "seconds_note": "shares the test:mpa-navigation runner wall time with run.js and drift-meta",
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build; run helper spawns at line 147",
+      "seconds": 13.29,
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:27151 (test:lead-trigger group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js:191 run bunx astro build of the kit-template fixture",
+      "seconds": 22.79,
+      "wired_scripts": [
+        "test:mpa-navigation"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29658 (test:mpa-navigation group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/action-activation/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/action-activation/run.js:41 run bunx astro build; run helper spawns at line 28",
+      "seconds": 2.22,
+      "wired_scripts": [
+        "test:e2e:action-activation"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29776 (test:e2e:action-activation group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/hero-first-paint/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/hero-first-paint/run.js:113 run bunx astro build; run helper spawns at line 34",
+      "seconds": 179.57,
+      "wired_scripts": [
+        "test:sb-hero-first-paint"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:23618 (test:sb-hero-first-paint group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/hero-small-h1/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/hero-small-h1/run.js:46 run bunx astro build; run helper spawns at line 33",
+      "seconds": 1.74,
+      "wired_scripts": [
+        "test:e2e:hero-small-h1"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29779 (test:e2e:hero-small-h1 group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/version-migration/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/scripts/migrate-to-baseline.js:863 runCmd npm run build; version-migration/run.js:192 invokes the migration engine",
+      "seconds": 95.91,
+      "wired_scripts": [
+        "test:version-migration"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:13337 (test:version-migration group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/remote-image/run.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/remote-image/run.js:72 (spawn bunx astro build)",
+      "seconds": 2.7,
+      "wired_scripts": [
+        "test:remote-image"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:26036 (test:remote-image group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/remote-image/proxy-control.js",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-build-astro/test/remote-image/proxy-control.js:35 (spawns run.js real astro build)",
+      "seconds": 2.7,
+      "wired_scripts": [
+        "test:remote-image"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:26036 (test:remote-image group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/run-render-sites.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/run-render-sites.test.ts:1129 (renderSites whole-network renders + render-fixture-run)",
+      "seconds": 121.658,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10793-23623 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/favicon-e2e.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:124 spawnSync bun render-fixture-run.ts to render the seeded site",
+      "seconds": 66.333,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:11741-17357 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/fixture-once.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/fixture-once.test.ts:110 spawnSync bun render-fixture-run.ts with --dev-source",
+      "seconds": 1.596,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17606-17772 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:150 spawnSync bun render-fixture-run.ts with seeded photo mode",
+      "seconds": 28.64,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:11962-13712 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts:435 (renderSites whole-site renders)",
+      "seconds": 10.148,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10297-10804 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts:260 (renderSites whole-site render)",
+      "seconds": 8.649,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:16628-17076 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/site-address-binding.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/site-address-binding.test.ts:230 (renderSites whole-site render)",
+      "seconds": 7.856,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:18336-19430 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/site-package-render.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/site-package-render.test.ts:103 (renderSites whole-site render)",
+      "seconds": 5.067,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17217-17573 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/photo-gate.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/photo-gate.test.ts:944 (renderSites whole-site render)",
+      "seconds": 34.393,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:11777-15184 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/new-pooled-refusal.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/new-pooled-refusal.test.ts:26 (renderSites whole-site render)",
+      "seconds": 2.218,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10862-10862 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/frozen-contact-package.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/frozen-contact-package.test.ts:50 (runFrozenBundle frozen render.js whole site)",
+      "seconds": 1.317,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:16000-16041 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/render-frozen-titles.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/render-frozen-titles.test.ts:99 (spawnSync frozen render.js whole site)",
+      "seconds": 2.082,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:15704-15704 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/render-frozen-tight-list.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/render-frozen-tight-list.test.ts:102 spawnSync bun frozen render.js",
+      "seconds": 1.879,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:15448-15448 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/render-frozen-nav.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/render-frozen-nav.test.ts:106 spawnSync bun frozen render.js",
+      "seconds": 1.57,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:15347-15347 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts:256 (spawnSync frozen render.js)",
+      "seconds": 1.945,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10171-10303 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/package-freeze.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/package-freeze.test.ts:78 (spawnSync frozen render.js)",
+      "seconds": 0.969,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17251-17340 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/package-nav-groups.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/package-nav-groups.test.ts:193 (spawnSync frozen render.js)",
+      "seconds": 1.129,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17383-17496 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/persona-bounds.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/persona-bounds.test.ts:90 (spawnSync frozen render.js)",
+      "seconds": 1.022,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10649-10695 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts:285 spawnSync bun frozen render.js",
+      "seconds": 5.264,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10415-10637 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/package-desktop-nav.test.ts:102-170 (pageMeasure real browser measures over rendered package)",
+      "seconds": 34.231,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:13969-17224 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/package-menu.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/package-menu.test.ts:44 launchTestBrowser(chromium)",
+      "seconds": 0.391,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17363-17363 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/package-scriptless-menu.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/package-scriptless-menu.test.ts:137 launchTestBrowser(chromium)",
+      "seconds": 1.652,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17952-18045 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/menu-photo-release.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/menu-photo-release.test.ts:201 launchTestBrowser(chromium); frozen render leg at line 168",
+      "seconds": 2.55,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10713-10769 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/link-states-stylesheet.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/link-states-stylesheet.test.ts:65 launchTestBrowser(chromium)",
+      "seconds": 0.947,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10182-10207 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/photo-display-bound.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/photo-display-bound.test.ts:180 launchTestBrowser(chromium)",
+      "seconds": 0.682,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10785-10785 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/page-measure-case-browser.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-render-satellite/test/page-measure-case-browser.test.ts:104-130 (openCaseBrowser real contexts)",
+      "seconds": 5.645,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10479-10479 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/home-display-render.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/home-display-render.test.ts:103 (renderSiteDist + check-site-design browser CLI)",
+      "seconds": 3.496,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:16132-16479 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/package-output-signatures.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/package-output-signatures.test.ts:98 (renderSiteDist + check-site-design browser CLI)",
+      "seconds": 6.002,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17552-18173 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/home-display-freshness.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/home-display-freshness.test.ts:39-74 (renderSiteDist whole-site dist renders)",
+      "seconds": 0.207,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:16066-16066 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts:186 (renderSiteDist whole-site dist render)",
+      "seconds": 0.034,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17786-17787 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts:123 (renderSiteDist whole-site dist render)",
+      "seconds": 0.173,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17851-17862 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/test/site-dist-photos.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/site-dist-photos.test.ts:212 (renderSiteDist whole-site dist render)",
+      "seconds": 0.533,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17146-17176 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/arch-plan-satellite-network/test/one-client-link-e2e.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts:703 runStep frozen render.js for each of the six seeded sites",
+      "seconds": 75.013,
+      "wired_scripts": [
+        "test:satellite-network-plan"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:12445-12445 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/write-satellite-content/test/verify-network.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/write-satellite-content/test/verify-network.test.ts:8152 (renderSites whole-network render)",
+      "seconds": 6.173,
+      "wired_scripts": [
+        "test:satellite-content"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25777-25947 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-verify/test/site-capture-by-unit.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-verify/test/site-capture-by-unit.test.ts:55 launchIsolatedBrowser real headless-Chrome captures for the two-template/loop/carry fixtures",
+      "seconds": 118.356,
+      "wired_scripts": [
+        "test:meta-content-coverage:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6737-16664 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-verify/test/site-capture-reuse.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-verify/test/site-capture-reuse.test.ts:404 spawnSync capture CLI with SITE_REVIEW_CAPTURE_STUB=0",
+      "seconds": 19.017,
+      "wired_scripts": [
+        "test:meta-content-coverage:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:16693-17965 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-verify/test/storefront-evidence.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-verify/test/storefront-evidence.test.ts:80 sharedDefault invokes runCapture without stub; runCapture spawns the storefront CLI at line 48",
+      "seconds": 64.218,
+      "wired_scripts": [
+        "test:meta-content-coverage:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:21566-25053 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-verify/test/text-contrast-reuse.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-verify/test/text-contrast-reuse.test.ts:82 spawnSync bun measure-text-contrast CLI",
+      "seconds": 10.74,
+      "wired_scripts": [
+        "test:meta-content-coverage:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25059-25288 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-verify/test/link-style-findings.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-verify/test/link-style-findings.test.ts:48 spawnSync bun measure-text-contrast CLI",
+      "seconds": 1.106,
+      "wired_scripts": [
+        "test:meta-content-coverage:unit"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6474-6474 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js:62 run bunx playwright test --project=chromium; run helper spawns at line 35",
+      "seconds": 110.96,
+      "wired_scripts": [
+        "test:motion-probe"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24659 (test:motion-probe group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts:40 (openCaseBrowser real launch)",
+      "seconds": 29.874,
+      "wired_scripts": [
+        "test:motion-probe"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24201-24652 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:63 (openCaseBrowser real launch)",
+      "seconds": 43.74,
+      "wired_scripts": [
+        "test:playback-probe"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:7434-9480 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:57 spawnCapture bunx playwright test for the first concurrent formspark fixture",
+      "seconds": 3.973,
+      "wired_scripts": [
+        "test:port-parallel"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:12805-12805 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts:32 (launchIsolatedBrowser real boot)",
+      "seconds": 24.512,
+      "wired_scripts": [
+        "test:audit-design-impeccable"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25120-25120 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs:221 default launchIsolatedBrowser for each review run; self-test real launch at line 754",
+      "seconds": 29.25,
+      "wired_scripts": [
+        "test:variant-review"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25083 (test:variant-review group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-lens-connector/test/selection-rendered.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-lens-connector/test/selection-rendered.test.ts:26 spawnSync bun review-variants.mjs with real-browser default",
+      "seconds": 2.035,
+      "wired_scripts": [
+        "test:lens-connector"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29712-29712 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/scripts/verify-variant-parity.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/scripts/verify-variant-parity.ts:58 launchTestBrowser(chromium) from launchParityBrowser",
+      "seconds": 185.23,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:23640 (test:variant-parity group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts:41 page.evaluate over the served build in a browser",
+      "seconds": "unmeasured",
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/client-acceptance.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/client-acceptance.test.ts:237 startLocalEmDash boots the acceptance fixture",
+      "deferred": "emdash",
+      "seconds": 11.51,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29725-29747 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/content-fix-flow.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/content-fix-flow.test.ts:46 (spawns conversion script path)",
+      "deferred": "emdash",
+      "seconds": 33.015,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30338-30413 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/crawl-compare.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/crawl-compare.test.ts:61 (spawns conversion script)",
+      "deferred": "emdash",
+      "seconds": 371.597,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10342-29626 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/e2e.spec.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/e2e.spec.ts:192 startLocalEmDash boots the Playwright conversion fixture",
+      "deferred": "emdash",
+      "seconds": "unmeasured",
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/fill-local.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/fill-local.test.ts:111 startLocalEmDash boots the filled project",
+      "deferred": "emdash",
+      "seconds": 68.723,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30444-30473 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/route-fidelity.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/route-fidelity.test.ts:278 startLocalEmDash boots the converted target",
+      "deferred": "emdash",
+      "seconds": 81.839,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29733-29733 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/served-rest-routes.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/served-rest-routes.test.ts:62 startLocalEmDash boots the REST route fixture",
+      "deferred": "emdash",
+      "seconds": 16.699,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:10473-11805 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/spine.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/spine.test.ts:50 Bun.spawnSync runs the spine CLI, whose first stage is a real conversion",
+      "deferred": "emdash",
+      "seconds": 151.388,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:23616-26847 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/content-update-lock.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/helpers/content-fixture.ts:87",
+      "deferred": "emdash",
+      "seconds": 0.57,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30447-30448 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/content-update.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/helpers/content-fixture.ts:87",
+      "deferred": "emdash",
+      "seconds": 15.893,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30369-30401 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/end-offer.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/helpers/offer-hub.ts:181 startProductionEmDash; end-offer uses startEndHub -> serveProduction",
+      "deferred": "emdash",
+      "seconds": 1.532,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29629-30436 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/json-ld-route-map.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/helpers/content-fixture.ts:87",
+      "deferred": "emdash",
+      "seconds": 29.601,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:26072-26072 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/launch-sequence.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/launch-sequence.test.ts:1008 runBringUpReal wrangler bring-up",
+      "deferred": "emdash",
+      "seconds": 0.626,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:26152-26213 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/simple-banner.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/simple-banner.test.ts:66 (spawns conversion script)",
+      "deferred": "emdash",
+      "seconds": 78.46,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:20249-20249 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts:59 assertSiteFonts invokes capture-chain-evidence.ts:189 launchIsolatedBrowser",
+      "deferred": "satellite",
+      "seconds": 29.752,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30510-30528 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/workspaces/seo/satellite-network/test/chain-capture-private-browser.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/workspaces/seo/satellite-network/test/chain-capture-private-browser.test.ts:190 Bun.spawn blepsis launch; assertSiteFonts also opens private browsers",
+      "deferred": "satellite",
+      "seconds": 131.596,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30539-30576 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/workspaces/seo/satellite-network/test/chain-capture-refresh.test.ts:42 collectSiteEvidence invokes the real private-browser capture path",
+      "deferred": "satellite",
+      "seconds": 5.007,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30581-30581 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts",
+      "kind": "render",
+      "evidence": ".claude/workspaces/seo/satellite-network/test/chain-recorded-audit.test.ts:111,143 (renderSites whole-site renders)",
+      "deferred": "satellite",
+      "seconds": 43.864,
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30584-30591 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/add-offer-publish.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/helpers/offer-hub-publish.ts:143 Bun.spawnSync astro build of the publish fixture; helper imported by add-offer-publish",
+      "deferred": "emdash",
+      "seconds": 53.973,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:11720-17019 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/e2e/distinct-ga4.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/e2e/owned-none.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/e2e/shared-gtm-deferred.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/lead-trigger/e2e/extracted-gtm.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/lead-trigger/run.js:169 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:lead-trigger"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js:191 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:mpa-navigation"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js:191 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:mpa-navigation"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/mpa-navigation/e2e/mpa.spec.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js:191 run bunx astro build before the Playwright spec phase; specs are driven by this runner",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:mpa-navigation"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+      "kind": "capture",
+      "evidence": ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts:5416 prepareRenderedReview captures real pages through headless chrome (case at 5403)",
+      "seconds": 177.24,
+      "wired_scripts": [
+        "test:audit-satellite-network:fixtures"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:23584 (test:audit-satellite-network:fixtures group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/workspaces/seo/satellite-network/test/run-fixture-network.ts",
+      "kind": "render",
+      "evidence": ".claude/workspaces/seo/satellite-network/test/run-fixture-network.ts:983 chainRunBuild calls the real renderSites; execChainSiteRender at 1256 selects this path",
+      "seconds": 23.66,
+      "wired_scripts": [
+        "test:satellite-fixture-network"
+      ],
+      "evidence_note": "chain-per-site-site-render exec execChainSiteRender calls chainRunBuild:1256 which calls the real renderSites at :983/:1027",
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:5703 (test:satellite-fixture-network group wall time; shared with its other components, do not add twice)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts:32 defineConfig for the on-demand e2e browser run; derived config under D10",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:e2e:emdash-kit"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    },
+    {
+      "path": ".claude/skills/dev-render-satellite/scripts/renderer-sweep-gate.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/scripts/renderer-sweep-gate.ts:388 spawnSync bun test/record-expectations.ts, the frozen renderer sweep",
+      "seconds": "unmeasured",
+      "wired_scripts": [
+        "test:renderer-sweep-gate"
+      ],
+      "seconds_source": "No independent file-case or runner-group timing in the nominated first-leg log"
+    }
+  ],
+  "kept_wired": [
+    {
+      "path": ".claude/skills/dev-render-satellite/test/text-gate.test.ts",
+      "kind": "render",
+      "evidence": ".claude/skills/dev-render-satellite/test/text-gate.test.ts (network text gate over rendered output)",
+      "guards": "P11 satellite exact leak and repeat checks (slots/scoped-verify-C.md:52)",
+      "seconds": 19.72,
+      "wired_scripts": [
+        "test:render-satellite"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:17665-20398 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-cf-workers-deploy/test/media-range.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-cf-workers-deploy/test/media-range.test.ts:52 (new Miniflare workerd boot)",
+      "guards": "login/access and Worker contract, byte ranges (slots/scoped-verify-C.md:52)",
+      "seconds": 0.398,
+      "wired_scripts": [
+        "test:cf-workers-deploy"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6314-6470 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-cf-workers-deploy/test/access-gate.test.ts (wrangler/miniflare access gate)",
+      "guards": "login and access risk area (heavy-out design, only-catcher examples)",
+      "seconds": 0.183,
+      "wired_scripts": [
+        "test:cf-workers-deploy"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:5746-5924 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:1207-1228 (pinned wrangler dry-run bundle)",
+      "guards": "login/access and Worker contract, Wrangler-bundle case (slots/scoped-verify-C.md:52)",
+      "seconds": 51.512,
+      "wired_scripts": [
+        "test:cf-workers-deploy"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6226-9982 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-cf-workers-deploy/test/upload-review-rejection.test.ts:22 (Miniflare boot of review wrapper)",
+      "guards": "login/access and Worker contract (slots/scoped-verify-C.md:52)",
+      "seconds": 0.012,
+      "wired_scripts": [
+        "test:cf-workers-deploy"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6574-6575 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts",
+      "kind": "build",
+      "evidence": ".claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts (real emdash project build)",
+      "guards": "outside service contract, buildEmdashProject env (slots/scoped-verify-C.md:52)",
+      "seconds": 52.173,
+      "wired_scripts": [
+        "test:cf-workers-deploy"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:8021-10107 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/consent-ad-signals.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/dev-build-astro/test/consent-ad-signals.test.ts (consent state over real browser events)",
+      "guards": "outside service contract, consent state machine (slots/scoped-verify-C.md:52)",
+      "seconds": 25.887,
+      "wired_scripts": [
+        "test:consent-ad-signals"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25556-26252 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/import.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/import.test.ts (emdash conversion boot; only-catcher stays wired until cut-heavy-emdash replaces it)",
+      "guards": "data loss and secrets: import refusal, tokens out of receipts (slots/scoped-verify-D.md:52)",
+      "deferred": "emdash",
+      "seconds": 183.218,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:20426-25432 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/first-boot.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/first-boot.test.ts (emdash conversion boot; only-catcher stays wired until cut-heavy-emdash replaces it)",
+      "guards": "data loss: failed-upgrade rollback (slots/scoped-verify-C.md:52)",
+      "deferred": "emdash",
+      "seconds": 124.138,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30322-30501 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/removal-persistence.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/removal-persistence.test.ts (emdash conversion boot; only-catcher stays wired until cut-heavy-emdash replaces it)",
+      "guards": "data loss (slots/scoped-verify-C.md:52)",
+      "deferred": "emdash",
+      "seconds": 28.106,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:26923-26923 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/add-offer.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/add-offer.test.ts (emdash conversion boot; only-catcher stays wired until cut-heavy-emdash replaces it)",
+      "guards": "data loss: RECEIPT_DRIFT / ENTRY_ID_CONFLICT (slots/scoped-verify-C.md:52)",
+      "deferred": "emdash",
+      "seconds": 127.433,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24301-29638 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/export.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/export.test.ts (emdash conversion boot; only-catcher stays wired until cut-heavy-emdash replaces it)",
+      "guards": "data loss (slots/scoped-verify-C.md:52)",
+      "deferred": "emdash",
+      "seconds": 20.636,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:30456-30456 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/static-parity.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/static-parity.test.ts:210 (real conversion; noindex checks)",
+      "guards": "P11 noindex checks (cut-heavy-emdash design, only-catchers item 1)",
+      "deferred": "emdash",
+      "seconds": 114.126,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:29623-30227 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-emdash/test/add-offer-sitemap.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-emdash/test/add-offer-sitemap.test.ts (conversion; sitemap noindex checks)",
+      "guards": "P11 sitemap noindex checks (cut-heavy-emdash design, only-catchers item 1)",
+      "deferred": "emdash",
+      "seconds": 65.005,
+      "wired_scripts": [
+        "test:emdash-conversion:serial"
+      ],
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:24296-24296 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts",
+      "kind": "browser",
+      "evidence": ".claude/skills/_shared/libraries/form-delivery/verify-form-delivery.ts:223-224 (chromium launchTestBrowser via runCli)",
+      "seconds": 87.759,
+      "wired_scripts": [
+        "test:form-delivery"
+      ],
+      "guards": "outside services (scoped-verify-C.md:52 form-delivery)",
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:6591-12433 (sum of this file case timings)"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts",
+      "kind": "boot",
+      "evidence": ".claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts:268 (new Miniflare workerd boot)",
+      "seconds": 0.999,
+      "wired_scripts": [
+        "test:emdash-kit"
+      ],
+      "guards": "login/access and Worker contract (scoped-verify-C.md:52 worker-response)",
+      "seconds_source": "issues/open/lean-tests/test-trim/verify-area-lanes/implementation/check-verify-1796593982300-3904682.log:25026-25041 (sum of this file case timings)"
+    }
+  ],
+  "notes": [
+    "script-dist-binding.test.ts is named by the lanes serial line but absent from the tree; it drops out with the serial trim without an on-demand entry.",
+    "unit/capture, unit/compare and unit/emdash-api are port-0 mock-server tests (light per the scoped-verify rule); they stay wired in the serial script where verify-area-lanes placed them.",
+    "served-page-proof (port-0 Bun.serve polls only) and gates/script-execution-base-url (Bun.serve double, browser adapter stubbed through SCRIPT_EXECUTION_STUB_STATE) are light per the scoped-verify rule and stay wired in the serial script.",
+    "route-cli tests are stub-driven CLI failure-path runs over a pre-converted fixture (no boot, no browser); light per the scoped-verify rule, stays wired in the serial script.",
+    "F1 repair: worker-response.test.ts and verify-form-delivery.test.ts are named protected only-catchers in slots/scoped-verify-C.md:52; restored to wiring and recorded kept.",
+    "F2 repair: run-fixtures.ts and run-fixture-network.ts both do real browser/render work in their normal modes; neither is a protected only-catcher. Scripts reduced to true, tokens kept in lanes per D2.",
+    "F5 repair fallout: emdash-kit playwright.config.ts (D10 config rule) and renderer-sweep-gate.ts (its only work is spawning the listed sweep) join the list so the true-script invariant holds.",
+    "F4 B repair: call references were read against the current tree; timings come only from the latest completed land full first leg. File seconds sum the recorded case durations. Group wall times are explicitly shared and never additive per file; independently unmeasured specs/configs stay unmeasured.",
+    "F4 final judgment: check-site-design-network.test.ts only executes the network text gate and exits before package rendering. drift-meta.test.mjs intentionally trips the runner drift check before any Astro build. Both are light, removed from this cut list and restored to their original script coverage; user authorized B to finish the recorded-choice repair."
+  ],
+  "outcome": {
+    "scripts_true": [
+      "test:e2e:emdash-kit",
+      "test:e2e:hero-small-h1",
+      "test:e2e:action-activation",
+      "test:lighthouse-floor",
+      "test:sb-mpa-meta",
+      "test:satellite-network:serial",
+      "test:sb-hero-first-paint",
+      "test:thin-build",
+      "test:motion-probe",
+      "test:variant-parity",
+      "framework:core-heavy",
+      "test:csp-spine",
+      "test:lead-trigger",
+      "test:satellite-fixture-network",
+      "test:renderer-expectations",
+      "test:renderer-sweep-gate",
+      "test:port-parallel",
+      "test:audit-satellite-network:fixtures"
+    ],
+    "emdash_serial_kept": [
+      "add-offer-sitemap",
+      "add-offer",
+      "export",
+      "first-boot",
+      "import",
+      "removal-persistence",
+      "static-parity"
+    ],
+    "wiring_test": "bun test ./.claude/hooks/tests/verify-aliases.test.ts -> 42 pass 0 fail",
+    "ms_attribution": {
+      "removed": 2658650.97,
+      "total": 5909905.98,
+      "note": "Latest nominated full-first-leg case timings in ms; no runner group wall time is included in this sum"
+    },
+    "triaged_light": [
+      "probe-source.test.ts (Bun.serve port-0, scoped-verify rule)",
+      "url-smoke.test.ts",
+      "media-checker.test.ts",
+      "dilutor-liveness.test.ts",
+      "doh-pinned.test.ts (self-signed local TLS fixture)",
+      "client-handover.test.ts",
+      "port-contract.test.ts (fixture serve.mjs port contract)",
+      "scratch-writer-isolation.test.ts (mintBrowserRuntime mints dirs, never launches)",
+      "finished-site-review*.test.ts (refusal-path spawns only, never a launch)",
+      "default-browser-policy.test.ts (static scanner)",
+      "verify-script-execution.js (consumer consent-ad-signals kept-wired)",
+      ".claude/skills/_shared/scripts/check-site-design-network.test.ts (network-only text gate exits before package rendering)",
+      ".claude/skills/dev-build-astro/test/mpa-navigation/drift-meta.test.mjs (deliberately drifted runner exits before its first build)"
+    ],
+    "check_fix": "F1-F8 resolved on 52ecc7e9dd064ab23b017dcf9a08ebfea30f9a81; 42 wiring cases pass, all three current plants fail, cheap receipt ca19acec-738a-4079-a7ff-5721f650a021 is green"
+  }
+}

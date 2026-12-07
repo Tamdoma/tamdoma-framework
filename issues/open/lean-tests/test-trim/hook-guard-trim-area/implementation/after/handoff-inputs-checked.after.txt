@@ -1,0 +1,12 @@
+# file: .claude/hooks/tests/handoff-inputs-checked.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/handoff-inputs-checked.test.ts:
+(pass) handoff-inputs-checked docs > published phase-plan examples declare the route the dispatch validator requires [23.12ms]
+
+ 1 pass
+ 0 fail
+ 21 expect() calls
+Ran 1 test across 1 file. [108.00ms]

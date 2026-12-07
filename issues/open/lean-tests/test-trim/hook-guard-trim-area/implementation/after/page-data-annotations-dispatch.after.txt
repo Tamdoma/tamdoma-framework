@@ -1,0 +1,12 @@
+# file: .claude/hooks/tests/page-data-annotations-dispatch.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/page-data-annotations-dispatch.test.ts:
+(pass) the site_annotations repair unit carries the inputs and executes the derived-file round end to end (B F5) [1742.36ms]
+
+ 1 pass
+ 0 fail
+ 33 expect() calls
+Ran 1 test across 1 file. [1.77s]

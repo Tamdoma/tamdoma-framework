@@ -1,0 +1,33 @@
+# file: .claude/hooks/tests/effort-guard.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/effort-guard.test.ts:
+(pass) compareVersions > numeric tuple compare, not string suffix [0.19ms]
+(pass) evaluateDispatch > missing pin blocks as effort-pin-missing [0.11ms]
+(pass) evaluateDispatch > missing pin on an inline skill allows with no effort checks [0.02ms]
+(pass) evaluateDispatch > slot pin differing from worker pin blocks as slot-worker-pin-mismatch [0.01ms]
+(pass) evaluateDispatch > env override differing from pin blocks as effort-override-mismatch
+(pass) evaluateDispatch > cap below pin blocks as effort-cap-below-pin [0.05ms]
+(pass) evaluateDispatch > cap equal to pin allows [0.01ms]
+(pass) evaluateDispatch > lowest of several caps applies [0.02ms]
+(pass) evaluateDispatch > model excluded by user list blocks as model-not-available [0.06ms]
+(pass) evaluateDispatch > model included by family alias allows [0.01ms]
+(pass) evaluateDispatch > managed list applies alone and blocks despite user list
+(pass) evaluateDispatch > no readable list allows
+(pass) classifyEvidence > complete matching evidence verifies [0.06ms]
+(pass) classifyEvidence > model disagreement on complete evidence is mismatch [0.01ms]
+(pass) classifyEvidence > below-floor host version is mismatch
+(pass) classifyEvidence > incomplete evidence is unverified
+(pass) classifyEvidence > closed interval with zero assistant entries is no-model-request [0.02ms]
+(pass) classifyEvidence > assistant entry missing a model is mismatch, not verified
+(pass) readEffortSettings > reads caps and models from user, project and local settings [0.34ms]
+(pass) readEffortSettings > reads managed file and managed-settings.d entries [0.13ms]
+(pass) readEffortSettings > unreadable sources are always listed and never block [0.07ms]
+(pass) readEffortSettings > env override comes from CLAUDE_CODE_EFFORT_LEVEL [0.04ms]
+
+ 22 pass
+ 0 fail
+ 38 expect() calls
+Ran 22 tests across 1 file. [10.00ms]

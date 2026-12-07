@@ -1,0 +1,18 @@
+# file: .claude/hooks/tests/override-validator.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/override-validator.test.ts:
+(pass) valid inputs-only override passes [1.29ms]
+(pass) override with forbidden ops fails [0.18ms]
+(pass) override with forbidden selectors fails [0.15ms]
+(pass) override with forbidden outputs fails [0.12ms]
+(pass) override referencing unregistered pack id fails integrity check [0.04ms]
+(pass) override with unknown input key fails [0.12ms]
+(pass) override with type-mismatched input value fails [0.06ms]
+
+ 7 pass
+ 0 fail
+ 13 expect() calls
+Ran 7 tests across 1 file. [12.00ms]

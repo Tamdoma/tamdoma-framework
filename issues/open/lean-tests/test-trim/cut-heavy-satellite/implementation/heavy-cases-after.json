@@ -1,0 +1,76 @@
+{
+  "record": "after the cut, final tree",
+  "head": "744a5e7a509f5c95702359acf9ff892e970138ff",
+  "scan": "invocation-level scan of every tracked test-side source file (calls and spawn argv of heavy machinery), plus a transitive import/spawn closure recording machinery references",
+  "executed_heavy_invocations_in_test_code": [],
+  "sanctioned_invocations": [
+    {
+      "file": ".claude/skills/dev-render-satellite/test/record-expectations.ts",
+      "line": 244,
+      "kind": "spawn",
+      "label": "heavy spawn argv",
+      "text": "const proc = spawnSync(\"bun\", [join(versionDir, \"render.js\"), requestPath], {",
+      "why": "the product recorder kept for scripts/freeze-renderer.ts — the L1 one-time capture tool; its line test:renderer-expectations is `true` and no test file runs it"
+    },
+    {
+      "file": ".claude/skills/dev-render-satellite/test/record-expectations.ts",
+      "line": 735,
+      "kind": "render",
+      "label": "renderSiteDist() invocation",
+      "text": "await renderSiteDist({",
+      "why": "the product recorder kept for scripts/freeze-renderer.ts — the L1 one-time capture tool; its line test:renderer-expectations is `true` and no test file runs it"
+    },
+    {
+      "file": ".claude/workspaces/seo/satellite-network/test/run-fixture-network.ts",
+      "line": 568,
+      "kind": "render",
+      "label": "renderSites() invocation",
+      "text": "await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });",
+      "why": "stripped runner core: retained executors chainRunBuild/execChainSiteRender capture through the product scripts capture-chain-evidence.ts and record-fixture-weave.ts (the L1 capture path); the surviving tests import only buildSteps()/seedRun/init-plan-pool executors and never invoke the render/capture executors"
+    },
+    {
+      "file": ".claude/workspaces/seo/satellite-network/test/run-fixture-network.ts",
+      "line": 612,
+      "kind": "render",
+      "label": "renderSites() invocation",
+      "text": "const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {",
+      "why": "stripped runner core: retained executors chainRunBuild/execChainSiteRender capture through the product scripts capture-chain-evidence.ts and record-fixture-weave.ts (the L1 capture path); the surviving tests import only buildSteps()/seedRun/init-plan-pool executors and never invoke the render/capture executors"
+    }
+  ],
+  "closure_reference_counts": {
+    "boot in contracts.ts": 68,
+    "browser in satellite-site-capture.ts": 145,
+    "browser in page-measure.mjs": 609,
+    "browser in index.mjs": 58,
+    "render in render-sites.ts": 100,
+    "browser in render-sites.ts": 20,
+    "browser in audit-core.ts": 140,
+    "render in site-dist.ts": 20,
+    "browser in audit-io.ts": 40,
+    "boot in run-satellite-update-replay.ts": 17,
+    "browser in run-satellite-update-replay.ts": 6,
+    "boot in index.ts": 8,
+    "boot in wrangler-bin.ts": 4,
+    "boot in wrangler-replay.ts": 1,
+    "boot in recording-replay.ts": 1,
+    "boot in wrangler-runner.ts": 7,
+    "browser in prepare-rendered-review.ts": 5,
+    "browser in capture-chain-evidence.ts": 19,
+    "browser in run-satellite-live-replay.ts": 4
+  },
+  "criterion6_verdict": "no build, boot or browser invocation in any recurring owned test file or runner; retained heavy executors exist only inside the L1 capture tooling no test invokes",
+  "runner_lines_after": {
+    "test:photo-relevance-rule": {
+      "seconds_source": "implementation/check-repair-runner-photo-relevance-1796633548166-3282494.log (akrogon run-check, green, wall under two seconds)",
+      "seconds": 2,
+      "note": "surviving owned custom runner; the other custom runner lines are `true` in package.json"
+    }
+  },
+  "counts": {
+    "owned_tracked_source_files_after": 73,
+    "owned_test_files_after": 53,
+    "executed_invocations_unsanctioned": 0,
+    "executed_invocations_sanctioned": 4,
+    "closure_references": 1272
+  }
+}

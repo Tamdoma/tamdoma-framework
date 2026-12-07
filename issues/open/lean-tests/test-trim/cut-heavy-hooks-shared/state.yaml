@@ -1,9 +1,44 @@
 slug: cut-heavy-hooks-shared
-phase: plan.synthesis
+phase: merged
 created: 2026-12-06
 repo: framework
 blocked-by:
-  - "heavy-out"
+  - heavy-out
   - hook-lane-trim-area
   - hook-guard-trim-area
   - n1-released-trim-area
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak2656ca3caf122cad8565117fe01239
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5qg
+  B:
+    session: infra
+    address: t5qh
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T07:15:02.233Z
+frozen: {}
+frozen_cited: []

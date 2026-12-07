@@ -1,0 +1,50 @@
+{
+  "base": "6d6d14c107b41d32a6f3597e40fb9c8248e8972d",
+  "head": "85126f39d4230abdb2e651ef355484d32e741dcd",
+  "files": {
+    "deleted": 4,
+    "trimmed": 41,
+    "kept": 24
+  },
+  "cases": {
+    "base_before_salvage": 750,
+    "after_salvage": 743,
+    "salvage_deleted": 7,
+    "first_trim_deleted": 188,
+    "restored": 20,
+    "final_kept_including_heavy_waiver": 575,
+    "final_deleted": 175,
+    "current_nonheavy_pass": 573,
+    "heavy_waived": 2
+  },
+  "assigned_fixture_folders": [
+    {
+      "folder": ".claude/hooks/tests/fixtures/context-delivery/",
+      "base": 27,
+      "kept": 3,
+      "deleted": 24,
+      "trimmed": 0,
+      "added": 0
+    },
+    {
+      "folder": ".claude/hooks/tests/fixtures/video-intake/",
+      "base": 25,
+      "kept": 17,
+      "deleted": 8,
+      "trimmed": 0,
+      "added": 0
+    }
+  ],
+  "directly_referencing_package_lines": {
+    "kept": 4,
+    "deleted": 0,
+    "trimmed": 0,
+    "entries": {
+      "hooks:selftest": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate --parallel=8 --timings=.claude/hooks/selftest-timings.json --path-ignore-patterns=.claude/hooks/tests/backlink-audit-spine.test.ts --path-ignore-patterns=.claude/hooks/tests/verify-aliases.test.ts --path-ignore-patterns=.claude/hooks/tests/validate-handoff-schema.test.ts --path-ignore-patterns=.claude/hooks/tests/blueprint-resolution.test.ts --path-ignore-patterns=.claude/hooks/tests/build-routes.test.ts --path-ignore-patterns=.claude/hooks/tests/composition-spine.test.ts --path-ignore-patterns=.claude/hooks/tests/csp-spine.test.ts --path-ignore-patterns=.claude/hooks/tests/media-intake-spine.test.ts --path-ignore-patterns=.claude/hooks/tests/page-data-annotations-dispatch.test.ts --path-ignore-patterns=.claude/hooks/tests/page-data-build-entry.test.ts --path-ignore-patterns=.claude/hooks/tests/page-map-bindings.test.ts --path-ignore-patterns=.claude/hooks/tests/schema-spine.test.ts --path-ignore-patterns=.claude/hooks/tests/wireframe-readers-move.test.ts ./.claude/hooks/tests",
+      "test:wiring-checks": "bun test --timeout=30000 --isolate ./.claude/hooks/tests/verify-aliases.test.ts ./.claude/hooks/tests/validate-handoff-schema.test.ts ./.claude/hooks/tests/blueprint-resolution.test.ts",
+      "hooks:verify-libraries": "bun .claude/hooks/tests/scan-context-loading.ts --check",
+      "hooks:verify-mojibake": "bun .claude/hooks/tests/scan-mojibake.ts"
+    }
+  },
+  "limits": "Fixture figures above cover the two explicitly assigned shared folders. Remaining fixture/runner sweep dispositions and their complete yield belong to F5; do not describe the partial scope as a finished sweep."
+}

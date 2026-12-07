@@ -1,0 +1,15 @@
+# file: .claude/hooks/tests/backlink-run-identity.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/backlink-run-identity.test.ts:
+(pass) setup handoff built from resolver new-audit output is admitted [25.12ms]
+(pass) pull handoff carrying resolver resume output is admitted [15.72ms]
+(pass) setup handoff missing site_slug is refused naming the key [12.62ms]
+(pass) no outputs_written path in test-audit-backlink-portfolio contains an angle-bracket placeholder [5.92ms]
+
+ 4 pass
+ 0 fail
+ 10 expect() calls
+Ran 4 tests across 1 file. [178.00ms]

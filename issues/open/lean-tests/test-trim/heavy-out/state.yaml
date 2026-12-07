@@ -1,6 +1,42 @@
 slug: heavy-out
-phase: plan.synthesis
+phase: merged
 created: 2026-12-06
 repo: framework
 blocked-by: []
 sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak91bd00b589a9985d8c4d35e6d9580a
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5nd
+  B:
+    session: infra
+    address: t5pj
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T22:50:16.321Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: c04e53cc2765a5a0058af4ba0761c2d5f199ee1a
+frozen_cited: []

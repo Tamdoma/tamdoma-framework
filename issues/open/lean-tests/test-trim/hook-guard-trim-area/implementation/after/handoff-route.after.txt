@@ -1,0 +1,30 @@
+# file: .claude/hooks/tests/handoff-route.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/handoff-route.test.ts:
+(pass) resolveHandoffPhaseDetailed duplicate names > dup without scope is ambiguous naming phase, count, blueprint, and scope need [2.97ms]
+(pass) resolveHandoffPhaseDetailed duplicate names > dup with scope a resolves to the scope a phase [0.45ms]
+(pass) resolveHandoffPhaseDetailed duplicate names > dup with scope b resolves to the scope b phase [0.33ms]
+(pass) resolveHandoffPhaseDetailed duplicate names > dup2 with skill test-verify resolves to the test-verify phase [0.33ms]
+(pass) resolveHandoffPhaseDetailed duplicate names > dup2 with skill dev-build-astro resolves to the dev-build-astro phase [0.23ms]
+(pass) resolveHandoffPhaseDetailed duplicate names > unknown phase is not-found naming the phase and blueprint [0.28ms]
+(pass) wrapper behavior > resolveHandoffPhase returns the phase for a resolving carrier [2.63ms]
+(pass) wrapper behavior > resolveHandoffPhase returns null for ambiguous, not-found, and non-blueprint carriers [0.32ms]
+(pass) wrapper behavior > resolveHandoffRouteEntries returns a null route for an unresolvable carrier [0.18ms]
+(pass) wrapper behavior > resolveHandoffRouteEntries honors an explicit route override [8.86ms]
+(pass) repair-skill-admission route ownership > the gate phase itself resolves for the repairs_with skill [0.35ms]
+(pass) repair-skill-admission route ownership > the repair skill resolves no route or subroutine entries from the gate phase [0.20ms]
+(pass) repair-skill-admission route ownership > the phase own skill still resolves the gate phase route and entries [0.22ms]
+(pass) repair-skill-admission route ownership > an explicit repair handoff route wins over the absent phase route [0.15ms]
+(pass) blueprint identity at the route check > qualified carrier against bare state resolves [0.96ms]
+(pass) blueprint identity at the route check > repo-path carrier against bare state resolves [0.71ms]
+(pass) blueprint identity at the route check > bare carrier against qualified state resolves [0.70ms]
+(pass) blueprint identity at the route check > an unresolvable carrier stays blueprint-mismatch [0.56ms]
+(pass) explicit-root isolation > synthetic blueprint resolves with the temp root and is unavailable without it [0.20ms]
+
+ 19 pass
+ 0 fail
+ 45 expect() calls
+Ran 19 tests across 1 file. [30.00ms]

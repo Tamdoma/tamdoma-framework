@@ -1,0 +1,12 @@
+# file: .claude/hooks/tests/formspark-offer-path.test.ts
+# exit: 0
+
+bun test v1.4.5 (a7733435c)
+
+.claude/hooks/tests/formspark-offer-path.test.ts:
+(pass) forms-declaration can write the canonical offer registry [1.48ms]
+
+ 1 pass
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [9.00ms]
