@@ -593,6 +593,30 @@ afterAll(() => {
 });
 
 // Test 1: writeHookState aborts when lock cannot be acquired
+test('a timed-out foreign lock never permits a state write or releases its owner lock', () => {
+  cleanLock();
+  const before: string = JSON.stringify({ test_marker: 'before_lock_test' });
+  const owner: string = '999999';
+  fs.writeFileSync(STATE_PATH, before);
+  fs.writeFileSync(LOCK_PATH, owner, { flag: 'wx' });
+  const realNow: typeof Date.now = Date.now;
+  const realWait: typeof Atomics.wait = Atomics.wait;
+  let now: number = realNow();
+  Date.now = (): number => now;
+  Atomics.wait = (): 'timed-out' => {
+    now += 5000;
+    return 'timed-out';
+  };
+  try {
+    expect(() => hookStateModule.writeHookState({ test_marker: 'overwrite_attempt' })).toThrow();
+    expect(fs.readFileSync(STATE_PATH, 'utf8')).toBe(before);
+    expect(fs.readFileSync(LOCK_PATH, 'utf8')).toBe(owner);
+  } finally {
+    Date.now = realNow;
+    Atomics.wait = realWait;
+    cleanLock();
+  }
+});
 
 // Test 3: Concurrent writers produce valid state (not corrupted)
 test('concurrent writers produce valid JSON state', async () => {
