@@ -934,6 +934,46 @@ export const seedRun = (ctx: RunCtx) => {
   copyTree(join(FIXTURE_ROOT, '00-network'), join(ctx.artifactRoot, '00-network'));
 };
 
+
+// Network trap: blocks outbound calls inside a sandboxed planning run while
+// loopback stays open for the dilutor-liveness probe double. Kept for
+// appended-page-records-e2e (arch-plan), which plans inside a synthesized run
+// root and must prove no producer reaches the network. The deleted runner
+// core's other machinery does not return.
+export const trap = () => {
+  const err = (label: string) => (): never => { throw new Error('NETWORK_TRAP: outbound call blocked inside fixture runner (' + label + ')'); };
+  const loopback = (input: unknown): boolean => {
+    try {
+      const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+      return ['127.0.0.1', 'localhost'].includes(new URL(raw).hostname);
+    } catch {
+      return false;
+    }
+  };
+  const originals: { fetch: typeof fetch; httpRequest?: unknown; httpsRequest?: unknown } = {
+    fetch: globalThis.fetch
+  };
+  (globalThis as any).fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+    loopback(input) ? originals.fetch.call(globalThis, input, init) : err('fetch')()) as typeof fetch;
+  try {
+    const http = require('node:http') as typeof import('node:http');
+    const https = require('node:https') as typeof import('node:https');
+    originals.httpRequest = http.request;
+    originals.httpsRequest = https.request;
+    http.request = err('http.request') as unknown as typeof http.request;
+    https.request = err('https.request') as unknown as typeof https.request;
+    http.get = err('http.get') as unknown as typeof http.get;
+    https.get = err('https.get') as unknown as typeof https.get;
+    return () => {
+      (globalThis as any).fetch = originals.fetch;
+      http.request = originals.httpRequest as typeof http.request;
+      https.request = originals.httpsRequest as typeof https.request;
+    };
+  } catch {
+    return () => { (globalThis as any).fetch = originals.fetch; };
+  }
+};
+
 // ---------- step table ----------
 
 export type StepExecutor = (ctx: RunCtx) => Promise<string> | string;
