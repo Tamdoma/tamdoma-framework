@@ -91,9 +91,7 @@ test(
     rmSync(project, { recursive: true, force: true });
     rmSync(statePath, { force: true });
   }
-  },
-  { timeout: 30000 },
-);
+  });
 
 test("--base-url rejects a non-absolute URL", () => {
   const project = scratchProject();
