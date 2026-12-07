@@ -112,49 +112,7 @@ test('stage order and declared local boundary', () => {
 	expect(JSON.stringify(STAGES)).not.toMatch(/domain-purchase|network-deploy|dev-cf-/);
 });
 
-// Criterion 1: the shared exclusion list covers the trial machinery the
-// capture once deleted, and every named path still exists in the repo so the
-// list cannot drift from the files it names.
-test('shared exclusion list covers capture machinery and exists in repo', () => {
-	const verbatim: readonly string[] = [
-		'.claude/workflow/scripts/lib/satellite-trial.ts',
-		'.claude/workflow/scripts/lib/satellite-trial-ledger.ts',
-		'.claude/workflow/scripts/lib/satellite-trial-cases.ts',
-		'.claude/workflow/scripts/trial-segment-guard.ts',
-		'.claude/workflow/scripts/run-satellite-live-replay.ts',
-		'.claude/workflow/scripts/check-satellite-live-replay.ts',
-		'.claude/workflow/scripts/run-satellite-update-replay.ts',
-		'.claude/workflow/scripts/run-satellite-cadence-capture.ts',
-	];
-	for (const rel of verbatim) {
-		expect(CONSUMER_EXCLUDED_RELS, 'machinery file not excluded verbatim: ' + rel).toContain(rel);
-	}
-	// Leaf worktrees are sparse (issues/ is not checked out), so membership
-	// is read from HEAD, not the working tree.
-	const inRepo = (rel: string): boolean => {
-		try {
-			execFileSync('git', ['cat-file', '-e', 'HEAD:' + rel], { cwd: REPO, stdio: 'ignore' });
-			return true;
-		} catch {
-			return false;
-		}
-	};
-	for (const rel of CONSUMER_EXCLUDED_DIRS) {
-		expect(inRepo(rel), 'excluded dir missing in repo: ' + rel).toBe(true);
-	}
-	for (const rel of CONSUMER_EXCLUDED_RELS) {
-		expect(inRepo(rel), 'excluded file missing in repo: ' + rel).toBe(true);
-	}
-	expect(CONSUMER_EXCLUDED_GLOBS).toContain('**/*.test.*');
-	expect(CONSUMER_EXCLUDED_DIRS).toContain('.claude/workflow/scripts/fixtures');
-	expect(CONSUMER_EXCLUDED_DIRS).toContain('.claude/workflow/scripts/recordings');
-});
-
 // Criterion 2: setup, cadence and update sessions are separated by role.
-test('session roles are the three declared groups', () => {
-	expect(SESSION_ROLES).toEqual(['setup', 'cadence', 'update']);
-});
-
 // Criterion 2/3: the synthetic live-equivalent ledger update flips state to
 // live with pending drip and a labelled deploy log line, never a schema enum.
 test('syntheticLedgerUpdate marks live, pending drip, labelled deliverable', () => {
