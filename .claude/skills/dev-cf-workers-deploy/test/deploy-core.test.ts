@@ -3,6 +3,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from 
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { createRequire } from "node:module";
+import vm from "node:vm";
+import { parse as parseConfigScript } from "@babel/parser";
+import type { CallExpression, ExportDefaultDeclaration, Identifier, ObjectExpression, ObjectProperty } from "@babel/types";
+import { loadEnv } from "vite";
 import path from "path";
 import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
@@ -8832,3 +8836,36 @@ test("buildEmdashProject inherits the parent's NODE_ENV and a cleared override r
   }
 }, 10000);
 
+test("fresh clones resolve committed SITE and halt when the selected env lacks a URL", async () => {
+  const configPath: string = path.resolve(import.meta.dir, "../../dev-build-astro/kit/emdash/pattern-emdash-astro-config.mjs");
+  const source: string = await readFile(configPath, "utf8");
+  const ast: ReturnType<typeof parseConfigScript> = parseConfigScript(source, { sourceType: "module" });
+  const exported: ExportDefaultDeclaration = ast.program.body.find((node): node is ExportDefaultDeclaration => node.type === "ExportDefaultDeclaration")!;
+  const settings: ObjectExpression = (exported.declaration as CallExpression).arguments[0] as ObjectExpression;
+  const site: ObjectProperty = settings.properties.find((property) => property.type === "ObjectProperty" && (property.key as Identifier).name === "site") as ObjectProperty;
+  const expression: string = source.slice(site.value.start!, site.value.end!);
+  const resolveSiteUrl: (processEnv: Record<string, string>, fileEnv: Record<string, string>) => string = createRequire(import.meta.url)(path.resolve(import.meta.dir, "../../dev-build-astro/kit/pattern-site-url.cjs"));
+  const root: string = await mkdtemp(path.join(tmpdir(), "emdash-canonical-"));
+  const selectSite: (env: { NODE_ENV?: string }) => string = (env): string => vm.runInNewContext(expression, {
+    process: { env, cwd: (): string => root },
+    loadEnv,
+    resolveSiteUrl,
+  }) as string;
+  const priorSite: string | undefined = process.env.SITE;
+  const priorPages: string | undefined = process.env.CF_PAGES_URL;
+  try {
+    delete process.env.SITE;
+    delete process.env.CF_PAGES_URL;
+    await writeFile(path.join(root, ".env.production"), "SITE=https://committed-canonical.example\n");
+    expect(selectSite({})).toBe("https://committed-canonical.example");
+    expect(() => selectSite({ NODE_ENV: "test" })).toThrow("SITE_URL_MISSING");
+    await rm(path.join(root, ".env.production"));
+    expect(() => selectSite({})).toThrow("SITE_URL_MISSING");
+  } finally {
+    if (priorSite === undefined) delete process.env.SITE;
+    else process.env.SITE = priorSite;
+    if (priorPages === undefined) delete process.env.CF_PAGES_URL;
+    else process.env.CF_PAGES_URL = priorPages;
+    await rm(root, { recursive: true, force: true });
+  }
+});
