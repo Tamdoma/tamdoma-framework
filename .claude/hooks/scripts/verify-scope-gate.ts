@@ -510,14 +510,9 @@ export function computeGateDecision(root: string): GateDecision {
     return null;
   };
 
-  // Seeds are the lane's test files and its runners' entry files, at both
-  // trees. Every tracked file under the area folder joins the lane's set
-  // directly (the folder rule): folder membership already covers intra-area
-  // changes, so the scan only needs to follow edges out of the tests and
-  // runners toward other areas. Scanning every folder file's imports would
-  // cost minutes for no wrong-skip difference.
+  // Follow outgoing dependencies of every tracked area file, as well as
+  // the lane's test files and runner entries, from both trees.
   const laneSeeds = new Map<string, string[]>();
-  const folderFiles = new Map<string, string[]>();
   for (const unit of units) {
     const seeds = new Set<string>();
     for (const file of testFilesUnder(headFiles, unit.roots, unit.ignorePatterns)) seeds.add(file);
@@ -525,25 +520,18 @@ export function computeGateDecision(root: string): GateDecision {
     for (const runner of unit.runners) {
       for (const entry of runnerEntries(scripts[runner] ?? '')) seeds.add(entry);
     }
-    laneSeeds.set(unit.lane, [...seeds]);
     if (unit.areaFolder !== null) {
-      folderFiles.set(
-        unit.lane,
-        [...allFiles].filter((file) => file === (unit.areaFolder as string) || file.startsWith(`${unit.areaFolder}/`)),
-      );
+      for (const file of allFiles) {
+        if (file === unit.areaFolder || file.startsWith(`${unit.areaFolder}/`)) seeds.add(file);
+      }
     }
+    laneSeeds.set(unit.lane, [...seeds]);
   }
 
   const scan = scanClosures({ laneSeeds, exists, contentOf });
   catFile.close();
 
-  // Lane sets = scan reach plus every tracked file under the area folder.
-  const laneSetOf = new Map<string, Set<string>>();
-  for (const unit of units) {
-    const set = new Set<string>(scan.laneSets.get(unit.lane) ?? new Set<string>());
-    for (const file of folderFiles.get(unit.lane) ?? []) set.add(file);
-    laneSetOf.set(unit.lane, set);
-  }
+  const laneSetOf = scan.laneSets;
 
   const unresolved = [...new Set(scan.notes)].sort();
   const unresolvedLanes = new Set(scan.laneNotes.keys());
