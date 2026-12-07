@@ -22,6 +22,7 @@ import {
   runAddOfferCheck,
   uploadOfferMedia,
   verifyReceipt,
+  writeOfferEntryId,
   writeReceipt,
   type AddOfferReceipt,
   type OfferSchemaPlan,
@@ -120,6 +121,21 @@ async function codeOf(run: Promise<unknown>): Promise<string> {
 }
 
 const emptyReceipt = (collection: string): AddOfferReceipt => ({ offer_slug: SECOND_OFFER, collection, steps: [], captures_before: null, captures_after: null });
+
+test("writeOfferEntryId refuses a conflicting receipt ID without changing the existing entry-ID file", async () => {
+  const project: string = await scratchDir();
+  const directory: string = path.join(project, "src", "emdash");
+  const file: string = path.join(directory, "entry-ids.json");
+  const before: string = '{"offers":{"autumn_promo":"existing-id","spring_sale":"first-offer-id"}}\n';
+  await mkdir(directory, { recursive: true });
+  await writeFile(file, before);
+  const receipt: AddOfferReceipt = {
+    ...emptyReceipt(AUTUMN_COLLECTION),
+    steps: [{ name: "entry_id", status: "done", ids: ["different-id"], at: new Date().toISOString() }],
+  };
+  expect(await codeOf(writeOfferEntryId(project, SECOND_OFFER, receipt))).toBe("ENTRY_ID_CONFLICT");
+  expect(readFileSync(file, "utf8")).toBe(before);
+});
 
 // ---- pure ----
 
