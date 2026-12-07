@@ -6,5 +6,4 @@ blocked-by:
   - "heavy-out"
   - verify-area-lanes
   - satellite-chain-trim-area
-  - cut-heavy-hooks-shared
   - cut-heavy-emdash

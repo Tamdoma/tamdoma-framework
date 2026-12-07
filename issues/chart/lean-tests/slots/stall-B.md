@@ -1,0 +1,7 @@
+# stall-B (blind, fast round)
+
+`TT` = `issues/open/lean-tests/test-trim`.
+
+- Q1: agree. Every other blocker of both leaves is merged (`TT/heavy-out/state.yaml:2`, `TT/cut-heavy-emdash/state.yaml:2`, `TT/satellite-chain-trim-area/state.yaml:2`), so this one edge is the whole stall. The edge exists for a few copied files and one shared `package.json` line (`issues/chart/lean-tests/slots/scoped-leaf-review-C.md:9`), which a rebase settles. One change: dropping `blocked-by` removes the only machine hold. Write the merge hold as a door note in each `plan.md`, and tell the watch to hold both lands until hooks-shared merges.
+- Q2 F2: agree. The scanner's blind spot is custom runners and `*.fixtures.ts` (`TT/cut-heavy-hooks-shared/review-B.md:402`). K1 stubs and K2's `timeout` cover custom runners at run time (`issues/chart/lean-tests/forks/scoped-verify.md:60`), and scoped-verify already rejected a static scan as the lock. One change: record the waiver as a door note naming criterion 6 (`TT/cut-heavy-hooks-shared/brief.md:20`), and carry the three factory-update paths into `verify-scoped-collapse`'s K1 proof list.
+- Q2 F6: agree. Commit `56b8ad9f8361` adds 300 lines to the new file and removes 318 from `root-lock.fixtures.ts`, so it is a move (`TT/cut-heavy-hooks-shared/review-B.md:416`). Merging back returns the 23.5 s runner (`:326`). Record it as a criterion 5 exception with its K3 reason file.
