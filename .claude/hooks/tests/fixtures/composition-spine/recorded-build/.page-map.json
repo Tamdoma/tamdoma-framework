@@ -1,0 +1,22 @@
+[
+  {
+    "route": "/services/drain-cleaning/",
+    "unit_id": "drain-cleaning",
+    "data_file": "src/data/services/drain-cleaning.json",
+    "template": "src/pages/[...service].astro",
+    "sources": [
+      "src/data/services/drain-cleaning.json",
+      "src/pages/[...service].astro"
+    ]
+  },
+  {
+    "route": "/services/plumbing/",
+    "unit_id": "plumbing",
+    "data_file": "src/data/services/plumbing.json",
+    "template": "src/pages/[...service].astro",
+    "sources": [
+      "src/data/services/plumbing.json",
+      "src/pages/[...service].astro"
+    ]
+  }
+]
