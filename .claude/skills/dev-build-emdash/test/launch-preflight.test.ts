@@ -243,6 +243,47 @@ test("AC2 static pass: no emdash packages, no Cloudflare API, no OAuth reads", a
   expect(out).not.toContain("SENTINEL-GARBAGE-SECRET-u2");
 });
 
+test("AC3 complete: deploy.yaml byte-identical, preflight.json reports config, prints callback and verified-email note", async () => {
+  const fix = await setupCompleteFixture();
+  // Review block present -> preflight.json reports its existing mode.
+  const deployRaw = loadYaml(await readFile(fix.deployConfigPath, "utf8")) as Record<string, unknown>;
+  deployRaw["review"] = { mode: "on", wrapper_path: "src/review-wrapper.ts" };
+  await writeFile(fix.deployConfigPath, dumpYaml(deployRaw, { lineWidth: 120, noRefs: true }));
+  const configBefore = await readFile(fix.deployConfigPath, "utf8");
+
+  const logs: string[] = [];
+  console.log = ((...args: unknown[]): void => {
+    logs.push(args.map(String).join(" "));
+  }) as typeof console.log;
+  const result = await runLaunchPreflight(fix);
+
+  const expectedCallback =
+    "https://fixture-static-site.fixture-subdomain.workers.dev/_emdash/api/auth/oauth/github/callback";
+  expect(result.callbackUrl).toBe(expectedCallback);
+  expect(result.evidencePath).toBe(path.join(fix.evidenceDir, "preflight.json"));
+  expect(result.deployConfigPath).toBe(fix.deployConfigPath);
+
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
+
+  expect(existsSync(result.evidencePath)).toBe(true);
+  const evidenceRaw = await readFile(result.evidencePath, "utf8");
+  const evidence = JSON.parse(evidenceRaw) as { runtime?: string; reviewMode?: string };
+  expect(evidence.runtime).toBe("static");
+  expect(evidence.reviewMode).toBe("on");
+  expect(evidenceRaw).toContain(expectedCallback);
+  expect(evidenceRaw).not.toContain(SENDER_VALUE);
+  expect(evidenceRaw).not.toContain(ADMIN_VALUE);
+  expect(evidenceRaw).not.toContain(FOOTER_VALUE);
+
+  const out = logs.join("\n");
+  expect(out).toContain(expectedCallback);
+  expect(out.toLowerCase()).toContain("verified email");
+  expect(out).toContain(ADMIN_ENV);
+  expect(out).not.toContain(ADMIN_VALUE);
+  expect(out).not.toContain(SENDER_VALUE);
+  expect(out).not.toContain(FOOTER_VALUE);
+});
+
 test("AC3 review absent stays absent and reviewMode is omitted", async () => {
   const fix = await setupCompleteFixture();
   const configBefore = await readFile(fix.deployConfigPath, "utf8");
