@@ -39,6 +39,8 @@ none (2026-12-04, A, after the last fork: fake model server spike is off route b
 
 ## Off route
 
+- The weekly full-framework run and rebuilding the kept heavy tests: issues/chart/weekly-suite/INTAKE.md (later, not started).
+
 - Live model runs in verify: 3a keeps paid runs as records (A, B, C).
 - Fake model server (B G1): kept-set 2a, no new twin.
 - Technical-SEO fix-path end-to-end test (approved finding, apply, remediation check): no recorded approved and applied case exists (slots/tseo-probe-D.md); operator 2026-12-04 "1a" sends it to lean-website-blueprint.
