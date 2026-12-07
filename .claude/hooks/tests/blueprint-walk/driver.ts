@@ -21,7 +21,7 @@ import { load as loadYaml } from 'js-yaml';
 import { createTempProjectRoot, type TempProjectRoot } from '../harness/temp-project-root';
 import { seedWorkspaceState } from '../harness/state-fixtures';
 import { resetHookState } from '../harness/index';
-import { resetWorkspaceCache, rootSpecDir, specPath } from '../../infrastructure/paths';
+import { resetWorkspaceCache, rootSpecDir, specPath, resolveDeclaredArtifact } from '../../infrastructure/paths';
 import { resetRepoRootCache } from '../../../skills/_shared/libraries/repo-paths';
 import { invalidateCache as invalidateSkillCache, getSkillByName, skillLogPath } from '../../infrastructure/skill-registry';
 import { mutateHookStateStrict, readHookState, writeHookState, type SkillDispatch } from '../../infrastructure/hook-state';
@@ -309,11 +309,11 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
       ? relNormalized + '__' + spec.subpath.replace(/\//g, '_')
       : relNormalized;
     const dest = path.join(asRel !== null
-      ? path.join(process.cwd(), asRel)
+      ? resolveDeclaredArtifact(asRel)
       : intoProject
-        ? path.join(process.cwd(), ctx.row.workspace, 'walk-proj')
+        ? resolveDeclaredArtifact(ctx.row.workspace + '/walk-proj')
         : intoBusiness
-          ? path.join(process.cwd(), '.spec/shared/business')
+          ? path.join(rootSpecDir(), 'shared', 'business')
           : path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, leaf), ...(typeof spec.subpath === 'string' ? [] : []));
     // Project and business destinations accumulate across phases: earlier
     // phases' producer outputs stay readable by later phases' gates.
@@ -513,7 +513,7 @@ function materializePath(ctx: SynthContext, entry: ManifestEntry): string {
     .some((template) => template.includes('[' + entry.key + ']/'));
   if (entry.path_class === 'workspace-artifact-root' || isPrefix) {
     const rel = ctx.row.workspace + '/walk-proj';
-    fs.mkdirSync(path.join(process.cwd(), rel), { recursive: true });
+    fs.mkdirSync(resolveDeclaredArtifact(rel), { recursive: true });
     return rel;
   }
   const dest = path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, 'auto', ctx.skillName, entry.key);
@@ -660,7 +660,7 @@ export function synthesizeOutputs(row: WalkRowDef, phase: BlueprintPhaseRow, inp
       const category = skillInfo.category === 'uncategorized' ? 'development' : skillInfo.category;
       dirRel = '/.spec/workspaces/' + row.workspace + '/deliverables/' + category + '/walk-proj-' + phase.name + '/';
     }
-    const dirAbs = path.join(process.cwd(), dirRel.replace(/^\//, ''));
+    const dirAbs = resolveDeclaredArtifact(dirRel);
     fs.mkdirSync(dirAbs, { recursive: true });
     fs.writeFileSync(path.join(dirAbs, 'deliverable.md'), '# walk deliverable for ' + phase.name + '\n');
     outputs.deliverable_dir = dirRel;
@@ -784,7 +784,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
   };
   const plants = row.stepFiles?.[phase.name] ?? {};
   for (const [rel, content] of Object.entries(plants)) {
-    const abs = path.join(process.cwd(), rel);
+    const abs = resolveDeclaredArtifact(rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     // '__fixture:<path>' reads bytes from the row data folder; the row
     // plants real recorded producer output rather than inline copies.
@@ -804,7 +804,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     if (routeKey !== '*' && routeKey !== (route ?? '-')) continue;
     outputs[outputKey] = value;
     if (typeof value === 'string' && value.endsWith('/')) {
-      fs.mkdirSync(path.join(process.cwd(), value.replace(/^\//, '')), { recursive: true });
+      fs.mkdirSync(resolveDeclaredArtifact(value), { recursive: true });
     }
   }
   const { handoffPath, handoff } = writeHandoffFile(ctx, inputs, outputs, route !== null ? { route } : {});
@@ -816,7 +816,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     const resolved = collapseSlashesDrive(substituteTemplateSegments(template, { workspace: row.workspace, ...inputs })).replace(/^\/+/, '');
     if (resolved.includes('[')) continue;
     const isDir = template.trim().endsWith('/');
-    const target = path.join(process.cwd(), resolved);
+    const target = resolveDeclaredArtifact(resolved);
     if (isDir) {
       fs.mkdirSync(target, { recursive: true });
       const stub = path.join(target, 'walk-output.txt');
@@ -839,7 +839,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     if (typeof pinned !== 'string') continue;
     const source = path.join(rowDataFolder(row), rel);
     if (!fs.existsSync(source)) throw new Error('row canonicalContent fixture missing: ' + source);
-    const target = path.join(process.cwd(), pinned.replace(/^\/+/, ''));
+    const target = resolveDeclaredArtifact(pinned);
     if (fs.statSync(source).isDirectory()) {
       fs.rmSync(target, { recursive: true, force: true });
       fs.cpSync(source, target, { recursive: true });
@@ -855,7 +855,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
   if (!validation.valid) return record;
 
   const logRel = String(outputs.log_path);
-  const logAbs = path.join(process.cwd(), logRel);
+  const logAbs = resolveDeclaredArtifact(logRel);
   record.outputRefusal = probeMissingOutput(row, phase, handoffPath, handoff, logRel);
   fs.mkdirSync(path.dirname(logAbs), { recursive: true });
   const logFixture = row.logFixture?.[phase.name];
@@ -1015,7 +1015,7 @@ export function walkCheckpointPhase(row: WalkRowDef, phase: BlueprintPhaseRow, i
   // Plant the approval evidence the row declares (an empty intake map, a
   // readiness file) exactly where the approval path reads it.
   for (const [rel, content] of Object.entries(row.checkpointEvidence?.[phase.name] ?? {})) {
-    const dest = path.join(process.cwd(), rel);
+    const dest = resolveDeclaredArtifact(rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, content);
   }
@@ -1092,7 +1092,7 @@ export interface RowWalkResult {
 
 function unitManifestPath(row: WalkRowDef, phase: BlueprintPhaseRow): string {
   const rel = '.spec/blueprint-walk-inputs/' + row.blueprint + '/manifests/' + phase.name + '.yaml';
-  const abs = path.join(process.cwd(), rel);
+  const abs = resolveDeclaredArtifact(rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   // Zero-unit manifest: the walk's batch round is the smallest possible.
   // coverage passes trivially and no unit obligations attach.
@@ -1104,7 +1104,7 @@ function emptyRepairsFile(row: WalkRowDef, phase: BlueprintPhaseRow, handoffId: 
   // The canonical receipt dir the gate-repairs contract scans: the gate
   // handoff's log directory joined with the handoff id.
   const logRel = '.spec/workspaces/' + row.workspace + '/logs/' + receiptsCategory(row, phase) + '/' + phase.skill + '/';
-  const dir = path.join(process.cwd(), logRel, handoffId);
+  const dir = path.join(resolveDeclaredArtifact(logRel), handoffId);
   fs.mkdirSync(dir, { recursive: true });
   const envelope = {
     blueprint: row.blueprint,
@@ -1115,7 +1115,7 @@ function emptyRepairsFile(row: WalkRowDef, phase: BlueprintPhaseRow, handoffId: 
     operator_dispositions: []
   };
   const rel = logRel + handoffId + '/repairs.json';
-  fs.writeFileSync(path.join(process.cwd(), rel), JSON.stringify(envelope));
+  fs.writeFileSync(resolveDeclaredArtifact(rel), JSON.stringify(envelope));
   return rel;
 }
 
@@ -1257,7 +1257,7 @@ function probeMissingOutput(row: WalkRowDef, phase: BlueprintPhaseRow, handoffPa
   const state = structuredClone(readHookState(true));
   const workspacePath = path.join(rootSpecDir(), 'workspaces', row.workspace, 'orchestrator', 'state.md');
   const workspace = fs.readFileSync(workspacePath);
-  const logAbs = path.join(process.cwd(), logRel);
+  const logAbs = resolveDeclaredArtifact(logRel);
   const log = fs.existsSync(logAbs) ? fs.readFileSync(logAbs) : null;
   fs.rmSync(logAbs, { force: true });
   try {
