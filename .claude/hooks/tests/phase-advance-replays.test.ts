@@ -2751,3 +2751,30 @@ function deferralKeysFor(phase: string, blueprintName: string): string[] {
 
 
 
+
+test('deferral-unit-supersede C3e: a deferral with no recorded opening time keeps the close refused', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-dus-c3e.json', [{ unit_id: 'u1', path: 'u1.txt' }, { unit_id: 'u2', path: 'u2.txt' }]);
+
+  // The legacy entry shape: opened_at absent, everything else in place,
+  // including a rewrite whose proofs cover the entry's handoff units.
+  const legacy = phaseHandoff('test-pa-pinned', 'p1', 'test-adv-pin', { manifestPath: specRef(m), units: ['u1', 'u2'] });
+  writeHandoff(legacy.abs, legacy.handoff);
+  writeFactsLog(legacy.handoff, [{ unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'done' }]);
+  setHookField((s: any) => {
+    s.deferred_progressions = s.deferred_progressions || {};
+    s.deferred_progressions['sess-legacy:tu-legacy'] = {
+      skillName: 'test-pa-pinned',
+      logPath: legacy.handoff.outputs.log_path,
+      handoff_path: handoffArg(legacy.abs)
+      // opened_at deliberately absent: entries written before the
+      // checked-progression leaf carry none.
+    };
+  });
+  unitRewrite('test-pa-pinned', 'p1', 'test-adv-pin', specRef(m), ['u1', 'u2']);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status, 'legacy entry without opened_at blocks').toBe(1);
+  expect(close.stderr).toContain('deferred_progressions');
+}, 120000);
+
