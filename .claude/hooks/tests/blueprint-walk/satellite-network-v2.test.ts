@@ -26,7 +26,7 @@ const row: WalkRowDef = {
     'write-satellite-content:prep:network_root': { fixtureDir: 'satellite/network-artifacts', as: '/seo/satellite-network/' + NETWORK_ID + '/' },
     '*:*:network_id': NETWORK_ID
   },
-  plant: {
+  stepFiles: {
     // The photo gate proves this visit's targets record postdates phase
     // entry and each affected site's photos.json is fresh; the walk plants
     // the visit record and rewrites the recorded photos the way the real

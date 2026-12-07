@@ -77,6 +77,9 @@ export interface WalkRowDef {
   // are copied into the walk tree and the spec- or repo-relative path is
   // handed over. Keys may also use '*' as the route wildcard.
   inputs?: Record<string, unknown>;
+  // Advance-refusal probe: with the named input degraded to `value`, the
+  // phase's completion or advance must refuse naming expectError, after
+  // which the refusal state is reverted and the row continues.
   plant?: PlantSpec;
   // Gate ids the row asserts binding for without executing (no reuse path;
   // they cannot run under the browser-refusal seat).
@@ -103,10 +106,10 @@ export interface WalkRowDef {
   // 'skill:input_key'; the fixture file or directory's bytes land at the
   // pinned path instead of the walk's placeholder output.
   canonicalContent?: Record<string, string>;
-  // Files planted at step start, keyed phase name then repo-relative path to
+  // Files written at step start, keyed phase name then repo-relative path to
   // utf8 content. Proves visit-timed artifacts some gates require (the
   // satellite photo gate's targets record must postdate phase entry).
-  plant?: Record<string, Record<string, string>>;
+  stepFiles?: Record<string, Record<string, string>>;
 }
 
 export function rowDataFolder(row: WalkRowDef): string {
@@ -277,8 +280,11 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
   if (typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { fixtureDir?: unknown }).fixtureDir === 'string') {
     const spec = value as { fixtureDir: string; into?: 'project' | 'business'; as?: string; subpath?: string };
     const rel = spec.fixtureDir;
-    const source = path.join(ctx.dataDir, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
+    let source = path.join(ctx.dataDir, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
     if (!fs.existsSync(source)) throw new Error('row fixture dir missing: ' + source);
+    // Row fixture entries may be symlinks shared across blueprint rows;
+    // copy the target's bytes so walk trees carry real files.
+    source = fs.realpathSync(source);
     // A subpath copy inside an 'as' destination keeps its leaf name under
     // the destination dir; the handed path already carries the subpath.
 
@@ -771,7 +777,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
     dataDir: rowDataFolder(row),
     staged: new Map()
   };
-  const plants = row.plant?.[phase.name] ?? {};
+  const plants = row.stepFiles?.[phase.name] ?? {};
   for (const [rel, content] of Object.entries(plants)) {
     const abs = path.join(process.cwd(), rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });

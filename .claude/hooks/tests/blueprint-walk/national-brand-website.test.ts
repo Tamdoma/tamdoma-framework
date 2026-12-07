@@ -1,0 +1,40 @@
+// national-brand-website row of the blueprint-essentials walk (leaf blueprint-walk).
+
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import {
+  prepareWalkRoot,
+  finishWalkRoot,
+  runWalkRow,
+  type WalkRowDef,
+  type WalkRoot
+} from './driver';
+import { websiteRow } from './website-row';
+
+const row: WalkRowDef = websiteRow('national-brand-website');
+
+let walk: WalkRoot;
+let previousCwd: string;
+
+beforeAll((): void => {
+  previousCwd = process.cwd();
+  walk = prepareWalkRoot();
+});
+
+afterAll((): void => {
+  finishWalkRoot(walk, previousCwd);
+});
+
+test('national-brand-website chain walks every phase through the real machinery', (): void => {
+  const { records, finalState } = runWalkRow(row);
+  for (const record of records) {
+    console.log('[' + record.phase + ']', JSON.stringify({
+      kind: record.kind,
+      schemaValid: record.schemaValid,
+      completion: record.completionOutcome,
+      advancedTo: record.advancedTo,
+      notes: record.notes.map((note) => note.slice(0, 500)),
+      errors: record.schemaErrors
+    }));
+  }
+  expect(finalState.phase).toBe('completed');
+});
