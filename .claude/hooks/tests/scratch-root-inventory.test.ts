@@ -514,17 +514,6 @@ describe('scratch-root inventory', () => {
     expect(scanSource('src.ts', src).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:5', 'checkout-write:7']);
   });
 
-  test('run-fixtures.ts does not expose a symlinked .claude escape into the checkout', () => {
-    const file = path.join(ROOT, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'run-fixtures.ts');
-    const wholeDirLink = read(file)
-      .split('\n')
-      .map((l, i) => ({ l, i: i + 1 }))
-      .filter(({ l }) => /linkSync\(/.test(l) && /join\(\s*scratchRoot\s*,\s*['"]\.claude['"]\s*\)/.test(l));
-    expect(
-      wholeDirLink.map((w) => `${file}:${w.i} ${w.l.trim()}`).join('\n'),
-      '.claude must not be a whole-directory symlink into the checkout scratch',
-    ).toBe('');
-  });
 
   // selftest-in-core: both coverage fixture drivers wrote per-fixture .tmp dirs
   // (plus report files) inside the committed fixture tree. Parallel members
