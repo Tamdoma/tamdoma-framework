@@ -36,11 +36,43 @@ const tests: TestCase[] = [
     }
   },
   {
+    name: 'YAML key ordering normalizes to same hash',
+    run: () => {
+      const left = hashCanonicalContent('b: 2\na: 1\n', '.yaml');
+      const right = hashCanonicalContent('a: 1\nb: 2\n', '.yaml');
+      assertEqual(left, right, 'YAML key order');
+    }
+  },
+  {
+    name: 'YAML CRLF and LF normalize to same hash',
+    run: () => {
+      const left = hashCanonicalContent('a: 1\r\nb:\r\n  c: 2\r\n', '.yml');
+      const right = hashCanonicalContent('a: 1\nb:\n  c: 2\n', '.yml');
+      assertEqual(left, right, 'YAML line endings');
+    }
+  },
+  {
+    name: 'YAML meaningful value changes alter hash',
+    run: () => {
+      const left = hashCanonicalContent('a: 1\n', '.yaml');
+      const right = hashCanonicalContent('a: 2\n', '.yaml');
+      assertNotEqual(left, right, 'YAML semantic change');
+    }
+  },
+  {
     name: 'Markdown trailing whitespace and CRLF normalize to same hash',
     run: () => {
       const left = hashCanonicalContent('Title  \r\nBody\t\r\n', '.md');
       const right = hashCanonicalContent('Title\nBody\n', '.md');
       assertEqual(left, right, 'Markdown canonical hash');
+    }
+  },
+  {
+    name: 'Markdown paragraph changes alter hash',
+    run: () => {
+      const left = hashCanonicalContent('Title\n\nBody\n', '.md');
+      const right = hashCanonicalContent('Title\n\nDifferent body\n', '.md');
+      assertNotEqual(left, right, 'Markdown paragraph change');
     }
   },
   {
