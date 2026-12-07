@@ -18,7 +18,6 @@
 .claude/hooks/tests/composition-spine.test.ts
 .claude/hooks/tests/csp-spine.test.ts
 .claude/hooks/tests/media-intake-spine.test.ts
-.claude/hooks/tests/page-data-annotations-dispatch.test.ts
 .claude/hooks/tests/page-map-bindings.test.ts
 .claude/hooks/tests/schema-spine.test.ts
 .claude/hooks/tests/wireframe-readers-move.test.ts
