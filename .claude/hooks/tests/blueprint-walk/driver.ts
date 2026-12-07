@@ -115,7 +115,7 @@ export function rowDataFolder(row: WalkRowDef): string {
 
 /** Parse the blueprint's own phase list — the table the walk drives on. */
 export function readBlueprintPhases(workspace: string, blueprint: string): BlueprintPhaseRow[] {
-  const file = path.join(SOURCE_ROOT, '.claude', 'workspaces', workspace, 'blueprints', blueprint + '.md');
+  const file = path.join(process.cwd(), '.claude', 'workspaces', workspace, 'blueprints', blueprint + '.md');
   const text = fs.readFileSync(file, 'utf8');
   const match = text.match(/^---\n([\s\S]*?)\n---/);
   if (!match) throw new Error('blueprint ' + blueprint + ' carries no frontmatter');
