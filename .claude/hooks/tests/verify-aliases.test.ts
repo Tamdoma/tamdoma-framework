@@ -149,7 +149,11 @@ test('the staged runner sets the K1 refusal surface for its lanes', () => {
     'probe': 'sh -c "echo flag=$TAMDOMA_REFUSE_BUILD_BOOT_BROWSER resolved=$(which astro)"',
   });
 
-  const result: SpawnSyncReturns<string> = spawnSync('bun', [stageRunner, '--', 'bun', 'run', 'cheap'], { cwd: root, encoding: 'utf8' });
+  const result: SpawnSyncReturns<string> = spawnSync('bun', [stageRunner, '--', 'bun', 'run', 'cheap'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${path.join(sourceRoot, 'node_modules', '.bin')}:${process.env.PATH}` },
+  });
   const output = result.stdout + result.stderr;
   expect(result.status, output).toBe(0);
   expect(output, 'K1 flag is set for lanes').toContain('flag=1');
