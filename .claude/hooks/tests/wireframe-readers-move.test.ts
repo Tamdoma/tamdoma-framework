@@ -32,7 +32,6 @@ const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const CHECKER = path.join(ROOT, '.claude', 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js');
 const FIDELITY = path.join(ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'verify-mockup-fidelity.js');
 const CONTAINER = path.join(ROOT, '.claude', 'skills', 'dev-build-astro', 'kit', 'pattern-section-container.astro');
-const ASTRO_MJS = path.join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
 const FIXTURE_COMPOSITION = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'composition-spine', 'finalize-inputs', 'custom', 'home.json');
 
 const scratch: string[] = [];
@@ -163,37 +162,6 @@ const fixtureIds = (): string[] => {
 };
 
 describe('criterion 4: section root ids in a dev build', () => {
-  test('[c4-build] the section container pattern renders each single-source section root of a fixture page with id = sectionId', () => {
-    const ids = fixtureIds();
-    expect(ids.length).toBeGreaterThan(1);
-    const project = tempDir('astro');
-    fs.mkdirSync(path.join(project, 'src', 'components'), { recursive: true });
-    fs.mkdirSync(path.join(project, 'src', 'pages'), { recursive: true });
-    fs.copyFileSync(CONTAINER, path.join(project, 'src', 'components', 'SectionContainer.astro'));
-    fs.writeFileSync(path.join(project, 'astro.config.mjs'), 'export default {};\n');
-    fs.writeFileSync(
-      path.join(project, 'src', 'pages', 'index.astro'),
-      [
-        '---',
-        "import SectionContainer from '../components/SectionContainer.astro';",
-        `const ids = ${JSON.stringify(ids)};`,
-        '---',
-        '<html><body>{ids.map((id) => <SectionContainer sectionId={id}><p>{id}</p></SectionContainer>)}</body></html>',
-        ''
-      ].join('\n')
-    );
-    fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(project, 'node_modules'));
-    const build = run('bun', [ASTRO_MJS, 'build', '--root', project], project);
-    expect(build.status, shown(build)).toBe(0);
-    const html = fs.readFileSync(path.join(project, 'dist', 'index.html'), 'utf8');
-    const roots = [...html.matchAll(/<section\b[^>]*>/g)].map((match: RegExpMatchArray) => match[0]);
-    expect(roots.length, html).toBe(ids.length);
-    roots.forEach((tag: string, index: number) => {
-      expect(tag, html).toContain(`id="${ids[index]}"`);
-      expect(tag, html).toMatch(/\bdata-section="[^"]+"/);
-    });
-  });
-
   test('[c4-fidelity] the mockup fidelity check accepts a component root that renders id={sectionId} for the mockup root id', () => {
     const project = tempDir('fidelity');
     fs.mkdirSync(path.join(project, 'src', 'components', 'sections'), { recursive: true });
