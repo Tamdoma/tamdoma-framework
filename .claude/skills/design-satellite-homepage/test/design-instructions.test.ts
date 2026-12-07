@@ -76,8 +76,7 @@ describe("check-design-instructions", () => {
 	test("site-design.ts names every SITE_PACKAGE_ rule outside the rule statement inside SITE_PACKAGE_RULES", () => {
 		// The agreement fails when either side changes alone: a new validator
 		// literal not stated in the export is caught here; the designer sees
-		// the export printed once by the context builder (see
-		// site-package-rules-context.test.ts). The sweep excludes
+		// the export printed once by the context builder. The sweep excludes
 		// the marked statement region itself — literals living only inside the
 		// generator must not count as evidence the validator names them
 		// (review-B F2).

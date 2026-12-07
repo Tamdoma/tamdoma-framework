@@ -3,7 +3,7 @@
 // steering-only contract: instructions carry industry, copy, sidecar, photos,
 // direction and kinds, and nothing else. The package rules reach the designer
 // printed once by the context builder from SITE_PACKAGE_RULES — no subroutine
-// carries a copy (site-package-rules-context.test.ts).
+// carries a copy.
 // --check-subroutines verifies site-design.md and site-design-repair.md load
 // the vendored frontend-design skill, that network-plan.md names the
 // directions check, and that no subroutine carries forbidden steering fields.
