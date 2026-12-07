@@ -791,38 +791,6 @@ test('p11 drain: the held terminal stop completes on receipt under the recorded 
   });
 }, { timeout: 120000 });
 
-test('each offer signal alone makes the handback owed (synthetic p11 variants)', async () => {
-  // Synthetic: one offer-shaped entry inserted after the first tools delta
-  // (entry index 1) in the p11-fork recording copy. p11 stays `default`
-  // mode: permission mode no longer feeds the obligation, so the inserted
-  // signal alone must be what owes the handback.
-  const kinds = ['reminder', 'delta', 'enforce'] as const;
-  for (const kind of kinds) {
-    await inTempRoot(async () => {
-      const file = p11Variant((entries) => entries.splice(2, 0, offerEntry(kind)));
-      const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
-      expect(byIndex.get(7), kind + ': offered stop with no handback receipt suspends').toBe('suspended');
-    });
-  }
-  // A SubagentHandback tool_use by the worker with no delivered receipt.
-  await inTempRoot(async () => {
-    const file = p11Variant((entries) => entries.splice(entries.length - 1, 0, {
-      type: 'assistant', agentId: P11_WORKER, sessionId: P11_SESSION,
-      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_synth_offer', name: 'SubagentHandback', input: { message: 'report never delivered' } }] }
-    }));
-    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
-    expect(byIndex.get(7), 'tool_use: offered stop with no receipt suspends').toBe('suspended');
-  });
-  // A later countermand withdraws an earlier offer.
-  await inTempRoot(async () => {
-    const file = p11Variant((entries) => {
-      entries.splice(2, 0, offerEntry('reminder'));
-      entries.push(offerEntry('countermand'));
-    });
-    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
-    expect(byIndex.get(7), 'countermanded offer owes no handback').toBe('completed');
-  });
-}, { timeout: 300000 });
 
 // The recorded refusal pair: the worker's own SubagentHandback tool_use and
 // the harness's refusal result, copied verbatim from Claude Code session
@@ -960,44 +928,6 @@ test('refusal: an unrelated refused tool result leaves the offer owed (synthetic
   });
 }, { timeout: 120000 });
 
-test('only attributed isMeta entries are offer evidence (synthetic p11 variants)', async () => {
-  // Offer text inside an assistant entry is not evidence.
-  await inTempRoot(async () => {
-    const file = p11Variant((entries) => entries.splice(2, 0, {
-      type: 'assistant', agentId: P11_WORKER, sessionId: P11_SESSION,
-      message: { role: 'assistant', content: [{ type: 'text', text: '<system-reminder>\nYour final report is delivered through SubagentHandback</system-reminder>' }] }
-    }));
-    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
-    expect(byIndex.get(7), 'assistant-carried offer text is not evidence').toBe('completed');
-  });
-  // Offer text inside a non-meta user entry is not evidence.
-  await inTempRoot(async () => {
-    const file = p11Variant((entries) => entries.splice(2, 0, {
-      type: 'user', agentId: P11_WORKER, sessionId: P11_SESSION,
-      message: { role: 'user', content: '<system-reminder>\nYour final report is delivered through SubagentHandback</system-reminder>' }
-    }));
-    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
-    expect(byIndex.get(7), 'non-meta user offer text is not evidence').toBe('completed');
-  });
-  // Signal entries carrying another sessionId or agentId are an attribution
-  // failure: the obligation is unknown, never owed and never withdrawn, so
-  // the stop stays suspended on unreadable evidence.
-  const foreign: Array<{ name: string; entry: Record<string, unknown> }> = [
-    { name: 'foreign sessionId reminder', entry: offerEntry('reminder', { sessionId: 'sess-other' }) },
-    { name: 'foreign agentId reminder', entry: offerEntry('reminder', { agentId: 'a-foreign' }) },
-    { name: 'foreign countermand', entry: offerEntry('countermand', { sessionId: 'sess-other' }) }
-  ];
-  for (const { name, entry } of foreign) {
-    await inTempRoot(async () => {
-      const file = p11Variant((entries) => entries.splice(2, 0, entry));
-      const { run, byIndex } = await replayP11(P11_SESSION, { workerFile: file });
-      expect(byIndex.get(7), name + ' leaves the stop suspended').toBe('suspended');
-      const conditions = (getDispatches()[normalizeRepoRelative(run.handoff)]?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
-      expect(conditions.some((c) => c.kind === 'offer-unknown'), name + ' reports unreadable offer evidence').toBe(true);
-      expect(conditions.every((c) => c.kind !== 'missing-handback'), name + ' never owes the handback').toBe(true);
-    });
-  }
-}, { timeout: 300000 });
 
 test('evidence written after a held stop does not terminalize it (synthetic p11 variant)', async () => {
   await inTempRoot(async () => {

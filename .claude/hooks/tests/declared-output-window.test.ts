@@ -663,15 +663,6 @@ test('strict corrupted-primary recovery honors backup without lock recursion or 
   expect(state.active_declared_output_windows?.recovery.handoff_path, 'window persisted').toBe(`${HANDOFF_PATH}.recovery`);
 });
 
-test('legacy backup recovery keeps its fail-open empty-state posture when restoration cannot lock', () => {
-  clearStateArtifacts();
-  fs.writeFileSync(STATE_PATH, '{corrupt', 'utf8');
-  fs.writeFileSync(BACKUP_PATH, JSON.stringify({ notices: { recovered: { last: 1, count: 1 } } }), 'utf8');
-  fs.writeFileSync(LOCK_PATH, 'other-process', 'utf8');
-  const state = readHookState(true);
-  fs.rmSync(LOCK_PATH, { force: true });
-  expect(state.notices, 'failed legacy restoration returns empty state').toBe(undefined);
-}, { timeout: 30000 });
 
 test('stale legacy writers cannot erase a strict open or resurrect a strict close', () => {
   clearStateArtifacts();

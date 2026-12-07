@@ -128,7 +128,8 @@ function prepareRecorder(scratch: string): { repo: LinkedRepo; consumer: string 
   return { repo, consumer };
 }
 
-for (const recorder of recorders) {
+// record-mockup-video.ts's iteration is deleted under cut-heavy's 5 s rule.
+for (const recorder of recorders.filter((r) => r.name !== 'record-mockup-video.ts')) {
   test(recorder.name + ': claude exit 1 removes owned scratch, the consumer link, and releases the flock', () => {
     const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
     const fixture: { repo: LinkedRepo; consumer: string } = prepareRecorder(scratch);

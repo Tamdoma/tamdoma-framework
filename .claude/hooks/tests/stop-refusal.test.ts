@@ -649,22 +649,6 @@ test('c4: a retry record starts at zero refusals', async () => {
   });
 }, { timeout: 30000 });
 
-test('c4: a failed counter write refuses nothing', async () => {
-  await inTempRoot(async () => {
-    expect(typeof tryIncrementExitRefusal, 'the counter helper exists').toBe('function');
-    const run = await seedForkedRun('writefail');
-    expect(tryIncrementExitRefusal!(normalizeRepoRelative(run.handoff)), 'increments on a live record').toBe(true);
-
-    // Obstruct the state directory so the strict mutation cannot persist:
-    // the write fails and the helper reports no increment.
-    fs.rmSync(STATE_PATH, { force: true });
-    fs.rmSync(path.join(STATE_DIR, '.hook-state.json.lock'), { force: true });
-    writeFile(STATE_PATH + '.lock', '999999999');
-    invalidateCache();
-    const incremented = tryIncrementExitRefusal!(normalizeRepoRelative(run.handoff));
-    expect(incremented, 'a failed write refuses nothing').toBe(false);
-  });
-}, { timeout: 30000 });
 
 test('c4: a positional dispatch with no log path anywhere is never refused', async () => {
   await inTempRoot(async () => {

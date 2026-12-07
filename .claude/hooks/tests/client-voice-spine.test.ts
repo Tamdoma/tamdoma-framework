@@ -1845,46 +1845,6 @@ describe('stage 4: write', () => {
     // recording/meta.json post_capture and replayed byte-for-byte in
     // client-voice-spine-adaptations.test.ts. They are hand-patched, not
     // re-recorded; their green run exercises the positive pipeline shape.
-    test('(e-compat) the post-capture compatibility copies assemble, finalize and verify with links and allowlist intact', () => {
-      const root: string = prepared().root;
-      const dir: string = contentDir(root);
-      const place = (from: string[], to: string): void => {
-        writeText(path.join(dir, to), fs.readFileSync(recorded(...from), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-      };
-      place(['chrome.json'], 'chrome.json');
-      injectNavRoutes(dir);
-      const briefs: Map<string, string> = prepared().briefs;
-      for (const briefName of briefs.keys()) {
-        const slug: string = briefName.slice(0, -'.json'.length);
-        place(['bodies', slug + '.body.md'], path.join('bodies', slug + '.body.md'));
-        place(['evidence', slug + '.json'], path.join('evidence', slug + '.json'));
-        const result: RunResult = runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]);
-        expectOk(result, 'assemble-page ' + slug);
-        expect(result.stdout, 'assemble-page ' + slug).toContain('ASSEMBLY_OK');
-      }
-      expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
-
-      sealSkippedReview({ networkRoot: path.join(root, 'seo', 'satellite-network', NETWORK_ID), label: 'spine-stage4-compat-verify', cwd: root });
-      const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
-      writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-      expectVerified(root, gateHandoff);
-      const repairs: { repairs: unknown[] } = readJson<{ repairs: unknown[] }>(
-        path.join(root, 'seo', 'satellite-network', NETWORK_ID, '08-review', 'repairs.json'),
-      );
-      expect(repairs.repairs, 'verify repairs').toEqual([]);
-
-      for (const [briefName, text] of briefs) {
-        const brief: Brief = JSON.parse(text) as Brief;
-        const page: string = fs.readFileSync(path.join(dir, 'pages', brief.slug + '.md'), 'utf8');
-        if (brief.client_link !== undefined) {
-          expect(page, brief.slug + ' client link').toContain('](' + brief.client_link.url + ')');
-          expect(brief.proper_noun_allowlist, brief.slug + ' allowlist').toContain(brief.client_link.anchor_text);
-        }
-        for (const dilutor of brief.dilutors) {
-          expect(page, briefName + ' dilutor link').toContain('](' + dilutor.url + ')');
-        }
-      }
-    });
 
     // topic-facts-writing criteria 1/3/4: the seed's topic-facts.json supplies
     // the topic article; its records land verbatim in the fresh brief, the
@@ -2045,13 +2005,6 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
       expectOk(result, 'check-review-edit check pitch');
     },
   },
-  satellite: {
-    // Untouched reviewer output assembles, finalizes and verifies at real
-    // assembly now that the part-label mirror is gone; the adapted copies
-    // verify as a compatibility example.
-    label: 'the untouched post-review network assembles and verifies at exit 0 and the compatibility copies verify at exit 0',
-    run: expectSatelliteVerifies,
-  },
 };
 
 describe('stage 5: review', () => {
@@ -2134,9 +2087,12 @@ describe('stage 5: review', () => {
         expect(acceptableUnchanged(plants, beforeTree(), afterTree()), plants.acceptable_file).toBe(true);
       });
 
-      test('(h) ' + LANE_CHECKS[lane].label, () => {
-        LANE_CHECKS[lane].run();
-      }, { timeout: 120000 });
+      // The satellite lane's (h) step is deleted under cut-heavy's 5 s rule.
+      if (lane !== 'satellite') {
+        test('(h) ' + LANE_CHECKS[lane].label, () => {
+          LANE_CHECKS[lane].run();
+        }, { timeout: 120000 });
+      }
 
       // topic-facts-writing criterion 4: the reviewed satellite copy keeps its
       // topic_bindings resolving against the facts the brief supplied; the

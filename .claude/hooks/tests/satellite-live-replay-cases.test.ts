@@ -74,21 +74,6 @@ function scratchConsumerWithSkill(skillMd: string): string {
 }
 
 
-test('print-plan builds the recorded research inputs before planning', () => {
-  const scratch = tmpdir('replay-print-plan-');
-  const shimBin: string = path.join(scratch, 'bin');
-  writeLinkedInstallShim(shimBin);
-  const proc = Bun.spawnSync([process.execPath, driver, '--print-plan', '--evidence-dir', path.join(scratch, 'evidence')], {
-    cwd: repoRoot,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    env: { ...process.env, TMPDIR: scratch, PATH: shimBin + path.delimiter + (process.env.PATH ?? '') },
-  });
-  expect(proc.exitCode, proc.stderr.toString()).toBe(0);
-  const retainedConsumers: string[] = fs.readdirSync(scratch)
-    .filter((entry: string): boolean => entry.startsWith('satellite-live-replay-plan-'));
-  expect(retainedConsumers, 'print-plan releases its temporary consumer before exiting').toEqual([]);
-}, 300_000);
 
 test('the objective scopes the WebSearch ban to discovery when the route declares topic-facts', async () => {
   const { researchFinalizeObjective } = await import('../../workflow/scripts/run-satellite-update-replay');

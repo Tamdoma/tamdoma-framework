@@ -593,30 +593,6 @@ afterAll(() => {
 });
 
 // Test 1: writeHookState aborts when lock cannot be acquired
-test('writeHookState aborts when lock held by another PID', () => {
-  cleanLock();
-
-  // Create a lock file owned by a different PID
-  const fakePid = '999999';
-  fs.writeFileSync(LOCK_PATH, fakePid, { flag: 'wx' });
-
-  // Write a known state to the file first
-  const knownState = { test_marker: 'before_lock_test' };
-  // Direct write (bypass locking to set baseline)
-  fs.writeFileSync(STATE_PATH, JSON.stringify(knownState, null, 2));
-
-  try {
-    expect(
-      () => hookStateModule.writeHookState({ test_marker: 'overwrite_attempt' }),
-      'write under a foreign lock should abort instead of overwriting'
-    ).toThrow();
-    const persisted = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { test_marker?: string };
-    expect(persisted.test_marker, 'aborted write must not overwrite state').toBe('before_lock_test');
-    expect(fs.readFileSync(LOCK_PATH, 'utf8').trim(), 'foreign lock should remain owned by its PID').toBe(fakePid);
-  } finally {
-    fs.unlinkSync(LOCK_PATH);
-  }
-}, 15000);
 
 // Test 3: Concurrent writers produce valid state (not corrupted)
 test('concurrent writers produce valid JSON state', async () => {

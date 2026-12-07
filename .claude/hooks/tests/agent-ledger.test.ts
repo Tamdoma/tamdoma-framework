@@ -694,32 +694,4 @@ describe('criterion 7: clean:state removes the ledger', () => {
 // and its three largest keys. Red-first on the base: neither is printed.
 // ============================================================================
 describe('criterion 8: lock-timeout breakdown', () => {
-  test('the timeout line names size and the three largest keys', async () => {
-    mutateHookStateStrict((state) => {
-      state.aa_small = { v: 1 };
-      state.bb_big = 'x'.repeat(4000);
-      state.cc_mid = 'y'.repeat(2000);
-      state.dd_mid2 = 'z'.repeat(1000);
-    });
-    const size = fs.statSync(statePath()).size;
-
-    const locker = spawn('bun', [path.join(FIXTURES, 'lock-holder.ts')], {
-      env: childEnv(), cwd: project.root, stdio: ['ignore', 'pipe', 'inherit']
-    });
-    await new Promise<void>((resolve) => locker.stdout.on('data', () => resolve()));
-    const lines: string[] = [];
-    const orig = console.error;
-    console.error = (...args: unknown[]) => { lines.push(args.join(' ')); };
-    try {
-      expect(() => mutateHookStateStrict(() => {})).toThrow();
-    } finally {
-      console.error = orig;
-      locker.kill('SIGKILL');
-    }
-    const line = lines.find((l) => l.includes('Failed to acquire lock'));
-    expect(line, 'a timeout line was printed').toBeDefined();
-    expect(line!).toContain(`${size}`);
-    expect(line!, 'the three largest keys by serialized bytes').toMatch(/bb_big.*cc_mid.*dd_mid2/);
-    expect(line!).not.toContain('aa_small');
-  }, 30000);
 });

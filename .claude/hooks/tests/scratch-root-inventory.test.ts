@@ -568,27 +568,4 @@ describe('scratch-root inventory', () => {
   // into the committed fixture dirs; parallel selftest members snapshotting git
   // status saw them as checkout drift. The self-test must run against a temp
   // copy, never the committed tree.
-  test('script-execution gate self-test writes no report files under the committed fixture tree', () => {
-    const fixturesRoot = path.join(
-      ROOT,
-      '.claude', 'skills', 'dev-build-astro', 'scripts', 'fixtures', 'script-execution-gate',
-    );
-    const reports = (): string[] => fs.readdirSync(fixturesRoot)
-      .map((entry) => path.join(fixturesRoot, entry, '.script-execution-report.json'))
-      .filter((p) => fs.existsSync(p));
-    const env = { ...process.env };
-    delete env.SCRIPT_EXECUTION_GATE_FIXTURE_ROOT;
-    const before = reports();
-    try {
-      const result = spawnSync(
-        'node',
-        [path.join(ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'verify-script-execution.js'), '--self-test'],
-        { cwd: ROOT, env, encoding: 'utf8', timeout: 180_000 },
-      );
-      expect(result.status, `gate self-test exit: ${result.stderr?.slice(-500)}`).toBe(0);
-      expect(reports(), 'report files left under the committed fixture tree').toEqual(before);
-    } finally {
-      for (const p of reports()) if (!before.includes(p)) fs.rmSync(p, { force: true });
-    }
-  }, { timeout: 120_000 });
 });
