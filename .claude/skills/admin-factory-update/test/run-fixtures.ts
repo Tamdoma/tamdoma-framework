@@ -95,9 +95,6 @@ try {
       }
     }
   }
-  if (!historyPresent) {
-    process.stdout.write("SKIP " + HISTORY_FOLDER + ": folder absent" + NL);
-  }
 } finally {
   insideFixture = false;
   rmSync(runRoot, { recursive: true, force: true });
