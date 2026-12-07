@@ -211,16 +211,12 @@ function ignoredByPatterns(entry: string, patterns: string[]): boolean {
   return patterns.some((pattern) => new Bun.Glob(pattern).match(entry));
 }
 
-const leadTriggerRunner: string = '.claude/skills/dev-build-astro/test/lead-trigger/run.js';
-const mpaNavigationRunner: string = '.claude/skills/dev-build-astro/test/mpa-navigation/run.js';
-
 // Runners that launch playwright inside a verify step but never name their
 // specs in package.json: each declares a literal array (PROJECTS objects or
-// SPECS strings) the coverage map expands instead.
-const specRunners: Map<string, string> = new Map([
-  [leadTriggerRunner, 'PROJECTS'],
-  [mpaNavigationRunner, 'SPECS'],
-]);
+// SPECS strings) the coverage map expands instead. The lead-trigger and
+// mpa-navigation runners were deleted by cut-heavy-astro-deploy; the map is
+// empty until a new runner of this shape exists.
+const specRunners: Map<string, string> = new Map();
 
 function runnerProjectSpecs(runner: string, arrayName: string, tree: TreeAccess): string[] {
   if (tree.readFile === undefined) return [];

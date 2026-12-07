@@ -1,8 +1,0 @@
-{
-  "meta": {
-    "title": "Contact",
-    "description": "Page de contact du fixture.",
-    "orgName": "Fixture SARL"
-  },
-  "form": { "title": "Contact", "description": "Contactez le fixture." }
-}
