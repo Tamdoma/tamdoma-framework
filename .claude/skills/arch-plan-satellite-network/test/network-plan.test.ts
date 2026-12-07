@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -4168,6 +4168,41 @@ describe('recorded-pair-rederive', () => {
 // any write. The --preview flag prints the same calculation and writes
 // nothing network-side.
 
+function maskedValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(maskedValue);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => key !== 'generated_at' && key !== 'verified_at')
+        .map(([key, entry]) => [key, maskedValue(entry)])
+    );
+  }
+  return value;
+}
+
+function maskedArtifacts(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [rel, bytes] of artifactBytes()) {
+    if (rel.endsWith('.json')) {
+      out.set(rel, stableJsonForHash(maskedValue(JSON.parse(bytes.toString('utf8')))));
+    } else {
+      out.set(rel, sha256(bytes));
+    }
+  }
+  return out;
+}
+
+function maskedLedger(): { config_hash: unknown; completed_plan_entries: string[]; update_cycles: unknown } {
+  const ledger = readLedger() as NetworkLedger & { update_cycles?: unknown };
+  return {
+    config_hash: ledger.config_hash,
+    completed_plan_entries: (ledger.phase_log ?? [])
+      .filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed')
+      .map((entry) => stableJsonForHash(maskedValue(entry))),
+    update_cycles: ledger.update_cycles
+  };
+}
+
 const OLD_URL = 'https://retired-authority.example/dead-guide';
 const NEW_URL = 'https://authority-0.example/page-0';
 
@@ -4670,6 +4705,71 @@ describe('predeploy replan route', () => {
     const error = await planError(configPath, NOW_RERUN);
     expect(error.message.includes('SNAPSHOT_INVALID'), 'invalid evidence must fail loudly, got: ' + error.message).toBe(true);
     expect(error.message.includes('PLAN_NETWORK_LIVE'), 'invalid evidence is never the live refusal').toBe(false);
+  });
+
+  test('replan c10: a killed writer rerun leaves no artifact or ledger state that diverges from the recorded plan', async () => {
+    // Crash-and-recovery protection, smallest input that shows the wrong
+    // outcome (cut-heavy-satellite F3, replacing the deleted 31-probe
+    // matrix): one arm per commit mechanism — a staged tmp-rename boundary,
+    // the in-lock ledger mutation, and the update-choices delete. Each arm
+    // spawns a real bun child that self-SIGKILLs at the named point — a dead
+    // writer, not a thrown error — then the rerun's masked artifacts and
+    // completed-entry multiset must match the uninterrupted reference. The
+    // skill promises exactly this recovery, so a rerun that loses or
+    // diverges recorded state is the wrong outcome these arms catch.
+    const killChild = resolve(import.meta.dir, 'replan-kill-child.ts');
+    const lockPath = ledgerPath + '.lock';
+    const runOnce = async (probe: string | null): Promise<{ artifacts: Map<string, string>; ledger: ReturnType<typeof maskedLedger> }> => {
+      const configPath = await setupNetwork(twoCityConfig);
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+      await seedEarlyRecords(configPath);
+      if (probe !== null) {
+        const child = spawn(process.execPath, [killChild, configPath, controlRoot, artifactRoot, NOW_RERUN, probe], {
+          // cwd is the worktree: slot-planner reads skill data through
+          // relative .claude/skills paths; the spec and config paths passed
+          // on argv stay the sandbox's.
+          cwd: resolve(import.meta.dir, '../../../..'),
+          env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: specRoot },
+          stdio: ['ignore', 'ignore', 'pipe']
+        });
+        const childErr = new Promise<Buffer>((resolveErr) => {
+          const chunks: Buffer[] = [];
+          child.stderr!.on('data', (chunk: Buffer) => chunks.push(chunk));
+          child.stderr!.on('end', () => resolveErr(Buffer.concat(chunks)));
+        });
+        const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolveExit) => {
+          child.on('exit', (code, signal) => resolveExit({ code, signal }));
+        });
+        const errText = (await childErr).toString('utf8');
+        expect(exit.signal, probe + ': the writer must die by SIGKILL at its point, got exit ' + String(exit.code) + ' stderr: ' + errText).toBe('SIGKILL');
+        if (probe.startsWith('ledger-mutation:')) {
+          // The writer died holding the lock directory. The documented
+          // recovery: the child is dead (its exit event just fired), so the
+          // operator removes the stale ledger.json.lock, then reruns.
+          expect(existsSync(lockPath), probe + ': the killed writer leaves the stale lock the skill documents').toBe(true);
+          rmSync(lockPath, { recursive: true, force: true });
+        }
+      }
+      await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+      return { artifacts: maskedArtifacts(), ledger: maskedLedger() };
+    };
+    const reference = await runOnce(null);
+    // One kill arm per commit mechanism: the tmp/rename gap on a staged
+    // artifact, the in-lock ledger mutation, and the choices delete.
+    const probes = [
+      'rename-tmp:site-1:03-ia/sitemap.json',
+      'ledger-mutation:phase-entries',
+      'choices-delete'
+    ];
+    for (const probe of probes) {
+      const arm = await runOnce(probe);
+      expect([...arm.artifacts.keys()].sort(), probe + ': file set matches the reference').toEqual([...reference.artifacts.keys()].sort());
+      for (const [rel, hash] of arm.artifacts) {
+        expect(hash === reference.artifacts.get(rel), probe + ': ' + rel + ' differs across the recovered rerun').toBe(true);
+      }
+      expect(arm.ledger.completed_plan_entries.sort(), probe + ': completed plan entries match').toEqual(reference.ledger.completed_plan_entries.sort());
+      expect(arm.ledger.config_hash, probe + ': config_hash is stable').toEqual(reference.ledger.config_hash);
+    }
   });
 
   test('replan c11: the drop mutates only update_cycles; domains, config_hash and recorded names hold', async () => {
