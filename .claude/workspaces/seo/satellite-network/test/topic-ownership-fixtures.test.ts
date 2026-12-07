@@ -83,7 +83,7 @@ test('criterion 3: the main test network plans with its hand-written ownership a
   }));
   expect(sha256(JSON.stringify(selected))).toBe(PAGES_BEFORE_LEAF_SHA256);
   expect(topicalOutsideOwned(ctx.artifactRoot, readJson<{ sites: Row[] }>(frozen).sites)).toEqual([]);
-}, 120000);
+});
 
 test('criterion 3: the pilot-trials snapshot restores through its hash check and plans through network-plan with its hand-written ownership', async () => {
   const manifest = readJson<{ files: Array<{ path: string }> }>(join(SNAPSHOT_DIR, 'manifest.json'));
@@ -111,4 +111,4 @@ test('criterion 3: the pilot-trials snapshot restores through its hash check and
   const ledger = readJson<{ phase_log: Array<{ phase: string; status: string }> }>(join(controlRoot, 'ledger.json'));
   expect(ledger.phase_log.some((entry) => entry.phase === 'network-plan' && entry.status === 'completed')).toBe(true);
   expect(topicalOutsideOwned(artifactRoot, readJson<{ sites: Row[] }>(join(consumer, OWNERSHIP_REL)).sites)).toEqual([]);
-}, 120000);
+});

@@ -140,7 +140,7 @@ describe('satellite lane rerun on a built network', () => {
 	// expiring mid-subprocess under parallel verify load, not a product failure:
 	// the lane runs five CLI subprocesses. The explicit budget keeps the suite
 	// green at verify concurrency (satellite-ledger-cli precedent).
-	test('edited body blocks assemble, refreshed evidence converges, finalize and verify pass', { timeout: 30000 }, () => {
+	test('edited body blocks assemble, refreshed evidence converges, finalize and verify pass', () => {
 		const { root, networkRoot, contentDir } = makeConsumer();
 
 		const record = runScript(root, CHECK_REVIEW_EDIT, [

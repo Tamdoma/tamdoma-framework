@@ -325,7 +325,7 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 
 	test("criterion 2: a re-entry whose photos.json files predate the phase entry still blocks", async () => {
 		const c = caseRoot("reentry-stale");
@@ -347,7 +347,7 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 
 	test("criterion 3: a subset dispatch passes once its own files are written, while other affected sites keep none", async () => {
 		const c = caseRoot("subset");
@@ -367,7 +367,7 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 
 	test("criterion 3: a dispatch whose CLI never ran has no target record and cannot pass", async () => {
 		const c = caseRoot("no-record");
@@ -387,7 +387,7 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 
 	test("criterion 3: a target record written before the phase entry refuses", async () => {
 		const c = caseRoot("stale-record");
@@ -412,7 +412,7 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 
 	test("the one-dispatch compliant flow passes: ask, answer and rerun inside one dispatch", async () => {
 		const c = caseRoot("compliant");
@@ -444,7 +444,7 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 
 	test("the gate script refuses an absent entry clock and a foreign network record", async () => {
 		const c = caseRoot("script-level");
@@ -488,5 +488,5 @@ describe("network-photo-gate completion path", () => {
 			process.chdir(REPO);
 			rmSync(c.ctx.runRoot, { recursive: true, force: true });
 		}
-	}, 300_000);
+	});
 });

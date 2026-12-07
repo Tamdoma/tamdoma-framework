@@ -59,7 +59,7 @@ test('criterion 1: every fresh site takes its network title through the preview 
     const sitemap = readJson<{ pages: PageTitle[] }>(join(net.artifactRoot, siteId, '03-ia', 'sitemap.json'));
     expect(aboutTitleOf(sitemap.pages, siteId + ' planned sitemap'), siteId + ' planned about display_title').toBe(NETWORK_TITLES[siteId]);
   }
-}, 120_000);
+});
 
 test('criterion 2: a fresh site with no title halts the plan naming the file and the route', async () => {
   stage(net);
@@ -79,4 +79,4 @@ test('criterion 2: a fresh site with no title halts the plan naming the file and
   expect(message, 'the halt should name the file').toContain('pools/about-titles.json');
   expect(message, 'the halt should name the route').toContain('discovery/about-titles');
   expect(message, 'the halt should name the untitled site').toContain('site-3');
-}, 120_000);
+});
