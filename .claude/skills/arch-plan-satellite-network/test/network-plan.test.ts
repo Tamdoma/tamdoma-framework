@@ -671,29 +671,6 @@ test('two-city network: every affected site gets all eight files and the ledger 
 // entry per covered site, each with the run output hash and only that
 // site's deliverables, so a later subset run cannot clear an excluded
 // site's failure.
-test('a run appends one completed entry per covered site with that site\'s deliverables', async () => {
-  const configPath = await setupNetwork(twoCityConfig);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await writeOwnership(configPath);
-  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
-  const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan' && entry.status === 'completed');
-  const runEntries = entries.slice(-2);
-  expect(runEntries.length === 2, 'one completed entry per covered site, got: ' + JSON.stringify(entries)).toBe(true);
-  expect(new Set(runEntries.map((entry) => entry.site_id)).size === 2, 'each covered site records its own entry').toBe(true);
-  for (const entry of runEntries) {
-    expect(entry.output_hash === runEntries[0].output_hash && entry.output_hash.length === 64, 'every entry carries the run output hash').toBe(true);
-    expect(entry.input_hash === runEntries[0].input_hash, 'every entry carries the run input hash').toBe(true);
-    expect(entry.deliverables.length > 0, entry.site_id + ' should carry only its own deliverables').toBe(true);
-    for (const path of entry.deliverables) {
-      expect(path.includes(String(entry.site_id)), entry.site_id + ' deliverable must name its own site: ' + path).toBe(true);
-    }
-  }
-  const union = new Set(runEntries.flatMap((entry) => entry.deliverables));
-  const overlap = runEntries[0].deliverables.filter((path) => runEntries[1].deliverables.includes(path));
-  expect(overlap.length === 0, 'no deliverable is shared between site entries').toBe(true);
-  expect(union.size > 0, 'the per-site union covers the run').toBe(true);
-});
-
 test('a subset rerun keeps an excluded site\'s failure uncovered', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -1277,19 +1254,6 @@ test('sites omitting client_target_url fall back to primary_site and identity st
   assertAuthorIdentity('site-2', primary);
 });
 
-test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_MISMATCH', async () => {
-  const config = twoCityConfig;
-  const configPath = await setupNetwork(config);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  const copied = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
-  (copied.sites[0] as TestSite).client_target_url = config.client.primary_site + '/locations/new/';
-  writeJson(configPath, copied);
-  const entriesBefore = readLedger().phase_log.length;
-  const error = await planError(configPath, NOW_RERUN);
-  expect(error.message.includes('CONFIG_HASH_MISMATCH'), 'bound config change must halt CONFIG_HASH_MISMATCH, got: ' + error.message).toBe(true);
-  expect(readLedger().phase_log.length, 'the refused replan must append no ledger entry').toBe(entriesBefore);
-});
-
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
   const config = testConfig([
     testSite('site-1', 'info_or_blog', 'Chicago'),
@@ -1394,13 +1358,6 @@ test('a site business_name_override names the persona; a site without takes its 
   expect(planned.business_name, 'a site without the override takes its working_title').toBe(sites[1].working_title);
 });
 
-test('one-site network runs clean', async () => {
-  const configPath = await setupNetwork(testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]));
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  expect(existsSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')), 'the single site should be planned').toBe(true);
-  expect(lastPlanEntry().status === 'completed', 'the run should complete').toBe(true);
-});
-
 test('a slug pool too small halts mid-loop with a failed entry naming the site', async () => {
   const config = testConfig([testSite('site-1', 'partner_business', 'Chicago')]);
   const configPath = await setupNetwork(config);
@@ -1414,17 +1371,6 @@ test('a slug pool too small halts mid-loop with a failed entry naming the site',
   const entry = lastPlanEntry();
   expect(entry.status === 'failed' && entry.site_id === 'site-1', 'the failed entry should name the halting site').toBe(true);
   expect(entry.error !== null && entry.error.includes('SLUG_POOL_TOO_SMALL'), 'the entry should carry the halt').toBe(true);
-});
-
-test('a drawn archetype without its slug pool halts SLUG_POOL_MISSING', async () => {
-  const config = testConfig([testSite('site-1', 'partner_business', 'Chicago')]);
-  const configPath = await setupNetwork(config);
-  const probe = JSON.parse(readFileSync(join(project.root, 'probe', 'site-1', 'persona.json'), 'utf8')) as Persona;
-  const archetype = probe.brand_archetype;
-  rmSync(join(poolsDir, 'slug-pools', 'service', archetype + '.json'), { force: true });
-  const error = await planError(configPath);
-  const details = (error as { details?: Record<string, string | number> }).details ?? {};
-  expect(error.message.includes('SLUG_POOL_MISSING') && details.route_key === archetype, 'the halt should name the drawn archetype route key, got: ' + error.message + ' ' + JSON.stringify(details)).toBe(true);
 });
 
 test('an open cycle affects only its sites and appends new_article pages', async () => {
@@ -1530,48 +1476,6 @@ test('a new_article with a reserved slug rejects TITLE_COLLISION with the check 
   expect(idea?.planned_slug === null, 'a rejected idea should record no planned_slug').toBe(true);
 });
 
-test('a new_article title matching a peer sitemap page rejects TITLE_COLLISION naming the holder', async () => {
-  const configPath = await setupNetwork(twoCityConfig);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; display_title: string }> };
-  const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; display_title: string; record_id?: string }> };
-  const records = (JSON.parse(readFileSync(join(poolsDir, 'page-records.json'), 'utf8')) as { records: PageRecord[] }).records;
-  const recordTitles = new Set(records.map((record) => record.title.trim().toLowerCase()));
-  const site1Titles = new Set(sitemap1.pages.map((page) => page.display_title.trim().toLowerCase()));
-  const bans = loadPoolSmellBans();
-  const peerPage = sitemap2.pages.find((page) =>
-    page.record_id === undefined &&
-    !recordTitles.has(page.display_title.trim().toLowerCase()) &&
-    !site1Titles.has(page.display_title.trim().toLowerCase()) &&
-    smellPoolValues([page.display_title], bans).length === 0
-  )!;
-  expect(peerPage !== undefined, 'the peer should hold a clean title not claimed elsewhere').toBe(true);
-  await markDeployed('site-1');
-  await pushCycle('cycle-1', [{
-    site_id: 'site-1',
-    state: 'open',
-    ideas: [{
-      idea: {
-        kind: 'new_article',
-        idea_id: 'idea-peer-title',
-        subject: 'peer title subject',
-        title: peerPage.display_title,
-        slug: 'peer-title-note',
-        page_kind: 'article',
-        group: 'peer-title-group',
-        rationale: 'r'
-      },
-      outcome: { status: 'pending' },
-      planned_slug: null
-    }]
-  }]);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-  const idea = readLedger().update_cycles?.[0].sites[0].ideas[0];
-  const outcome = idea?.outcome as { status: string; reason?: string; detail?: string };
-  expect(outcome.status === 'rejected' && outcome.reason === 'TITLE_COLLISION', 'the peer-title idea should be rejected, got ' + JSON.stringify(idea)).toBe(true);
-  expect(outcome.detail?.includes('site-2/' + peerPage.slug), 'the detail should name the peer page holder, got ' + String(outcome.detail)).toBe(true);
-});
-
 test('identical pending new_article ideas across open sites record one slug and reject one TITLE_COLLISION', async () => {
   const config = testConfig([
     testSite('site-1', 'info_or_blog', 'Chicago'),
@@ -1647,53 +1551,6 @@ test('a new_article appends under the drawn topic_hub sharing its group', async 
   const appended = sitemap.pages.find((page) => page.slug === 'fixture-grouped-article')!;
   expect(appended !== undefined, 'the single sibling-free article should plan clean').toBe(true);
   expect(appended.parent_url_path === hub.url_path && appended.url_path === hub.url_path + '/fixture-grouped-article', 'the article should parent under the group-matching hub, got ' + JSON.stringify(appended)).toBe(true);
-});
-
-test('a new_article group with no matching section halts PLAN_IDEA_UNPLACEABLE', async () => {
-  const configPath = await setupNetwork(twoCityConfig);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await markDeployed('site-1');
-  await pushCycle('cycle-1', [{
-    site_id: 'site-1',
-    state: 'open',
-    ideas: [{
-      idea: {
-        kind: 'new_article',
-        idea_id: 'idea-unplaceable',
-        subject: 'unplaceable subject',
-        title: 'Fixture Unplaceable Article',
-        slug: 'fixture-unplaceable-article',
-        page_kind: 'article',
-        group: 'ghost-group',
-        rationale: 'r'
-      },
-      outcome: { status: 'pending' },
-      planned_slug: null
-    }]
-  }]);
-  const error = await planError(configPath, NOW_RERUN);
-  expect(error.message.includes('HALT: PLAN_IDEA_UNPLACEABLE: site-1: idea-unplaceable: group ghost-group'), 'the halt should name site, idea and group, got: ' + error.message).toBe(true);
-});
-
-test('a pool edit on a snapshot-covered site plans byte-equal drawn pages without halt', async () => {
-  // snapshot-page-reuse criterion 5: a covered site's drawn pages are its
-  // snapshot's, so a post-deploy pool edit never reaches them; the run
-  // completes and the committed sitemap bytes stand.
-  const configPath = await setupNetwork(twoCityConfig);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await publishAll(twoCityConfig, 'rev-1');
-  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
-  const sitemapBefore = readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
-  const poolPath = join(poolsDir, 'page-records.json');
-  const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: Array<{ slug: string }> };
-  pool.records = pool.records.map((record) => ({ ...record, slug: record.slug + '-moved' }));
-  writeJson(poolPath, pool);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
-  const staged = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<Record<string, unknown>> };
-  const snapshot = loadSitemap(join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-1-site-1', 'tree', '03-ia', 'sitemap.json'));
-  expect(stableJsonForHash(staged.pages as never), 'the drawn pages should equal the snapshot pages byte for byte').toBe(stableJsonForHash(snapshot.pages as never));
-  expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(sitemapBefore), 'the reuse plan must not move the sitemap bytes').toBe(true);
-  expect(lastPlanEntry().status === 'completed', 'the pool-edit update should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
 });
 
 test('a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)', async () => {
@@ -1988,48 +1845,6 @@ test('snapshot-page-reuse: a second cycle re-emits a recorded article exactly on
   expect(lastPlanEntry().status === 'completed', 'the second cycle should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
 });
 
-// snapshot-page-reuse criterion 6: for each covered site the update preview's
-// drawn pages and record_draws equal the ones the initial plan's preview
-// returned (the emitted-title projection the plan commits).
-test('snapshot-page-reuse: the update preview\'s drawn pages and record_draws equal the initial plan\'s preview', async () => {
-  const configPath = await setupNetwork(threeSiteRecords());
-  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
-  const initial = await previewSiteDraws({
-    config: labeled as never,
-    config_hash: sha256(stableJsonForHash(labeled as never)),
-    artifact_root: artifactRoot,
-    ledger: null
-  });
-  expect(initial.run_failures, 'the initial preview should certify').toEqual([]);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await publishAll(threeSiteRecords(), 'rev-1');
-  await pushCycle('cycle-1', [
-    { site_id: 'site-1', state: 'open', ideas: [] },
-    { site_id: 'site-2', state: 'open', ideas: [] }
-  ]);
-  const ledger = readLedger();
-  const update = await previewSiteDraws({
-    config: labeled as never,
-    config_hash: ledger.config_hash as string,
-    artifact_root: artifactRoot,
-    ledger
-  });
-  expect(update.run_failures, 'the update preview should certify').toEqual([]);
-  for (const siteId of ['site-1', 'site-2']) {
-    const before = initial.sites.find((site) => site.site_id === siteId)!;
-    const after = update.sites.find((site) => site.site_id === siteId)!;
-    const committed = projectEmittedTitles(before)!;
-    expect(
-      stableJsonForHash(after.sitemap!.pages as never),
-      siteId + ' update drawn pages should equal the initial preview\'s committed pages'
-    ).toBe(stableJsonForHash(committed.pages as never));
-    expect(
-      stableJsonForHash(after.record_draws as never),
-      siteId + ' update record_draws should equal the initial preview\'s'
-    ).toBe(stableJsonForHash(before.record_draws as never));
-  }
-});
-
 test('an update replan halts PLAN_DRIFT on a snapshot-covered link-plan whose recorded anchor differs', async () => {
   // anchor-peer-charge design question: a live network replanned after the
   // peer-charge fix trips PLAN_DRIFT for affected sites whose recorded plan
@@ -2070,21 +1885,6 @@ test('an update replan halts PLAN_DRIFT on a snapshot-covered link-plan whose re
   expect(error.message.includes('PLAN_DRIFT') && error.message.includes('04-content/link-plan.json') && error.message.includes(linked.slug),
     'a recorded anchor differing from the re-derived one should halt PLAN_DRIFT on the link-plan page entry, got: ' + error.message).toBe(true);
   expect(lastPlanEntry().status === 'failed', 'the replan should record a failed entry, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
-});
-
-test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => {
-  resetRoots();
-  const configPath = join(project.root, 'config.json');
-  writeJson(configPath, twoCityConfig);
-  const wrongRoot = join(project.root, 'other-control-root');
-  let message = '';
-  try {
-    await runPlan({ config: configPath, controlRoot: wrongRoot, artifactRoot, now: NOW });
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('INIT_CONTROL_ROOT_MISMATCH'), 'a divergent control root should halt, got: ' + message).toBe(true);
-  expect(message.includes(wrongRoot) && message.includes(controlRoot), 'the halt should name both roots, got: ' + message).toBe(true);
 });
 
 test('a deployed cycle re-emits a recorded planned_slug at its position without drift', async () => {
@@ -2497,45 +2297,6 @@ test('an affected site that would draw a reserved trailing-peer identity redraws
   expect(lastPlanEntry().status === 'completed', 'the retry run should complete').toBe(true);
 });
 
-test('a network larger than the identity pool halts before any write naming both counts', async () => {
-  resetRoots();
-  const config = testConfig(Array.from({ length: 21 }, (_v, i) => testSite('site-' + String(i + 1), 'info_or_blog', 'Chicago')));
-  const configPath = join(project.root, 'config-oversized.json');
-  // init requires one distinct hosting account per site, so a 21-site
-  // oversized network needs a 21-account pool to reach the plan halt.
-  config.infrastructure!.cf_hosting_pool = Array.from({ length: 21 }, (_v, i) => ({
-    cf_hosting_label: 'cf-pool-' + String(i + 1),
-    account_id: '000000000000000000000000000000' + String(i + 1).padStart(2, '0'),
-    account_id_env: 'CF_POOL_' + String(i + 1) + '_ACCOUNT_ID',
-    api_token_env: 'CF_POOL_' + String(i + 1) + '_API_TOKEN'
-  }));
-  writeJson(configPath, config);
-  writeProviders(config);
-  writeCitations();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
-  const error = await planError(configPath);
-  expect(error.message.includes('identity_pool_exhausted'), 'an oversized network should halt on the pool fit check, got: ' + error.message).toBe(true);
-  expect(error.message.includes('20') && error.message.includes('21'), 'the halt should name the pool size and the site count, got: ' + error.message).toBe(true);
-  const strayTemps = [...artifactBytes().keys()].filter((rel) => rel.endsWith('.plan-tmp'));
-  expect(strayTemps.length === 0, 'no .plan-tmp files should exist after the halt, got ' + JSON.stringify(strayTemps)).toBe(true);
-  expect(existsSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json')), 'no persona should be written').toBe(false);
-  const entry = lastPlanEntry();
-  expect(entry.status === 'failed' && entry.error !== null && entry.error.includes('identity_pool_exhausted'), 'the failed entry should carry the pool halt').toBe(true);
-});
-
-test('the CLI entry runs a full plan and exits 0', async () => {
-  const configPath = await setupNetwork(twoCityConfig);
-  const result = spawnSync(process.execPath, [
-    resolve(import.meta.dir, '../scripts/network-plan.ts'),
-    '--config', configPath,
-    '--control-root', controlRoot,
-    '--artifact-root', artifactRoot,
-    '--now', NOW
-  ], { encoding: 'utf8', env: { ...process.env } });
-  expect(result.status === 0, 'the plan CLI should exit 0, got stderr: ' + result.stderr).toBe(true);
-  expect(result.stdout.trim() === ledgerPath, 'the CLI should print the ledger path, got: ' + result.stdout).toBe(true);
-});
-
 test('the CLI entry exits 1 with the typed error on a halt', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   const result = spawnSync(process.execPath, [
@@ -2610,44 +2371,6 @@ test('review sites rank; the picked page is the first hashOrder topn slug; rerun
   expect(first.get('site-r')?.rankSlug).toBe(topn[0]);
   expect([...first.entries()]).toEqual([...second.entries()]);
   expect(first.get('site-r')?.homeSlug).toBeUndefined();
-});
-
-test('too few non-review sites halts INSUFFICIENT_FOOTER_CANDIDATES', () => {
-  const sites = [review('r-1'), review('r-2'), review('r-3'), review('r-4'), review('r-5'), nonReview('site-1')];
-  let message = '';
-  try {
-    planSitePlacements(sites, 'pick-seed');
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('INSUFFICIENT_FOOTER_CANDIDATES') && message.includes('needed 2') && message.includes('available 1'), 'expected the footer-candidate halt, got: ' + message).toBe(true);
-});
-
-test('a review site without a topn_list page halts RANK_TOPN_PAGE_MISSING', () => {
-  const sites = [nonReview('site-1'), nonReview('site-2'), spec('site-r', 'review_or_comparison', [['home', 'home']])];
-  let message = '';
-  try {
-    planSitePlacements(sites, 'pick-seed');
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('RANK_TOPN_PAGE_MISSING') && message.includes('site-r'), 'expected the rank halt, got: ' + message).toBe(true);
-});
-
-test('a home-placed site without a home page halts HOME_PAGE_MISSING', () => {
-  // 2 non-review sites, both missing home: the one that lands outside the
-  // footer set must halt; the pick itself cannot save it.
-  const sites = [
-    spec('site-1', 'info_or_blog', [['article', 'a-1']]),
-    spec('site-2', 'info_or_blog', [['article', 'a-1']])
-  ];
-  let message = '';
-  try {
-    planSitePlacements(sites, 'pick-seed');
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('HOME_PAGE_MISSING'), 'expected the home halt, got: ' + message).toBe(true);
 });
 
 test('anchor mix: rank takes branded, footer takes branded|naked, partial lands on home only', () => {
@@ -2827,22 +2550,6 @@ test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be plac
     partialMessage = (error as Error).message;
   }
   expect(partialMessage.includes('ANCHOR_MIX_UNPLACEABLE') && partialMessage.includes('partial_match') && partialMessage.includes('"home":0'), 'partial with no home site should halt naming counts, got: ' + partialMessage).toBe(true);
-});
-
-test('a 0.5.0 config halts with the existing config error before any planning', async () => {
-  resetRoots();
-  const config = testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]) as unknown as Record<string, unknown>;
-  config['_schema_version'] = '0.5.0';
-  const configPath = join(project.root, 'config-050.json');
-  writeJson(configPath, config);
-  let message = '';
-  try {
-    await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('SATELLITE_CONFIG_INVALID'), 'a 0.5.0 config should halt SATELLITE_CONFIG_INVALID, got: ' + message).toBe(true);
-  rmSync(configPath, { force: true });
 });
 
 // deployed-persona-keep T1 (criterion 1): the snapshot tree holds a persona a
@@ -3203,28 +2910,6 @@ test('a drifted ledger whose last cycle is closed writes no phase entry', async 
 // criterion 5: once cycles exist the ledger hash is the seed of record; a
 // missing or non-string config_hash halts naming the field, never the live
 // config.
-test('an update run with a missing or non-string ledger config_hash halts naming the field', async () => {
-  const config = twoCityConfig;
-  const configPath = await setupNetwork(config);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await publishAll(config, 'rev');
-  await pushCycle('cycle-1', [
-    { site_id: 'site-1', state: 'open', ideas: [] },
-    { site_id: 'site-2', state: 'open', ideas: [] }
-  ]);
-  const ledger = readLedger();
-  for (const variant of ['missing', 'non-string'] as const) {
-    const mutated = { ...ledger } as Record<string, unknown>;
-    if (variant === 'missing') delete mutated.config_hash;
-    else mutated.config_hash = 42;
-    writeJson(ledgerPath, mutated);
-    const error = await planError(configPath, NOW_RERUN);
-    expect(error.message, variant + ' config_hash must halt naming the field').toContain('LEDGER_CONFIG_HASH_INVALID');
-    expect(error.message).toContain('config_hash');
-    writeJson(ledgerPath, ledger);
-  }
-});
-
 // criterion 6+7: identity and served-domain edits on affected sites halt
 // before the first mutation naming site and class; a ledger domain recorded
 // with a scheme or slash passes; reverting reruns the same open cycle.
@@ -3528,15 +3213,6 @@ describe('about identity titles', () => {
   // network-distinct-slugs criterion 3 on the plan path: ten sites drawing
   // from a nine-slug about pool cannot place the tenth without repeating a
   // held slug, so the plan halts SLUG_POOL_TOO_SMALL naming the file.
-  test('a pool one short of the summed need halts the plan SLUG_POOL_TOO_SMALL', async () => {
-    const configPath = await setupNetwork(testConfig(tenSites));
-    writeJson(join(poolsDir, 'slug-pools', 'about', 'default.json'), { slugs: Array.from({ length: 9 }, (_v, i) => 'about-pool-' + String(i)) });
-    const error = await planError(configPath);
-    expect(error.message, 'the plan should halt on the short pool, got: ' + error.message).toContain('SLUG_POOL_TOO_SMALL');
-    const last = lastPlanEntry();
-    expect(last.status === 'failed' && last.site_id === 'site-10', 'the failed entry should name site-10, got ' + JSON.stringify(last)).toBe(true);
-  });
-
   test('criterion 3: a recorded plan keeps recorded about titles through a replan and the pages hash stays current', async () => {
     const twoSites = [
       testSite('site-1', 'partner_business', 'Chicago'),

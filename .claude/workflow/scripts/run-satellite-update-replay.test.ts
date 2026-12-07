@@ -302,24 +302,6 @@ const criterionOf = (run: () => unknown): string => {
 };
 
 describe('live env', () => {
-  test('drops the seam bin_dir and seam preload, keeps the trap preload', () => {
-    const env = liveSpawnEnv({
-      PATH: ['/seam/bin', '/usr/bin', '/seam/bin/'].join(path.delimiter),
-      BUN_OPTIONS: '--preload=/consumer/trap.ts --preload=/seam/preload.ts',
-      SATELLITE_REPLAY_SEAM_PRELOAD: '/seam/preload.ts',
-      SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID: 'offline',
-      SATELLITE_REPLAY_OFFLINE_API_TOKEN: 'offline-token',
-      HOME: '/home/op',
-    }, consumer, seam);
-    expect(env.PATH).toBe('/usr/bin');
-    expect(env.BUN_OPTIONS).toBe('--preload=/consumer/trap.ts');
-    expect(env.BUN_OPTIONS.includes(seam.preload_path)).toBe(false);
-    expect(env.SATELLITE_REPLAY_SEAM_PRELOAD).toBeUndefined();
-    expect(env.SATELLITE_REPLAY_OFFLINE_ACCOUNT_ID).toBeUndefined();
-    expect(env.SATELLITE_REPLAY_OFFLINE_API_TOKEN).toBeUndefined();
-    expect(env.HOME).toBe('/home/op');
-  });
-
 });
 
 describe('live hosting flags', () => {

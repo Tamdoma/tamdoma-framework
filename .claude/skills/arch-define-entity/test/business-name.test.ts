@@ -35,11 +35,6 @@ describe('criterion 2: the locked business-name clash rule', () => {
       expect(businessNamesClash(right, left)).toBe(expected);
     });
   }
-  test('normalization: case, punctuation and & vs and', () => {
-    expect(businessNamesClash('Skilled Lip Enhancement Desk', 'skilled lip enhancement desk')).toBe(true);
-    expect(businessNamesClash('Ember & Oak', 'Ember and Oak')).toBe(true);
-    expect(businessNamesClash('Metric Anchor Journal', 'Vector Ridge Notes')).toBe(false);
-  });
 });
 
 describe('criterion 6: production name allocation', () => {

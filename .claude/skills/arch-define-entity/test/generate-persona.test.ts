@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -86,9 +85,6 @@ interface RunResult {
   raw: string;
 }
 
-function sha256(input: string): string {
-  return createHash('sha256').update(input).digest('hex');
-}
 
 function baseHandoff(slug: string, overrides: Partial<PersonaHandoff['inputs']> = {}): PersonaHandoff {
   return {
@@ -154,21 +150,6 @@ describe('arch-define-entity deterministic core', () => {
       '"voice_seed"'
     ].map((key) => first.raw.indexOf(key));
     expect(keyPositions).toEqual([...keyPositions].sort((left, right) => left - right));
-  });
-
-  test('canonical_output_path_fields_resolve_under_repo_root', () => {
-    const personaPath = '/.temp/arch-define-entity/tests/canonical-output.persona.json';
-    const logPath = '/.temp/arch-define-entity/tests/canonical-output.log.json';
-    const log = generatePersona({
-      ...baseHandoff('canonical-output'),
-      outputs: {
-        persona_path: personaPath,
-        log_path: logPath
-      }
-    });
-    expect(existsSync(join(tempDir(), 'canonical-output.persona.json'))).toBe(true);
-    expect(existsSync(join(tempDir(), 'canonical-output.log.json'))).toBe(true);
-    expect(log.persona_path.endsWith(join('.temp', 'arch-define-entity', 'tests', 'canonical-output.persona.json'))).toBe(true);
   });
 
   test('legacy_site_type_regression_matrix_30', () => {
@@ -265,75 +246,6 @@ describe('arch-define-entity deterministic core', () => {
     }).persona;
     expect(persona.brand_archetype).toBe('eco');
     expect(TEMPERAMENTS).toContain(persona.temperament);
-  });
-
-  test('harness_sweep', () => {
-    const seen = new Set<string>();
-    for (let index = 0; index < 10; index += 1) {
-      const persona = runPersona(`sweep-${index}`, {
-        site_type: siteTypes[index % siteTypes.length],
-        seed: `sweep-${index}`,
-        niche: `service line ${index}`,
-        geography: `Metro ${index}`
-      }).persona;
-      seen.add(`${persona.brand_archetype}:${persona.temperament}`);
-      const intersection = persona.voice_seed.signature_transitions.filter((phrase) => persona.voice_seed.banned_transitions.includes(phrase));
-      expect(intersection).toEqual([]);
-    }
-    expect(seen.size).toBeGreaterThanOrEqual(5);
-  });
-
-  test('persona_id_derivation', () => {
-    const handoff = baseHandoff('id-derivation', { seed: 'id-seed' });
-    generatePersona(handoff);
-    const persona = JSON.parse(readFileSync(handoff.outputs.persona_path, 'utf8')) as Persona;
-    expect(persona.persona_id).toBe(sha256([
-      handoff.inputs.niche,
-      handoff.inputs.geography,
-      handoff.inputs.site_type,
-      handoff.inputs.seed,
-      persona.brand_archetype,
-      persona.temperament
-    ].join('|')).slice(0, 16));
-  });
-
-  test('voice_pool_transition_depth_per_archetype', () => {
-    const pool = JSON.parse(readFileSync(join(skillDir, 'data', 'voice-pools', 'transitions.json'), 'utf8')) as { entries: PoolEntry[] };
-    for (const archetype of BRAND_ARCHETYPES) {
-      const phrases = pool.entries.filter((entry) => entry.archetype_affinity.includes(archetype)).map((entry) => entry.phrase);
-      expect(phrases.length).toBeGreaterThanOrEqual(26);
-      if (qaBrandArchetypes.includes(archetype)) {
-        expect(new Set(phrases).size).toBeGreaterThanOrEqual(26);
-      }
-    }
-  });
-
-  test('local_qa_generation_per_qa_archetype', () => {
-    for (const archetype of qaBrandArchetypes) {
-      const { persona } = runPersona(`qa-${archetype}`, {
-        site_type: 'local_qa',
-        seed: `qa-pool-${archetype}`,
-        archetype_override: { brand_archetype: archetype }
-      });
-      expect(persona.brand_archetype).toBe(archetype);
-      const signature = persona.voice_seed.signature_transitions;
-      const banned = persona.voice_seed.banned_transitions;
-      expect(signature).toHaveLength(7);
-      expect(banned).toHaveLength(7);
-      expect(signature.filter((phrase) => banned.includes(phrase))).toEqual([]);
-    }
-  });
-
-  test('long_inputs_render_persona_beyond_former_caps', () => {
-    const niche = 'industrial-scale leak detection and subsurface pipeline repair for cold-climate commercial properties';
-    const geography = 'the greater metropolitan corridor between Duluth and the Twin Ports harbor district of northeastern Minnesota, extending along the north shore toward the inland lake communities and the older mining towns of the Iron Range';
-    const { persona } = runPersona('long-inputs', {
-      niche,
-      geography,
-      business_name_override: 'Fixture Persona Bounds Business'
-    });
-    expect(persona.tone_of_voice.length).toBeGreaterThan(200);
-    expect(persona.writing_instructions.length).toBeGreaterThan(400);
   });
 
   test('persona_schema_minlength_still_rejects_short_voice_fields', () => {

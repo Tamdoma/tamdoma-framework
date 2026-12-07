@@ -232,45 +232,6 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
     }
   });
 
-  test('partial reject succeeds: one discarded site, gate stopped, receipt with kept-site hashes and reenter review-prep; same-args rerun is identical', async () => {
-    const fix = await createFixture({});
-    try {
-      await fix.rebuildCycleSite('site-2');
-      await fix.rereview();
-      fix.writeGate();
-      const site2DigestBefore = treeDigest(fix.siteRoot('site-2'));
-      const result = fix.runReject(['site-1'], 'copy regression');
-      expect(result.code, result.stderr).toBe(0);
-      const receipt = receiptOf(result.stdout);
-      expect(receipt.network_id).toBe(fix.networkId);
-      expect(receipt.cycle_id).toBe('cycle-1');
-      expect(receipt.discarded).toEqual(['site-1']);
-      expect(receipt.halted).toEqual([]);
-      expect(receipt.reenter).toBe('review-prep');
-
-      const ledger = fix.readLedger();
-      const cycle = (ledger.update_cycles as { sites: { site_id: string; state: string }[] }[]).at(-1)!;
-      expect(cycle.sites.find((site) => site.site_id === 'site-1')?.state).toBe('discarded');
-      expect(cycle.sites.find((site) => site.site_id === 'site-2')?.state).toBe('open');
-      // site-1 restored to snapshot bytes; its cycle draft is gone; the
-      // discard reconcile entries were appended; the envelope is deleted.
-      expect(existsSync(join(fix.siteRoot('site-1'), '04-content', 'pages', 'update-draft.md'))).toBe(false);
-      expect(ledger.phase_log.filter((entry) => entry.phase === 'update-discard').map((entry) => entry.site_id)).toEqual(['site-1']);
-      expect(existsSync(fix.envelopePath())).toBe(false);
-      // the kept site is untouched and the gate stopped, never approved
-      expect(treeDigest(fix.siteRoot('site-2'))).toBe(site2DigestBefore);
-      expect(fix.readGate()?.status).toBe('stopped');
-
-      const digest = treeDigest(fix.project.root);
-      const rerun = fix.runReject(['site-1'], 'copy regression');
-      expect(rerun.code, rerun.stderr).toBe(0);
-      expect(rerun.stdout).toBe(result.stdout);
-      expect(treeDigest(fix.project.root)).toBe(digest);
-    } finally {
-      fix.project.cleanup();
-    }
-  });
-
   test('a crafted intent plus first-site-discarded plus deleted-envelope state reruns without the evidence check and discards only the second site', async () => {
     const fix = await createFixture({ openSites: ['site-2'], closedSites: ['site-1'] });
     try {

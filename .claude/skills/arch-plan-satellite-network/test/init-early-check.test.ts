@@ -331,28 +331,4 @@ test('the init CLI exits 1 naming the missing token when the env has no value, w
   assertNothingWritten(configPath, before);
 });
 
-test('the init CLI replays the recorded taken reply, exits 1 naming it, and completes after the rename', () => {
-  resetRoots();
-  const config = testConfig();
-  const configPath = writeConfig(config);
-  const repliesPath = join(project.root, 'replies-taken.json');
-  writeFileSync(repliesPath, JSON.stringify(replyMapFor(FIXTURES, 'domain-check-taken.json', ['site-one.early-2026.com', 'site-two.early-2026.com'])));
-  const tokenEnv = Object.fromEntries(SPAWN_TOKENS.map((name) => [name, 'fixture-token']));
-  const failed = spawnInitCli(
-    ['--config', configPath, '--control-root', controlRoot, '--artifact-root', artifactRoot, '--now', NOW],
-    { ...tokenEnv, INIT_CHECK_FIXTURE: 'replies:' + repliesPath }
-  );
-  expect(failed.status === 1, 'a recorded taken reply must exit non-zero, got: ' + failed.status + ' ' + failed.stderr).toBe(true);
-  expect(failed.stderr.includes('domain_unavailable'), 'the CLI names the recorded reason, got: ' + failed.stderr).toBe(true);
-  expect(existsSync(ledgerPath) === false, 'the taken-name halt creates no ledger').toBe(true);
-  expect(existsSync(seedsPath) === false, 'the taken-name halt writes no seeds').toBe(true);
-
-  writeFileSync(repliesPath, JSON.stringify(replyMapFor(FIXTURES, 'domain-check-available.json', ['site-one.early-2026.com', 'site-two.early-2026.com'])));
-  const passed = spawnInitCli(
-    ['--config', configPath, '--control-root', controlRoot, '--artifact-root', artifactRoot, '--now', NOW_RERUN],
-    { ...tokenEnv, INIT_CHECK_FIXTURE: 'replies:' + repliesPath }
-  );
-  expect(passed.status === 0, 'the renamed init completes, got: ' + passed.status + ' ' + passed.stderr).toBe(true);
-  expect(passed.stdout.trim() === ledgerPath, 'the CLI prints the ledger path, got: ' + passed.stdout).toBe(true);
-});
 

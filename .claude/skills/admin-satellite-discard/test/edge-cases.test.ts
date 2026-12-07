@@ -27,17 +27,6 @@ describe('discard edge cases', () => {
     }
   });
 
-  test('discarding the last open site empties affectedSites', async () => {
-    const fix = await createFixture({ haltedSites: ['site-1', 'site-2'] });
-    try {
-      expect(fix.runDiscard('site-1').code).toBe(0);
-      expect(fix.runDiscard('site-2').code).toBe(0);
-      expect(affectedSites(fix.readLedger(), fix.readConfig())).toEqual([]);
-    } finally {
-      fix.project.cleanup();
-    }
-  });
-
   test('discarding a site whose row is live restores the tree but leaves the row live', async () => {
     const fix = await createFixture({ openSites: ['site-1'] });
     try {

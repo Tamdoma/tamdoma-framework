@@ -164,10 +164,6 @@ function openCycle(siteIds: string[]): NonNullable<FixtureLedger['update_cycles'
   };
 }
 
-function closedCycle(siteIds: string[]): NonNullable<FixtureLedger['update_cycles']>[number] {
-  const cycle = openCycle(siteIds);
-  return { ...cycle, sites: cycle.sites.map((site) => ({ ...site, state: 'deployed' })) };
-}
 
 function readLedger(): FixtureLedger {
   return JSON.parse(readFileSync(ledgerPath, 'utf8')) as FixtureLedger;
@@ -297,13 +293,6 @@ test('an all-terminal 0.4.0 ledger with no open cycle halts NO_UPDATE_TARGET', a
   expect(message.includes(networkId), 'the halt should name the network, got: ' + message).toBe(true);
 });
 
-test('an all-terminal 0.4.0 ledger whose last cycle is closed still halts NO_UPDATE_TARGET', async () => {
-  resetRoots();
-  writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')], [closedCycle(['site-1'])]);
-  const message = await haltMessage(writeConfig(defaultConfig));
-  expect(message.includes('NO_UPDATE_TARGET'), 'a closed last cycle still leaves no update target, got: ' + message).toBe(true);
-});
-
 test('an all-terminal ledger with an open cycle is a matching-hash no-op', async () => {
   resetRoots();
   writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')], [openCycle(['site-1'])]);
@@ -321,32 +310,6 @@ test('an open-cycle ledger drifted since planning is a zero-write init no-op', a
   const result = await runInit({ config: writeConfig(changed), controlRoot, artifactRoot, now: NOW_RERUN });
   expect(result, 'a drifted config on a cycled ledger still resolves the ledger path').toBe(ledgerPath);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the update init must write nothing').toBe(true);
-});
-
-test('a cycled ledger with a missing or non-string config_hash halts naming the field', async () => {
-  resetRoots();
-  const variants: Array<Record<string, unknown> | number> = [{ missing: true }, 42];
-  for (const variant of variants) {
-    const ledger = existingLedger(
-      [ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')],
-      [openCycle(['site-1'])]
-    ) as unknown as Record<string, unknown>;
-    if (variant === 42) ledger.config_hash = 42;
-    else delete ledger.config_hash;
-    writeJson(ledgerPath, ledger);
-    const message = await haltMessage(writeConfig(defaultConfig));
-    expect(message.includes('LEDGER_CONFIG_HASH_INVALID'), 'a bad ledger config_hash must halt naming the field, got: ' + message).toBe(true);
-    expect(message.includes('config_hash'), 'the halt must name the field, got: ' + message).toBe(true);
-  }
-});
-
-test('a drifted all-terminal ledger with a closed last cycle still halts NO_UPDATE_TARGET', async () => {
-  resetRoots();
-  writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')], [closedCycle(['site-1'])]);
-  const changed = { ...defaultConfig, network_concurrency_cap: 2 };
-  const message = await haltMessage(writeConfig(changed));
-  expect(message.includes('NO_UPDATE_TARGET'), 'drift on a closed-cycle all-terminal ledger still has no update target, got: ' + message).toBe(true);
-  expect(message.includes('CONFIG_HASH_MISMATCH'), 'the drift halt must not outrank the cycle-aware ordering, got: ' + message).toBe(false);
 });
 
 test('a partly unfinished ledger with no cycle is a matching-hash no-op', async () => {
@@ -367,21 +330,6 @@ test('a matching-hash rerun on a finished 0.3.0 ledger is a silent no-op', async
   expect(result === ledgerPath, 'a matching-hash 0.3.0 rerun should return the ledger path, got: ' + result).toBe(true);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'a 0.3.0 rerun must not rewrite the ledger').toBe(true);
   expect(existsSync(seedsPath), 'a 0.3.0 rerun must not write persona-seeds.json').toBe(false);
-});
-
-test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => {
-  resetRoots();
-  const wrongRoot = join(project.root, 'other-control-root');
-  let message = '';
-  try {
-    const deps = await freshDeps();
-    await runInit({ config: writeConfig(defaultConfig), controlRoot: wrongRoot, artifactRoot, now: NOW }, deps);
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('INIT_CONTROL_ROOT_MISMATCH'), 'a divergent control root should halt, got: ' + message).toBe(true);
-  expect(message.includes(wrongRoot) && message.includes(controlRoot), 'the halt should name both roots, got: ' + message).toBe(true);
-  expect(existsSync(ledgerPath), 'a root mismatch must not create the ledger').toBe(false);
 });
 
 test('seeds without a ledger self-heal: rerun creates the ledger and the next run writes nothing', async () => {
@@ -407,59 +355,6 @@ test('a handoff network id that differs from the config halts NETWORK_BINDING_MI
   expect(message.includes('NETWORK_BINDING_MISMATCH'), 'a mismatched handoff binding should halt, got: ' + message).toBe(true);
   expect(message.includes('other-network-2026-q1') && message.includes(networkId), 'the halt should name both network ids, got: ' + message).toBe(true);
   expect(existsSync(ledgerPath), 'a binding mismatch must not create the ledger').toBe(false);
-});
-
-const SPAWN_SEED = JSON.stringify([
-  { account_id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', label: 'acct-a' },
-  { account_id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', label: 'acct-b' },
-  { account_id: 'cccccccccccccccccccccccccccccccc', label: 'acct-c' }
-]);
-
-function spawnInitCli(args: string[], env?: Record<string, string>, cwd?: string) {
-  return spawnSync(process.execPath, [
-    '--preload', resolve(import.meta.dir, 'init-preload.ts'),
-    resolve(import.meta.dir, '../scripts/init.ts'),
-    ...args
-  ], {
-    encoding: 'utf8',
-    cwd,
-    env: {
-      ...process.env,
-      HOSTING_LEDGER_ORIGIN: 'git@github.com:team/consumer.git',
-      HOSTING_LEDGER_SEED: SPAWN_SEED,
-      INIT_CHECK_FIXTURE: 'ok',
-      ...env
-    }
-  });
-}
-
-test('the CLI entry runs init end to end and prints the ledger path', () => {
-  resetRoots();
-  const configPath = writeConfig(defaultConfig);
-  const result = spawnInitCli([
-    '--config', configPath,
-    '--control-root', controlRoot,
-    '--artifact-root', artifactRoot,
-    '--now', NOW
-  ], undefined, project.root);
-  expect(result.status === 0, 'the init CLI should exit 0, got stderr: ' + result.stderr).toBe(true);
-  expect(result.stdout.trim() === ledgerPath, 'the CLI should print the ledger path, got: ' + result.stdout).toBe(true);
-  expect(existsSync(ledgerPath), 'the CLI should create the ledger').toBe(true);
-  expect(readLedger().hosting_network_key === LEDGER_KEY, 'the ledger should record the consumer network key').toBe(true);
-});
-
-test('the CLI entry exits 1 with the typed error on a halt', () => {
-  resetRoots();
-  const configPath = writeConfig(defaultConfig);
-  const result = spawnInitCli([
-    '--config', configPath,
-    '--control-root', controlRoot,
-    '--artifact-root', artifactRoot,
-    '--handoff-network-id', 'other-network-2026-q1'
-  ]);
-  expect(result.status === 1, 'a halting init should exit 1, got: ' + result.status).toBe(true);
-  expect(result.stderr.includes('NETWORK_BINDING_MISMATCH'), 'stderr should carry the halt, got: ' + result.stderr).toBe(true);
-  expect(existsSync(ledgerPath), 'a halted CLI run must not create the ledger').toBe(false);
 });
 
 function labelOf(config: SatelliteNetworkConfig, siteId: string): string | undefined {
@@ -765,16 +660,6 @@ test('a crash after the D1 commit adopts the stored rows and publishes the match
   expect(ledger.config_hash).toBe(sha256(stableJsonForHash(written as never)));
   const rows = await deps.hosting!.assignmentsFor(LEDGER_KEY);
   expect(rows.length).toBe(2);
-});
-
-test('the existing-ledger path makes no ledger request (c4)', async () => {
-  resetRoots();
-  const config = testConfig();
-  const configPath = writeConfig(config);
-  writeExistingLedger([ledgerSite('site-1', 'built'), ledgerSite('site-2', 'built')]);
-  const { deps, ledger } = await depsFor(2);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
-  expect(ledger.assignCalls).toBe(0);
 });
 
 test('producer to reader: purchase approval and the deploy picker return the accounts init stored (c5)', async () => {

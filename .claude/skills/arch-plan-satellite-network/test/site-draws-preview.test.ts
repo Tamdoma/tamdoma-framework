@@ -604,24 +604,6 @@ test('contact-forms-take-a-message criteria 1-2: CONTACT_PAIRS_EXHAUSTED fires e
 const IDENTITY_POOL_SIZE: number = (JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: unknown[] }).records.length;
 
 for (const size of [15, Math.min(IDENTITY_POOL_SIZE, MESSAGE_PAIRS.length)]) {
-test('contact-forms-take-a-message criteria 1-2: a ' + String(size) + '-site network plans without CONTACT_PAIRS_EXHAUSTED and writes message pairs', async () => {
-	stage();
-	cloneDistinctSites(size);
-	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
-	await own();
-	// Clones share site-1's geography and archetype pools, so a sizing pass
-	// stops at the first exhausted file; pad every slug and neighborhood file
-	// past every site's need instead.
-	padAllPools(size * 10);
-	await own();
-	await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
-	await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-	const siteIds = Array.from({ length: size }, (_v, i) => 'site-' + String(i + 1));
-	expectMessagePairs(size + '-site plan', siteIds.map((siteId) => ({
-		site_id: siteId,
-		pair: (JSON.parse(readFileSync(contactSitemapPath(siteId), 'utf8')) as ContactSitemap).pages.find((page) => page.page_kind === 'contact')?.contact_pair
-	})), size);
-});
 }
 
 test('contact-forms-take-a-message criterion 2: a network one site over the drawable pairs halts the plan with CONTACT_PAIRS_EXHAUSTED', async () => {

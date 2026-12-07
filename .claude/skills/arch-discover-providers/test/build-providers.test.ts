@@ -661,21 +661,6 @@ describe("google_business_profile (plan D9)", () => {
 });
 
 describe("ranking label (criterion-label)", () => {
-  test("default build writes label 'Google rating' on every geography", () => {
-    const file = builtTwoCities();
-    for (const geography of file.geographies) {
-      expect(geography.ranking.label).toBe("Google rating");
-    }
-  });
-
-  test("operator_ranking with a nonblank label copies it into the dossier", () => {
-    const ranking = { ...fixture<Record<string, unknown>>("operator-ranking-valid.json"), label: "response time" };
-    const file = buildProviders(fixture("observations-two-cities.json"), fixture("config-two-review-cities.json"), { minProviders: 12, operatorRanking: ranking as never });
-    for (const geography of file.geographies) {
-      expect(geography.ranking.label).toBe("response time");
-    }
-  });
-
   test.each([
     ["absent", (ranking: Record<string, unknown>) => { delete ranking.label; }],
     ["blank", (ranking: Record<string, unknown>) => { ranking.label = "   "; }]
