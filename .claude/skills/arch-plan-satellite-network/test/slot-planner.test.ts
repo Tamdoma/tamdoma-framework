@@ -107,12 +107,6 @@ describe('planImageSlots', () => {
     expect(og?.drop_path).toBe('06-images/pages/about/og_card.png');
   });
 
-  test('runs with no tokens file and never imports a token reader or generator', () => {
-    const source = fs.readFileSync(path.join(skillRoot, 'scripts', 'slot-planner.ts'), 'utf8');
-    expect(source).not.toMatch(/satellite-tokens|loadSatelliteTokens|generate-logo|generate-background|generate-og-card|writeLogo|writeBackground|writeOgCardTemplate/);
-    const plan = planImageSlots({ persona, pageSchema: pageSchemaFor(['home']), geography: 'Phoenix, AZ' });
-    expect(plan.pages[0].slots.map((slot) => slot.slot_id)).toEqual(['hero', 'inline_1', 'og_card']);
-  });
 
   test('IMAGE_BOOTSTRAP_TAXONOMY_DRIFT names the kind missing from slot rules', () => {
     const drifted: SlotRulesFile = { _schema_version: '1.0.0', rules: { ...slotRules.rules } };

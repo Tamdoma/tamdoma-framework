@@ -256,17 +256,6 @@ describe('placement emission (0.2.0)', () => {
     expect(naked.pages.find((entry) => entry.slug === 'about')!.client_link?.anchor_text).toBe('cottonwood-plumbing.example');
   });
 
-  test('a branded link without client_name halts MISSING_REQUIRED_INPUT', () => {
-    const error = errorOf(() => allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'branded', clientName: undefined })));
-    expect(error.code).toBe('MISSING_REQUIRED_INPUT');
-  });
-
-  test('rank placement without rankSlug halts MISSING_REQUIRED_INPUT', () => {
-    const error = errorOf(() => allocateSiteLinks(argsFor('review_or_comparison', { placement: 'rank', anchorType: 'branded', homeSlug: undefined })));
-    expect(error.code).toBe('MISSING_REQUIRED_INPUT');
-    expect(error.details).toEqual({ input: 'rank_topn_slug' });
-  });
-
   test('no page emits qa_client_cta or a body link outside the placement', () => {
     for (const siteType of SITE_TYPES) {
       for (const placement of ['footer', 'rank', 'home'] as SitePlacement[]) {

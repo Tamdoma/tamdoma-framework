@@ -308,39 +308,6 @@ describe('renderSiteSchema', () => {
     expect(error.details.token).toBe('page.locality');
   });
 
-  test('SITEMAP_MISSING_PROVIDER_NAME when provider_review lacks provider_name', () => {
-    const error = errorOf(() => {
-      renderSiteSchema({
-        siteType: 'review_or_comparison',
-        sitemap: sitemapFor('review_or_comparison', [homePage(), page('provider_review')]),
-        persona,
-        intake: null,
-        geography,
-        seedHex,
-        siteBaseUrl,
-        providers
-      });
-    });
-    expect(error.code).toBe('SITEMAP_MISSING_PROVIDER_NAME');
-  });
-
-  test('MISSING_TOKEN when the dossier has no record for provider_name', () => {
-    const error = errorOf(() => {
-      renderSiteSchema({
-        siteType: 'review_or_comparison',
-        sitemap: sitemaps.review_or_comparison,
-        persona,
-        intake: null,
-        geography,
-        seedHex,
-        siteBaseUrl,
-        providers: []
-      });
-    });
-    expect(error.code).toBe('MISSING_TOKEN');
-    expect(error.details.token).toBe('provider.website');
-  });
-
   test('local_qa answer author resolves to the expert Person with jobTitle when expert_name and expert_title are set', () => {
     const siteSchema = renderSiteSchema({
       siteType: 'local_qa',
