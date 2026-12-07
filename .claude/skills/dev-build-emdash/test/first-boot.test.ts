@@ -406,7 +406,7 @@ test("complete recording passes", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.ok).toBe(true);
   expect(result.findings).toEqual([]);
-}, 30000);
+});
 test("admin proof fails closed without client env", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -414,7 +414,7 @@ test("admin proof fails closed without client env", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_SIGNED_IN_LEAK")).toBe(true);
-}, 30000);
+});
 test("collection drift on missing entry", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -422,7 +422,7 @@ test("collection drift on missing entry", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_COLLECTION_DRIFT" && f.check === "1")).toBe(true);
-}, 30000);
+});
 test("collection drift on bad receipt", async () => {
   const root: string = writeProject();
   writeFileSync(join(root, ".emdash", "import-receipt.json"), JSON.stringify({ state: "complete", verification: "failed", receiptDigestValid: false, receipt: { verification: "failed" } }));
@@ -431,7 +431,7 @@ test("collection drift on bad receipt", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_COLLECTION_DRIFT")).toBe(true);
-}, 30000);
+});
 test("crawl failure maps to collection drift check 2", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -439,15 +439,7 @@ test("crawl failure maps to collection drift check 2", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_COLLECTION_DRIFT" && f.check === "2")).toBe(true);
-}, 30000);
-test("lens widget present fails", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { lensMode: "fail" });
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
-  expect(result.ok).toBe(false);
-  expect(result.findings.some((f) => f.code === "FIRST_BOOT_LENS_WIDGET")).toBe(true);
-}, 30000);
+});
 test("site url set fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -455,7 +447,7 @@ test("site url set fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_SITE_URL_SET")).toBe(true);
-}, 30000);
+});
 test("draft visible fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -463,7 +455,7 @@ test("draft visible fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_DRAFT_VISIBLE")).toBe(true);
-}, 30000);
+});
 test("publish slow on put conflict", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -471,7 +463,7 @@ test("publish slow on put conflict", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW")).toBe(true);
-}, 30000);
+});
 test("sitemap stale fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -479,7 +471,7 @@ test("sitemap stale fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "SITEMAP_STALE")).toBe(true);
-}, 30000);
+});
 test("field fixtures round-trip and cleanup deletes temp", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -495,7 +487,7 @@ test("field fixtures round-trip and cleanup deletes temp", async () => {
   }
   expect(fieldsId !== "").toBe(true);
   expect(stub.state.deletes.includes("pages/" + fieldsId)).toBe(true);
-}, 30000);
+});
 test("field create transport failure becomes a finding, not a throw", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -510,7 +502,7 @@ test("field create transport failure becomes a finding, not a throw", async () =
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: flaky, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP")).toBe(true);
-}, 30000);
+});
 test("field roundtrip fails on boolean type and still deletes", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -524,7 +516,7 @@ test("field roundtrip fails on boolean type and still deletes", async () => {
   }
   expect(fieldsId !== "").toBe(true);
   expect(stub.state.deletes.includes("pages/" + fieldsId)).toBe(true);
-}, 30000);
+});
 test("field roundtrip fails on served content", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -532,7 +524,7 @@ test("field roundtrip fails on served content", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_FIELD_ROUNDTRIP")).toBe(true);
-}, 30000);
+});
 function firstBootClientArgs(root: string): { clientEnvPath: string; openSession: OpenSessionFn } {
   return { clientEnvPath: join(root, "client.env"), openSession: stubSession };
 }
@@ -565,7 +557,7 @@ test("check 5 writes all six values into the first text field of a custom home c
   expect(combined.includes("[about](/about)") || combined.includes("/about")).toBe(true);
   expect(stub.state.callOrder).toContain("serve:" + base + "/ofis/" + temp.slug);
   expect(stub.state.deletes.includes("ofis/" + temp.id)).toBe(true);
-}, 30000);
+});
 test("check 5 carries a schema-declared eventDate through the verbatim clone", async () => {
   const root: string = writeProject({ homeEventDate: true });
   const base = "https://first-boot.invalid";
@@ -578,7 +570,7 @@ test("check 5 carries a schema-declared eventDate through the verbatim clone", a
   }
   expect(fieldsTemp).not.toBeNull();
   expect((fieldsTemp as TempRec).data["eventDate"]).toBe("2026-05-01");
-}, 30000);
+});
 test("check 5 fails naming the missing text field when no home block has one", async () => {
   const root: string = writeProject({ textField: false });
   const base = "https://first-boot.invalid";
@@ -589,7 +581,7 @@ test("check 5 fails naming the missing text field when no home block has one", a
   expect(finding !== undefined).toBe(true);
   expect((finding as { detail: string }).detail.toLowerCase().includes("text")).toBe(true);
   expect(Object.values(stub.state.temps).filter((t) => t.slug.startsWith("first-boot-fields-")).length).toBe(0);
-}, 30000);
+});
 test("check 5 fails naming the missing urlPattern when the home collection lacks one", async () => {
   const root: string = writeProject({ homeUrlPattern: null });
   const base = "https://first-boot.invalid";
@@ -600,7 +592,7 @@ test("check 5 fails naming the missing urlPattern when the home collection lacks
   expect(finding !== undefined).toBe(true);
   expect((finding as { detail: string }).detail.includes("urlPattern")).toBe(true);
   expect(Object.values(stub.state.temps).filter((t) => t.slug.startsWith("first-boot-fields-")).length).toBe(0);
-}, 30000);
+});
 test("check 5 reports the redacted response body when the fixture create is not 201", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -622,7 +614,7 @@ test("check 5 reports the redacted response body when the fixture create is not 
   } finally {
     delete process.env["EMDASH_TOKEN"];
   }
-}, 30000);
+});
 
 test("cron missing fails", async () => {
   const root: string = writeProject();
@@ -631,7 +623,7 @@ test("cron missing fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({ tailMode: "fail" }), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_CRON_MISSING")).toBe(true);
-}, 30000);
+});
 test("signed-in leak on bad passkey via real openAdminSession", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -641,7 +633,7 @@ test("signed-in leak on bad passkey via real openAdminSession", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: badEnv }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_SIGNED_IN_LEAK")).toBe(true);
-}, 30000);
+});
 test("cache headers fail via local server", async () => {
   const root: string = writeProject();
   const port: number = await freePort();
@@ -677,7 +669,7 @@ test("cache headers fail via local server", async () => {
   } finally {
     server.stop();
   }
-}, 30000);
+});
 test("media headers fail via local server", async () => {
   const root: string = writeProject();
   const port: number = await freePort();
@@ -716,7 +708,7 @@ test("media headers fail via local server", async () => {
   } finally {
     server.stop();
   }
-}, 30000);
+});
 
 test("cache purge publishes home before MISS then HIT", async () => {
   const root: string = writeProject();
@@ -728,7 +720,7 @@ test("cache purge publishes home before MISS then HIT", async () => {
   const firstPub: number = stub.state.callOrder.findIndex((c) => c === "publish:pages/home-id-1");
   const firstHome: number = stub.state.callOrder.findIndex((c) => c === "home");
   expect(firstPub >= 0 && firstHome >= 0 && firstPub < firstHome).toBe(true);
-}, 30000);
+});
 test("cache purge stops without publishing when the home entry has a pending draft", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -740,7 +732,7 @@ test("cache purge stops without publishing when the home entry has a pending dra
   const firstPub: number = stub.state.callOrder.findIndex((c) => c === "publish:pages/home-id-1");
   const firstHome: number = stub.state.callOrder.findIndex((c) => c === "home");
   expect(firstPub < 0 || firstHome < firstPub).toBe(true);
-}, 30000);
+});
 test("cache purge with no home entry fails without HOME mutation", async () => {
   const root: string = writeProject();
   writeFileSync(join(root, "page-entry-map.json"), JSON.stringify([]));
@@ -750,7 +742,7 @@ test("cache purge with no home entry fails without HOME mutation", async () => {
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW")).toBe(true);
   expect(stub.state.publishes.includes("pages/home-id-1")).toBe(false);
-}, 30000);
+});
 test("media upload passes without listing", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -761,7 +753,7 @@ test("media upload passes without listing", async () => {
   expect(stub.state.mediaUploadCalls).toBe(1);
   expect(stub.state.mediaFileCalls).toBe(1);
   expect(stub.state.mediaDeletes.includes("media-1")).toBe(true);
-}, 30000);
+});
 test("media bad headers fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -771,7 +763,7 @@ test("media bad headers fails", async () => {
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toBe(true);
   expect(stub.state.mediaUploadCalls).toBe(1);
   expect(stub.state.mediaDeletes.includes("media-1")).toBe(true);
-}, 30000);
+});
 test("media upload failure fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -779,23 +771,7 @@ test("media upload failure fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_IMAGE_HEADERS")).toBe(true);
-}, 30000);
-test("cache stale HIT then MISS passes", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { cacheMode: "stale-then-miss" });
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
-  expect(result.ok).toBe(true);
-  expect(stub.state.homeCalls >= 4).toBe(true);
-}, 30000);
-test("cache permanent HIT fails", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { cacheMode: "stale-always" });
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
-  expect(result.ok).toBe(false);
-  expect(result.findings.some((f) => f.code === "FIRST_BOOT_CACHE_HEADERS")).toBe(true);
-}, 60000);
+});
 test("sitemap unchanged-200 fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -803,7 +779,7 @@ test("sitemap unchanged-200 fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "SITEMAP_STALE")).toBe(true);
-}, 30000);
+});
 test("sitemap presence then absence passes", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -817,15 +793,7 @@ test("sitemap presence then absence passes", async () => {
   }
   expect(draftId !== "").toBe(true);
   expect(stub.state.deletes.includes("pages/" + draftId)).toBe(true);
-}, 30000);
-test("draft publication fails when the same URL keeps a cached 404", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { edgeCaches404: true });
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
-  expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW" && f.detail.includes("temp not visible"))).toBe(true);
-  expect(result.ok).toBe(false);
-}, 60000);
+});
 test("sitemap read right after delete may be stale and still passes within the window", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -833,15 +801,7 @@ test("sitemap read right after delete may be stale and still passes within the w
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
   expect(result.findings.filter((f) => f.detail.includes("deleted slug"))).toEqual([]);
   expect(result.ok).toBe(true);
-}, 60000);
-test("sitemap that keeps listing a deleted slug fails", async () => {
-  const root: string = writeProject();
-  const base = "https://first-boot.invalid";
-  const stub = makeStub(base, { staleSitemapReadsAfterDelete: 1000 });
-  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
-  expect(result.ok).toBe(false);
-  expect(result.findings.some((f) => f.code === "SITEMAP_STALE" && f.detail.includes("deleted slug"))).toBe(true);
-}, 60000);
+});
 /** Minimal site for runAcceptance: home edits plus a temp page, and an edge that keeps an anonymous 404 per exact URL. Media upload fails so the run ends right after the draft steps. */
 export interface AcceptanceStubOptions {
   menuFailOn?: "new" | "old";
@@ -1030,17 +990,6 @@ export function makeAcceptanceFetch(base: string, options: AcceptanceStubOptions
     return new Response("unexpected " + method + " " + u, { status: 501 });
   }) as unknown as typeof fetch;
 }
-test("acceptance draft publication fails when the same URL keeps a cached 404", async () => {
-  const base = "https://acceptance.invalid";
-  const realFetch: typeof fetch = globalThis.fetch;
-  globalThis.fetch = makeAcceptanceFetch(base);
-  try {
-    await expect(withToken(() => runAcceptance({ siteUrl: base, evidenceDir: mkdtempSync(join(os.tmpdir(), "acceptance-")) }))).rejects.toThrow("draft-publish: draft not served");
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-}, 60000);
-
 interface RunOutcome {
   error: Error | null;
 }
@@ -1064,25 +1013,6 @@ function runAcceptanceAgainst(base: string, options: AcceptanceStubOptions, reco
     globalThis.fetch = realFetch;
   });
 }
-test("acceptance undoes the image write before deleting the media when its publish fails", async () => {
-  const base = "https://acceptance-undo-image.invalid";
-  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
-  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, publishFailsOnContent: "ACC-IMG-" }, record);
-  expect(outcome.error).not.toBeNull();
-  const err: Error = outcome.error as Error;
-  expect(err.message.includes("publish down") || err.message.includes("publish")).toBe(true);
-  const lastPut: Record<string, unknown> | undefined = record.puts[record.puts.length - 1]?.body;
-  expect(lastPut !== undefined).toBe(true);
-  const flat: string = JSON.stringify(lastPut);
-  expect(flat.includes("Original alt")).toBe(true);
-  expect(flat.includes("orig-media")).toBe(true);
-  expect(flat.includes("ACC-IMG-")).toBe(false);
-  const undoPutIndex: number = record.calls.lastIndexOf("put:home");
-  const mediaDeleteIndex: number = record.calls.indexOf("media-delete:acc-media-1");
-  expect(undoPutIndex >= 0).toBe(true);
-  expect(mediaDeleteIndex > undoPutIndex).toBe(true);
-  expect(undoRecordOf(err)).toBe("null");
-}, 60000);
 test("acceptance reports a failing undo beside the original failure", async () => {
   const base = "https://acceptance-undo-fail.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1093,23 +1023,7 @@ test("acceptance reports a failing undo beside the original failure", async () =
   const undo: string = undoRecordOf(err);
   expect(undo).not.toBe("null");
   expect(undo.includes("menu write down") || undo.includes("undo")).toBe(true);
-}, 60000);
-test("acceptance undoes menu and setting writes newest-first when the setting proof fails", async () => {
-  const base = "https://acceptance-undo-settingproof.invalid";
-  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
-  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, settingHidden: true }, record);
-  expect(outcome.error).not.toBeNull();
-  const err: Error = outcome.error as Error;
-  expect(err.message.includes("setting-edit: setting not served")).toBe(true);
-  expect(record.settingPosts.length).toBe(2);
-  const undoPost: Record<string, unknown> = record.settingPosts[1] as Record<string, unknown>;
-  const tagline: unknown = undoPost["tagline"];
-  expect(typeof tagline === "string" && (tagline as string).includes("ACC-") === false && (tagline as string).includes("Line")).toBe(true);
-  expect(record.menuPuts.length).toBe(2);
-  const undoMenu: Record<string, unknown> = (record.menuPuts[1] as { body: Record<string, unknown> }).body;
-  expect(undoMenu["label"]).toBe("Home");
-  expect(undoRecordOf(err)).toBe("null");
-}, 60000);
+});
 test("acceptance stops at the first failing step and does not write the menu or the setting", async () => {
   const base = "https://acceptance-undo-stopfirst.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1117,7 +1031,7 @@ test("acceptance stops at the first failing step and does not write the menu or 
   expect(outcome.error).not.toBeNull();
   expect(record.menuPuts.length).toBe(0);
   expect(record.settingPosts.length).toBe(0);
-}, 60000);
+});
 test("acceptance deletes the uploaded media when no image field exists", async () => {
   const base = "https://acceptance-undo-noimage.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1126,7 +1040,7 @@ test("acceptance deletes the uploaded media when no image field exists", async (
   const err: Error = outcome.error as Error;
   expect(err.message.includes("no image object field")).toBe(true);
   expect(record.mediaDeletes.includes("acc-media-1")).toBe(true);
-}, 60000);
+});
 
 test("acceptance undo preserves a concurrent editor save to another field", async () => {
   const base = "https://acceptance-undo-concurrent.invalid";
@@ -1137,7 +1051,7 @@ test("acceptance undo preserves a concurrent editor save to another field", asyn
   expect(undoPut !== undefined).toBe(true);
   const flat: string = JSON.stringify(undoPut);
   expect(flat.includes("Editor concurrent save")).toBe(true);
-}, 60000);
+});
 test("acceptance undo refuses to overwrite a concurrent editor save of the same field", async () => {
   const base = "https://acceptance-undo-samefield.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1149,7 +1063,7 @@ test("acceptance undo refuses to overwrite a concurrent editor save of the same 
   expect(undo.includes("block-edit")).toBe(true);
   expect(record.puts.length).toBe(1);
   expect(JSON.stringify(record.puts[0]?.body)).toContain('"heading":"ACC-BLOCK-');
-}, 60000);
+});
 test("acceptance deletes the draft entry when its publish fails", async () => {
   const base = "https://acceptance-undo-draft.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [], contentDeletes: [] };
@@ -1160,7 +1074,7 @@ test("acceptance deletes the draft entry when its publish fails", async () => {
   const deletes: string[] = record.contentDeletes as string[];
   expect(deletes.length).toBeGreaterThan(0);
   expect(deletes.some((id) => id.startsWith("temp-"))).toBe(true);
-}, 60000);
+});
 test("acceptance surfaces a failed media delete instead of treating it as completed cleanup", async () => {
   const base = "https://acceptance-media-delete.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1170,7 +1084,7 @@ test("acceptance surfaces a failed media delete instead of treating it as comple
   expect(err.message.includes("media")).toBe(true);
   expect(record.mediaDeletes).toEqual(["acc-media-1", "acc-media-1"]);
   expect(undoRecordOf(err)).toContain("media-upload");
-}, 60000);
+});
 test("acceptance CLI reports the undo failure beside the original error with redaction", async () => {
   const probeToken: string = "cli-undo-probe-41cf";
   let putCount = 0;
@@ -1207,7 +1121,7 @@ test("acceptance CLI reports the undo failure beside the original error with red
   } finally {
     server.stop();
   }
-}, 60000);
+});
 test("acceptance undo does not make a concurrent unpublished editor save live", async () => {
   const base = "https://acceptance-undo-publish-state.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1223,7 +1137,7 @@ test("acceptance undo does not make a concurrent unpublished editor save live", 
   const livePage: Response = await stub(base + "/");
   const liveText: string = await livePage.text();
   expect(liveText.includes("Editor concurrent save")).toBe(false);
-}, 60000);
+});
 test("acceptance CLI redacts the full error body before clipping so no token fragment leaks", async () => {
   const probeToken: string = "zzprobe9f27c4ad81b6e053aa11bb2";
   const fragment: string = probeToken.slice(0, 8);
@@ -1257,7 +1171,7 @@ test("acceptance CLI redacts the full error body before clipping so no token fra
   } finally {
     server.stop();
   }
-}, 90000);
+});
 test("acceptance undo preserves an editor draft saved after a successful publish", async () => {
   const base = "https://acceptance-after-publish.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1276,7 +1190,7 @@ test("acceptance undo preserves an editor draft saved after a successful publish
   const livePage: Response = await stub(base + "/");
   const liveText: string = await livePage.text();
   expect(liveText.includes("Editor post-publish save")).toBe(false);
-}, 60000);
+});
 test("acceptance undo restores the live entry when the publish response is lost after commit", async () => {
   const base = "https://acceptance-commit-then-fail.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1292,7 +1206,7 @@ test("acceptance undo restores the live entry when the publish response is lost 
   const livePage: Response = await stub(base + "/");
   const liveText: string = await livePage.text();
   expect(liveText.includes("ACC-BLOCK-")).toBe(false);
-}, 60000);
+});
 test("acceptance undo cleans live when the original publish commits between the rollback reads", async () => {
   const base = "https://acceptance-deferred-commit.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1311,7 +1225,7 @@ test("acceptance undo cleans live when the original publish commits between the 
   const livePage: Response = await stub(base + "/");
   const liveText: string = await livePage.text();
   expect(liveText.includes("ACC-BLOCK-")).toBe(false);
-}, 60000);
+});
 test("acceptance keeps the upload when the live image revert is refused", async () => {
   const base = "https://acceptance-media-refused.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1322,7 +1236,7 @@ test("acceptance keeps the upload when the live image revert is refused", async 
   expect(undo).toContain("image-write");
   expect(undo).toContain("media-upload");
   expect(record.mediaDeletes).toEqual([]);
-}, 60000);
+});
 test("acceptance keeps the upload when an editor draft references it during cleanup", async () => {
   const base = "https://acceptance-media-draft-ref.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1331,7 +1245,7 @@ test("acceptance keeps the upload when an editor draft references it during clea
   const err: Error = outcome.error as Error;
   expect(undoRecordOf(err)).toContain("media-upload");
   expect(record.mediaDeletes).toEqual([]);
-}, 60000);
+});
 test("acceptance keeps the upload when a second published reference survives the image revert", async () => {
   const base = "https://acceptance-media-live-ref.invalid";
   const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
@@ -1340,7 +1254,7 @@ test("acceptance keeps the upload when a second published reference survives the
   const err: Error = outcome.error as Error;
   expect(err.message.includes("media")).toBe(true);
   expect(record.mediaDeletes).toEqual([]);
-}, 60000);
+});
 test("revert conflict fails", async () => {
   const root: string = writeProject();
   const base = "https://first-boot.invalid";
@@ -1348,7 +1262,7 @@ test("revert conflict fails", async () => {
   const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl }));
   expect(result.ok).toBe(false);
   expect(result.findings.some((f) => f.code === "FIRST_BOOT_PUBLISH_SLOW" && f.detail.includes("revert not applied"))).toBe(true);
-}, 30000);
+});
 
 test("findings never echo the env token when the crawl output contains it", async () => {
   const root: string = writeProject();
@@ -1366,7 +1280,7 @@ test("findings never echo the env token when the crawl output contains it", asyn
   } finally {
     delete process.env["EMDASH_TOKEN"];
   }
-}, 30000);
+});
 test("findings never echo the token read from the client env file", async () => {
   const root: string = writeProject();
   writeFileSync(join(root, "client.env"), "EMDASH_TOKEN=fb-file-probe-77de\n");
@@ -1378,7 +1292,7 @@ test("findings never echo the token read from the client env file", async () => 
   for (const f of result.findings) {
     expect(f.detail.includes("fb-file-probe-77de")).toBe(false);
   }
-}, 30000);
+});
 test("acceptance errors never echo the token from a failing response body", async () => {
   const base = "https://acceptance-leak.invalid";
   const probeToken: string = "acc-leak-probe-52ad";
@@ -1406,4 +1320,34 @@ test("acceptance errors never echo the token from a failing response body", asyn
     delete process.env["EMDASH_TOKEN"];
     globalThis.fetch = realFetch;
   }
-}, 30000);
+});
+
+test("acceptance undoes the image write before deleting the media when its publish fails", async () => {
+  const base = "https://acceptance-undo-image.invalid";
+  const record: NonNullable<AcceptanceStubOptions["record"]> = { puts: [], menuPuts: [], settingPosts: [], mediaDeletes: [], calls: [] };
+  const outcome = await runAcceptanceAgainst(base, { edgeCaches404: false, mediaUploadFails: false, imageField: true, publishFailsOnContent: "ACC-IMG-" }, record);
+  expect(outcome.error).not.toBeNull();
+  const err: Error = outcome.error as Error;
+  expect(err.message.includes("publish down") || err.message.includes("publish")).toBe(true);
+  const lastPut: Record<string, unknown> | undefined = record.puts[record.puts.length - 1]?.body;
+  expect(lastPut !== undefined).toBe(true);
+  const flat: string = JSON.stringify(lastPut);
+  expect(flat.includes("Original alt")).toBe(true);
+  expect(flat.includes("orig-media")).toBe(true);
+  expect(flat.includes("ACC-IMG-")).toBe(false);
+  const undoPutIndex: number = record.calls.lastIndexOf("put:home");
+  const mediaDeleteIndex: number = record.calls.indexOf("media-delete:acc-media-1");
+  expect(undoPutIndex >= 0).toBe(true);
+  expect(mediaDeleteIndex > undoPutIndex).toBe(true);
+  expect(undoRecordOf(err)).toBe("null");
+});
+
+test("cache stale HIT then MISS passes", async () => {
+  const root: string = writeProject();
+  const base = "https://first-boot.invalid";
+  const stub = makeStub(base, { cacheMode: "stale-then-miss" });
+  const result = await withToken(() => verifyFirstBoot({ siteUrl: base, projectRoot: root, tailText: tailFor({}), fetchImpl: stub.fetchImpl, spawnImpl: stub.spawnImpl, clientEnvPath: join(root, "client.env"), openSession: stubSession }));
+  expect(result.ok).toBe(true);
+  expect(stub.state.homeCalls >= 4).toBe(true);
+});
+

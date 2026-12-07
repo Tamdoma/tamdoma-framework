@@ -36,7 +36,6 @@ Add-offer routes:
 
 Runner and gates:
 
-8. `scripts/spine.ts` runs stage 1 conversion and stage 2 local import with real or recorded marking.
 9. `scripts/gate-script-execution.ts` starts the production-built twin of the local site and runs script-execution against it.
 10. `scripts/verify-emdash-compare.ts` reads dist-emdash compare report and exits non-zero on issues.
 

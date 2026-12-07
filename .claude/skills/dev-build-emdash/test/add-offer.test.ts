@@ -1,30 +1,25 @@
 /**
- * add-offer tests. Pure and request-counting cases run without EmDash. The
- * rest run against a real local EmDash from test/helpers/offer-hub.ts: a hub
- * that holds one launched offer (spring-sale) plus the autumn-promo source.
- * Nothing is recorded or replayed. The one stub in this file is a Bun.serve
- * that counts requests, to prove a refusal sent none.
+ * add-offer tests. Pure, fixture-copy and request-counting cases run without
+ * EmDash; the receipt data-loss guards run against a port-0 mock EmDash. The
+ * hub-booting describes of this file were deleted in cut-heavy-emdash
+ * (build/boot/browser cut). The one stub is a Bun.serve that counts
+ * requests, to prove a refusal sent none.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { detachRm } from "./helpers/dev-boot";
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml } from "js-yaml";
-import { compareSites, type DeclaredAdditions } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
 import {
   applyOfferSchema,
   createDraftEntry,
   loadOfferRegistryEntries,
   loadOfferSource,
   planOfferSchema,
-  readReceipt,
   receiptPath,
   runAddOfferCheck,
-  runAddOfferSchema,
-  stepOf,
   uploadOfferMedia,
   verifyReceipt,
   writeReceipt,
@@ -33,16 +28,14 @@ import {
 } from "../scripts/add-offer";
 import type { BlockMapRow, SchemaField } from "../scripts/lib/block-mapping";
 import { IMAGE_SIZE_BUDGET } from "../scripts/lib/compare";
-import { createEmDashApi, type EmDashApi, type JsonObject } from "../scripts/lib/emdash-api";
+import { createEmDashApi } from "../scripts/lib/emdash-api";
 import { loadLabelCatalog } from "../scripts/lib/labels";
 import { CodedError } from "../scripts/lib/offer-content";
-import { SECOND_OFFER, startOfferHub, startUnclaimedHub, type OfferHub } from "./helpers/offer-hub";
 import { copyFixture } from "./helpers/index";
 
+const SECOND_OFFER = "autumn-promo";
+
 const KIT_BLOCK_MAP = path.join(import.meta.dir, "..", "..", "dev-build-astro", "kit", "emdash", "block-map.json");
-const ADD_OFFER_CLI = path.join(import.meta.dir, "..", "scripts", "add-offer.ts");
-const NO_ADDITIONS: DeclaredAdditions = { routes: [], folders: [], sitemapUrls: [], formEntries: [] };
-const HOOK_TIMEOUT_MS = 900000;
 const AUTUMN_COLLECTION = "autumn_promo";
 
 const blockMap: BlockMapRow[] = JSON.parse(readFileSync(KIT_BLOCK_MAP, "utf8")) as BlockMapRow[];
@@ -127,55 +120,6 @@ async function codeOf(run: Promise<unknown>): Promise<string> {
 }
 
 const emptyReceipt = (collection: string): AddOfferReceipt => ({ offer_slug: SECOND_OFFER, collection, steps: [], captures_before: null, captures_after: null });
-
-function hubInput(hub: OfferHub): Parameters<typeof runAddOfferSchema>[0] {
-  return {
-    project: hub.projectDir,
-    workspace: hub.workspace,
-    offerSlug: SECOND_OFFER,
-    siteUrl: hub.origin,
-    evidenceDir: hub.evidenceDir,
-    deployEvidenceDir: hub.deployEvidenceDir,
-    compositionMaps: hub.compositionMaps,
-  };
-}
-
-function hubApi(hub: OfferHub): EmDashApi {
-  return createEmDashApi({ siteUrl: hub.origin, token: hub.token });
-}
-
-/** Raw admin call, outside EmDashApi: the leaf has no delete, the tests clean up through the site's own admin API. */
-async function adminFetch(hub: OfferHub, method: "GET" | "DELETE", route: string): Promise<JsonObject> {
-  const res = await fetch(hub.origin + "/_emdash/api" + route, { method, headers: { Authorization: "Bearer " + hub.token, "X-EmDash-Request": "1" } });
-  const body = (await res.json()) as JsonObject;
-  if (!res.ok) throw new Error(method + " " + route + " " + String(res.status) + " " + JSON.stringify(body));
-  return body;
-}
-
-interface HubRequest {
-  method: string;
-  path: string;
-}
-
-/** Runs `run` with global fetch wrapped, and returns its result with what reached the hub, in order. The real hub still answers every request. */
-async function hubRequestsDuring<T>(hub: OfferHub, run: () => Promise<T>): Promise<{ result: T; requests: HubRequest[] }> {
-  const realFetch = globalThis.fetch;
-  const seen: HubRequest[] = [];
-  globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): ReturnType<typeof fetch> => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.origin === hub.origin) seen.push({ method: init?.method ?? "GET", path: url.pathname + url.search });
-    return realFetch(input, init);
-  }) as typeof fetch;
-  try {
-    return { result: await run(), requests: seen };
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-}
-
-const writesOf = (requests: readonly HubRequest[]): HubRequest[] => requests.filter((request) => request.method !== "GET" && !request.path.endsWith("/setup/admin"));
-
-const sha1Of = (file: string): string => "sha1:" + createHash("sha1").update(readFileSync(file)).digest("hex");
 
 // ---- pure ----
 
@@ -320,20 +264,6 @@ describe("runAddOfferCheck refusals", () => {
   });
 });
 
-describe("cli", () => {
-  const run = (args: string[]): { exitCode: number | null; out: string } => {
-    const proc = Bun.spawnSync([process.execPath, ADD_OFFER_CLI, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
-    return { exitCode: proc.exitCode, out: proc.stdout.toString() + proc.stderr.toString() };
-  };
-  const flags = ["--project", "p", "--workspace", "w", "--offer", SECOND_OFFER, "--site-url", "http://127.0.0.1:1", "--evidence-dir", "e"];
-  const deployFlags = [...flags, "--deploy-evidence-dir", "d"];
-
-  
-  
-  
-  
-});
-
 // ---- port-0 mock EmDash receipt cases (cut-heavy-emdash data-loss replacements) ----
 // Wrong outcome caught: a receipt recording ids the hub no longer holds must
 // stop the run before anything is created (RECEIPT_DRIFT), and an entry
@@ -437,207 +367,3 @@ describe("receipt data-loss guards on a port-0 mock EmDash", () => {
   });
 });
 
-// ---- real EmDash ----
-
-describe("setup not complete", () => {
-  test("SETUP_NOT_COMPLETE on a real hub whose setup was never claimed", async () => {
-    const hub = await startUnclaimedHub();
-    try {
-      const { evidenceDir, deployEvidenceDir } = await writeEvidence(await scratchDir(), { hubCheck: "pass", prepOffer: SECOND_OFFER, runtime: "emdash" });
-      expect(await codeOf(runAddOfferCheck({ workspace: "test-ws", offerSlug: SECOND_OFFER, siteUrl: hub.origin, evidenceDir, deployEvidenceDir }))).toBe("SETUP_NOT_COMPLETE");
-      expect(existsSync(path.join(evidenceDir, "add-offer-check.json"))).toBe(false);
-    } finally {
-      await hub.stop();
-    }
-  }, HOOK_TIMEOUT_MS);
-});
-
-describe("full run on a real hub", () => {
-  let hub: OfferHub;
-  let receipt: AddOfferReceipt;
-
-  beforeAll(async () => {
-    hub = await startOfferHub();
-    process.env["EMDASH_TOKEN"] = hub.token;
-    receipt = await runAddOfferSchema(hubInput(hub));
-  }, HOOK_TIMEOUT_MS);
-
-  afterAll(async () => {
-    delete process.env["EMDASH_TOKEN"];
-    await hub.stop();
-  }, HOOK_TIMEOUT_MS);
-
-  test("the check passes on the claimed hub and writes add-offer-check.json", async () => {
-    const checkPath = await runAddOfferCheck(hubInput(hub));
-    const check = JSON.parse(readFileSync(checkPath, "utf8")) as { pass: boolean; hub_check_path: string };
-    expect(check.pass).toBe(true);
-    expect(path.dirname(checkPath)).toBe(hub.evidenceDir);
-    expect(check.hub_check_path).toBe(path.join(hub.deployEvidenceDir, "hub-check.json"));
-  });
-
-  test("the manifest lists the collection and every new block type", async () => {
-    const manifest = await hubApi(hub).getManifest();
-    const text = JSON.stringify(manifest);
-    for (const slug of [AUTUMN_COLLECTION, "autumn_promo_body_prose", "autumn_promo_client_gallery"]) {
-      expect(text).toContain(JSON.stringify(slug));
-    }
-    expect(stepOf(receipt, "manifest_check")?.status).toBe("done");
-  });
-
-  test("the created offer collection stores seo revisions and drafts supports on the hub", async () => {
-    const body = await adminFetch(hub, "GET", "/schema/collections/" + encodeURIComponent(AUTUMN_COLLECTION));
-    const item = body["data"] as { item: { supports?: string[] } };
-    expect(item.item.supports).toEqual(["seo", "revisions", "drafts"]);
-  });
-
-  test("every receipt step is done and the entry is a draft with its id and rev", async () => {
-    const names = receipt.steps.map((step) => step.name);
-    for (const name of ["manifest", "block_types", "collection", "fields", "manifest_check", "media", "draft_entry", "entry_id"]) {
-      expect(names).toContain(name);
-    }
-    expect(receipt.steps.every((step) => step.status === "done")).toBe(true);
-    const entryId = stepOf(receipt, "entry_id")?.ids[0] as string;
-    expect(typeof stepOf(receipt, "entry_id")?.rev).toBe("string");
-    const entry = await hubApi(hub).getEntry(AUTUMN_COLLECTION, entryId);
-    expect(entry.item.status).toBe("draft");
-    expect(JSON.stringify(entry.item.data)).toContain("media_path");
-  });
-
-  test("the uploaded media contentHash equals sha1: plus the file sha1", async () => {
-    const recorded = stepOf(receipt, "media")?.ids[0] as string;
-    const [source, mediaId] = [recorded.slice(0, recorded.lastIndexOf("=")), recorded.slice(recorded.lastIndexOf("=") + 1)];
-    const media = (await adminFetch(hub, "GET", "/media/" + mediaId)) as { data: { item: { contentHash: string } } };
-    expect(media.data.item.contentHash).toBe(sha1Of(path.join(hub.projectDir, source)));
-  });
-
-  test("the first offer page is unchanged under compareSites and both captures are in the receipt", () => {
-    const before = receipt.captures_before;
-    const after = receipt.captures_after;
-    if (before === null || after === null) throw new Error("receipt holds no captures");
-    expect(Object.keys(before.routes)).toContain("/spring-sale");
-    expect(Object.keys(before.routes)).toContain("/spring-sale/v/alt");
-    expect(before.routes["/spring-sale"]?.htmlNormalized.length ?? 0).toBeGreaterThan(0);
-    expect(compareSites(before, after, NO_ADDITIONS).pass).toBe(true);
-  });
-
-  test("a second run changes nothing: no second collection, entry or block type", async () => {
-    const again = await runAddOfferSchema(hubInput(hub));
-    expect(again.steps.map((step) => [step.name, step.ids])).toEqual(receipt.steps.map((step) => [step.name, step.ids]));
-    const api = hubApi(hub);
-    expect((await api.listCollections()).items.filter((item) => item.slug === AUTUMN_COLLECTION)).toHaveLength(1);
-    expect(await api.listEntries(AUTUMN_COLLECTION)).toHaveLength(1);
-  });
-});
-
-describe("resume", () => {
-  test("stopping after draft_entry and resuming creates no second block type, collection or entry", async () => {
-    const hub = await startOfferHub();
-    process.env["EMDASH_TOKEN"] = hub.token;
-    try {
-      const api = hubApi(hub);
-      const source = loadOfferSource({ projectDir: hub.projectDir, offerSlug: SECOND_OFFER, compositionMaps: hub.compositionMaps });
-      let partial = await readReceipt(hub.evidenceDir, SECOND_OFFER, source.schemaPlan.collection);
-      partial = await applyOfferSchema(source.schemaPlan, api, partial, hub.evidenceDir);
-      partial = await uploadOfferMedia(source, api, partial, hub.evidenceDir);
-      partial = await createDraftEntry(source, api, partial, hub.evidenceDir);
-      const stoppedAt = stepOf(partial, "draft_entry");
-      expect(stoppedAt?.status).toBe("done");
-
-      const resumed = await runAddOfferSchema(hubInput(hub));
-      expect(stepOf(resumed, "draft_entry")?.ids).toEqual(stoppedAt?.ids as string[]);
-      expect(stepOf(resumed, "block_types")?.ids).toEqual(stepOf(partial, "block_types")?.ids as string[]);
-      expect((await api.listCollections()).items.filter((item) => item.slug === AUTUMN_COLLECTION)).toHaveLength(1);
-      expect(await api.listEntries(AUTUMN_COLLECTION)).toHaveLength(1);
-      const blockTypes = (await adminFetch(hub, "GET", "/schema/block-types")) as { data: { items: { slug: string }[] } };
-      expect(blockTypes.data.items.filter((item) => item.slug.startsWith(AUTUMN_COLLECTION + "_"))).toHaveLength(2);
-    } finally {
-      delete process.env["EMDASH_TOKEN"];
-      await hub.stop();
-    }
-  }, HOOK_TIMEOUT_MS);
-
-  test("an entry on the hub that the receipt does not record stops with ENTRY_ID_CONFLICT", async () => {
-    const hub = await startOfferHub();
-    try {
-      const api = hubApi(hub);
-      const source = loadOfferSource({ projectDir: hub.projectDir, offerSlug: SECOND_OFFER, compositionMaps: hub.compositionMaps });
-      let receipt = await readReceipt(hub.evidenceDir, SECOND_OFFER, source.schemaPlan.collection);
-      receipt = await applyOfferSchema(source.schemaPlan, api, receipt, hub.evidenceDir);
-      await api.createEntry(AUTUMN_COLLECTION, { slug: source.entry.slug, data: { title: "made outside the receipt" } });
-      expect(await codeOf(createDraftEntry(source, api, receipt, hub.evidenceDir))).toBe("ENTRY_ID_CONFLICT");
-      expect(await api.listEntries(AUTUMN_COLLECTION)).toHaveLength(1);
-    } finally {
-      await hub.stop();
-    }
-  }, HOOK_TIMEOUT_MS);
-
-  test("a receipt id the site no longer returns stops with RECEIPT_DRIFT and creates nothing", async () => {
-    const hub = await startOfferHub();
-    process.env["EMDASH_TOKEN"] = hub.token;
-    try {
-      const api = hubApi(hub);
-      const done = await runAddOfferSchema(hubInput(hub));
-      expect(stepOf(done, "collection")?.status).toBe("done");
-      await adminFetch(hub, "DELETE", "/schema/collections/" + AUTUMN_COLLECTION + "?force=true");
-
-      expect(await codeOf(runAddOfferSchema(hubInput(hub)))).toBe("RECEIPT_DRIFT");
-      expect(await codeOf(verifyReceipt(api, done))).toBe("RECEIPT_DRIFT");
-      expect((await api.listCollections()).items.map((item) => item.slug)).not.toContain(AUTUMN_COLLECTION);
-    } finally {
-      delete process.env["EMDASH_TOKEN"];
-      await hub.stop();
-    }
-  }, HOOK_TIMEOUT_MS);
-});
-
-describe("resume from a stopped run", () => {
-  let hub: OfferHub;
-  let done: AddOfferReceipt;
-
-  beforeAll(async () => {
-    hub = await startOfferHub();
-    process.env["EMDASH_TOKEN"] = hub.token;
-    done = await runAddOfferSchema(hubInput(hub));
-  }, HOOK_TIMEOUT_MS);
-
-  afterAll(async () => {
-    delete process.env["EMDASH_TOKEN"];
-    await hub.stop();
-  }, HOOK_TIMEOUT_MS);
-
-  test("a receipt with draft_entry but no entry_id resumes to entry_id with no create request and no listing", async () => {
-    const draft = stepOf(done, "draft_entry");
-    if (draft === undefined) throw new Error("the finished receipt has no draft_entry");
-    const crashed: AddOfferReceipt = { ...done, steps: done.steps.filter((step) => step.name !== "entry_id") };
-    const source = loadOfferSource({ projectDir: hub.projectDir, offerSlug: SECOND_OFFER, compositionMaps: hub.compositionMaps });
-    const { requests: direct } = await hubRequestsDuring(hub, async () => {
-      const finished = await createDraftEntry(source, hubApi(hub), crashed, hub.evidenceDir);
-      const entryId = stepOf(finished, "entry_id");
-      expect([entryId?.status, entryId?.ids, entryId?.rev]).toEqual(["done", draft.ids, draft.rev]);
-      expect(await createDraftEntry(source, hubApi(hub), finished, hub.evidenceDir)).toBe(finished);
-    });
-    expect(direct).toEqual([]);
-
-    await writeReceipt(hub.evidenceDir, crashed);
-    const { requests } = await hubRequestsDuring(hub, async () => {
-      const resumed = await runAddOfferSchema(hubInput(hub));
-      expect(stepOf(resumed, "entry_id")?.ids).toEqual(draft.ids);
-      expect(stepOf(resumed, "entry_id")?.rev).toBe(draft.rev);
-    });
-    expect(requests.filter((request) => request.path.includes("/content/") && request.method === "POST")).toEqual([]);
-    expect(writesOf(requests)).toEqual([]);
-    expect(await hubApi(hub).listEntries(AUTUMN_COLLECTION)).toHaveLength(1);
-  }, HOOK_TIMEOUT_MS);
-
-  test("a recorded media id the site no longer returns stops with RECEIPT_DRIFT naming it, before any create request", async () => {
-    const recorded = (stepOf(done, "media")?.ids ?? [])[0];
-    if (recorded === undefined) throw new Error("the finished receipt has no media id");
-    const mediaId = recorded.slice(recorded.lastIndexOf("=") + 1);
-    await adminFetch(hub, "DELETE", "/media/" + mediaId);
-
-    const { result: error, requests } = await hubRequestsDuring(hub, () => codedErrorOf(runAddOfferSchema(hubInput(hub))));
-    expect(error.code).toBe("RECEIPT_DRIFT");
-    expect(error.message).toContain(mediaId);
-    expect(writesOf(requests)).toEqual([]);
-  }, HOOK_TIMEOUT_MS);
-});

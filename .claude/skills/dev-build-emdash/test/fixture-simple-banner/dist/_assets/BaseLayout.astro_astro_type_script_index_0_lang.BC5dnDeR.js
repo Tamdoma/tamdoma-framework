@@ -1,1 +1,0 @@
-import{n as e,t}from"./motion-observer.BVPJ5otb.js";function n(){t()}document.addEventListener(`DOMContentLoaded`,n),window.addEventListener(`pageshow`,e=>{e.persisted&&n()}),window.addEventListener(`pagehide`,e);
