@@ -248,7 +248,7 @@ test('claim then resolve via handoff returns worker', () => {
   writeHandoff(p.handoff, p.log, p.deliverable, 'unit-1');
   claimSlotDispatch({ session_id: 'sess-unit-1', slot: SLOT, handoff_path: p.handoff });
   expect(resolveDispatchIdentity(SLOT, parseHandoffFile(p.handoff)!.handoff), 'resolve returns the handoff worker').toBe(WORKER);
-}, { timeout: 30000 });
+});
 
 test('second claim same slot session throws naming slot', () => {
   clearStateArtifacts();
@@ -261,7 +261,7 @@ test('second claim same slot session throws naming slot', () => {
   }
   expect(message.length > 0, 'second claim throws').toBe(true);
   expect(message.includes(SLOT), 'throw names slot: ' + message).toBe(true);
-}, { timeout: 30000 });
+});
 
 test('identity survives claim release and reclaim', () => {
   clearStateArtifacts();
@@ -273,7 +273,7 @@ test('identity survives claim release and reclaim', () => {
   expect(resolveDispatchIdentity(SLOT, p.handoff), 'released still resolves the worker').toBe(WORKER);
   claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff, tool_use_id: 'tu-unit-3b' });
   expect(resolveDispatchIdentity(SLOT, p.handoff), 'reclaim returns worker').toBe(WORKER);
-}, { timeout: 30000 });
+});
 
 test('slot without a resolvable handoff resolves to itself', () => {
   clearStateArtifacts();
@@ -286,7 +286,7 @@ test('slot without a resolvable handoff resolves to itself', () => {
   expect(resolveDispatchIdentity(SLOT, '/.spec/orchestrator/handoffs/skill-less.json'), 'no skill field returns slot').toBe(SLOT);
   expect(resolveDispatchIdentity(WORKER, null), 'non-slot returns itself').toBe(WORKER);
   expect(resolveDispatchIdentity(WORKER, '/.spec/no-such-handoff.json'), 'non-slot with dead path returns itself').toBe(WORKER);
-}, { timeout: 30000 });
+});
 
 test('ttl prune expires old records', () => {
   clearStateArtifacts();
@@ -305,7 +305,7 @@ test('ttl prune expires old records', () => {
   const dispatches = getSlotDispatches();
   expect(dispatches['sess-old:meta-batch-slot-2'], 'expired pruned').toBe(undefined);
   expect(dispatches['sess-new:' + SLOT] !== undefined, 'fresh kept').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('preserveStrictOwnedState keeps key across legacy write', () => {
   clearStateArtifacts();
@@ -313,7 +313,7 @@ test('preserveStrictOwnedState keeps key across legacy write', () => {
   writeHookState({});
   const dispatches = getSlotDispatches();
   expect(dispatches['sess-unit-6:' + SLOT] !== undefined, 'slot preserved').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('spawn slot dispatch allowed writes record', () => {
   clearStateArtifacts();
@@ -327,7 +327,7 @@ test('spawn slot dispatch allowed writes record', () => {
   const record = dispatches['sess-spawn-allowed:' + SLOT];
   expect(record !== undefined, 'record written').toBe(true);
   expect(record.handoff_path, 'handoff path recorded').toBe(p.handoff);
-}, { timeout: 60000 });
+});
 
 test('spawn second dispatch same slot session blocked naming slot', () => {
   clearStateArtifacts();
@@ -342,7 +342,7 @@ test('spawn second dispatch same slot session blocked naming slot', () => {
   expect(second.status, 'second dispatch blocked').toBe(2);
   const combined = String(second.stderr || '') + String(second.stdout || '');
   expect(combined.includes(SLOT), 'block names slot: ' + combined).toBe(true);
-}, { timeout: 60000 });
+});
 
 test('spawn slot without session refused as unattributable', () => {
   clearStateArtifacts();
@@ -353,7 +353,7 @@ test('spawn slot without session refused as unattributable', () => {
   expect(pre.status, 'unmapped blocked').toBe(2);
   const combined = String(pre.stderr || '') + String(pre.stdout || '');
   expect(combined.includes('slot-unattributable'), 'unattributable refusal: ' + combined).toBe(true);
-}, { timeout: 60000 });
+});
 
 test('mixed-group claims admit to the session cap and refuse the next with no record', () => {
   clearStateArtifacts();
@@ -377,7 +377,7 @@ test('mixed-group claims admit to the session cap and refuse the next with no re
   const dispatches = getSlotDispatches();
   expect(Object.keys(dispatches).filter((k) => k.startsWith(sessionId + ':')).length, 'exactly five live claims').toBe(5);
   expect(dispatches[sessionId + ':meta-batch-slot-8'], 'refused claim leaves no record').toBe(undefined);
-}, { timeout: 120000 });
+});
 
 test('release after completion and after failure restores session capacity', () => {
   clearStateArtifacts();
@@ -393,7 +393,7 @@ test('release after completion and after failure restores session capacity', () 
   releaseSlotDispatch(sessionId, 'meta-batch-slot-6', 'tu-r6');
   claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-7', handoff_path: '/.spec/r7.json', tool_use_id: 'tu-r7' });
   expect(getSlotDispatches()[sessionId + ':meta-batch-slot-7'], 'claim after failure release admitted').not.toBe(undefined);
-}, { timeout: 30000 });
+});
 
 test('occupied slot stays refused inside the claim mutation while the session is under cap', () => {
   clearStateArtifacts();
@@ -407,7 +407,7 @@ test('occupied slot stays refused inside the claim mutation while the session is
   }
   expect(message.includes(SLOT), 'occupied refusal names slot: ' + message).toBe(true);
   expect(Object.keys(getSlotDispatches()).length, 'no extra record written').toBe(2);
-}, { timeout: 30000 });
+});
 
 test('wrong-group dispatch is blocked at the guard with no claim record', () => {
   clearStateArtifacts();
@@ -417,7 +417,7 @@ test('wrong-group dispatch is blocked at the guard with no claim record', () => 
   const combined = String(res.stderr || '') + String(res.stdout || '');
   expect(combined.includes('pin'), 'block explains the pin mismatch: ' + combined).toBe(true);
   expect(getSlotDispatches()['sess-wrong-group:meta-batch-slot-6'], 'blocked dispatch left no claim record').toBe(undefined);
-}, { timeout: 60000 });
+});
 
 // ============================================================================
 // Denied-dispatch retirement (denied-dispatch leaf, criteria 1, 3, 4, 7):
@@ -485,7 +485,7 @@ test('a denied slot dispatch releases its claim and the re-dispatch admits', () 
   const retryWindow = (readState() as Record<string, any>).active_declared_output_windows?.[windowKey];
   expect(retryWindow, 'the admitted re-dispatch holds its own declared-output window').not.toBe(undefined);
   expect(retryWindow.opened_at > firstWindowOpenedAt, 'the denied window was released and the retry re-opened it').toBe(true);
-}, { timeout: 60000 });
+});
 
 test('a subagent retry retires a denial recorded in the main caller transcript', () => {
   clearStateArtifacts();
@@ -508,7 +508,7 @@ test('a subagent retry retires a denial recorded in the main caller transcript',
   expect(readState().skill_dispatches![key].tool_use_id).toBe('tu-agent-retry');
   expect(readState().slot_dispatches![sessionId + ':' + SLOT].tool_use_id).toBe('tu-agent-retry');
   expect(Object.values(readState().attempt_records!)[0].not_started).toBe('denied');
-}, { timeout: 60000 });
+});
 
 test('a denied claim no longer counts toward the session cap', () => {
   clearStateArtifacts();
@@ -538,7 +538,7 @@ test('a denied claim no longer counts toward the session cap', () => {
   const dispatches = getSlotDispatches();
   expect(dispatches[sessionId + ':meta-batch-slot-3'], 'denied claim released').toBe(undefined);
   expect(dispatches[sessionId + ':meta-batch-slot-8'], 'new claim recorded').not.toBe(undefined);
-}, { timeout: 120000 });
+});
 
 test('a Skill denied inside a subagent retires through that subagent\'s transcript', () => {
   clearStateArtifacts();
@@ -580,7 +580,7 @@ test('a Skill denied inside a subagent retires through that subagent\'s transcri
   expect(second.status, 're-dispatch after nested denial admitted: ' + second.stderr).toBe(0);
   expect(readDispatchState()[windowKey].tool_use_id, 'live record is the second attempt').toBe('tu-nested-2');
   expect(readAttemptRecords().some((a) => a.not_started === 'denied' && a.denial_kind === 'permission-rule'), 'nested denial preserved as not-started evidence').toBe(true);
-}, { timeout: 60000 });
+});
 
 for (const kind of ['interrupted', 'cancelled']) {
   test('a ' + kind + ' stamp keeps the record while its ended claim is reclaimed', () => {
@@ -603,7 +603,7 @@ for (const kind of ['interrupted', 'cancelled']) {
     expect(readDispatchState()[windowKey]?.tool_use_id, 'the live record is the second attempt').toBe('tu-keep-2');
     expect(readAttemptRecords().filter((a) => a.not_started === 'denied'), 'nothing retired as denied').toEqual([]);
     expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'claim is the second call').toBe('tu-keep-2');
-  }, { timeout: 60000 });
+  });
 }
 
 test('an execution error without a denial stamp keeps the record while its claim is reclaimed', () => {
@@ -629,7 +629,7 @@ test('an execution error without a denial stamp keeps the record while its claim
   expect(readDispatchState()['.spec/orchestrator/handoffs/slot-denied-unstamped.json']?.tool_use_id, 'the live record is the second attempt').toBe('tu-unstamped-2');
   expect(readAttemptRecords().filter((a) => a.not_started === 'denied'), 'unstamped error never retires as denied').toEqual([]);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'claim is the second call').toBe('tu-unstamped-2');
-}, { timeout: 60000 });
+});
 
 // ============================================================================
 // Resumed-agent completion (slot-worker-identity leaf): identity comes from
@@ -694,7 +694,7 @@ test('a resumed slot dispatch completes against its handoff worker, not the rele
   expect(result, 'completion returned a result').not.toBe(null);
   expect(result!.outcome, 'log with skill: ' + WORKER + ' passes log-facts: ' + JSON.stringify(result)).toBe('passed');
   expect(result!.outcome === 'passed' ? result!.skill : null, 'completion names the worker').toBe(WORKER);
-}, { timeout: 30000 });
+});
 
 test('recheck-completion replays a released slot dispatch to the worker identity', () => {
   clearStateArtifacts();
@@ -721,7 +721,7 @@ test('recheck-completion replays a released slot dispatch to the worker identity
   expect(output, 'recheck never reports unresolved: ' + output).not.toContain('unresolved');
   const record = (readState().skill_dispatches as Record<string, { notice_line?: string }>)[fixture.windowKey];
   expect(record?.notice_line ?? '', 'notice names the worker: ' + JSON.stringify(record)).toContain(WORKER);
-}, { timeout: 60000 });
+});
 
 test('the log-route gate and the completion check name the same skill for one slot log', () => {
   clearStateArtifacts();
@@ -734,7 +734,7 @@ test('the log-route gate and the completion check name the same skill for one sl
   }, Date.now(), { session_id: 'sess-resumed-route', skill: WORKER, log_path: fixture.logRel });
   const result = validateLogRoute(path.join(TEMP_ROOT, fixture.logRel), factsLog(WORKER));
   expect(result.allowed, 'the edit hook accepts the skill the completer names: ' + (result.message ?? '')).toBe(true);
-}, { timeout: 30000 });
+});
 
 test('a completed older call\'s release never removes a newer claim on the slot', () => {
   clearStateArtifacts();
@@ -753,7 +753,7 @@ test('a completed older call\'s release never removes a newer claim on the slot'
     recheck: true
   });
   expect(getSlotDispatches()['sess-resumed-newer-claim:' + SLOT]?.tool_use_id, 'newer claim survives the older completion').toBe('tu-newer-claim');
-}, { timeout: 30000 });
+});
 
 test('resolveDispatchByToolUse resolves only the calling session\'s record', () => {
   clearStateArtifacts();
@@ -766,7 +766,7 @@ test('resolveDispatchByToolUse resolves only the calling session\'s record', () 
   });
   expect(resolver('tu-dup', 'sess-dup-b')?.window_key, 'session-scoped lookup finds the matching record').toBe('b.json');
   expect(resolver('tu-dup', 'sess-dup-c'), 'another session never matches').toBe(null);
-}, { timeout: 30000 });
+});
 
 // ============================================================================
 // Slot claim liveness (slot-claim-liveness leaf): a claim is freed when the
@@ -799,7 +799,7 @@ test('a claim whose call already has a tool_result is replaced by the next admis
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 're-dispatch over an ended claim admitted: ' + second.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'live claim is the second call').toBe('tu-live-2');
-}, { timeout: 60000 });
+});
 
 test('an ended claim is reclaimed when the session is at the claim cap', () => {
   clearStateArtifacts();
@@ -814,7 +814,7 @@ test('an ended claim is reclaimed when the session is at the claim cap', () => {
   expect(second.status, 'ended claim is replaced at capacity: ' + second.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'the replacement owns the slot').toBe('tu-live-2');
   expect(Object.keys(getSlotDispatches()).length, 'replacement keeps exactly five claims').toBe(5);
-}, { timeout: 60000 });
+});
 
 test('a pretool-blocked call whose error tool_result is stamped frees its claim-only orphan', () => {
   clearStateArtifacts();
@@ -828,7 +828,7 @@ test('a pretool-blocked call whose error tool_result is stamped frees its claim-
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'orphaned ended claim reclaimed: ' + second.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'live claim is the new call').toBe('tu-live-2');
-}, { timeout: 60000 });
+});
 
 test('a claim whose call has no tool_result yet still blocks the next admission', () => {
   clearStateArtifacts();
@@ -839,7 +839,7 @@ test('a claim whose call has no tool_result yet still blocks the next admission'
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'live claim still refuses').toBe(2);
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'original claim untouched').toBe('tu-pend-1');
-}, { timeout: 60000 });
+});
 
 test('claims without tool_use_id or transcript stay held until the TTL', () => {
   clearStateArtifacts();
@@ -867,7 +867,7 @@ test('claims without tool_use_id or transcript stay held until the TTL', () => {
   }
   expect(message.includes(SLOT), 'missing transcript resolves nothing, occupied: ' + message).toBe(true);
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'claim survives unreadable transcript').toBe('tu-nopath-1');
-}, { timeout: 120000 });
+});
 
 test('posttool releases the call\'s claim on the inline-deferral path without completing a dispatch', () => {
   clearStateArtifacts();
@@ -883,7 +883,7 @@ test('posttool releases the call\'s claim on the inline-deferral path without co
   });
   expect(res.status, 'posttool exits clean: ' + res.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim released before deferral').toBe(undefined);
-}, { timeout: 60000 });
+});
 
 test('posttool releases the call\'s claim on the forked-receipt path without a dispatch record', () => {
   clearStateArtifacts();
@@ -896,7 +896,7 @@ test('posttool releases the call\'s claim on the forked-receipt path without a d
   });
   expect(res.status, 'posttool exits clean: ' + res.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim released before receipt binding').toBe(undefined);
-}, { timeout: 60000 });
+});
 
 test('posttool still releases the call\'s claim when the deferral write fails', () => {
   clearStateArtifacts();
@@ -915,7 +915,7 @@ test('posttool still releases the call\'s claim when the deferral write fails', 
   });
   expect(res.status, 'hook still exits clean: ' + res.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim released before the failing step').toBe(undefined);
-}, { timeout: 60000 });
+});
 
 test('posttool releasing an older call never removes a newer claim on the slot', () => {
   clearStateArtifacts();
@@ -930,7 +930,7 @@ test('posttool releasing an older call never removes a newer claim on the slot',
   });
   expect(res.status, 'posttool exits clean: ' + res.stderr).toBe(0);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'newer claim survives the older release').toBe('tu-newer-2');
-}, { timeout: 60000 });
+});
 
 test('releaseSlotDispatch deletes only the claim whose tool_use_id matches the releasing call', () => {
   clearStateArtifacts();
@@ -944,7 +944,7 @@ test('releaseSlotDispatch deletes only the claim whose tool_use_id matches the r
   claimSlotDispatch({ session_id: 'sess-rel-id', slot: SLOT, handoff_path: '/.spec/b.json', tool_use_id: 'tu-rel-3' });
   releaseSlotDispatch('sess-rel-id', SLOT);
   expect(getSlotDispatches()['sess-rel-id:' + SLOT]?.tool_use_id, 'id-less release deletes nothing').toBe('tu-rel-3');
-}, { timeout: 30000 });
+});
 
 test('a refused re-dispatch never frees the claim it collided with', () => {
   clearStateArtifacts();
@@ -954,7 +954,7 @@ test('a refused re-dispatch never frees the claim it collided with', () => {
   const second = spawnSecondDispatch(sessionId, transcript);
   expect(second.status, 'occupied refusal').toBe(2);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'the refused admission left the live claim held').toBe('tu-keep-1');
-}, { timeout: 60000 });
+});
 
 test('evidence of an ended older call cannot replace a newer claim on the slot', () => {
   clearStateArtifacts();
@@ -974,7 +974,7 @@ test('evidence of an ended older call cannot replace a newer claim on the slot',
   }
   expect(message.includes(SLOT), 'refused as occupied: ' + message).toBe(true);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'newer claim survives the stale evidence').toBe('tu-new-2');
-}, { timeout: 30000 });
+});
 
 // The inspection→mutation interleave itself: B holds the state lock inside
 // its mutation while it swaps the claim, so A's inspection read (lock-free)
@@ -1021,7 +1021,7 @@ test('a claim replaced between collision inspection and the mutation refuses as 
   expect(out.includes('occupied'), 'stale evidence refused as occupied: ' + out).toBe(true);
   expect(out.includes('CLAIMED'), 'the colliding call was never admitted: ' + out).toBe(false);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'the swapped-in claim survives').toBe('tu-new-2');
-}, { timeout: 60000 });
+});
 
 // ============================================================================
 // Transcript positions (transcript-positions leaf, criterion 5): a record or
@@ -1051,7 +1051,7 @@ test('a dispatch whose held claim has no valid position refuses the collision na
   const combined = String(second.stderr || '') + String(second.stdout || '');
   expect(combined.includes('reconcile-transcript-positions.ts'), 'refusal names the command: ' + combined).toBe(true);
   expect(getSlotDispatches()[sessionId + ':' + SLOT]?.tool_use_id, 'held claim untouched').toBe('tu-held-unpos');
-}, { timeout: 60000 });
+});
 
 test('a same-key retry over a record with no valid position is refused naming the reconcile command', () => {
   clearStateArtifacts();
@@ -1081,7 +1081,7 @@ test('a same-key retry over a record with no valid position is refused naming th
   const combined = String(retry.stderr || '') + String(retry.stdout || '');
   expect(combined.includes('reconcile-transcript-positions.ts'), 'refusal names the command: ' + combined).toBe(true);
   expect(readState().skill_dispatches![windowKey].tool_use_id, 'unreconciled record kept').toBe('tu-unpos-old');
-}, { timeout: 60000 });
+});
 
 afterAll(() => {
   clearStateArtifacts();

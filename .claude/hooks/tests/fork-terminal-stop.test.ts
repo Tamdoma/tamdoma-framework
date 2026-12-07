@@ -513,7 +513,7 @@ test('p6: auto-mode stops while the child runs or before handback suspend; the s
     expect(getPendingStops()[run.sessionId + ':' + P6_WORKER], 'no held worker stop after completion').toBe(undefined);
     expect(readState().active_declared_output_windows?.[normalizeRepoRelative(run.handoff)], 'window closed only at completion').toBe(undefined);
   });
-}, { timeout: 120000 });
+});
 
 test('p10: a stop while its own background shell runs suspends; the stop after it clears completes', async () => {
   await inTempRoot(async () => {
@@ -532,7 +532,7 @@ test('p10: a stop while its own background shell runs suspends; the stop after i
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'shell-running' && c.id === 'b8d6j46tp'), 'named shell in suspension').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 test('shell-stall: a handed-back stop on a running own shell queues one named notice', async () => {
   await inTempRoot(async () => {
@@ -557,7 +557,7 @@ test('shell-stall: a handed-back stop on a running own shell queues one named no
     expect(completed?.completed_at !== undefined, 'dispatch completed').toBe(true);
     expect(String(completed?.notice_line ?? ''), 'no stale shell notice after completion').not.toContain('b8d6j46tp');
   });
-}, { timeout: 120000 });
+});
 
 test('shell-stall drain: a held handed-back stop on a running own shell queues the notice', async () => {
   await inTempRoot(async () => {
@@ -582,7 +582,7 @@ test('shell-stall drain: a held handed-back stop on a running own shell queues t
     expect(String(dispatch?.notice_line ?? ''), 'notice names the shell id').toContain('b8d6j46tp');
     expect(String(dispatch?.notice_line ?? ''), 'notice names the shell description').toContain('Run a 12-second sleep then echo BG-DONE in background');
   });
-}, { timeout: 120000 });
+});
 
 test('shell-stall: the recorded mid-run stop before handback queues no notice', async () => {
   await inTempRoot(async () => {
@@ -600,7 +600,7 @@ test('shell-stall: the recorded mid-run stop before handback queues no notice', 
     expect(dispatch?.notice_pending ?? false, 'no notice queued').toBe(false);
     expect(dispatch?.notice_line, 'no notice line').toBe(undefined);
   });
-}, { timeout: 120000 });
+});
 
 test('shell-stall drain: a held stop judged before the handback stays silent', async () => {
   await inTempRoot(async () => {
@@ -621,7 +621,7 @@ test('shell-stall drain: a held stop judged before the handback stays silent', a
     expect(dispatch?.notice_pending ?? false, 'no notice for a stop judged before handback').toBe(false);
     expect(dispatch?.notice_line, 'no notice line').toBe(undefined);
   });
-}, { timeout: 120000 });
+});
 
 test('shell-stall drain: a superseded held stop queues no shell notice', async () => {
   await inTempRoot(async () => {
@@ -642,7 +642,7 @@ test('shell-stall drain: a superseded held stop queues no shell notice', async (
     expect(dispatch?.notice_pending ?? false, 'no notice for a superseded held stop').toBe(false);
     expect(dispatch?.notice_line, 'no notice line').toBe(undefined);
   });
-}, { timeout: 120000 });
+});
 
 test('p12: a stop while its background child is mid-run suspends; completion follows the child and grandchild terminal stops', async () => {
   await inTempRoot(async () => {
@@ -673,7 +673,7 @@ test('p12: a stop while its background child is mid-run suspends; completion fol
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === P12_CHILD), 'named child in suspension').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 test('p12-missing-list: a waiting child absent from background_tasks still suspends the parent', async () => {
   await inTempRoot(async () => {
@@ -699,7 +699,7 @@ test('p12-missing-list: a waiting child absent from background_tasks still suspe
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === P12_CHILD), 'child still named from the ledger').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 async function replayP11(sessionId: string, opts: { workerFile?: string; mutate?: ReplayOpts['mutate'] } = {}) {
   const run = seedRun('p11-' + Math.random().toString(36).slice(2, 8), sessionId);
@@ -738,7 +738,7 @@ test('p11 not-offered, default mode: the waiting stop suspends and the final sto
   await inTempRoot(async () => {
     await expectNotOfferedP11(P11_SESSION);
   });
-}, { timeout: 120000 });
+});
 
 test('p11 not-offered, auto mode: permission mode is not an input to the obligation', async () => {
   await inTempRoot(async () => {
@@ -748,7 +748,7 @@ test('p11 not-offered, auto mode: permission mode is not an input to the obligat
         : payload
     });
   });
-}, { timeout: 120000 });
+});
 
 test('p11 drain: the held terminal stop completes on receipt under the recorded default mode', async () => {
   await inTempRoot(async () => {
@@ -789,7 +789,7 @@ test('p11 drain: the held terminal stop completes on receipt under the recorded 
     expect(dispatch?.claimed_at !== undefined, 'held terminal stop claimed on receipt').toBe(true);
     expect(dispatch?.completed_at !== undefined, 'held terminal stop completed on receipt').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 
 // The recorded refusal pair: the worker's own SubagentHandback tool_use and
@@ -841,7 +841,7 @@ test('refusal: the recorded refused SubagentHandback resolves not-offered and th
     const stops = events.filter((e: any) => e.kind === 'stop');
     expect(stops[stops.length - 1]?.offer?.state, 'stop event freezes the refusal resolution').toBe('not-offered');
   });
-}, { timeout: 120000 });
+});
 
 test('refusal: a later advert or call re-offers the handback (synthetic variants)', async () => {
   // The recorded pair alone is the refusal resolution; at base it still
@@ -889,7 +889,7 @@ test('refusal: a later advert or call re-offers the handback (synthetic variants
       expect(stops[stops.length - 1]?.offer?.state, name + ': stop event freezes the re-offer').toBe('offered');
     });
   }
-}, { timeout: 120000 });
+});
 
 test('refusal: an unrelated refused tool result leaves the offer owed (synthetic variant)', async () => {
   await inTempRoot(async () => {
@@ -926,7 +926,7 @@ test('refusal: an unrelated refused tool result leaves the offer owed (synthetic
     const conditions = (held?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'missing-handback'), 'the offer still owes the handback').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 
 test('evidence written after a held stop does not terminalize it (synthetic p11 variant)', async () => {
@@ -968,7 +968,7 @@ test('evidence written after a held stop does not terminalize it (synthetic p11 
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'missing-handback'), 'held suspension moved to the record').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 test('a stop without a readable worker transcript suspends on unknown offer evidence', async () => {
   await inTempRoot(async () => {
@@ -1006,7 +1006,7 @@ test('a stop without a readable worker transcript suspends on unknown offer evid
     expect(conditions.some((c) => c.kind === 'offer-unknown'), 'named unreadable evidence').toBe(true);
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at, 'never completed').toBe(undefined);
   });
-}, { timeout: 120000 });
+});
 
 test('drain: a held waiting stop leaves the record open when its receipt arrives', async () => {
   await inTempRoot(async () => {
@@ -1041,7 +1041,7 @@ test('drain: a held waiting stop leaves the record open when its receipt arrives
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.length > 0, 'suspension moved onto the record').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 test('drain: a held terminal stop completes with the same handback report a live stop would use', async () => {
   await inTempRoot(async () => {
@@ -1075,7 +1075,7 @@ test('drain: a held terminal stop completes with the same handback report a live
     expect(records.length, 'one evidence record from the drain').toBe(1);
     expect(records[0].source, 'drained stop stamps the early-stop source').toBe('early-stop');
   });
-}, { timeout: 120000 });
+});
 
 test('drain: a resumed worker stays open when its start shares the stop timestamp or precedes the hold write', async () => {
   const scenarios: readonly string[] = ['same-millisecond', 'before-hold'];
@@ -1103,7 +1103,7 @@ test('drain: a resumed worker stays open when its start shares the stop timestam
       expect(readEvidenceRecords().length, scenario).toBe(0);
     });
   }
-}, { timeout: 120000 });
+});
 
 test('effort: p6 and p10 unmodified transcripts verify on the handback-result tail with stop_reason null', async () => {
   await inTempRoot(async () => {
@@ -1126,7 +1126,7 @@ test('effort: p6 and p10 unmodified transcripts verify on the handback-result ta
       expect(record.status, c.probe + ' handback tail verifies with null stop_reason').toBe('verified');
     }
   });
-}, { timeout: 30000 });
+});
 
 test('effort: p11 and p12 unmodified transcripts verify on last-message equality', async () => {
   await inTempRoot(async () => {
@@ -1149,7 +1149,7 @@ test('effort: p11 and p12 unmodified transcripts verify on last-message equality
       expect(record.status, c.probe + ' last-message equality verifies').toBe('verified');
     }
   });
-}, { timeout: 30000 });
+});
 
 test('effort: a transcript cut before its last entry stays unverified; a model mismatch still refuses', async () => {
   await inTempRoot(async () => {
@@ -1176,7 +1176,7 @@ test('effort: a transcript cut before its last entry stays unverified; a model m
     }, meta);
     expect(mismatch.status, 'model mismatch still refused').toBe('mismatch');
   });
-}, { timeout: 30000 });
+});
 
 test('halt: a HALT: or status:failed inside the successful handback report blocks the completion with that reason', async () => {
   await inTempRoot(async () => {
@@ -1206,7 +1206,7 @@ test('halt: a HALT: or status:failed inside the successful handback report block
     expect(evidence, 'HALT in the handback report blocks with its reason').toMatch(/HALT: MISSING_INPUT|status: failed/i);
     expect(dispatch?.completed_at !== undefined, 'blocked completion still finalizes').toBe(true);
   });
-}, { timeout: 120000 });
+});
 
 test('late-stop: a worker stop after the record completed changes nothing', async () => {
   await inTempRoot(async () => {
@@ -1233,7 +1233,7 @@ test('late-stop: a worker stop after the record completed changes nothing', asyn
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at, 'completed_at unchanged').toBe(completedAt);
     expect(readEvidenceRecords().length, 'no second evidence record').toBe(evidenceCount);
   });
-}, { timeout: 120000 });
+});
 
 test('withdrawn offer: add-then-remove resolves not-offered and the parent stop counts the child terminal', async () => {
   await inTempRoot(async () => {
@@ -1243,7 +1243,7 @@ test('withdrawn offer: add-then-remove resolves not-offered and the parent stop 
     const file = p11Variant((entries) => entries.splice(2, 0, offerEntry('delta'), offerEntry('remove')));
     await expectNotOfferedP11(P11_SESSION, { workerFile: file });
   });
-}, { timeout: 120000 });
+});
 
 test('withdrawn offer: signal order and attribution in resolveHandbackOffer', async () => {
   await inTempRoot(async () => {
@@ -1303,7 +1303,7 @@ test('withdrawn offer: signal order and attribution in resolveHandbackOffer', as
         'removedNames ' + name + ' changes nothing: offered stands').toBe('offered');
     }
   });
-}, { timeout: 120000 });
+});
 
 test('withdrawn offer: an already-stuck run closes on new child-then-parent stops, never rewriting frozen events', async () => {
   // The pre-fix shape (issue #342): child and parent stops judged suspended
@@ -1433,7 +1433,7 @@ test('withdrawn offer: an already-stuck run closes on new child-then-parent stop
       expect(eventSummary(PARENT).slice(0, parentBefore.length), parentRecovery + ': parent events unchanged').toEqual(parentBefore);
     });
   }
-}, { timeout: 120000 });
+});
 
 afterAll(() => {
   clearStateArtifacts();

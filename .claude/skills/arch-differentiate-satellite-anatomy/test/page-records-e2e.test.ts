@@ -399,7 +399,7 @@ describe('page-records end-to-end (plan C9)', () => {
       else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
       resetRepoRootCache();
     }
-  }, 240000);
+  });
 });
 
 describe('pool-build negatives (plan C9 criterion 4)', () => {

@@ -110,7 +110,7 @@ describe('contact units carry no no-reply part', () => {
     // The thank_you unit splices alongside the contact unit.
     const thankYouSub = subroutineSection(stdout, 'targeted/page-kind-thank_you');
     expect(thankYouSub, 'thank_you subroutine absent from render').not.toBe('');
-  }, 240000);
+  });
 
   // The same unit as a repair item (the shape batch-lane repair emits:
   // verify-network stamps unit_type, batch-lane adds repair.kind/items):

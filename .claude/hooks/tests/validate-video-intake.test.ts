@@ -404,7 +404,7 @@ test('F8: a real retained caption candidate reaches triage and caption drift ref
   const stale = approve('local-business-website', 'recorded_intent');
   expect(stale.status).toBe('invalid-gate');
   expect(stale.message ?? '').toMatch(/retained candidate caption hash mismatch/);
-}, { timeout: 300000 });
+});
 
 test('AC4: image-subtitle and oversize-output holds block identically through triage', () => {
   activateWorkspace('website', 'local-business-website');

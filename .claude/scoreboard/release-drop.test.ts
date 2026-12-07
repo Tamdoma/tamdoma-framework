@@ -56,5 +56,5 @@ describe('release build drops the scoreboard folder', () => {
     // an ordinary framework file survives the strip: the drop is scoped
     const surviving: string = git(clone, ['ls-tree', '--name-only', releaseCommit, '--', '.claude/skills/admin-factory-update/scripts/release-build.ts']);
     expect(surviving).toBe('.claude/skills/admin-factory-update/scripts/release-build.ts');
-  }, 60000);
+  });
 });

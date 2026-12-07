@@ -1705,7 +1705,7 @@ describe('stage 11: fixture site build', () => {
       expect(fs.existsSync(html), 'missing built page: ' + html).toBe(true);
       expect(fs.readFileSync(html, 'utf8').length).toBeGreaterThan(500);
     }
-  }, 300000);
+  });
 
   test('dist publishes through the dist-root-binding record contract', () => {
     const build = spineBuild();
@@ -1719,7 +1719,7 @@ describe('stage 11: fixture site build', () => {
     const result = assertDistRoot(build.project, build.dist);
     expect(result.error, JSON.stringify(result.error)).toBeUndefined();
     expect(result.distRoot).toBe(build.dist);
-  }, 300000);
+  });
 });
 
 describe('stage 12: rendered typed-payload coverage', () => {
@@ -1744,7 +1744,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', ...labels]) {
       expect(matched, 'typed value missing from built HTML: ' + text).toContain(text);
     }
-  }, 300000);
+  });
 
   test('a scalar the page drops turns the spine red', () => {
     const report = spineCoverage(droppedScalarBuild());
@@ -1756,7 +1756,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
       const labels: string[] = statLabels(route.split('/')[2]);
       expect(labels.some((label) => missing.includes(label)), 'missing stat label on ' + route).toBe(true);
     }
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 1): canonical SectionImage metadata
   // (slot, src, alt, source, treatment.*) classed asset — none of it is
@@ -1782,7 +1782,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
       route.paragraphs.filter((paragraph) => paragraph.status !== 'MATCHED').map((paragraph) => paragraph.text));
     expect(report.unclassified).toEqual([]);
     expect(findings.some((text) => /composition|objectFit|aspectRatio/.test(text))).toBe(false);
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 2): a 'Label: body' typed value the
   // producer renders as two elements passes when both pieces are rendered,
@@ -1799,7 +1799,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     }));
     expect(report.status).toBe('pass');
     expect(report.failed_routes).toEqual([]);
-  }, 300000);
+  });
 
   test('synthetic: deleting the label-body body side still fails', () => {
     const report = spineCoverage(spineVariant((project, dist) => {
@@ -1815,7 +1815,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const missing = report.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
     expect(missing.some((text) => text.includes('parts stocked'))).toBe(true);
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 4): a component-specific prop the
   // composition records as shown under a noncanonical name is expected copy
@@ -1859,7 +1859,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const missing = failReport.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
     expect(missing.some((text) => text.includes('Fixture category label'))).toBe(true);
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 5): secondary archetype prose — deleting
   // the rendered body of a nonindexable page fails through the same
@@ -1909,7 +1909,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const failReport = spineCoverage(variant);
     expect(failReport.status).toBe('fail');
     expect(failReport.failed_routes).toContain('/thank-you/');
-  }, 300000);
+  });
 
   // Synthetic variation (criterion 6): a data field outside the copy
   // projection and classed as neither link, asset nor structure is reported
@@ -1924,7 +1924,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.status).toBe('fail');
     const plumbingReport = report.reports.find((route) => route.route === '/services/plumbing/');
     expect(plumbingReport?.unclassified).toContain('slogan');
-  }, 300000);
+  });
 
   test('synthetic: an unknown root object reports its nested unclassified field', () => {
     const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
@@ -1936,7 +1936,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.status).toBe('fail');
     expect(report.unclassified).toContain('unmapped.slogan');
     expect(report.failed_routes).toContain('/services/plumbing/');
-  }, 300000);
+  });
 
   test('synthetic: a shown literal CTA target stays a link rather than visible copy', () => {
     const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
@@ -1951,7 +1951,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
     }));
     expect(report.status).toBe('pass');
     expect(report.reports.flatMap((route) => route.paragraphs).some((paragraph) => paragraph.text === '/contact/')).toBe(false);
-  }, 300000);
+  });
 });
 
 // ---------------------------------------------------------------------------

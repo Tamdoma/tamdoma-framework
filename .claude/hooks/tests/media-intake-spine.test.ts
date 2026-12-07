@@ -113,7 +113,7 @@ describe('media intake spine', () => {
       expect((await sharp(path.join(specRoot, entry.output_path)).metadata()).format).toBe('webp');
     }
     expect(map.entries.find((e) => e.source_path.endsWith('hero/home.jpg'))!.width).toBe(1920);
-  }, { timeout: 120000 });
+  });
 
   test('U5 stage 2: video intake runs a real ffmpeg encode and publishes the map entry', async () => {
     const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-'));
@@ -195,7 +195,7 @@ describe('media intake spine', () => {
     const rejected = await runVideoIntake(specRoot, { judge: (): QualityJudgment => ({ ...degraded, recording: degradedRecording }) });
     expect(rejected.produced).toBe(0);
     expect(rejected.map.holds[0].reason).toContain(degraded.verdict);
-  }, { timeout: 120000 });
+  });
 
   // ---------------------------------------------------------------------
   // Stage 3 (image-slot-assignment, D8+D9): 3a replays the committed audit and
@@ -1077,7 +1077,7 @@ describe('media intake spine', () => {
         expect(pageAssetRefs(html).length, page + ' carries local refs').toBeGreaterThan(0);
         expect(pageRefViolations(html, bundleDir, bundleDir, deliveredPaths), page + ' violations').toEqual([]);
       }
-    }, { timeout: 120000 });
+    });
 
     test('connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation', async () => {
       const { bundleDir, provenanceFiles } = await recordedDelivery();
@@ -1091,7 +1091,7 @@ describe('media intake spine', () => {
       fs.writeFileSync(dest, mutated);
       const violations = pageRefViolations(mutated, bundleDir, bundleDir, verified);
       expect(violations.some((v) => v.includes('assets/photos/does-not-exist.webp'))).toBe(true);
-    }, { timeout: 120000 });
+    });
 
     test('recorded walk: every folder stages under assets/ and no mount log escapes its folder prefix', () => {
       expect(walk.folders.length).toBeGreaterThan(0);
@@ -1251,7 +1251,7 @@ describe('media intake spine', () => {
           }
         }
       }
-    }, { timeout: 120000 });
+    });
   });
 
   // Stage 6 (site publisher, D12 + BF5): the mockup-video recorded delivery
@@ -1464,7 +1464,7 @@ describe('media intake spine', () => {
       } finally {
         fs.rmSync(site, { recursive: true, force: true });
       }
-    }, { timeout: 120000 });
+    });
 
     // reviewed-brand-publish criterion 5: a real assign over a custom
     // composition whose media_path is a brand-assets screenshot produces a
@@ -1516,7 +1516,7 @@ describe('media intake spine', () => {
       } finally {
         fs.rmSync(site, { recursive: true, force: true });
       }
-    }, { timeout: 120000 });
+    });
 
     // check never opens src/data JSON, so the unproven-URL failure comes from
     // the page's own url literal; publish reports no error for data values.
@@ -1539,6 +1539,6 @@ describe('media intake spine', () => {
       } finally {
         fs.rmSync(site, { recursive: true, force: true });
       }
-    }, { timeout: 120000 });
+    });
   });
 });

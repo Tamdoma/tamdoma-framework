@@ -390,7 +390,7 @@ test('t1a-posttool: a completing PostToolUse dispatch executes no gate script an
   expect(String(dispatch?.failure_evidence ?? '') + JSON.stringify(triageProblems()), 'the notice names an executable recovery command').toMatch(/run-verification-gates|recheck-completion|effort-evidence-reconcile/);
   const unknown = triageProblems().filter((problem) => problem.kind === 'unknown');
   expect(unknown.length, 'unrun gates recorded as unknown problems').toBeGreaterThan(0);
-}, { timeout: 120000 });
+});
 
 test('t1b-subagentstop: a worker terminal stop executes no gate script', () => {
   clearStateArtifacts();
@@ -407,7 +407,7 @@ test('t1b-subagentstop: a worker terminal stop executes no gate script', () => {
   expect(markerNames(), 'SubagentStop executed gate scripts: ' + markerNames().join(',')).toEqual([]);
   const boundRuns = gateRuns().filter((gateRun) => gateRun.session === run.sessionId);
   expect(boundRuns.length, 'no attempt-bound GateRun from the stop').toBe(0);
-}, { timeout: 120000 });
+});
 
 test('t1c-taskstop: TaskStop completion executes no gate script', () => {
   clearStateArtifacts();
@@ -421,7 +421,7 @@ test('t1c-taskstop: TaskStop completion executes no gate script', () => {
   });
   expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
   expect(markerNames(), 'TaskStop executed gate scripts').toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('t1d-posttoolfailure: PostToolUseFailure executes no gate script and names recovery', () => {
   clearStateArtifacts();
@@ -439,7 +439,7 @@ test('t1d-posttoolfailure: PostToolUseFailure executes no gate script and names 
   const unknown = triageProblems().filter((problem) => problem.kind === 'unknown');
   expect(unknown.length, 'skipped gates recorded as unknown problems').toBeGreaterThan(0);
   expect(JSON.stringify(unknown), 'unknown problems name an executable recovery command').toMatch(/run-verification-gates|recheck-completion|effort-evidence-reconcile/);
-}, { timeout: 120000 });
+});
 
 test('t1e-inline-admission: a recordless inline completion at admission executes no gate script', () => {
   clearStateArtifacts();
@@ -457,7 +457,7 @@ test('t1e-inline-admission: a recordless inline completion at admission executes
 
   expect(markerNames(), 'admission reconcile executed gate scripts').toEqual([]);
   expect(gateRuns().length, 'no GateRun recorded at admission').toBe(0);
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 2: the runner resolves the live record, executes missing gates
@@ -483,7 +483,7 @@ test('t2-runner: --handoff runs missing gates and stamps the attempt identity', 
     expect(gateRun.opened_at, 'run stamps the record opened_at').toBe(dispatch.opened_at);
     expect(gateRun.outcome?.kind).toBe('passed');
   }
-}, { timeout: 120000 });
+});
 
 test('t2b-runner-refusals: --handoff refuses a missing record and a claimed record', () => {
   clearStateArtifacts();
@@ -501,7 +501,7 @@ test('t2b-runner-refusals: --handoff refuses a missing record and a claimed reco
   expect(`${claimed.stdout}${claimed.stderr}`, 'claimed refusal names recheck').toContain('recheck-completion');
   expect(markerNames(), 'refusals execute nothing').toEqual([]);
   expect(sessionId !== '').toBe(true);
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 3: killed mid-suite, rerun executes only the missing
@@ -530,7 +530,7 @@ test('t3-resume: a runner killed mid-suite reruns only the unrecorded gates', ()
   expect(second.status, 'resumed runner completes the set: ' + second.stderr).toBe(0);
   expect(fs.readFileSync(gateAMark, 'utf8'), 'gate-a did not re-execute').toBe('sentinel');
   expect(gateRuns().map((gateRun) => gateRun.gateId).sort(), 'all three gates recorded').toEqual(['gate-a', 'gate-b', 'gate-kill']);
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 4: consume judges the attempt-bound result set
@@ -550,7 +550,7 @@ test('t4-consume: a failed attempt-bound run derives the finding and blocks', ()
   const record = dispatches()[normalizeRepoRelative(handoff)];
   expect(String(record?.failure_evidence ?? ''), 'failed run blocks as gate failure').toContain('gate-a');
   expect(Object.keys((readState() as Record<string, any>).pending_verification_gates ?? {}).length, 'failed run produces the pending finding').toBeGreaterThan(0);
-}, { timeout: 120000 });
+});
 
 test('t4b-consume-missing: a completion with no attempt-bound runs blocks unrun and names the recheck', () => {
   clearStateArtifacts();
@@ -564,7 +564,7 @@ test('t4b-consume-missing: a completion with no attempt-bound runs blocks unrun 
   const recovery: string = String(record?.failure_evidence ?? '').split('; run ')[1];
   expect(recovery, 'the notice recovery command starts with its executable').toStartWith('bun .claude/hooks/scripts/recheck-completion.ts ');
   expect(markerNames()).toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('t4c-consume-stale: a run whose artifacts drifted becomes unrun', () => {
   clearStateArtifacts();
@@ -585,7 +585,7 @@ test('t4c-consume-stale: a run whose artifacts drifted becomes unrun', () => {
   expect(String(record?.failure_evidence ?? ''), 'the report names the stale verdict').toContain('stale');
   expect(String(record?.failure_evidence ?? ''), 'the report names the bound path that changed').toContain('out/artifact.md');
   expect(triageProblems().filter((problem) => problem.kind === 'unknown' && problem.location.includes('gate-a')).length).toBeGreaterThan(0);
-}, { timeout: 120000 });
+});
 
 test('t4d-close: an unrun gate blocks the phase close through uncoveredRequiredGates', () => {
   clearStateArtifacts();
@@ -601,7 +601,7 @@ test('t4d-close: an unrun gate blocks the phase close through uncoveredRequiredG
   ], { cwd: TEMP_ROOT, encoding: 'utf8', env: env() });
   expect(probe.status, 'probe exit: ' + probe.stderr).toBe(0);
   expect(probe.stdout, 'unrun gate refuses close').toContain('required gate gate-a');
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 5: a run for another attempt is not consumed
@@ -620,7 +620,7 @@ test('t5-foreign-attempt: a run stamped for another attempt leaves the gate unru
   const record = dispatches()[normalizeRepoRelative(handoff)];
   expect(String(record?.failure_evidence ?? ''), 'foreign runs are not consumed').toContain('unrun');
   expect(gateRuns().length, 'the foreign runs survive').toBe(2);
-}, { timeout: 120000 });
+});
 
 test('t5b-own-attempt: after the foreign run the attempt\'s own run completes it', () => {
   clearStateArtifacts();
@@ -634,7 +634,7 @@ test('t5b-own-attempt: after the foreign run the attempt\'s own run completes it
   expect(post.status, describeSpawn(post)).toBe(0);
   const record = dispatches()[normalizeRepoRelative(handoff)];
   expect(record?.failure_evidence, 'the attempt\'s own runs consume').toBeUndefined();
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 6: retiring findings and clearing unknowns happens at consume
@@ -674,7 +674,7 @@ test('t6-retire-at-consume: the executor retires nothing; consume does', () => {
   const after = readState() as Record<string, any>;
   expect(after.pending_verification_gates?.['gate-a::earlier-f'], 'consume retires the covered finding').toBeUndefined();
   expect(after.triage_problems?.[checkerProblemId('gate-a', 'earlier-f', 'direct-mode')]?.retired_at, 'problem retired at consume').toBeDefined();
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 7 + 9: recordless inline recovery and the retained selector
@@ -721,7 +721,7 @@ test('t7-retained: a recordless completion consumes retained-identity runs', () 
   expect(pre.status).toBe(0);
   expect(markerNames(), 'retained runs consumed, no script ran').toEqual([]);
   expect(pendingEntries()[dispatchId], 'entry drained on the retained evidence').toBeUndefined();
-}, { timeout: 120000 });
+});
 
 test('t9-selector: recordless recovery names and accepts the retained selector', () => {
   clearStateArtifacts();
@@ -753,7 +753,7 @@ test('t9-selector: recordless recovery names and accepts the retained selector',
     expect(gateRun.session).toBe(sessionId);
     expect(gateRun.opened_at).toBe(attempt.opened_at);
   }
-}, { timeout: 120000 });
+});
 
 test('t9b-recordless-direct: a never-admitted recordless completion records unrun without advancing a phase', () => {
   clearStateArtifacts();
@@ -767,7 +767,7 @@ test('t9b-recordless-direct: a never-admitted recordless completion records unru
   expect(unknown.length, 'direct-mode recordless completion records missing gates unrun').toBeGreaterThan(0);
   const commits = (readState() as Record<string, any>).step_commits ?? [];
   expect(commits.length, 'no phase progression for a recordless completion').toBe(0);
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion 8: recheck and effort-reconcile execute missing gates themselves
@@ -803,7 +803,7 @@ test('t8a-recheck: a blocked claimed record replays through gates executed by re
     expect(gateRun.outcome?.kind).toBe('passed');
   }
   expect(recheck.status, 'recheck completes after gates: ' + recheck.stdout + recheck.stderr).toBe(0);
-}, { timeout: 120000 });
+});
 
 test('t8b-effort-reconcile: a retained pending entry drains through gates executed by effort-evidence-reconcile', () => {
   clearStateArtifacts();
@@ -825,7 +825,7 @@ test('t8b-effort-reconcile: a retained pending entry drains through gates execut
   }
   expect(reconcile.status, 'reconcile exits 0: ' + reconcile.stderr).toBe(0);
   expect(pendingEntries()[dispatchId], 'entry drained').toBeUndefined();
-}, { timeout: 120000 });
+});
 
 test('F2: direct recordless completion retains an executable selector through recovery', () => {
   clearStateArtifacts();
@@ -849,7 +849,7 @@ test('F2: direct recordless completion retains an executable selector through re
   expect(replay.status, describeSpawn(replay)).toBe(0);
   expect(markerNames()).toEqual([]);
   expect(triageProblems().filter((problem) => problem.kind === 'unknown')).toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('F3: a live runner refuses result writes after its attempt is replaced', async () => {
   clearStateArtifacts();
@@ -881,7 +881,7 @@ test('F3: a live runner refuses result writes after its attempt is replaced', as
   } finally {
     writeGateScripts(PLAIN);
   }
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criteria 1+2 (one-gate-path): a failed current record re-runs in its
@@ -923,7 +923,7 @@ test('t11-rerun: a failed gate re-runs in its attempt and the runner reports it'
   const third = runGateRunner(['--handoff', handoff], { FLAKY_GATE_PASS: '1', FLAKY_GATE2_PASS: '1' });
   expect(third.status, 'all-pass exits 0: ' + third.stdout + third.stderr).toBe(0);
   expect(fs.readFileSync(path.join(MARK_DIR, 'gate-a'), 'utf8'), 'a passed record is not re-executed').toBe('sentinel');
-}, { timeout: 120000 });
+});
 
 test('runner reports every current failure when another gate becomes unrecorded', () => {
   clearStateArtifacts();
@@ -951,7 +951,7 @@ test('runner reports every current failure when another gate becomes unrecorded'
   expect(run.stdout).toContain('gates still unrecorded for this attempt: page-map');
   expect(run.stdout).toContain('metadata-boundary: ' + metadataOutput);
   expect(run.stdout).toContain('another-gate: gate failed hard');
-}, { timeout: 120000 });
+});
 
 test('metadata gate checks added page data after a same-attempt no-subject pass', () => {
   clearStateArtifacts();
@@ -996,7 +996,7 @@ test('metadata gate checks added page data after a same-attempt no-subject pass'
   const edited = runGateRunner(args);
   expect(edited.status, edited.stdout + edited.stderr).toBe(1);
   expect(edited.stdout).toContain('Handoff Notes');
-}, { timeout: 120000 });
+});
 
 test('F1: real analytics gate results expire when its non-unit inputs change', () => {
   clearStateArtifacts();
@@ -1031,7 +1031,7 @@ test('F1: real analytics gate results expire when its non-unit inputs change', (
     cwd: SOURCE_ROOT, env: { ...process.env, ...env({ CLAUDE_PROJECT_DIR: SOURCE_ROOT }) }, encoding: 'utf8'
   });
   expect(probe.status, probe.stdout + probe.stderr).toBe(0);
-}, { timeout: 120000 });
+});
 
 // ============================================================================
 // Criterion: a run no gate binds prints the true line, never "gates recorded"
@@ -1050,7 +1050,7 @@ test('t10a-unbound-route: a dispatch route no gate binds prints the route line a
   expect(run.stdout).toContain('no gate binds route apply-change for ' + ROUTED + '; nothing verified by this run');
   expect(run.stdout, 'the false success is gone').not.toContain('gates recorded');
   expect(markerNames(), 'no gate ran').toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('t10b-unbound-phase: a phase-bound registry with no match prints the phase line and exits 0', () => {
   clearStateArtifacts();
@@ -1063,7 +1063,7 @@ test('t10b-unbound-phase: a phase-bound registry with no match prints the phase 
   expect(run.stdout).toContain('no gate binds phase build for ' + PLAIN + '; nothing verified by this run');
   expect(run.stdout).not.toContain('gates recorded');
   expect(markerNames(), 'no gate ran').toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('t10c-no-registry: a skill with no verification-gates.json prints the registry line and exits 0', () => {
   clearStateArtifacts();
@@ -1075,7 +1075,7 @@ test('t10c-no-registry: a skill with no verification-gates.json prints the regis
   expect(run.status, 'no registry exits 0: ' + describeSpawn(run)).toBe(0);
   expect(run.stdout).toContain('no gate registry for ' + BARE + '; nothing verified by this run');
   expect(run.stdout).not.toContain('gates recorded');
-}, { timeout: 120000 });
+});
 
 test('t10d-already-recorded: a bound route whose gates hold current records keeps the recorded line', () => {
   clearStateArtifacts();
@@ -1091,7 +1091,7 @@ test('t10d-already-recorded: a bound route whose gates hold current records keep
   expect(run.stdout, 'recorded gates do not re-execute').not.toContain('; executed:');
   expect(run.stdout).not.toContain('nothing verified');
   expect(markerNames(), 'no gate re-ran').toEqual([]);
-}, { timeout: 120000 });
+});
 
 afterAll(() => {
   clearStateArtifacts();

@@ -1392,7 +1392,7 @@ describe('predeploy topic stock refresh', () => {
     expect(ledgerAfter.config_hash, 'config hash unchanged').toBe(ledgerBefore.config_hash);
     expect(SITE_IDS.map((siteId) => sitemapOf(siteId).seed), 'site seeds unchanged').toEqual(seedsBefore);
     expect(ledgerAfter.sites.map((site) => [site.site_id, site.domain]), 'domains unchanged').toEqual(ledgerBefore.sites.map((site) => [site.site_id, site.domain]));
-  }, { timeout: 300000 });
+  });
 
   test('stock c1: a planned network paused before content-prep (no editorial direction) previews the replan with each changed site\'s whole sitemap as content redo', async () => {
     await stagePlannedNetwork();
@@ -1418,7 +1418,7 @@ describe('predeploy topic stock refresh', () => {
       const slugs = paths.map((path) => path.replace(new RegExp('^' + siteId + '/04-content/pages/'), '').replace(/\.md$/, '')).sort();
       expect(slugs, siteId + ': nothing is finished, so the whole sitemap emits').toEqual(sitemapOf(siteId).pages.map((page) => page.slug).sort());
     }
-  }, { timeout: 300000 });
+  });
 
   test('stock c2: a repeat prospective run gives byte-identical pool and ownership files, and a different value for an existing id keeps the existing value', async () => {
     await stagePlannedNetwork();
@@ -1448,7 +1448,7 @@ describe('predeploy topic stock refresh', () => {
     expect(ownedConflict.code, 'the owned build with a conflicting addition passes: ' + ownedConflict.stderr).toBe(0);
     expect(treeBytes(join(net00, 'pools')), 'the existing values stay in place').toEqual(frozen);
     expect(readJson<{ records: Array<{ title: string }> }>(join(net00, 'pools', 'page-records.json')).records[0].title).toBe(records[0].title);
-  }, { timeout: 300000 });
+  });
 
   async function liveCitationsOnly(makeLive: () => Promise<void>): Promise<void> {
     await stagePlannedNetwork();
@@ -1481,7 +1481,7 @@ describe('predeploy topic stock refresh', () => {
         }]
       }));
     });
-  }, { timeout: 300000 });
+  });
 
   test('stock c3: with an unresolved deploy attempt, --pages plan research stays citations-only with no ownership record', async () => {
     await liveCitationsOnly(async () => {
@@ -1489,7 +1489,7 @@ describe('predeploy topic stock refresh', () => {
       mkdirSync(join(artifactRoot, 'site-2', '09-deploy'), { recursive: true });
       writeFileSync(pending, JSON.stringify({ site_id: 'site-2' }) + '\n');
     });
-  }, { timeout: 300000 });
+  });
 
   test('stock c5: merged stock that cannot fill a site\'s prospective draw refuses POOL_DRAWS_FAILED and writes no pool file or ownership', async () => {
     await stagePlannedNetwork();
@@ -1519,7 +1519,7 @@ describe('predeploy topic stock refresh', () => {
     expect(refused.stderr).toMatch(/site-3: \S+.* page_kind article need \d+ have \d+/);
     expect(treeBytes(net00), 'every pool file, citations and the ownership record stay byte-identical').toEqual(netBefore);
     expect(existsSync(OWNERSHIP_PATH), 'no ownership record is frozen').toBe(false);
-  }, { timeout: 300000 });
+  });
 });
 
 // provider-site-citations criteria 2 and 3 at the recorded network: --check
@@ -1663,7 +1663,7 @@ describe('provider-site-citations recorded repair', () => {
 
       const second = await checkPools(route);
       expect(second.stderr + second.stdout, 'the recheck no longer names the url').not.toContain(POISON_URL);
-    }, { timeout: 300000 });
+    });
 
     test(`criterion 2 (${route} route): the printed rebuild removes a frozen provider-site citation with no new citations`, async () => {
       await stageRecordedNetwork();
@@ -1683,7 +1683,7 @@ describe('provider-site-citations recorded repair', () => {
 
       const second: CliResult = await checkPools(route);
       expect(second.stderr + second.stdout).not.toContain(POISON_URL);
-    }, { timeout: 300000 });
+    });
   }
 
   test('criterion 3: a recorded-network append without providers.json halts naming the file', async () => {
@@ -1693,5 +1693,5 @@ describe('provider-site-citations recorded repair', () => {
     const rebuilt = await runRebuild(['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00]);
     expect(rebuilt.code).toBe(1);
     expect(rebuilt.stderr).toContain('providers.json');
-  }, { timeout: 300000 });
+  });
 });

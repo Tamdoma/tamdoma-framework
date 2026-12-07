@@ -203,7 +203,7 @@ describe('video-intake recordings', () => {
         readJson<{ reasons: string[] }>(path.join(RECORDINGS, 'quality-acceptable', 'verdict.json')).reasons
       );
       expect(fs.existsSync(path.join(specRoot, entry.output_path))).toBe(true);
-    }, { timeout: 300000 });
+    });
 
     test('quality-degraded verdict holds the use and no output remains', async () => {
       const specRoot = makeSpecRoot();
@@ -219,6 +219,6 @@ describe('video-intake recordings', () => {
       expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([
         hold!.candidate!.output_path.slice(MANAGED_VIDEOS_REL.length + 1)
       ]);
-    }, { timeout: 300000 });
+    });
   });
 });

@@ -219,7 +219,7 @@ describe('criterion 2: recording while the state lock is held', () => {
         locker.kill('SIGKILL');
       }
     });
-  }, 90000);
+  });
 
   test('F9: the append lock loads the platform C library, libSystem on Darwin', () => {
     // B check.review round 4 F9 (#865): an unconditional libc.so.6 open
@@ -255,7 +255,7 @@ describe('criterion 2: recording while the state lock is held', () => {
     expect(r.status, `stop exited ${r.status}: ${r.stderr}`).toBe(0);
     const events = factNames(path.join(ledgerAgentDir('sess-f7', 'w1'), 'events')).filter((n) => /^\d+\.json$/.test(n));
     expect(events).toEqual(['00000000.json']);
-  }, 30000);
+  });
 });
 
 // ============================================================================
@@ -334,7 +334,7 @@ describe('criterion 3: concurrent recorders', () => {
       expect([...ownAts].sort((a, b) => a - b)).toEqual(ownAts);
       expect(ownAts.every((a, i) => a === 100000000000 + w * 1000 + i)).toBe(true);
     }
-  }, 120000);
+  });
 
   test('a malformed fact file fails the read; a silent reader cannot hide it', () => {
     convertForTest();
@@ -619,7 +619,7 @@ describe('criterion 5: session cleanup', () => {
     } finally {
       locker.kill('SIGKILL');
     }
-  }, 30000);
+  });
 
   test('two cleanups started at once: one claims, one skips; a republished fact survives the sweep', async () => {
     const mod = ledger();
@@ -659,7 +659,7 @@ describe('criterion 5: session cleanup', () => {
     const readd = readLedgerForTest('sess-readd', 'a');
     expect(readd?.events.map((e) => e.at), 'the fact published after the listing survived')
       .toEqual([now - HOUR - 1000, now]);
-  }, 60000);
+  });
 });
 
 // ============================================================================

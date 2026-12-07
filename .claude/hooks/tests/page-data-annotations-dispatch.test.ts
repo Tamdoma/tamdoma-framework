@@ -626,7 +626,7 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
   }
   const verdict = verifyEditEvidence(proof!.editEvidence!, located, observed);
   expect(verdict).toEqual({ ok: true });
-}, 300000);
+});
 
 test('local-business-website binds the producer inputs on site-client-review (B F5)', () => {
   const blueprint: string = fs.readFileSync(

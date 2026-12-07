@@ -418,7 +418,7 @@ test('a stop for a session with no dispatches does not throw and leaves no dispa
   } finally {
     resetRepoRootCache();
   }
-}, { timeout: 30000 });
+});
 
 test('a stop payload missing session or agent id is a noop and writes nothing', async () => {
   await inTempRoot(async () => {
@@ -428,7 +428,7 @@ test('a stop payload missing session or agent id is a noop and writes nothing', 
     expect(getPendingStops()).toEqual({});
     expect(getDispatches()).toEqual({});
   });
-}, { timeout: 30000 });
+});
 
 test('2b: SubagentStop closes its own window, sibling stays open', async () => {
   await inTempRoot(async () => {
@@ -466,7 +466,7 @@ test('2b: SubagentStop closes its own window, sibling stays open', async () => {
     expect(live?.claimed_at, 'sibling dispatch unclaimed').toBe(undefined);
     expectProgressed(first.handoff);
   });
-}, { timeout: 30000 });
+});
 
 test('2d: duplicated SubagentStop is a no-op', async () => {
   await inTempRoot(async () => {
@@ -489,7 +489,7 @@ test('2d: duplicated SubagentStop is a no-op', async () => {
     expect(stepCommits(), 'no second progression').toEqual(commitsAfterFirst);
     expect(windowOpen(run.handoff), 'window stays closed').toBe(false);
   });
-}, { timeout: 30000 });
+});
 
 test('2e: unknown agent stop held and prunes after TTL', async () => {
   await inTempRoot(async () => {
@@ -511,7 +511,7 @@ test('2e: unknown agent stop held and prunes after TTL', async () => {
     expect(sweep, 'sweep stop outcome').toBe('held');
     expect(getPendingStops()[run.sessionId + ':ghost'], 'expired held stop pruned').toBe(undefined);
   });
-}, { timeout: 30000 });
+});
 
 test('2f: stop with no log is non-success', async () => {
   await inTempRoot(async () => {
@@ -530,7 +530,7 @@ test('2f: stop with no log is non-success', async () => {
     expect(dispatch?.failure_evidence, 'returned-without-log run records non-success evidence').toMatch(/^NO_LOG: returned without its log/);
     expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
   });
-}, { timeout: 30000 });
+});
 
 test('2g: residue log plus HALT evidence vetoes progression', async () => {
   await inTempRoot(async () => {
@@ -551,7 +551,7 @@ test('2g: residue log plus HALT evidence vetoes progression', async () => {
     const noGrowth = stepCommits().length === commitsBefore.length;
     expect(halted || noGrowth, 'veto sets pending_halt or skips progression').toBe(true);
   });
-}, { timeout: 30000 });
+});
 
 test('delivery-a: persisted first prompt records failure and skips progression', async () => {
   await inTempRoot(async () => {
@@ -579,7 +579,7 @@ test('delivery-a: persisted first prompt records failure and skips progression',
     expect(windowOpen(run.handoff), 'failed delivery still closes the window').toBe(false);
     expect(stepCommits(), 'failed delivery does not progress').toEqual([]);
   });
-}, { timeout: 30000 });
+});
 
 
 // unreadable offer evidence suspends even after a delivered handback
@@ -644,7 +644,7 @@ test('delivery-a: persisted first prompt records failure and skips progression',
         expect(stepCommits()).toEqual([]);
         expect(readState().deferred_progressions?.[run.dispatchId]).toBeUndefined();
       });
-    }, { timeout: 30000 });
+    });
   }
 }
 
@@ -720,7 +720,7 @@ test('delivery-checkpoint: forked completion with the recorded host reminder arm
     expect(String(dispatch?.failure_evidence ?? ''), 'no context-delivery failure evidence').not.toMatch(/^context-delivery/);
     expect(windowOpen(handoff), 'window closed').toBe(false);
   });
-}, { timeout: 30000 });
+});
 
 test('effort-a: verified fork records verified evidence and releases the slot', async () => {
   await inTempRoot(async () => {
@@ -754,7 +754,7 @@ test('effort-a: verified fork records verified evidence and releases the slot', 
     expect(getEffortFailures(), 'verified fork writes no failure').toEqual({});
     expectProgressed(run.handoff);
   });
-}, { timeout: 30000 });
+});
 
 test('effort-b: multi-block verified fork records one verified record', async () => {
   await inTempRoot(async () => {
@@ -781,7 +781,7 @@ test('effort-b: multi-block verified fork records one verified record', async ()
     expectSlotReleased(run);
     expectProgressed(run.handoff);
   });
-}, { timeout: 30000 });
+});
 
 test('effort-c: effort mismatch records mismatch, writes failure, defers the progression and releases the slot', async () => {
   await inTempRoot(async () => {
@@ -814,7 +814,7 @@ test('effort-c: effort mismatch records mismatch, writes failure, defers the pro
     expectSlotReleased(run);
     expect(stepCommits(), 'mismatch does not progress').toEqual(commitsBefore);
   });
-}, { timeout: 30000 });
+});
 
 test('effort-d: empty fork transcript resolves not-offered and completes unverified without deferred progression', async () => {
   await inTempRoot(async () => {
@@ -849,7 +849,7 @@ test('effort-d: empty fork transcript resolves not-offered and completes unverif
     expectSlotReleased(run);
     expect(stepCommits(), 'unverified does not progress').toEqual(commitsBefore);
   });
-}, { timeout: 30000 });
+});
 
 test('repair B-F2: a known not-offered stop waits for its closing transcript entry', async () => {
   await inTempRoot(async () => {
@@ -881,7 +881,7 @@ test('repair B-F2: a known not-offered stop waits for its closing transcript ent
     expect(getDeferredProgressions()[run.dispatchId]).toBeUndefined();
     expectSlotReleased(run);
   });
-}, { timeout: 30000 });
+});
 
 test('effort-e: lagging fork transcript records unverified after the wait', async () => {
   await inTempRoot(async () => {
@@ -909,7 +909,7 @@ test('effort-e: lagging fork transcript records unverified after the wait', asyn
     expectSlotReleased(run);
     expect(stepCommits(), 'lagging transcript does not progress').toEqual(commitsBefore);
   });
-}, { timeout: 60000 });
+});
 
 test('effort-f: killed worker with no log still records evidence and releases the slot', async () => {
   await inTempRoot(async () => {
@@ -938,7 +938,7 @@ test('effort-f: killed worker with no log still records evidence and releases th
     expectSlotReleased(run);
     expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
   });
-}, { timeout: 30000 });
+});
 
 
 // A forked positional dispatch record carries no admission window: the
@@ -986,7 +986,7 @@ test('effort-k: forked positional dispatch records guarded verified evidence', a
     expect(records[0].agent_id).toBe(agentId);
     expect(getEffortFailures(), 'verified positional fork writes no failure').toEqual({});
   });
-}, { timeout: 30000 });
+});
 
 test('effort-l: forked positional dispatch with wrong effort records mismatch and a failure', async () => {
   await inTempRoot(async () => {
@@ -1016,7 +1016,7 @@ test('effort-l: forked positional dispatch with wrong effort records mismatch an
     expect(records[0].dispatch_id).toBe(dispatchId);
     expect(getEffortFailures()[dispatchId]?.status, 'mismatch writes an effort failure').toBe('mismatch');
   });
-}, { timeout: 30000 });
+});
 
 test('effort-m: sequential forked positional dispatches with identical args each record evidence', async () => {
   await inTempRoot(async () => {
@@ -1053,7 +1053,7 @@ test('effort-m: sequential forked positional dispatches with identical args each
     expect(records[1].dispatch_id, 'second dispatch ids by its tool_use_id').toBe(sessionId + ':tu-pos-seq-2');
     expect(getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)]?.completed_at !== undefined, 'second dispatch completed').toBe(true);
   });
-}, { timeout: 30000 });
+});
 
 test('effort-n: positional fork mismatch records the skill name and a re-run is allowed', async () => {
   await inTempRoot(async () => {
@@ -1107,7 +1107,7 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
     expect(records[1].dispatch_id).toBe(sessionId + ':tu-pos-rerun-2');
     expect(getEffortFailures(), 'verified re-run clears the mismatch failure').toEqual({});
   });
-}, { timeout: 30000 });
+});
 
 afterAll(() => {
   clearStateArtifacts();

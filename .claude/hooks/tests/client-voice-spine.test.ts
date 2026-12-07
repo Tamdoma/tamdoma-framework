@@ -432,13 +432,13 @@ describe('stage 1: research write gate', () => {
     } finally {
       closeDeclaredOutputWindow(normalizeRepoRelative(RESEARCH_HANDOFF_PATH));
     }
-  }, { timeout: 60000 });
+  });
 
   test('stage 1 research: dispatch listing a path outside produces is refused', () => {
     const dispatch = dispatchResearch([VOICE_PATH]);
     expect(dispatch.exitCode, 'undeclared dispatch exit').toBe(2);
     expect((dispatch.stdout + '\n' + dispatch.stderr).includes('handoff-business-path-undeclared'), 'undeclared code').toBe(true);
-  }, { timeout: 60000 });
+  });
 
   afterAll(() => {
     resetWorkspaceCache();
@@ -1313,7 +1313,7 @@ describe('stage 3: prep', () => {
       } finally {
         process.chdir(origCwd);
       }
-    }, { timeout: 60000 });
+    });
   });
 
   // Replays sports-injury from the rewrite recording under
@@ -2091,7 +2091,7 @@ describe('stage 5: review', () => {
       if (lane !== 'satellite') {
         test('(h) ' + LANE_CHECKS[lane].label, () => {
           LANE_CHECKS[lane].run();
-        }, { timeout: 120000 });
+        });
       }
 
       // topic-facts-writing criterion 4: the reviewed satellite copy keeps its
@@ -2168,7 +2168,7 @@ describe('stage 6: verify', () => {
     const result: RunResult = runScript(root, CHECK_WRITING_PAGES, [gate]);
     expect(result.code, result.stderr + result.stdout).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({ findings: [] });
-  }, { timeout: 60000 });
+  });
 
   test('(b) each render-ready prefix planted in one heading is exactly one authoring-label-leak on that page', () => {
     expect(LABEL_PREFIXES.length).toBeGreaterThan(0);
@@ -2186,7 +2186,7 @@ describe('stage 6: verify', () => {
       const findings: WritingFinding[] = (JSON.parse(result.stdout) as { findings: WritingFinding[] }).findings;
       expect(findings, prefix).toEqual([expect.objectContaining({ page: unit.path, check: 'authoring-label-leak' })]);
     }
-  }, { timeout: 120000 });
+  });
 
   test('(c) the recorded content-writing-verify ran check-writing-pages.ts clean and reports PASS at its tier', () => {
     for (const name of ['session.json', 'transcript-child.jsonl', 'return.txt']) verifyRecorded('01-verify', name);
@@ -2413,7 +2413,7 @@ describe('ecommerce product lane (replayed)', () => {
           } finally {
             process.chdir(origCwd);
           }
-        }, { timeout: 60000 });
+        });
 
         test('real batch-lane sync on the recorded page tree and outcome store reproduces the store statuses', () => {
           const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-ecom-sync-');

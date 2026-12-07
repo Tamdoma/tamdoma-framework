@@ -646,7 +646,7 @@ test('criterion 1: all three replay routes complete a suspended attempt whose pr
       expect(dispatch?.completion_outcome, route + ': completion passed').toBe('passed');
     });
   }
-}, { timeout: 120000 });
+});
 
 test('criterion 6: a not-offered child ending on an end_turn reply recovers as final-reply', async () => {
   await inTempRoot(async () => {
@@ -664,7 +664,7 @@ test('criterion 6: a not-offered child ending on an end_turn reply recovers as f
     expect(proofs[0].terminal, 'the reply shape is recorded').toBe('final-reply');
     expect(proofs[0].handback_timestamp, 'the accepted terminal entry stamp').toBe(CHILD_OK_TS);
   });
-}, { timeout: 120000 });
+});
 
 test('criterion 7: offered children with an earlier successful handback recover on their end_turn reply', async () => {
   await inTempRoot(async () => {
@@ -683,7 +683,7 @@ test('criterion 7: offered children with an earlier successful handback recover 
     expect(proofs.find((p) => p.agent_id === CHILD)?.handback_timestamp, 'the reply stamp, not the handback stamp').toBe(CHILD_OK_TS);
     expect(proofs.find((p) => p.agent_id === CHILD2)?.handback_timestamp, 'the reply stamp, not the handback stamp').toBe('2026-10-20T10:00:01.000Z');
   });
-}, { timeout: 120000 });
+});
 
 test('ended-c1: a retained child whose transcript ends on a harness-ended reply completes as failed-terminal', async () => {
   for (const route of ['suspended', 'deferred', 'fork'] as const) {
@@ -706,7 +706,7 @@ test('ended-c1: a retained child whose transcript ends on a harness-ended reply 
       expect(proofs[0].handback_timestamp, route + ': the ended entry stamp').toBe(CHILD_OK_TS);
     });
   }
-}, { timeout: 180000 });
+});
 
 test('ended-c2: an absent child with the same harness-ended transcript completes', async () => {
   await inTempRoot(async () => {
@@ -721,7 +721,7 @@ test('ended-c2: an absent child with the same harness-ended transcript completes
     expect(proofs[0].agent_id).toBe(CHILD);
     expect(proofs[0].terminal, 'the ended shape records a failed child').toBe('failed-terminal');
   });
-}, { timeout: 120000 });
+});
 
 test('ended-c3: excluded endings and a late stamp still block, retained and absent', async () => {
   const refusalShape = 'does not end on a successful handback, an end_turn reply or a harness-ended reply';
@@ -756,7 +756,7 @@ test('ended-c3: excluded endings and a late stamp still block, retained and abse
     });
   }
   expect(failures, 'every excluded ending or stale stamp blocks').toEqual([]);
-}, { timeout: 240000 });
+});
 
 test('ended-c5: a recorded start after the offered transcript ending keeps the child blocking', async () => {
   const resumedAt = Date.parse(CHILD_OK_TS) + 1000;
@@ -777,7 +777,7 @@ test('ended-c5: a recorded start after the offered transcript ending keeps the c
       }
     });
   }
-}, { timeout: 120000 });
+});
 
 test('ended-c4: a retained offered child ending on end_turn with no successful handback still blocks', async () => {
   await inTempRoot(async () => {
@@ -792,7 +792,7 @@ test('ended-c4: a retained offered child ending on end_turn with no successful h
     expect(out, 'the missing-handback reason survives on retained children').toContain('was offered and has no successful handback');
     expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
   });
-}, { timeout: 120000 });
+});
 
 test('shell-c1: an ended child whose open Bash launch is absent from the snapshot completes failed-terminal', async () => {
   await inTempRoot(async () => {
@@ -815,7 +815,7 @@ test('shell-c1: an ended child whose open Bash launch is absent from the snapsho
     const sha = crypto.createHash('sha256').update(fs.readFileSync(seeded.childTranscriptPath)).digest('hex');
     expect(proofs[0].transcript_sha256, 'sha256 of the transcript content').toBe(sha);
   });
-}, { timeout: 120000 });
+});
 
 test('shell-c2: the launch stays blocking when the snapshot lists its id, is absent, or recorded no id', async () => {
   const cases: Array<{ label: string; variant: ChildVariant['kind']; tasks?: Array<Record<string, unknown>>; expect: string }> = [
@@ -847,7 +847,7 @@ test('shell-c2: the launch stays blocking when the snapshot lists its id, is abs
     });
   }
   expect(failures, 'every listed-id, absent-snapshot and unrecorded-id row blocks').toEqual([]);
-}, { timeout: 240000 });
+});
 
 test('shell-c3: an ended child with an open Agent launch stays blocking', async () => {
   await inTempRoot(async () => {
@@ -863,7 +863,7 @@ test('shell-c3: an ended child with an open Agent launch stays blocking', async 
     expect(out, 'names the agent launch').toContain('Agent child');
     expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
   });
-}, { timeout: 120000 });
+});
 
 test('criterion 3: a retained child whose transcript ending predates its recorded start still blocks', async () => {
   await inTempRoot(async () => {
@@ -894,7 +894,7 @@ test('criterion 3: a retained child whose transcript ending predates its recorde
     expect(out, 'the pruned child was proven, not refused').not.toContain(CHILD2);
     expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
   });
-}, { timeout: 120000 });
+});
 
 test('criterion 4: existing refusals hold on the re-judge path', async () => {
   const cases: Array<{
@@ -950,7 +950,7 @@ test('criterion 4: existing refusals hold on the re-judge path', async () => {
       });
     }
   }
-}, { timeout: 240000 });
+});
 
 test('criterion 5: recovery writes no ledger entry or event and the evidence record carries the child proof', async () => {
   await inTempRoot(async () => {
@@ -977,7 +977,7 @@ test('criterion 5: recovery writes no ledger entry or event and the evidence rec
     expect(proof[0].transcript_sha256, 'sha256 of the transcript content').toBe(sha);
     expect(proof[0].handback_timestamp).toBe(CHILD_OK_TS);
   });
-}, { timeout: 120000 });
+});
 
 test('trailer-c1: a child transcript ending on its handback plus hook trailers completes the dispatch', async () => {
   for (const route of ['suspended', 'deferred'] as const) {
@@ -1000,7 +1000,7 @@ test('trailer-c1: a child transcript ending on its handback plus hook trailers c
       expect(proofs[0].handback_timestamp, route + ': the handback stamp, not a trailer stamp').toBe(CHILD_OK_TS);
     });
   }
-}, { timeout: 180000 });
+});
 
 test('trailer-c2: a last message entry that is a tool_use still refuses behind hook trailers', async () => {
   for (const route of ['suspended', 'deferred'] as const) {
@@ -1017,7 +1017,7 @@ test('trailer-c2: a last message entry that is a tool_use still refuses behind h
       expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, route + ': not completed').toBeUndefined();
     });
   }
-}, { timeout: 180000 });
+});
 
 test('trailer-c3: a non-hook trailing entry still decides the terminal judgment', async () => {
   const cases: Array<{ label: string; variant: ChildVariant['kind'] }> = [
@@ -1038,7 +1038,7 @@ test('trailer-c3: a non-hook trailing entry still decides the terminal judgment'
       expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, c.label + ': not completed').toBeUndefined();
     });
   }
-}, { timeout: 180000 });
+});
 
 afterAll(() => {
   clearStateArtifacts();

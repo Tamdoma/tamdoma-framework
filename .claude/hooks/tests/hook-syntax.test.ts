@@ -245,7 +245,7 @@ for (const hookFile of CRITICAL_HOOKS) {
       .filter(({ result }) => !result.passed && !result.skipped)
       .map(({ name, result }) => `${name}: ${result.error}`);
     expect(failures, `${hookFile} failures`).toEqual([]);
-  }, { timeout: 120000 });
+  });
 }
 
 test('settings.json configured hook scripts resolve', () => {

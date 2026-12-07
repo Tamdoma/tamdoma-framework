@@ -616,7 +616,7 @@ test('concurrent writers produce valid JSON state', async () => {
       });
       const timer = setTimeout(() => {
         child.kill('SIGKILL');
-      }, 25000);
+      });
       let stdout = '';
       child.stdout.on('data', (data: Buffer) => { stdout += data.toString(); });
       child.stderr.on('data', (data: Buffer) => { stdout += data.toString(); });
@@ -646,7 +646,7 @@ test('concurrent writers produce valid JSON state', async () => {
     finalState.writer === 'writer-A' || finalState.writer === 'writer-B',
     `State writer should be A or B, got: ${finalState.writer}`
   ).toBe(true);
-}, 30000);
+});
 
 // Test 4: writeHookState removes a stale lock and persists
 test('writeHookState clears a stale lock and writes', () => {
@@ -683,7 +683,7 @@ test('concurrent locked mutations preserve both fields', async () => {
         env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec') },
         stdio: ['ignore', 'pipe', 'pipe']
       });
-      const timer = setTimeout(() => { child.kill('SIGKILL'); }, 25000);
+      const timer = setTimeout(() => { child.kill('SIGKILL'); });
       let stdout = '';
       let readyFired = false;
       const onData = (data: Buffer): void => {
@@ -725,7 +725,7 @@ test('concurrent locked mutations preserve both fields', async () => {
   } finally {
     cleanLock();
   }
-}, 30000);
+});
 });
 
 

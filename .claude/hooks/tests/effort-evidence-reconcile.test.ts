@@ -55,7 +55,7 @@ function test(name: string, fn: () => void): void {
     } finally {
       resetHookState();
     }
-  }, { timeout: 120000 });
+  });
 }
 
 function writeFile(relativePath: string, content: string): void {

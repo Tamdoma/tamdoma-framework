@@ -381,6 +381,6 @@ describe('editorial identity end-to-end', () => {
     }
 
     process.stdout.write('E2E_TEMP_ROOT ' + net.root + '\n');
-  }, 240000);
+  });
 
 });

@@ -120,7 +120,7 @@ test('admission creates outputs.scratch_dir for the dispatched batch handoff', (
   expect(result.status, 'admission exit: stderr=' + result.stderr).toBe(0);
   expect(fs.existsSync(scratchDir), 'scratch folder exists after admission').toBe(true);
   expect(fs.statSync(scratchDir).isDirectory()).toBe(true);
-}, { timeout: 120000 });
+});
 
 test('admission refuses a scratch ancestor redirected outside the repository', () => {
   resetFixture();
@@ -164,4 +164,4 @@ test('a forked caller Bash write under the batch scratch folder passes the bash 
   expect(result.status, 'bash hook exit: stderr=' + result.stderr + ' stdout=' + result.stdout).toBe(0);
   expect(spawnSync('bash', ['-c', command], { cwd: tempRoot, env: hookEnv() }).status).toBe(0);
   expect(fs.readFileSync(target, 'utf8')).toBe('x');
-}, { timeout: 120000 });
+});

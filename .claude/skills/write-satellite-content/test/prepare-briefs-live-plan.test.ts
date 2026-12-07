@@ -186,7 +186,7 @@ describe('prepare-briefs against live plan output', () => {
         }
       }
     }
-  }, 240000);
+  });
 });
 
 // ---------- U5/D6c: prep/verify allowlist equality ----------

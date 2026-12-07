@@ -383,7 +383,7 @@ test('c1-receipt-first: a bound handed-back worker completes at its live stop wh
     expect(proofs[0].terminal, 'the ended shape records a failed child').toBe('failed-terminal');
     expect(proofs[0].transcript_path).toBe(seeded.childTranscriptPath);
   });
-}, { timeout: 60000 });
+});
 
 test('c1-stop-first: a held suspended stop drains through the receipt and completes with the child proof', async () => {
   await inTempRoot(async () => {
@@ -403,7 +403,7 @@ test('c1-stop-first: a held suspended stop drains through the receipt and comple
     expect(proofs[0].agent_id).toBe(CHILD);
     expect(proofs[0].terminal, 'the ended shape records a failed child').toBe('failed-terminal');
   });
-}, { timeout: 60000 });
+});
 
 test('c2-notice: a child the transcript cannot prove ended stays suspended and queues one notice', async () => {
   await inTempRoot(async () => {
@@ -419,7 +419,7 @@ test('c2-notice: a child the transcript cannot prove ended stays suspended and q
     expect(line, 'notice names the replay command').toContain('recheck-completion.ts --step');
     expect(line, 'replay names this attempt').toContain(SESSION);
   });
-}, { timeout: 60000 });
+});
 
 test('c2-dedup: a repeated stop adds no second notice and a later stop still completes', async () => {
   await inTempRoot(async () => {
@@ -447,7 +447,7 @@ test('c2-dedup: a repeated stop adds no second notice and a later stop still com
       .flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
     expect(proofs.length, 'completion carries the child proof').toBe(1);
   });
-}, { timeout: 60000 });
+});
 
 test('c2-notification: a task-notification prompt shows the queued notice before reporting the batch', async () => {
   await inTempRoot(async () => {
@@ -471,7 +471,7 @@ test('c2-notification: a task-notification prompt shows the queued notice before
     expect(again.status, 'second notification exit: ' + again.stderr).toBe(0);
     expect(String(again.stdout).includes(suspendedLine), 'notice is not emitted twice').toBe(false);
   });
-}, { timeout: 60000 });
+});
 
 test('c2-receipt-order: the receipt drain queues the same one notice', async () => {
   await inTempRoot(async () => {
@@ -488,7 +488,7 @@ test('c2-receipt-order: the receipt drain queues the same one notice', async () 
     expect(line, 'notice names the child').toContain(CHILD);
     expect(line, 'notice names the replay command').toContain('recheck-completion.ts --step');
   });
-}, { timeout: 60000 });
+});
 
 test('c3-protections: own obligations and live-work signals suspend without child recovery', async () => {
   const shellId = 'bshell-live1';
@@ -528,7 +528,7 @@ test('c3-protections: own obligations and live-work signals suspend without chil
         c.label + ': no recovered proof written').toBe(true);
     });
   }
-}, { timeout: 120000 });
+});
 
 test('c4-voided-proof: a child launched after the worker stop voids the held proof', async () => {
   await inTempRoot(async () => {
@@ -553,7 +553,7 @@ test('c4-voided-proof: a child launched after the worker stop voids the held pro
     expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === CHILD2),
       'the suspended record names the post-stop launch the old proof could not see').toBe(true);
   });
-}, { timeout: 60000 });
+});
 
 test('c5-single-proof: the absent-child proof is defined exactly once, in shared infrastructure', () => {
   const hooksRoot = path.join(SOURCE_ROOT, '.claude', 'hooks');

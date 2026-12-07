@@ -49,7 +49,7 @@ function makeTimeoutFixture(): TimeoutFixture {
   );
   fs.writeFileSync(
     path.join(skillDir, 'scripts', 'slow.js'),
-    "console.log('GATE_TIMEOUT_PARTIAL'); console.error('GATE_TIMEOUT_STDERR'); setTimeout(() => {}, 60000);\n"
+    "console.log('GATE_TIMEOUT_PARTIAL'); console.error('GATE_TIMEOUT_STDERR'); setTimeout(() => {});\n"
   );
   fs.writeFileSync(
     path.join(skillDir, 'scripts', 'ordinary.js'),

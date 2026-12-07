@@ -97,14 +97,14 @@ describe('frozen-status Skill admission', () => {
     const result = runSkill('cast-satellite-status-report', HANDOFF_REL);
     expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
     expect(fs.readFileSync(path.join(tempRoot, STATE_REL), 'utf8')).toBe(before);
-  }, { timeout: 120000 });
+  });
 
   test('blueprint-mode handoff on retired blueprint is refused', () => {
     seedState();
     writeDirectHandoff({ mode: 'blueprint', blueprint: 'satellite-network', phase: 'network-status' });
     const result = runSkill('cast-satellite-status-report', HANDOFF_REL);
     expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
-  }, { timeout: 120000 });
+  });
 
   test('retired blueprint name still fails resolution', () => {
     seedState();
@@ -128,7 +128,7 @@ describe('frozen-status Skill admission', () => {
     const probe = JSON.parse(result.stdout.trim().split('\n').pop()!) as { retired: string; v2: string };
     expect(probe.retired).toBe('failed');
     expect(probe.v2).toBe('resolved');
-  }, { timeout: 120000 });
+  });
 });
 
 afterAll(() => {

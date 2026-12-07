@@ -356,7 +356,7 @@ test('republish CLI refuses a frozen 0.3.0 ledger', async () => {
   expect(result.code !== 0, 'CLI on a 0.3.0 ledger should exit nonzero').toBe(true);
   expect(result.stderr.includes('SATELLITE_REPUBLISH_REFUSED'), 'CLI should report SATELLITE_REPUBLISH_REFUSED').toBe(true);
   expect(readLedger().sites[0].current_state === 'live', 'refused CLI should leave the ledger unchanged').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('republish CLI opens the update cycle on a live 0.4.0 site', async () => {
   writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
@@ -367,7 +367,7 @@ test('republish CLI opens the update cycle on a live 0.4.0 site', async () => {
   const ledger = readLedger();
   expect(ledger.sites[0].current_state === 'live', 'CLI should keep current_state live').toBe(true);
   expect((ledger.update_cycles ?? [])[0].sites[0].state).toBe('open');
-}, { timeout: 30000 });
+});
 
 test('republish CLI prints already-open when the site entry is open', async () => {
   writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
@@ -376,7 +376,7 @@ test('republish CLI prints already-open when the site entry is open', async () =
   const result = await runRepublishCli([networkId, 'site-1', '--confirm']);
   expect(result.code === 0, 'already-open CLI should exit zero: ' + result.stderr).toBe(true);
   expect(result.stdout.includes('already open'), 'CLI should report the entry is already open: ' + result.stdout).toBe(true);
-}, { timeout: 30000 });
+});
 
 test('republishSite throws on an unknown site', async () => {
   writeFixture([fixtureSite('site-1', 'live')]);
@@ -389,7 +389,7 @@ test('republish CLI without --confirm exits nonzero with MISSING_CONFIRM', async
   expect(result.code !== 0, 'CLI without --confirm should exit nonzero').toBe(true);
   expect(result.stderr.includes('MISSING_CONFIRM'), 'CLI without --confirm should report MISSING_CONFIRM').toBe(true);
   expect(readLedger().sites[0].current_state === 'live', 'refused CLI should leave the ledger unchanged').toBe(true);
-}, { timeout: 30000 });
+});
 
 test('republished site deploys back to live through the live cycle branch and deploy appendPhaseLog keeps event_type', async () => {
   writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
@@ -610,7 +610,7 @@ test('republish CLI with refresh pairs appends refresh ideas and reports them', 
   expect(/refresh/.test(result.stdout), 'CLI should print the refresh report: ' + result.stdout).toBe(true);
   const entry = (readLedger().update_cycles ?? [])[0].sites[0];
   expect(entry.ideas.length).toBe(1);
-}, { timeout: 30000 });
+});
 
 test('republish CLI with a blank angle exits nonzero naming REPUBLISH_REFRESH_ANGLE_BLANK, ledger bytes unchanged', async () => {
   writeFixture([fixtureSite('site-1', 'live')], { phaseLog: [deployLogEntry('site-1')] });
@@ -621,7 +621,7 @@ test('republish CLI with a blank angle exits nonzero naming REPUBLISH_REFRESH_AN
   expect(result.code !== 0, 'CLI with a blank angle should exit nonzero').toBe(true);
   expect(result.stderr.includes('REPUBLISH_REFRESH_ANGLE_BLANK'), 'CLI should report REPUBLISH_REFRESH_ANGLE_BLANK: ' + result.stderr).toBe(true);
   expect(readFileSync(ledgerPath, 'utf8')).toBe(before);
-}, { timeout: 30000 });
+});
 
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });

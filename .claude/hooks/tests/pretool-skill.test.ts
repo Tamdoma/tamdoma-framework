@@ -36,7 +36,7 @@ describe('pretool-skill-resume-gate', () => {
     runTest(name, () => {
       resetFixture();
       fn();
-    }, { timeout: 120000 });
+    });
   }
 
   function writeFile(relativePath: string, content: string): void {
@@ -1683,7 +1683,7 @@ describe('pretool-skill-write-destination', () => {
       expect(record.status, names[i] + ' expected exit 0, got ' + record.status + ' stderr=' + record.stderr).toBe(0);
       expect(record.stderr).not.toContain('[tamdoma][BLOCK]');
     }
-  }, { timeout: 120000 });
+  });
 
   runTest('refuses a propose handoff missing ordinary required input pages_root', () => {
     const rel = proposeHandoff('pages_root');
@@ -1691,7 +1691,7 @@ describe('pretool-skill-write-destination', () => {
     expect(record.status !== 0, 'expected nonzero exit, got ' + record.status + ' stderr=' + record.stderr).toBe(true);
     expect(record.stderr).toContain('[tamdoma][BLOCK]');
     expect(record.stderr).toContain('pages_root');
-  }, { timeout: 120000 });
+  });
 
   afterAll(() => {
     fs.rmSync(tempRoot, { recursive: true, force: true });
@@ -1737,7 +1737,7 @@ describe('scan-kind-warning', () => {
     });
     expect(result.status, 'expected exit 0, got ' + result.status + ' stderr=' + result.stderr).toBe(0);
     expect(result.stderr).not.toContain('registry-argument-kind-invalid');
-  }, { timeout: 120000 });
+  });
 
   afterAll(() => {
     fs.rmSync(tempRoot2, { recursive: true, force: true });

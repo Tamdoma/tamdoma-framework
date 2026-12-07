@@ -159,7 +159,7 @@ describe('video intake optimizer', () => {
     expect(streamsOf(loopProbe).some((s) => s.codec_type === 'audio')).toBe(false);
     expect(loop.output_path.startsWith(MANAGED_VIDEOS_REL + '/bg/')).toBe(true);
     expect(fs.readFileSync(path.join(specRoot, SOURCE_VIDEOS_REL, 'hero-4k.mp4')).equals(hevcBytes)).toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('C2: uncertain role keeps the audio track under the content recipe', async () => {
     const specRoot = makeSpecRoot();
@@ -174,7 +174,7 @@ describe('video intake optimizer', () => {
     expect(streamsOf(probe).some((s) => s.codec_type === 'audio' && s.codec_name === 'aac')).toBe(true);
     expect(fpsOf(video)).toBeLessThanOrEqual(60);
     expect(entry.listening_review?.video_revision).toBe(entry.output_hash);
-  }, { timeout: 300000 });
+  });
 
   test('C3: a use with no poster gets a photo-recipe WebP; a declared poster resolves through photo-map.json', async () => {
     const specRoot = makeSpecRoot();
@@ -200,7 +200,7 @@ describe('video intake optimizer', () => {
     expect(declared.poster.startsWith(MANAGED_PHOTOS_REL + '/')).toBe(true);
     const photoMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as { entries: { output_path: string }[] };
     expect(photoMap.entries[0].output_path).toBe(declared.poster);
-  }, { timeout: 300000 });
+  });
 
   test('C4: embedded mov_text converts to a matching companion .vtt; image subtitles hold via classifyProbe', async () => {
     const specRoot = makeSpecRoot();
@@ -237,7 +237,7 @@ describe('video intake optimizer', () => {
     const cls = classifyProbe(stub);
     expect(cls.hold).not.toBeNull();
     expect(cls.hold!.remedy).toContain('companion WebVTT');
-  }, { timeout: 300000 });
+  });
 
   test('C5: HDR, high bit depth, alpha and 6-channel audio hold with remedies and no output; oversized output holds without re-encoding', async () => {
     const specRoot = makeSpecRoot();
@@ -265,7 +265,7 @@ describe('video intake optimizer', () => {
     expect(big.reason).toContain('bytes');
     expect(big.remedy).toContain('never re-encoded');
     expect(walkFiles(path.join(specRoot, MANAGED_VIDEOS_REL))).toEqual([]);
-  }, { timeout: 300000 });
+  });
 
   test('A-F1: 16-bit RGB and RGBA video exports hold before conversion', async () => {
     const specRoot: string = makeSpecRoot();
@@ -286,7 +286,7 @@ describe('video intake optimizer', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('C6: bound review is copied; stale or missing review holds with the named remedy', async () => {
     const specRoot = makeSpecRoot();
@@ -311,7 +311,7 @@ describe('video intake optimizer', () => {
     expect(bound.uses).toHaveLength(1);
     expect(bound.uses[0].listening_review?.video_revision).toBe(bound.uses[0].output_hash);
     expect(bound.uses[0].listening_review?.caption_revision).toBe('none');
-  }, { timeout: 300000 });
+  });
 
   test('B-F1: incomplete, unknown or unnamed listening assessments remain held', async () => {
     const specRoot: string = makeSpecRoot();
@@ -342,7 +342,7 @@ describe('video intake optimizer', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('B-F3: a source replacement cannot overwrite the published revision before the map switch', async () => {
     const specRoot: string = makeSpecRoot();
@@ -364,7 +364,7 @@ describe('video intake optimizer', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('B-F3: rejecting an unchanged output does not delete it before map publication', async () => {
     const specRoot: string = makeSpecRoot();
@@ -383,7 +383,7 @@ describe('video intake optimizer', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file', async () => {
     const specRoot = makeSpecRoot();
@@ -418,7 +418,7 @@ describe('video intake optimizer', () => {
     expect(entry.captions[0].hash).toBe(sha256Hex(goodVtt));
     expect(fs.existsSync(path.join(specRoot, entry.captions[0].path))).toBe(true);
     expect(entry.captions[0].path.endsWith('-en.vtt')).toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('C9: judge verdict, reasons and recording are recorded per entry; non-acceptable holds the use', async () => {
     const specRoot = makeSpecRoot();
@@ -440,7 +440,7 @@ describe('video intake optimizer', () => {
     expect(bHold).toBeDefined();
     expect(bHold!.reason).toContain('unacceptable');
     expect(map.uses).toHaveLength(1);
-  }, { timeout: 300000 });
+  });
 
   test('B-F4: reviewable holds retain the produced bytes with bound hashes; a rerun then binds the review', async () => {
     const specRoot = makeSpecRoot();
@@ -472,7 +472,7 @@ describe('video intake optimizer', () => {
     expect(bound.uses).toHaveLength(1);
     expect(bound.uses[0].output_path).toBe(revHold.candidate!.output_path);
     expect(bound.uses[0].output_hash).toBe(revHold.candidate!.output_hash);
-  }, { timeout: 300000 });
+  });
 
   test('B-F4: an unacceptable judgment still holds with a retained reviewable candidate', async () => {
     const specRoot = makeSpecRoot();
@@ -483,7 +483,7 @@ describe('video intake optimizer', () => {
     expect(h.reason).toContain('unacceptable');
     expect(h.candidate).toBeDefined();
     expect(fs.existsSync(path.join(specRoot, h.candidate!.output_path))).toBe(true);
-  }, { timeout: 300000 });
+  });
 
   test('undeclared sources hold; caption files referenced by uses do not', async () => {
     const specRoot = makeSpecRoot();
@@ -502,7 +502,7 @@ describe('video intake optimizer', () => {
     expect(stray!.remedy).toBe('add a video-uses.json entry or remove the file');
     expect(map.holds.some((h) => h.use_id.endsWith('used.vtt'))).toBe(false);
     expect(map.uses).toHaveLength(1);
-  }, { timeout: 300000 });
+  });
 
   test('F2: a second intake whose content-addressed output exists runs no encode and keeps the output byte-identical', async () => {
     const specRoot = makeSpecRoot();
@@ -529,7 +529,7 @@ describe('video intake optimizer', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 });
 
 /** D4 binary-boundary fixtures: a copied optimizer closure under a
@@ -695,7 +695,7 @@ describe('video intake CLI and binary resolution', () => {
         fs.rmSync(ctx.parent, { recursive: true, force: true });
       }
     }
-  }, { timeout: 120000 });
+  });
 
   test('C8: an env-override binary path outside the package is refused naming the resolved path', () => {
     const ctx = makeCopiedRoot();
@@ -712,7 +712,7 @@ describe('video intake CLI and binary resolution', () => {
     } finally {
       fs.rmSync(ctx.parent, { recursive: true, force: true });
     }
-  }, { timeout: 120000 });
+  });
 
   test('C8: a package symlink resolving outside the checkout node_modules is refused naming the resolved path', () => {
     const ctx = makeCopiedRoot();
@@ -731,7 +731,7 @@ describe('video intake CLI and binary resolution', () => {
     } finally {
       fs.rmSync(ctx.parent, { recursive: true, force: true });
     }
-  }, { timeout: 120000 });
+  });
 
   test('C8: a package symlink into the checkout node_modules .bun store is accepted', () => {
     const ctx = makeCopiedRoot();
@@ -747,7 +747,7 @@ describe('video intake CLI and binary resolution', () => {
     } finally {
       fs.rmSync(ctx.parent, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('C8: the CLI succeeds with cwd and spec-root outside the checkout', () => {
     const cwdDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vopt-cwd-'));
@@ -778,7 +778,7 @@ describe('video intake CLI and binary resolution', () => {
       fs.rmSync(cwdDir, { recursive: true, force: true });
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('B-F5: a CLI judgment cannot approve a replacement source', async () => {
     const specRoot: string = makeSpecRoot();
@@ -800,7 +800,7 @@ describe('video intake CLI and binary resolution', () => {
       fs.rmSync(specRoot, { recursive: true, force: true });
       fs.rmSync(judgments, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('F7: the CLI consumes a bound verdict from the conventional judgments directory', () => {
     const specRoot: string = makeSpecRoot();
@@ -825,7 +825,7 @@ describe('video intake CLI and binary resolution', () => {
     } finally {
       fs.rmSync(specRoot, { recursive: true, force: true });
     }
-  }, { timeout: 300000 });
+  });
 
   test('C9 CLI: --judgments dir supplies verdicts; absent judgment holds the use', async () => {
     const specRoot = makeSpecRoot();
@@ -854,5 +854,5 @@ describe('video intake CLI and binary resolution', () => {
     expect(map.uses[0].quality_judgment.verdict).toBe('acceptable');
     expect(map.uses[0].quality_judgment.recording).toBe('cli-rec');
     fs.rmSync(jdir, { recursive: true, force: true });
-  }, { timeout: 300000 });
+  });
 });

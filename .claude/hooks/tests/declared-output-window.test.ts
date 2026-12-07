@@ -369,7 +369,7 @@ test('Skill PreToolUse opens a window only after validated enforcement allows', 
   const result = runPretool('test-audit-journey-strategy', ADAPTER_HANDOFF_PATH);
   expect(result.status, `Skill validated dispatch status: ${result.stderr}`).toBe(0);
   expect(readState().active_declared_output_windows?.[normalizePath(ADAPTER_HANDOFF_PATH)].handoff_path, 'Skill opened window').toBe(ADAPTER_HANDOFF_PATH);
-}, { timeout: 120000 });
+});
 
 test('non-framework, no-handoff, schema-blocked, malformed, and persistence-failure dispatches open no window', () => {
   clearStateArtifacts();
@@ -402,7 +402,7 @@ test('non-framework, no-handoff, schema-blocked, malformed, and persistence-fail
   expect(`${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('[pretool-skill]'), `persistence-failure diagnostic: ${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`).toBe(true);
   expect(readState().active_declared_output_windows, 'persistence-failure window').toBe(undefined);
   fs.rmSync(TEMP_PATH, { recursive: true, force: true });
-}, { timeout: 120000 });
+});
 
 test('real Write and Edit lanes allow declared files and non-canonical logs only in-window', () => {
   clearStateArtifacts();
@@ -418,7 +418,7 @@ test('real Write and Edit lanes allow declared files and non-canonical logs only
   closeDeclaredOutputWindow(normalizePath(ADAPTER_HANDOFF_PATH));
   expect(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 'post-close Write block').toBe(2);
   expect(runWriteLane('Edit', ADAPTER_LOG_PATH).status, 'post-close Edit block').toBe(2);
-}, { timeout: 120000 });
+});
 
 test('exact, recursive, run-root, normalization, and case matching stay path-scoped', () => {
   clearStateArtifacts();
@@ -711,7 +711,7 @@ mutateHookStateStrict((state) => {
   const second = spawn('bun', [workerPath, 'child-b'], { ...options, stdio: [...options.stdio] });
   await Promise.all([waitForChild(first), waitForChild(second)]);
   expect(Object.keys(readState().active_declared_output_windows || {}).sort(), 'child-process keys').toEqual(['child-a', 'child-b']);
-}, { timeout: 120000 });
+});
 
 test('strict and stale legacy child processes contend without losing either mutation', async () => {
   clearStateArtifacts();
@@ -764,7 +764,7 @@ if (mode === 'legacy') {
   const state = readState();
   expect(state.active_declared_output_windows?.mixed.handoff_path, 'strict child mutation').toBe('mixed');
   expect(state.notices?.legacy.count, 'legacy child mutation').toBe(1);
-}, { timeout: 120000 });
+});
 
 test('strict persistence failure propagates and the dispatch boundary blocks with a specific diagnostic', () => {
   clearStateArtifacts();
@@ -797,7 +797,7 @@ try {
   });
   expect(result.status, 'dispatch failure exit').toBe(2);
   expect(`${result.stdout || ''}${result.stderr || ''}`.includes('[declared-output-window]'), 'specific dispatch diagnostic').toBe(true);
-}, { timeout: 120000 });
+});
 
 test('Skill completion closes success, failure, HALT, and empty-output windows', () => {
   const outputs = ['DONE', 'status: failed', 'HALT: MISSING_INPUT: [fixture]', ''];
@@ -808,7 +808,7 @@ test('Skill completion closes success, failure, HALT, and empty-output windows',
     expect(result.status, `${toolOutput || 'empty'} close status`).toBe(0);
     expect(readState().active_declared_output_windows?.[normalizePath(HANDOFF_PATH)], `${toolOutput || 'empty'} closed`).toBe(undefined);
   }
-}, { timeout: 120000 });
+});
 
 test('Skill async launch receipt is processed as a terminal return', () => {
   clearStateArtifacts();
@@ -828,7 +828,7 @@ test('Skill async launch receipt is processed as a terminal return', () => {
   });
   expect(result.status, 'async launch status').toBe(0);
   expect(readState().active_declared_output_windows?.[normalizePath(HANDOFF_PATH)], 'async launch window closed').toBe(undefined);
-}, { timeout: 120000 });
+});
 
 test('impeccable run-directory pair stays inside the declared deliverable_dir window', () => {
   clearStateArtifacts();
@@ -975,7 +975,7 @@ test('Skill dispatch opens business_paths separately from exact_paths and direct
   expect(pairWindow?.business_paths).toEqual(['.spec/shared/business/voc/research.md', '.spec/shared/business/facts/local.md']);
   expect(pairWindow?.business_paths).not.toContain('.spec/shared/business');
   expect(pairWindow?.directory_roots).not.toContain('.spec/shared/business');
-}, { timeout: 120000 });
+});
 
 test('business_paths defaults to empty and matchDeclaredBusinessOutput holds only live business paths', () => {
   expect(buildDeclaredOutputAuthority(ADAPTER_HANDOFF_PATH, handoff()).business_paths).toEqual([]);

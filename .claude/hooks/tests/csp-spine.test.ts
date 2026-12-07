@@ -712,7 +712,7 @@ describe('stage 7: effective-policy check on built output', () => {
     ]);
     expect(run.status, run.stderr + run.stdout).toBe(0);
     expect(cliFindings(run.stdout, run.stderr)).toHaveLength(0);
-  }, 240000);
+  });
 
   test('a dist whose _headers drops the youtube frame-src grant fails naming frame-src', () => {
     ensureBuiltSite();

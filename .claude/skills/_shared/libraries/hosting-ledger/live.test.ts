@@ -256,5 +256,5 @@ live('bound parameters: a 30-site batch exceeds 100 total while each statement s
   expect(total).toBeGreaterThan(100);
   expect(Math.max(...result.paramCounts)).toBeLessThanOrEqual(100);
   expect(accountIds(result.rows).size).toBe(30);
-}, 30000);
+});
 

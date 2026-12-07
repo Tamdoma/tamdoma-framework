@@ -64,7 +64,7 @@ describe('fixture serve.mjs port contract', () => {
       p1.kill(); p2.kill();
       await Promise.all([p1.exited, p2.exited]);
     }
-  }, 60000);
+  });
 
   test('explicit PORT already in use exits non-zero naming the port', async () => {
     for (const rel of SERVERS) {

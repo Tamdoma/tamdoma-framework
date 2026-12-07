@@ -202,13 +202,13 @@ describe('criterion 3: root rest route file per family', () => {
         expect(entry!.sources).toEqual([built.routeFiles[familyKey(family)]]);
       }
     }
-  }, 300000);
+  });
 
   test('checkCompositionParity checks render order per family file with no presence-only warning', () => {
     const { result, log } = parity(site());
     expect(result.ok, JSON.stringify(result.files)).toBe(true);
     expect(log.filter((line) => line.includes('serves multiple template families'))).toEqual([]);
-  }, 300000);
+  });
 
   test('swapping one family section order fails parity', () => {
     const built: Site = site();
@@ -222,5 +222,5 @@ describe('criterion 3: root rest route file per family', () => {
     const { result } = parity(copy);
     expect(result.ok).toBe(false);
     expect(result.files.some((finding) => finding.includes('Order mismatch')), JSON.stringify(result.files)).toBe(true);
-  }, 300000);
+  });
 });

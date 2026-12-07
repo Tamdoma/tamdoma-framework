@@ -353,7 +353,7 @@ test('2a: forked receipt keeps window open and binds dispatch', () => {
   expect(dispatch?.session_id, 'dispatch session').toBe(sessionId);
   expect(dispatch?.expected_pin, 'receipt binds the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
   expect(stepCommits(), 'forked receipt records no step commit').toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('2c: reversed order holds stop then drains on receipt', () => {
   clearStateArtifacts();
@@ -391,7 +391,7 @@ test('2c: reversed order holds stop then drains on receipt', () => {
   expect(records[0].dispatch_id).toBe(sessionId + ':' + toolUseId);
   expect(getPendingStops()[sessionId + ':a1'], 'held stop drained').toBe(undefined);
   expectProgressed(handoff);
-}, { timeout: 120000 });
+});
 
 test('taskstop-space: spaced stop message with fuzzy input still completes', () => {
   clearStateArtifacts();
@@ -420,7 +420,7 @@ test('taskstop-space: spaced stop message with fuzzy input still completes', () 
   expect(dispatch?.claimed_at !== undefined, 'spaced message claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'spaced message completed').toBe(true);
   expect(stepCommits(), 'spaced message does not progress').toEqual(commitsBefore);
-}, { timeout: 120000 });
+});
 
 test('2h: pre-agent launch failure closes window without progression', () => {
   clearStateArtifacts();
@@ -448,7 +448,7 @@ test('2h: pre-agent launch failure closes window without progression', () => {
   expect(dispatch?.completed_at !== undefined, 'launch failure completed').toBe(true);
   expect(dispatch?.failure_evidence, 'plain error text records verbatim').toBe('spawn ENOENT');
   expect(stepCommits(), 'launch failure does not progress').toEqual([]);
-}, { timeout: 120000 });
+});
 
 test('3a: userprompt drain emits queued notice once per session', () => {
   clearStateArtifacts();
@@ -484,7 +484,7 @@ test('3a: userprompt drain emits queued notice once per session', () => {
   const second = runUserprompt('PROCEED', sessionId);
   expect(second.status, 'second drain exit: ' + second.stderr).toBe(0);
   expect(String(second.stdout).includes(notice as string), 'no second emit').toBe(false);
-}, { timeout: 120000 });
+});
 
 test('3b: task notification dedups against queued notice', () => {
   clearStateArtifacts();
@@ -532,7 +532,7 @@ test('3b: task notification dedups against queued notice', () => {
   const unknown = runUserprompt('<task-notification>\ntask_id: batch-007\ncompleted with no log output\n</task-notification>', 'sess-unknown-notif');
   expect(unknown.status, 'unknown notification exit: ' + unknown.stderr).toBe(0);
   expect(String(unknown.stdout).includes('Batch batch-007 complete'), 'notification without dispatch still emits').toBe(true);
-}, { timeout: 120000 });
+});
 
 test('taskstop-synth: TaskStop response id completes its dispatch without progression', () => {
   clearStateArtifacts();
@@ -562,7 +562,7 @@ test('taskstop-synth: TaskStop response id completes its dispatch without progre
   expect(dispatch?.claimed_at !== undefined, 'TaskStop claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'TaskStop completed').toBe(true);
   expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
-}, { timeout: 120000 });
+});
 
 test('taskstop-unknown: TaskStop for unknown task is a no-op', () => {
   clearStateArtifacts();
@@ -588,7 +588,7 @@ test('taskstop-unknown: TaskStop for unknown task is a no-op', () => {
   expect(windowOpen(handoff), 'live window stays open').toBe(true);
   expect(getDispatches()[normalizeRepoRelative(handoff)]?.claimed_at, 'live dispatch unclaimed').toBe(undefined);
   expect(stepCommits(), 'unknown TaskStop progresses nothing').toEqual([]);
-}, { timeout: 120000 });
+});
 
 const EFFORT_SLOT = 'meta-batch-slot-9';
 const EFFORT_WORKER = 'test-effort-worker';
@@ -729,7 +729,7 @@ test('effort-g: mismatch with unrun ordinary gates still blocks progression', ()
   expect(getDispatches()[key]?.completed_at).toBeDefined();
   expect(getDeferredProgressions()[run.dispatchId]).toMatchObject({ handoff_path: run.handoff });
   expect(fs.existsSync(scratchPath), 'terminal mismatch removes scratch before progression recheck').toBe(false);
-}, { timeout: 120000 });
+});
 
 // Criterion 2: a SubagentStop whose payload claims a different effort than
 // the transcript's every entry verifies from the transcript alone; the
@@ -758,7 +758,7 @@ test('effort-hook-level: a mismatched effort.level claim still verifies from the
   expect(getEffortFailures(), 'no effort failure is recorded').toEqual({});
   expectSlotReleased(run);
   expectProgressed(run.handoff);
-}, { timeout: 120000 });
+});
 
 test('terminal completion removes admitted scratch when the handoff changes', () => {
   clearStateArtifacts();
@@ -787,7 +787,7 @@ test('terminal completion removes admitted scratch when the handoff changes', ()
   expectSlotReleased(run);
   expect(fs.existsSync(siblingFile), 'sibling scratch survives the changed handoff').toBe(true);
   expect(fs.existsSync(ownPath), 'the admitted scratch directory is removed').toBe(false);
-}, { timeout: 120000 });
+});
 
 test('effort-i: TaskStop with a derived transcript records verified and releases the slot', () => {
   clearStateArtifacts();
@@ -816,7 +816,7 @@ test('effort-i: TaskStop with a derived transcript records verified and releases
   expectSlotReleased(run);
   expect(windowOpen(run.handoff), 'TaskStop closes window').toBe(false);
   expectProgressed(run.handoff);
-}, { timeout: 120000 });
+});
 
 test('effort-j: TaskStop without a derived transcript records unverified without deferring', () => {
   clearStateArtifacts();
@@ -845,7 +845,7 @@ test('effort-j: TaskStop without a derived transcript records unverified without
   expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
   expectSlotReleased(run);
   expect(stepCommits(), 'unverified TaskStop does not progress').toEqual(commitsBefore);
-}, { timeout: 120000 });
+});
 
 // positional-fork-completion: a forked `argument-kind: positional` skill has
 // no handoff, so no log path; completion judges it on its failure signals.
@@ -900,7 +900,7 @@ for (const [label, args] of [['named', 'acme'], ['empty', '']] as const) {
     expect(notice).toContain('Skill ' + POSITIONAL + ' passed');
     expect(notice).not.toContain('blocked');
     expect(notice).not.toContain('NO_LOG');
-  }, { timeout: 120000 });
+  });
 }
 
 test('positional-halt: a HALT line in the positional handback still blocks HALT', () => {
@@ -909,7 +909,7 @@ test('positional-halt: a HALT line in the positional handback still blocks HALT'
   const notice = stopPositional(run, 'HALT: MISSING_INPUT: [partner]');
   expect(notice).toContain('blocked: HALT');
   expect(notice).not.toMatch(/Skill \S+ passed/);
-}, { timeout: 120000 });
+});
 
 test('positional-failed-status: a failed status in the positional handback still blocks STATUS_FAILED', () => {
   clearStateArtifacts();
@@ -917,7 +917,7 @@ test('positional-failed-status: a failed status in the positional handback still
   const notice = stopPositional(run, 'status: failed');
   expect(notice).toContain('blocked: STATUS_FAILED');
   expect(notice).not.toMatch(/Skill \S+ passed/);
-}, { timeout: 120000 });
+});
 
 test('positional-failed-log: a positional handback naming a FAILED log blocks LOG_RESULT_FAILED', () => {
   clearStateArtifacts();
@@ -929,7 +929,7 @@ test('positional-failed-log: a positional handback naming a FAILED log blocks LO
   );
   const notice: string = stopPositional(run, 'DONE\nLog: ' + logPath);
   expect(notice).toContain('blocked: LOG_RESULT_FAILED');
-}, { timeout: 120000 });
+});
 
 test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_MISMATCH', () => {
   clearStateArtifacts();
@@ -943,7 +943,7 @@ test('positional-effort: a positional fork whose effort evidence mismatches bloc
   expect(notice).toContain('blocked: EFFORT_MISMATCH');
   expect(notice).toContain('recheck with');
   expect(notice).not.toMatch(/Skill \S+ passed/);
-}, { timeout: 120000 });
+});
 
 test('positional-taskstop: a positional fork stopped by TaskStop blocks', () => {
   clearStateArtifacts();
@@ -965,7 +965,7 @@ test('positional-taskstop: a positional fork stopped by TaskStop blocks', () => 
   const notice = String(dispatch.notice_line ?? '');
   expect(notice).toContain('blocked');
   expect(notice).not.toMatch(/Skill \S+ passed/);
-}, { timeout: 120000 });
+});
 
 afterAll(() => {
   clearStateArtifacts();

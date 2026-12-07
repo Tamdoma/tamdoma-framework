@@ -438,7 +438,7 @@ describe('scratch-root inventory', () => {
     const fmt = (f: Finding): string => `${f.kind} ${path.relative(ROOT, f.file)}:${f.line} | ${f.text}`;
     expect(violations.map(fmt).join('\n'), `scanned ${scanned.size} files`).toBe('');
     // ~1.2s quiet; ~88s measured inside a saturated selftest lane.
-  }, { timeout: 120000 });
+  });
 
   test('a source-dir root bound before further statements still fails its write', () => {
     // Base bytes of the .wrangler purge removed from emdash-kit/e2e.spec.ts:30-34,194-197.

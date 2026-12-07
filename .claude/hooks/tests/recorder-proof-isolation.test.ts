@@ -140,4 +140,4 @@ test('overlapping recorder proofs stay isolated from each other and the live che
     else process.env.TMPDIR = savedTmpdir;
     rmSync(scratch, { recursive: true, force: true });
   }
-}, 180000);
+});

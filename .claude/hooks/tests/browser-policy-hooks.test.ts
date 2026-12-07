@@ -95,7 +95,7 @@ test('Skill hook reaches browser enforcement and emits the formatted typed halt'
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
   }
-}, { timeout: 120000 });
+});
 
 test('unregistered non-browser skills never enter the engine', () => {
   const rootDir = createHookRoot(true);
@@ -109,7 +109,7 @@ test('unregistered non-browser skills never enter the engine', () => {
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
   }
-}, { timeout: 120000 });
+});
 
 test('the Bash|Monitor matcher registers the lease observer hook once, covering both tools, with an 8 second timeout', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;

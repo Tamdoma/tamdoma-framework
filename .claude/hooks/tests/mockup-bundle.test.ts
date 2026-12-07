@@ -109,7 +109,7 @@ describe('mockup bundle', () => {
     // Ignored sources are never staged.
     expect(fs.existsSync(path.join(out, 'assets', 'photos', 'README.md'))).toBe(false);
     expect(fs.existsSync(path.join(out, 'assets', 'photos', '.DS_Store'))).toBe(false);
-  }, { timeout: 120000 });
+  });
 
   test('AC2: each staleness trigger reruns the optimizer once; a failed run propagates', async () => {
     const { root } = await seedSpec();
@@ -155,7 +155,7 @@ describe('mockup bundle', () => {
     fs.writeFileSync(path.join(badRoot, '.spec', 'shared', 'business', 'media'), 'blocker');
     await expect(stageMockupBundle(badRoot, path.join(badRoot, 'out'))).rejects.toThrow(/photo intake optimizer failed/);
     expect(fs.existsSync(path.join(badRoot, PHOTO_MAP_REL))).toBe(false);
-  }, { timeout: 120000 });
+  });
 
   test('AC1/AC2 (F3): files already under assets/ at staging join provenance as kind asset; the adapter verifies them', async () => {
     const { root } = await seedSpec();
@@ -210,7 +210,7 @@ describe('mockup bundle', () => {
     err = thrown(() => resolveReviewedBundle(out));
     expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
     expect(err.message).toContain('assets/logo.svg');
-  }, { timeout: 120000 });
+  });
 
   test('AC1 (F3): re-staging an already-staged bundle produces identical provenance', async () => {
     const { root } = await seedSpec();
@@ -222,7 +222,7 @@ describe('mockup bundle', () => {
     const second = await stageMockupBundle(root, out);
     expect(fs.readFileSync(path.join(out, PROVENANCE_REL), 'utf8')).toBe(first);
     expect(second.staged).toBe(3);
-  }, { timeout: 120000 });
+  });
 
   test('AC3: ignored sources never stale the pool and are never staged', async () => {
     const { root } = await seedSpec();
@@ -235,7 +235,7 @@ describe('mockup bundle', () => {
     expect(result.staged).toBe(2);
     expect(fs.existsSync(path.join(root, 'b2', 'assets', 'photos', 'notes.txt'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'b2', 'assets', 'photos', 'sub'))).toBe(false);
-  }, { timeout: 120000 });
+  });
 
   test('AC5/AC6: bundle bytes survive a pool rerun; the adapter reads bundle bytes only', async () => {
     const { root } = await seedSpec();
@@ -265,7 +265,7 @@ describe('mockup bundle', () => {
       expect(typeof f.derivative_hash).toBe('string');
       expect(typeof f.kind).toBe('string');
     }
-  }, { timeout: 120000 });
+  });
 
   test('AC6: missing/corrupt derivative or bad provenance raises MOCKUP_BUNDLE_DERIVATIVE_MISSING naming the path', async () => {
     const { root } = await seedSpec();
@@ -307,7 +307,7 @@ describe('mockup bundle', () => {
     err = thrown(() => resolveReviewedBundle(out));
     expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
     expect(err.message).toContain('provenance.json');
-  }, { timeout: 120000 });
+  });
 
   test('AC7: CLI stage prints a one-line JSON summary; failure exits non-zero with stderr', async () => {
     const { root } = await seedSpec();
@@ -328,7 +328,7 @@ describe('mockup bundle', () => {
     const badCommand = Bun.spawnSync([process.execPath, BUNDLE_SCRIPT, 'bogus', '--spec-root', root]);
     expect(badCommand.exitCode).not.toBe(0);
     expect(badCommand.stderr.toString()).toContain('usage');
-  }, { timeout: 120000 });
+  });
 
   test('AC8: one flipped staged byte breaks hash equality and the adapter catches it', async () => {
     const { root } = await seedSpec();
@@ -343,7 +343,7 @@ describe('mockup bundle', () => {
     const err = thrown(() => resolveReviewedBundle(out));
     expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
     expect(err.message).toContain(victim.delivered_path);
-  }, { timeout: 120000 });
+  });
 
   // U3 removed the rule that staged files resolve under the media_path pool;
   // staged assets resolve under the delivery folder's assets/. This scan fails
@@ -494,7 +494,7 @@ describe('mockup bundle video groups', () => {
     expect(fs.readFileSync(path.join(out, tour.captions[0].delivered_path)).equals(vtt)).toBe(true);
     // Use source hashes recorded from live source bytes.
     expect(map.uses[0].source_hash).toBe(sha256Hex(fs.readFileSync(path.join(root, map.uses[0].source_path))));
-  }, { timeout: 120000 });
+  });
 
   test('video AC4: the adapter returns video_groups byte-verified; one flipped member byte raises MOCKUP_BUNDLE_DERIVATIVE_MISSING', async () => {
     const { root } = seedVideoSpec();
@@ -516,7 +516,7 @@ describe('mockup bundle video groups', () => {
     const err = thrown(() => resolveReviewedBundle(out));
     expect(err.message).toContain('MOCKUP_BUNDLE_DERIVATIVE_MISSING');
     expect(err.message).toContain(victim);
-  }, { timeout: 120000 });
+  });
 
   test('video AC5/AC7: a stale map triggers the optimizer rerun; held uses stage nothing and optimizer failure propagates', async () => {
     const { root, map } = seedVideoSpec();
@@ -547,7 +547,7 @@ describe('mockup bundle video groups', () => {
     writeRepoFile(failed.root, VIDEO_MAP_REL, JSON.stringify(staleAgain));
     fs.mkdirSync(path.join(failed.root, '.spec/shared/business/media/web/.video-map.json.new'));
     await expect(stageMockupBundle(failed.root, path.join(failed.root, 'out'))).rejects.toThrow(/video intake optimizer failed/);
-  }, { timeout: 120000 });
+  });
 
   test('video AC6: absent video-map.json stages video_groups: [] and never runs the video optimizer', async () => {
     const { root } = await seedSpec();
@@ -560,6 +560,6 @@ describe('mockup bundle video groups', () => {
     expect(fs.existsSync(path.join(root, VIDEO_MAP_REL))).toBe(false);
     expect(fs.existsSync(path.join(root, MANAGED_VIDEOS_REL))).toBe(false);
     expect(resolveReviewedBundle(out).video_groups).toEqual([]);
-  }, { timeout: 120000 });
+  });
 });
 
