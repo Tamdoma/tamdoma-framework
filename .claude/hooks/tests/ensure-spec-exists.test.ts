@@ -340,11 +340,33 @@ test('copies nested patch content before removing the legacy tree', () => {
     expect(fs.existsSync(legacyPath()), 'legacy tree should be removed after verification').toBe(false);
   });
 
+  test('removes an empty legacy archive', () => {
+    fs.mkdirSync(legacyPath('patches'), { recursive: true });
+    writeFile(legacyPath('corrections.md'), '# Corrections\n');
+
+    const result = migrationModule.migratePatchArchive();
+
+    expect(result.migrated, 'empty legacy archive should migrate').toBe(true);
+    expect(result.archivedFiles, 'empty archive should copy no files').toBe(0);
+    expect(fs.existsSync(legacyPath()), 'empty legacy tree should be removed').toBe(false);
+  });
+
     test('is a silent no-op when the legacy tree is absent', () => {
     const result = migrationModule.migratePatchArchive();
 
     expect(result.migrated, 'absent legacy tree should not migrate').toBe(false);
     expect(result.archivedFiles, 'absent legacy tree should report no files').toBe(0);
+  });
+
+  test('is idempotent after a completed migration', () => {
+    writeFile(legacyPath('patches', 'saved.patch'), 'saved bytes\n');
+
+    const firstResult = migrationModule.migratePatchArchive();
+    const secondResult = migrationModule.migratePatchArchive();
+
+    expect(firstResult.migrated, 'first migration should run').toBe(true);
+    expect(secondResult.migrated, 'completed migration should not rerun').toBe(false);
+    expect(fs.readFileSync(archivePath('saved.patch'), 'utf8'), 'archived bytes should remain').toBe('saved bytes\n');
   });
 
     test('deduplicates a byte-identical destination', () => {

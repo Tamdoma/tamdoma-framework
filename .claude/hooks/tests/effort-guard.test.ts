@@ -52,6 +52,15 @@ function blockedReason(result: ReturnType<typeof evaluateDispatch>): string {
 }
 
 describe('compareVersions', () => {
+  test('equal versions compare 0', () => {
+    expect(compareVersions('2.1.280', '2.1.280')).toBe(0);
+  });
+
+  test('shorter tuple pads with zero', () => {
+    expect(compareVersions('2.1', '2.1.0')).toBe(0);
+    expect(compareVersions('2.1.280', '2.1')).toBeGreaterThan(0);
+  });
+
     test('numeric tuple compare, not string suffix', () => {
     expect(compareVersions('2.1.9', '2.1.280')).toBeLessThan(0);
     expect(compareVersions('2.1.280', '2.1.9')).toBeGreaterThan(0);
@@ -76,9 +85,17 @@ describe('evaluateDispatch', () => {
     expect(result).toEqual({ allow: true });
   });
 
+  test('equal slot pin allows', () => {
+    expect(evaluateDispatch(input({ slotPin: PIN })).allow).toBe(true);
+  });
+
   test('slot pin differing from worker pin blocks as slot-worker-pin-mismatch', () => {
     const result = evaluateDispatch(input({ slotPin: { model: 'claude-opus-5-5', effort: 'high' } }));
     expect(blockedReason(result)).toBe('slot-worker-pin-mismatch');
+  });
+
+  test('env override matching pin allows', () => {
+    expect(evaluateDispatch(input({ envOverride: 'medium' })).allow).toBe(true);
   });
 
     test('env override differing from pin blocks as effort-override-mismatch', () => {
@@ -88,6 +105,10 @@ describe('evaluateDispatch', () => {
     test('cap below pin blocks as effort-cap-below-pin', () => {
     const result = evaluateDispatch(input({ caps: [{ source: 'project-settings', level: 'low' }] }));
     expect(blockedReason(result)).toBe('effort-cap-below-pin');
+  });
+
+  test('cap above pin allows', () => {
+    expect(evaluateDispatch(input({ caps: [{ source: 'project-settings', level: 'max' }] })).allow).toBe(true);
   });
 
   test('cap equal to pin allows', () => {
@@ -119,6 +140,11 @@ describe('evaluateDispatch', () => {
 
     test('model included by family alias allows', () => {
     expect(evaluateDispatch(input({ availableModels: { managed: null, user: ['opus'] } })).allow).toBe(true);
+  });
+
+  test('managed list applies alone and allows', () => {
+    const result = evaluateDispatch(input({ availableModels: { managed: ['opus'], user: ['sonnet'] } }));
+    expect(result.allow).toBe(true);
   });
 
     test('managed list applies alone and blocks despite user list', () => {

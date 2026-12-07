@@ -379,6 +379,16 @@ test('T45 inline skill pinned effort fires effort pinned without context: fork',
   expectSkillFinding(report, 'effort pinned without context: fork');
 });
 
+test('T46 inline skill with model and no effort exits 0', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', undefined, [], undefined) },
+    {},
+    {}
+  );
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${JSON.stringify(report.skillFrontmatter)}`).toBe(true);
+  expect(report.skillFrontmatter, `Expected no skillFrontmatter findings, got ${JSON.stringify(report.skillFrontmatter)}`).toEqual([]);
+});
+
 test('T47 moved skill pinned Opus fires model-mismatch', () => {
   const report = effortFixture(
     { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-5', 'high') },

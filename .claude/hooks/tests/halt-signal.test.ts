@@ -26,13 +26,32 @@ test('a HALT: line at line start is a halt carrying the raw line', () => {
   expect(matchHaltSignal('HALT: MISSING_INPUT: [scope]')).toEqual({ kind: 'halt', line: 'HALT: MISSING_INPUT: [scope]' });
 });
 
+test('a halt signal on a later line still matches', () => {
+  const evidence = 'Log: .spec/testing/logs/x/run.md\nHALT: MISSING_INPUT: [scope]';
+  expect(matchHaltSignal(evidence)).toEqual({ kind: 'halt', line: 'HALT: MISSING_INPUT: [scope]' });
+});
+
 test('a lowercase halt: at a line start is no signal', () => {
   expect(matchHaltSignal('halt: worker stopped')).toBe(null);
+});
+
+test('a HALT: that is not at a line start is no signal', () => {
+  expect(matchHaltSignal('result: done; see HALT: section')).toBe(null);
+  expect(matchHaltSignal('  HALT: indented')).toBe(null);
+});
+
+test('a bare HALT without the colon is no signal', () => {
+  expect(matchHaltSignal('the HALT protocol says stop')).toBe(null);
 });
 
 test('a whole status: failed line is a failed signal', () => {
   expect(matchHaltSignal('status: failed')).toEqual({ kind: 'failed', line: 'status: failed' });
   expect(matchHaltSignal('all done\nSTATUS: FAILED\nbye')).toEqual({ kind: 'failed', line: 'STATUS: FAILED' });
+});
+
+test('status: failed inside a longer line is no signal', () => {
+  expect(matchHaltSignal('status: failed was transient')).toBe(null);
+  expect(matchHaltSignal('log reports status: failed upstream')).toBe(null);
 });
 
 test('status: failed trims surrounding whitespace and case', () => {
