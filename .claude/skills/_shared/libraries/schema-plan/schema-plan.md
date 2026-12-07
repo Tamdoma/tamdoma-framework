@@ -33,4 +33,4 @@ On the parsed template the reader derives:
 
 ## Ownership
 
-CommonJS with no dependencies so the Node-invoked verifier (`mpa-navigation/run.js` runs `node`) and bun TS callers load it without a build step. `schema-plan.test.ts` beside this doc holds the acceptance cases.
+CommonJS with no dependencies so Node-invoked verifiers and bun TS callers load it without a build step. `schema-plan.test.ts` beside this doc holds the acceptance cases.

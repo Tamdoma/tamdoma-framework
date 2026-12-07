@@ -1,9 +1,0 @@
-.e2e-evidence/
-node_modules/
-dist/
-test-results/
-playwright-report/
-.astro/
-site/node_modules/
-site/dist/
-site/.astro/

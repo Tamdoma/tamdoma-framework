@@ -233,3 +233,153 @@ test("checker halts when the full GET differs from the committed file outside bo
     divergent.stop();
   }
 });
+
+// ---- serveMediaRange in-process contract cases (cut-heavy-astro-deploy) ----
+// Replacement for the deleted workerd-booted media-range.test.ts (design
+// criterion 4: in-process fetch handler calls over request/response fixtures,
+// not a copy of the boot cases). env.ASSETS is a table-driven stub; the
+// byte-range cases prove 206 windows, per-path etags (an If-Range carrying a
+// different path's etag falls back to a full 200, never a wrong 206), 416
+// length disclosure and HEAD semantics without a boot.
+
+// FixedLengthStream is a workerd web-platform global Bun does not carry. The
+// kit pipes the range window through it for exact-length framing; the test
+// shim implements the same contract (pass bytes through, error on overflow)
+// so the in-process cases exercise the production stream path.
+class FixedLengthStreamShim {
+  readonly readable: ReadableStream<Uint8Array>;
+  readonly writable: WritableStream<Uint8Array>;
+  constructor(length: number) {
+    let seen = 0;
+    const cap = length as number;
+    const ts = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller): void {
+        seen += chunk.byteLength;
+        if (seen > cap) {
+          controller.error(new Error("FixedLengthStream overflow"));
+          return;
+        }
+        controller.enqueue(chunk);
+      },
+    });
+    this.readable = ts.readable;
+    this.writable = ts.writable;
+  }
+}
+(globalThis as { FixedLengthStream?: unknown }).FixedLengthStream ??= FixedLengthStreamShim;
+
+// @ts-expect-error untyped .mjs kit module, loadable by Bun without a build step
+const { serveMediaRange } = await import("../kit/media-range.mjs") as {
+  serveMediaRange: (request: Request, env: { ASSETS: { fetch(request: Request): Promise<Response> } }) => Promise<Response>;
+};
+
+const MEDIA_BYTES: Uint8Array = new Uint8Array(1024).map((_, i) => i % 251);
+
+function assetsStub(options: { etag?: string; contentLength?: boolean; frozen?: boolean } = {}): { ASSETS: { fetch(request: Request): Promise<Response> } } {
+  return {
+    ASSETS: {
+      async fetch(request: Request): Promise<Response> {
+        const headers = new Headers({ "content-type": "video/mp4" });
+        if (options.etag !== undefined) headers.set("etag", options.etag);
+        if (options.contentLength !== false) headers.set("content-length", String(MEDIA_BYTES.byteLength));
+        const response = new Response(
+          request.method === "HEAD" ? null : MEDIA_BYTES.slice(),
+          { status: 200, headers },
+        );
+        if (options.frozen === true) {
+          const immutable = (): never => { throw new TypeError("Can't modify immutable headers."); };
+          response.headers.set = immutable;
+          response.headers.append = immutable;
+          response.headers.delete = immutable;
+        }
+        return response;
+      },
+    },
+  };
+}
+
+test("serveMediaRange answers a satisfiable byte range with a 206 window of exact bytes", async () => {
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4", { headers: { range: "bytes=100-199" } }),
+    assetsStub(),
+  );
+  expect(response.status).toBe(206);
+  expect(response.headers.get("content-range")).toBe("bytes 100-199/1024");
+  expect(response.headers.get("content-length")).toBe("100");
+  expect(response.headers.get("accept-ranges")).toBe("bytes");
+  const body = new Uint8Array(await response.arrayBuffer());
+  expect(body.length).toBe(100);
+  expect([...body.slice(0, 4)]).toEqual([...MEDIA_BYTES.slice(100, 104)]);
+});
+
+test("serveMediaRange falls back to a full 200 when If-Range carries another path's etag", async () => {
+  // workerd etags are per-file-path, not per-content: a conditional copied
+  // from a sibling path must never produce a 206 against this asset. The
+  // smallest input showing the wrong outcome: same bytes, foreign etag.
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4", { headers: { range: "bytes=0-9", "if-range": '"foreign-path-etag"' } }),
+    assetsStub({ etag: '"this-path-etag"' }),
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-range")).toBeNull();
+});
+
+test("serveMediaRange honors If-Range when the etag matches this asset", async () => {
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4", { headers: { range: "bytes=0-9", "if-range": '"this-path-etag"' } }),
+    assetsStub({ etag: '"this-path-etag"' }),
+  );
+  expect(response.status).toBe(206);
+  expect(response.headers.get("content-range")).toBe("bytes 0-9/1024");
+});
+
+test("serveMediaRange answers an unsatisfiable range 416 disclosing the real length", async () => {
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4", { headers: { range: "bytes=2000-3000" } }),
+    assetsStub(),
+  );
+  expect(response.status).toBe(416);
+  expect(response.headers.get("content-range")).toBe("bytes */1024");
+});
+
+test("serveMediaRange answers HEAD range requests with no body and the ranged length", async () => {
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4", { method: "HEAD", headers: { range: "bytes=0-49" } }),
+    assetsStub(),
+  );
+  expect(response.status).toBe(206);
+  expect(response.headers.get("content-length")).toBe("50");
+  expect((await response.arrayBuffer()).byteLength).toBe(0);
+});
+
+test("serveMediaRange counts length from the stream when assets omit content-length", async () => {
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4", { headers: { range: "bytes=1020-" } }),
+    assetsStub({ contentLength: false }),
+  );
+  expect(response.status).toBe(206);
+  expect(response.headers.get("content-range")).toBe("bytes 1020-1023/1024");
+  expect((await response.arrayBuffer()).byteLength).toBe(4);
+});
+
+test("serveMediaRange passes a full request through unchanged without a range header", async () => {
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4"),
+    assetsStub(),
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("accept-ranges")).toBe("bytes");
+  expect((await response.arrayBuffer()).byteLength).toBe(1024);
+});
+
+test("serveMediaRange does not mutate immutable upstream headers in place", async () => {
+  // The workerd defect: asset responses cross the boundary with immutable
+  // headers and a mutating wrapper throws, answering 500. The frozen-headers
+  // input fails the moment passthrough mutates response.headers directly.
+  const response = await serveMediaRange(
+    new Request("https://site.test/media/clip.mp4"),
+    assetsStub({ frozen: true }),
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("accept-ranges")).toBe("bytes");
+});

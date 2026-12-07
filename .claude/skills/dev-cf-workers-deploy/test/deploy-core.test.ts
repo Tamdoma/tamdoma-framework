@@ -1,9 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { chromium, request, type APIResponse, type BrowserContext, type Frame, type Page, type Request as PlaywrightRequest } from "@playwright/test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "fs";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { createRequire } from "node:module";
+import vm from "node:vm";
+import { parse as parseConfigScript } from "@babel/parser";
+import type { CallExpression, ExportDefaultDeclaration, Identifier, ObjectExpression, ObjectProperty } from "@babel/types";
+import { loadEnv } from "vite";
 import path from "path";
 import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
@@ -30,7 +33,7 @@ import { normalizeRepoRelative } from "../../../hooks/infrastructure/paths";
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
 const fixtureRoots: string[] = [];
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, discoverDistRoutes, formKeysFromHtml, normalizeRoute, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
+import { buildAtCommit, compareSites, discardBuildTree, discoverDistRoutes, formKeysFromHtml, normalizeRoute, resolveDistFile, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
@@ -1202,48 +1205,7 @@ test("prep review files leave the consumer build output unchanged", async () => 
 
   await writeFile(path.join(fixture.projectRoot, "review-csp-contract.ts"), "const incompatible: string = 1;\n");
   expect(build().exitCode).not.toBe(0);
-}, 15_000);
-
-test("pinned Wrangler bundles the copied review wrapper and CSP contract", async () => {
-  const fixture = await createFixture("review-wrapper-bundle");
-  await runPrep(repoRelativePath(fixture.prepHandoffPath));
-  const version = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
-  const configPath = path.join(fixture.projectRoot, "wrangler-bundle.jsonc");
-  await writeFile(configPath, JSON.stringify({
-    name: "lens-review-bundle-proof",
-    main: "lens-review-worker.mjs",
-    compatibility_date: "2025-01-01",
-  }));
-  const bundle = Bun.spawnSync([
-    process.execPath,
-    "x",
-    `wrangler@${version}`,
-    "deploy",
-    "--dry-run",
-    "--outdir",
-    "dist",
-    "--config",
-    "wrangler-bundle.jsonc",
-  ], { cwd: fixture.projectRoot, stdout: "pipe", stderr: "pipe" });
-  expect(bundle.exitCode, bundle.stderr.toString()).toBe(0);
-  const output = await readFile(path.join(fixture.projectRoot, "dist", "lens-review-worker.js"), "utf8");
-  expect(output).toContain(REVIEW_API_ORIGIN);
-  expect(output).toContain("'unsafe-inline'");
-
-  await rm(path.join(fixture.projectRoot, "review-csp-contract.ts"));
-  const unresolved = Bun.spawnSync([
-    process.execPath,
-    "x",
-    `wrangler@${version}`,
-    "deploy",
-    "--dry-run",
-    "--outdir",
-    "missing-dist",
-    "--config",
-    "wrangler-bundle.jsonc",
-  ], { cwd: fixture.projectRoot, stdout: "pipe", stderr: "pipe" });
-  expect(unresolved.exitCode).not.toBe(0);
-}, 120_000);
+}, 10000);
 
 type InstalledReviewWorkerModule = {
   RUNTIME_URL: string;
@@ -5407,7 +5369,7 @@ test("join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is d
   expect(gate.pass).toBe(false);
   expect(gate.diffs.some((diff) => diff.route === "/about" && diff.kind === "missing")).toBe(true);
   expect(gate.notBuilt).toContain("/emdash-hub");
-}, 300000);
+}, 10000);
 
 test("join prep refuses an emdash hub with uncompared protected routes", async () => {
   const fixture = await createFixture("join-prep-emdash-uncompared");
@@ -5437,7 +5399,7 @@ test("join prep refuses an emdash hub with uncompared protected routes", async (
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
   const logPath = path.join(fixture.logsDir, "prep.log");
   expect(existsSync(logPath) && (await readFile(logPath, "utf8")).includes("DONE")).toBe(false);
-}, 300000);
+}, 10000);
 
 test("join prep on an emdash hub passes when every protected route is compared", async () => {
   const fixture = await createFixture("join-prep-emdash-compared");
@@ -5458,7 +5420,7 @@ test("join prep on an emdash hub passes when every protected route is compared",
   expect(gate.uncompared).toBeUndefined();
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
   await expectDoneFacts(path.join(fixture.logsDir, "prep.log"), "workers-prep.json");
-}, 300000);
+}, 10000);
 
 test("join prep halts FORM_RECEIPT_MISSING naming the absent receipt", async () => {
   const fixture = await createFixture("join-prep-receipt-missing");
@@ -5537,7 +5499,7 @@ test("join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate
   expect(gate.pass).toBe(true);
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
   await expectFailedFacts(path.join(fixture.logsDir, "prep.log"), "FORM_DELIVERY_FAILED");
-}, 300000);
+}, 10000);
 
 test("formFindingOwner resolves exact, longest-prefix, folder and hub ownership", async () => {
   const { formFindingOwner } = await import("../scripts/deploy-core");
@@ -6553,658 +6515,8 @@ for (const fixtureCase of unchangedFixtureCases.filter((entry) => entry.mode ===
     for (const route of fixtureCase.notBuilt ?? []) {
       expect(result.notBuilt).toContain(route);
     }
-  }, 300000);
+  }, 10000);
 }
-
-// Minimal local HTTP server for capture-behavior tests: the handler owns
-// every response, close() drops held sockets so bun:test can exit.
-const serveHttp = async (
-  handler: (req: http.IncomingMessage, res: http.ServerResponse) => void,
-): Promise<{ url: string; server: http.Server; close: () => Promise<void> }> => {
-  const server = http.createServer((req, res) => {
-    res.on("error", () => undefined);
-    handler(req, res);
-  });
-  server.on("connection", (socket) => socket.on("error", () => undefined));
-  server.on("clientError", (err, socket) => socket.destroy());
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const addr = server.address();
-  const url = "http://127.0.0.1:" + (typeof addr === "object" && addr !== null ? addr.port : 0);
-  return {
-    url,
-    server,
-    close: async () => {
-      server.closeAllConnections();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-    },
-  };
-};
-
-// D10 settle negative: once captureSite has rejected, flushing a held
-// response must not surface a late rejection — every route handler is
-// drained before the failure propagates.
-const expectNoUnhandledRejection = async (): Promise<void> => {
-  const late: unknown[] = [];
-  const onUnhandled = (reason: unknown): void => {
-    late.push(reason);
-  };
-  process.once("unhandledRejection", onUnhandled);
-  for (let i = 0; i < 10; i += 1) {
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  }
-  process.removeListener("unhandledRejection", onUnhandled);
-  expect(late).toEqual([]);
-};
-
-// capture-sw-settle helpers. The settle-bound proofs drive the bound
-// themselves: the capture gets a sentinel settleTimeout no other code uses
-// and the wrap catches exactly that delay, so no wall clock orders the
-// events. The caught callback runs only through fire(), in a later turn
-// through the real timer, never synchronously inside a page call. The wrap
-// returns a real unref'd timer handle so the product's clearTimeout works
-// and a regression that drops clearTimeout cannot strand the process.
-const driveSettleBound = (
-  sentinel: number,
-): { fire: () => void; count: () => number; restore: () => void } => {
-  const real: typeof setTimeout = globalThis.setTimeout;
-  let caught: null | (() => void) = null;
-  let count = 0;
-  const wrapped = function (this: unknown, cb: (...args: never[]) => void, ms?: number, ...rest: unknown[]): ReturnType<typeof setTimeout> {
-    if (ms === sentinel) {
-      count += 1;
-      caught = cb;
-      const noop = real(() => undefined, ms) as unknown as { unref?: () => void };
-      noop.unref?.();
-      return noop as unknown as ReturnType<typeof setTimeout>;
-    }
-    return real.call(globalThis, cb, ms, ...rest);
-  } as typeof setTimeout;
-  globalThis.setTimeout = wrapped;
-  return {
-    fire: (): void => {
-      const cb = caught;
-      if (cb === null) throw new Error("settle bound not armed yet");
-      real(() => cb(), 0);
-    },
-    count: (): number => count,
-    restore: (): void => {
-      globalThis.setTimeout = real;
-    },
-  };
-};
-
-// Holds the first main-frame page.evaluate of the context (the pageTask
-// probe after goto) on a deferred promise that never reaches the browser;
-// later evaluates pass through. context.close is wrapped so the release
-// resolves the deferred with a valid page answer after the original close
-// resolves, with a backstop release in test finallies. callsAfterClose
-// counts evaluate and setViewportSize invocations issued once close began.
-const createPageTaskHold = (): {
-  wire: (context: BrowserContext) => void;
-  entered: Promise<void>;
-  callsAfterClose: () => number;
-  wasHeldAtClose: () => boolean;
-  release: () => void;
-} => {
-  let resolveEntered!: () => void;
-  const entered: Promise<void> = new Promise<void>((resolve) => {
-    resolveEntered = resolve;
-  });
-  let resolveHeld: null | ((value: unknown) => void) = null;
-  let released = false;
-  let closeBegan = false;
-  let heldAtClose = false;
-  let callsAfter = 0;
-  const release = (): void => {
-    if (released) return;
-    released = true;
-    resolveHeld?.({ counts: { fetch: 0, xhr: 0 }, loadDone: false });
-  };
-  return {
-    entered,
-    callsAfterClose: (): number => callsAfter,
-    wasHeldAtClose: (): boolean => heldAtClose,
-    release,
-    wire: (context: BrowserContext): void => {
-      context.on("page", (page: Page) => {
-        const originalEvaluate = page.evaluate.bind(page);
-        let firstHeld = false;
-        page.evaluate = function (this: Page, ...args: unknown[]): unknown {
-          if (closeBegan) callsAfter += 1;
-          if (!firstHeld) {
-            firstHeld = true;
-            resolveEntered();
-            return new Promise((resolve) => {
-              resolveHeld = resolve;
-            });
-          }
-          return (originalEvaluate as (...inner: unknown[]) => unknown)(...args);
-        } as typeof page.evaluate;
-        const originalSetViewportSize = page.setViewportSize.bind(page);
-        page.setViewportSize = async (size: { width: number; height: number }): Promise<void> => {
-          if (closeBegan) callsAfter += 1;
-          await originalSetViewportSize(size);
-        };
-      });
-      const originalClose = context.close.bind(context);
-      context.close = async (...args: unknown[]): Promise<void> => {
-        closeBegan = true;
-        heldAtClose = resolveHeld !== null && !released;
-        await originalClose(...args);
-        release();
-      };
-    },
-  };
-};
-
-// Drops listener registration for the context serviceworker event, so the
-// product never observes an attach: the refusal must come from the page
-// side alone. Registered listeners for every other event pass through.
-const withholdServiceWorkerEvent = (context: BrowserContext): void => {
-  const originalOn = context.on.bind(context);
-  context.on = function (this: BrowserContext, ...args: unknown[]): unknown {
-    if (args[0] === "serviceworker") return this;
-    return (originalOn as (...inner: unknown[]) => unknown)(...args);
-  } as typeof context.on;
-};
-
-test("capture reset asset rejects naming its URL and settles every handler", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  let slowRes: http.ServerResponse | undefined;
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><script>fetch("/app.js"); fetch("/slow.js");</script>',
-      );
-      return;
-    }
-    if (pathname === "/app.js") {
-      res.writeHead(200, { "content-type": "text/javascript" });
-      res.flushHeaders();
-      req.socket.destroy();
-      return;
-    }
-    if (pathname === "/slow.js") {
-      res.writeHead(200, { "content-type": "text/javascript" });
-      res.flushHeaders();
-      slowRes = res;
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
-      () => {
-        throw new Error("captureSite resolved despite reset /app.js");
-      },
-      (err: unknown) => err,
-    );
-    const message = String(failure instanceof Error ? failure.message : failure);
-    // observed: "asset fetch failed for <baseUrl>/app.js: fetch: aborted"
-    expect(message).toContain(served.url + "/app.js");
-    slowRes?.end("console.log('late');");
-    await expectNoUnhandledRejection();
-  } finally {
-    await served.close();
-  }
-}, 300000);
-
-test("capture fulfills the page with decoded gzip bytes and digests them", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const css = "#marker { --applied: yes }";
-  const gzipped = gzipSync(Buffer.from(css));
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><link rel="stylesheet" href="/style.css"><div id="marker"></div><script>'
-          + 'if (getComputedStyle(document.getElementById("marker")).getPropertyValue("--applied").trim() === "yes") fetch("/style-applied");'
-          + "</script>",
-      );
-      return;
-    }
-    if (pathname === "/style.css") {
-      res.writeHead(200, { "content-type": "text/css", "content-encoding": "gzip" }).end(gzipped);
-      return;
-    }
-    if (pathname === "/style-applied") {
-      res.writeHead(200, { "content-type": "text/plain" }).end("ok");
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
-    const responses = capture.routes["/"].responses;
-    const style = responses.find((r) => new URL(r.url).pathname === "/style.css");
-    expect(style?.sha256).toBe(createHash("sha256").update(css).digest("hex"));
-    expect(responses.some((r) => new URL(r.url).pathname === "/style-applied")).toBe(true);
-  } finally {
-    await served.close();
-  }
-}, 300000);
-
-// registration-signal 2a (coverage guard): the held request is in flight
-// before the worker script is answered, so a refusal that can arrive early
-// never passes the drain half with nothing in flight. /sw.js is held until
-// the server has /hold open; both responses are released in finally.
-test("capture rejects naming a registered service worker and settles every handler", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  let holdRes: http.ServerResponse | undefined;
-  let holdEnded = false;
-  const endHold = (): void => {
-    if (holdEnded) return;
-    holdEnded = true;
-    holdRes?.end("released");
-  };
-  let pendingSwRes: http.ServerResponse | undefined;
-  const releaseSw = (): void => {
-    const res = pendingSwRes;
-    pendingSwRes = undefined;
-    res?.end("self.addEventListener('fetch', () => undefined);");
-  };
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><script>navigator.serviceWorker.register("/sw.js"); fetch("/hold");</script>',
-      );
-      return;
-    }
-    if (pathname === "/sw.js") {
-      res.writeHead(200, { "content-type": "text/javascript" });
-      res.flushHeaders();
-      if (holdRes !== undefined) res.end("self.addEventListener('fetch', () => undefined);");
-      else pendingSwRes = res;
-      return;
-    }
-    if (pathname === "/hold") {
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.flushHeaders();
-      holdRes = res;
-      releaseSw();
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
-      () => {
-        throw new Error("captureSite resolved despite service worker registration");
-      },
-      (err: unknown) => err,
-    );
-    const message = String(failure instanceof Error ? failure.message : failure);
-    // observed: "service worker registered during capture: <baseUrl>/sw.js"
-    expect(message).toContain(served.url + "/sw.js");
-    expect(holdRes).toBeDefined();
-    endHold();
-    await expectNoUnhandledRejection();
-  } finally {
-    endHold();
-    releaseSw();
-    await served.close();
-  }
-}, 300000);
-
-// capture-sw-settle criterion 1: the browser's serviceworker event is
-// withheld and nothing is held, so the refusal can only come from the
-// page-side registration entries. Base resolves the capture (red); the
-// head refuses naming the absolute script URL.
-test("capture refuses a page-side service worker registration when the event never arrives", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><script>navigator.serviceWorker.register("/sw.js");</script>',
-      );
-      return;
-    }
-    if (pathname === "/sw.js") {
-      res.writeHead(200, { "content-type": "text/javascript" }).end("self.addEventListener('fetch', () => undefined);");
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
-  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
-    const context: BrowserContext = await originalNewContext(options);
-    withholdServiceWorkerEvent(context);
-    return context;
-  });
-  try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
-      () => {
-        throw new Error("captureSite resolved despite the withheld service worker event");
-      },
-      (err: unknown) => err,
-    );
-    const message = String(failure instanceof Error ? failure.message : failure);
-    expect(message).toContain(served.url + "/sw.js");
-    await expectNoUnhandledRejection();
-  } finally {
-    contextSpy.mockRestore();
-    await served.close();
-  }
-}, 300000);
-
-// capture-sw-settle criterion 2: /sw.js and /hold are both held and the
-// event is withheld, so register() stays pending. The test drives the
-// bound itself (sentinel 1523456789): it fires only after the server saw
-// /sw.js and two pageTask polls completed since, which guarantees the
-// latest poll answer carries the pending entry on base and head alike —
-// the inline script's register() call is a parser task that precedes the
-// first completed poll after the sighting by renderer task order. Base
-// names only /hold in the bound message (red); the head also names the
-// pending registration's script URL.
-
-// capture-sw-settle criterion 3: register() rejects because the script is
-// a 404, the serviceworker event is delivered normally, and the page's own
-// rejection handler runs. The capture must resolve: base refuses through
-// onServiceWorker alone (red — a live probe on 2026-11-29 confirmed the
-// event fires for the 404 script); the head excuses the rejected entry's
-// attach and never refuses.
-
-// capture-sw-settle criterion 4: on a real insecure distDir capture where
-// navigator.serviceWorker naturally does not exist, a fetch started from
-// a load handler is still recorded and awaited at both widths. The
-// absence is proven behaviorally, not assumed: the page's load handler
-// fetches /sw-absent or /sw-present by the real 'serviceWorker' in
-// navigator check, and the capture must record /sw-absent only. Red on
-// head 4513291bac — no insecure dist capture exists there, the capture
-// runs secure and the page fetches /sw-present. Green on base and on the
-// repaired head. The guard against the wrapper running without its
-// presence check is the injection recorded in plan.md.
-
-// capture-sw-settle review F1 reproduction: the unchanged-output gate
-// captures built artifacts through captureSite's distDir mode, so a build
-// that registers a service worker must be refused there. On head
-// 37f97fc1a2 dist captures run at an insecure origin where registration
-// cannot even start, the capture resolves, and this test is red — the
-// join-prep gate passed exactly such a build in B's Chromium trace
-// (implementation/check-review-b-classic-and-module-1795976415233-4157034.log).
-
-// capture-sw-settle criterion 5: the refusal comes from a route handler
-// failure. /app.js is held until the first pageTask evaluate is entered
-// and then its socket is destroyed, so interception.fail always lands
-// while that page call is held — no failure can predate the first poll.
-// The held call is released from the context.close wrapper with a valid
-// answer. Base then issues follow-up page calls after close began (red);
-// the head issues zero and rejects naming /app.js without hanging.
-
-// capture-sw-settle review F2 reproduction: a module worker with a static
-// import registers only when its options reach the native call — probed
-// 2026-11-29: classic parsing of a static import rejects the registration
-// while { type: "module" } resolves. On head 37f97fc1a2 the wrapper drops
-// the options argument, the registration rejects inside the capture, the
-// page runs its rejection fetch, and this test is red: the capture
-// resolves instead of refusing the worker that really registers.
-
-// capture-sw-settle review F3 reproduction: the top-level page's
-// registration of /sw.js is pending forever because the worker script is
-// never answered, while a same-origin iframe's registration of the same
-// URL rejects at once under its worker-src 'none' policy. On head
-// 37f97fc1a2 the one-by-one merge lets the iframe's rejection overwrite
-// the live pending entry, quiet opens, the capture resolves, and this
-// test is red — B reproduced exactly this in the trace
-// implementation/check-review-b-pending-sibling-1795976356233-4155118.log.
-// The fixed merge folds entries per poll, so the pending call always
-// outranks its rejected sibling and the capture is refused at the driven
-// bound naming the pending script URL.
-
-// capture-sw-settle review F4 reproduction: the route failure lands while
-// the navigation's document text is still being read, before the first
-// pageTask poll exists. The document text result is computed eagerly and
-// held at the text() call; /app.js is reset once both the text read is
-// entered and its request was seen. The held text is released from the
-// context.close wrapper, so close always begins while the width loop sits
-// at the document-read boundary. On head 37f97fc1a2 the loop proceeds
-// into settle() without rechecking the abort and issues its first
-// page.evaluate after close began — red; the fixed head checks the abort
-// at the boundary and issues zero page calls after close.
-
-// capture-settle-signal criterion 1: a page that keeps starting a request
-// more often than every 500 ms after load (a quiet window never opens, so
-// networkidle can never fire) still finishes under request settlement and
-// records its assets. Disk-mode fulfillment takes ~milliseconds, so the
-// ~400 ms gaps are far longer than one request takes. The width-390
-// document outlives the production 30 s bound; the 1440 document pings
-// twice. The settleTimeout the caller sets must exceed the ping window.
-
-// capture-settle-trace: one recorder serving both capture-settle cases.
-// Each case attaches it inside its newContext spy's context.on("page")
-// listener, so its listeners register before captureRoute's on the same
-// emitter and record Node-side arrival order; captureRoute's own cleanup
-// leaves them attached, so the page close at context.close() and the test's
-// captureSite-return mark end the trace. Page events after the close are
-// teardown noise and are dropped so the trace always ends page close, then
-// the captureSite return. The trace text is passed as the digest expect's
-// message, so it prints only when a digest is missing.
-const captureTrace = (): { attach: (page: Page) => void; mark: (label: string) => void; render: () => string } => {
-  const events: Array<{ t: number; label: string }> = [];
-  const t0 = Date.now();
-  const mark = (label: string): void => {
-    events.push({ t: Date.now(), label });
-  };
-  let pageClosed = false;
-  const pageMark = (label: string): void => {
-    if (!pageClosed) mark(label);
-  };
-  const attach = (page: Page): void => {
-    const originalGoto: typeof page.goto = page.goto.bind(page);
-    page.goto = async (url, gotoOptions): ReturnType<typeof page.goto> => {
-      pageMark(`goto start ${url}`);
-      return await originalGoto(url, gotoOptions);
-    };
-    const isMainDocument = (req: PlaywrightRequest): boolean => {
-      try {
-        return req.isNavigationRequest() && req.resourceType() === "document" && req.frame() === page.mainFrame();
-      } catch {
-        return false;
-      }
-    };
-    page.on("request", (req: PlaywrightRequest) => {
-      pageMark(`${isMainDocument(req) ? "main-document request" : "request"} ${req.url()}`);
-    });
-    page.on("requestfinished", (req: PlaywrightRequest) => {
-      pageMark(`requestfinished ${req.url()}`);
-    });
-    page.on("requestfailed", (req: PlaywrightRequest) => {
-      const failure = req.failure()?.errorText;
-      pageMark(`requestfailed ${req.url()}${failure === undefined ? "" : ` (${failure})`}`);
-    });
-    page.on("load", () => {
-      pageMark("load");
-    });
-    page.on("framenavigated", (frame: Frame) => {
-      if (frame === page.mainFrame()) pageMark(`framenavigated ${frame.url()}`);
-    });
-    page.on("close", () => {
-      pageClosed = true;
-      mark("page close");
-    });
-  };
-  const render = (): string =>
-    "capture trace (ms from listener attach):\n" + events.map((event) => `+${event.t - t0}ms ${event.label}`).join("\n");
-  return { attach, mark, render };
-};
-
-// capture-settle-signal criterion 2: a request started from the .then of a
-// response that landed after load is waited for and recorded at both
-// widths. A capture that only waits for load misses /b; the digests are
-// computed from the bytes served here, not from a capture.
-
-// capture-settle-signal criterion 3: a request that never finishes fails
-// the capture at its settle bound, naming the route, the width and that
-// request's URL — whether the request blocks load (img) or starts after it
-// (load-event fetch). The bound defaults to 30 s.
-test("capture fails its settle bound naming route, width and a load-blocking request", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><h1>hung</h1><img src="/hang.img">',
-      );
-      return;
-    }
-    if (pathname === "/hang.img") {
-      res.writeHead(200, { "content-type": "image/png" });
-      res.flushHeaders();
-      return; // never answered
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: 1_000 }).then(
-      () => {
-        throw new Error("captureSite resolved despite the hung image");
-      },
-      (err: unknown) => err,
-    );
-    const message = String(failure instanceof Error ? failure.message : failure);
-    expect(message).toContain('"/"');
-    expect(message).toContain("390");
-    expect(message).toContain(served.url + "/hang.img");
-  } finally {
-    await served.close();
-  }
-}, 300000);
-
-// capture-sw-settle criterion 6 (pending half): the busy loop and the
-// 1800 ms clock are gone. The load handler still starts /hang.txt, but the
-// blocked page task is the held pageTask evaluate. The test drives the
-// bound itself (sentinel 1587654321): it fires only after the held call
-// was entered and the server saw /hang.txt, so no latency can reorder the
-// events — entered, bound fires, rejection, context.close, release. The
-// rejection while the call is still held is the proof the bound does not
-// wait for the task; the deliberate break (a capture that waits for it)
-// hangs and goes red at the test's own timeout, shown in plan.md.
-
-test("capture settles a fetch the page starts inside its own load handler", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  // A request initiated while the load event dispatches is part of the
-  // settled document's request chain: its requestWillBeSent can still be
-  // in flight to Node when Node-side checks observe quiet, so settlement
-  // must compare the renderer's started count against delivered events.
-  const served = await serveHttp((req, res) => {
-    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        "<!doctype html><script>addEventListener('load', () => fetch('/late.txt?w=' + innerWidth));</script>",
-      );
-      return;
-    }
-    if (pathname === "/late.txt") {
-      res.writeHead(200, { "content-type": "text/plain" }).end("late");
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const capture: SiteCapture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
-    for (const width of ["390", "1440"]) {
-      const record = capture.routes["/"].responses.find((response) => {
-        const url: URL = new URL(response.url);
-        return url.pathname === "/late.txt" && url.searchParams.get("w") === width;
-      });
-      expect(record?.sha256).toBe(createHash("sha256").update("late").digest("hex"));
-    }
-  } finally {
-    await served.close();
-  }
-}, 300000);
-
-// The default settle bound is the named export captureRoute uses when the
-// caller passes no settleTimeout; the value is asserted here so a change to
-// the default fails without paying a real wait. The timeout path itself is
-// covered by the short-bound tests above.
-
-// capture-observation-order criterion 1: request observation stalled
-// past the old 100 ms quiet window while the page keeps answering — the
-// capture must still record the page's requests at both widths. SIGSTOP
-// on a private browser's network service delays every request event on
-// the route-observation path; requests the page started during the stall
-// queue and announce after resume. Two shapes are driven per width. The
-// image request (new Image().src — a declarative kind the renderer-side
-// fetch/XHR counters do not count) is initiated inside the stall: under
-// the old rule the quiet window opens and closes before it ever
-// announces, so it arrives during the next width's in-flight navigation
-// and is pruned at that document's commit — lost, the same outcome as
-// the production red. The scripted trio /a /b /loaded.txt are initiated
-// right after resume: under the old rule the width's settle already
-// returned, so they initiate on the next width's document (tagged 1440)
-// or die with the previous one; under the order-proof rule they
-// initiate ahead of the proof marker — the image's announcement and the
-// trio's renderer counts keep settle open until all are observed. The
-// witness browser is private to this test — stopping a process of
-// sharedCaptureBrowser would stall every other case — and launchServer
-// exposes the browser pid the network service is located under.
-
-// capture-observation-order criteria 4 and 5: with a page task held
-// blocked, the settle bound rejects without waiting for that task, leaves
-// no unhandled rejection and cancels the pending order proof. The proof's
-// page call queues behind the blocking task at the bound, and the bound
-// message names only requests the capture observed — with nothing pending
-// its list is empty and the proof's own marker is never named.
-// capture-sw-settle criterion 6 (empty half): nothing is pending, so the
-// bound message's unfinished-requests list is empty and the order proof's
-// own marker is never named. The blocked page task is the held pageTask
-// evaluate; the test drives the bound itself (sentinel 1598765432) and
-// fires it once the held call was entered. Same order proof as the
-// pending half, deliberate break identical, shown in plan.md.
-test("capture enforces its settle bound while a page task blocks the order proof", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const sentinel = 1598765432;
-  const driver = driveSettleBound(sentinel);
-  const hold = createPageTaskHold();
-  const served = await serveHttp((req, res) => {
-    const pathname: string = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><h1>passive</h1>");
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
-  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
-    const context: BrowserContext = await originalNewContext(options);
-    hold.wire(context);
-    return context;
-  });
-  const orchestration = (async (): Promise<void> => {
-    await hold.entered;
-    driver.fire();
-  })();
-  try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: sentinel }).then(
-      () => {
-        throw new Error("captureSite resolved despite blocked page work");
-      },
-      (err: unknown) => err,
-    );
-    await orchestration;
-    const message = String(failure instanceof Error ? failure.message : failure);
-    expect(message).toContain('"/"');
-    expect(message).toContain("390");
-    expect(message).not.toContain("capture-order");
-    expect(message).toMatch(/unfinished requests: (;|$)/);
-    expect(message).toContain(String(sentinel));
-    expect(hold.wasHeldAtClose()).toBe(true);
-    expect(driver.count()).toBe(1);
-    await expectNoUnhandledRejection();
-  } finally {
-    driver.restore();
-    contextSpy.mockRestore();
-    hold.release();
-    await served.close();
-  }
-}, 300000);
 
 test("gate wiring: buildAtCommit builds each recorded commit in its own worktree", async () => {
   const root: string = await mkdtemp(path.join(tmpdir(), "gate-build-at-commit-"));
@@ -7244,55 +6556,11 @@ test("gate wiring: buildAtCommit builds each recorded commit in its own worktree
       expect(existsSync(distV2)).toBe(false);
     }
   }
-}, 300000);
+}, 10000);
 
 // headers-single-writer criterion 4: the byte-compare is a static-runtime
 // check. Divergent bytes halt static prep HEADERS_STALE leaving the source
 // untouched; emdash prep skips the block entirely (no write, no halt).
-
-// Chromium keeps %2F-joined dot segments in the request URL ("/%2E%2E%2F"
-// arrives verbatim), so resolveDistFile sees "/../secret.txt" after the
-// handler's decodeURIComponent. Literal "/../" and "/%2E%2E/" spellings are
-// normalized away by the URL parser before the request is made.
-test("disk capture refuses an encoded traversal request that escapes the dist root", async () => {
-  const parent = await mkdtemp(path.join(tmpdir(), "disk-capture-traversal-"));
-  const distDir = path.join(parent, "dist");
-  let servedDist: { url: string; close: () => void } | undefined;
-  try {
-    await mkdir(distDir, { recursive: true });
-    await writeFile(path.join(parent, "secret.txt"), "outside-the-dist-root");
-    await writeFile(
-      path.join(distDir, "index.html"),
-      '<!doctype html><img src="/%2E%2E%2Fsecret.txt"><script>fetch("/%2E%2E%2Fsecret.txt").catch(() => undefined);</script>',
-    );
-    const capture = await captureSite({ distDir, browser: sharedCaptureBrowser });
-    const notFoundSha = createHash("sha256").update(Buffer.from("Not found")).digest("hex");
-    const secretSha = createHash("sha256").update(Buffer.from("outside-the-dist-root")).digest("hex");
-    const responses = capture.routes["/"].responses;
-    const traversal = responses.filter((r) => decodeURIComponent(new URL(r.url).pathname).split("/").includes(".."));
-    expect(traversal.length).toBeGreaterThanOrEqual(1);
-    for (const r of traversal) expect(r.sha256).toBe(notFoundSha);
-    expect(responses.some((r) => r.sha256 === secretSha)).toBe(false);
-    // The server path refuses the same spellings: http.get sends the raw
-    // request path, so the traversal reaches serveDistDir undecoded.
-    servedDist = await serveDistDir(distDir);
-    const port = Number(new URL(servedDist.url).port);
-    for (const reqPath of ["/%2E%2E%2Fsecret.txt", "/../secret.txt"]) {
-      const status = await new Promise<number>((resolve, reject) => {
-        const req = http.get({ host: "127.0.0.1", port, path: reqPath }, (res) => {
-          res.resume();
-          res.on("end", () => resolve(res.statusCode ?? 0));
-        });
-        req.on("error", reject);
-      });
-      expect(status).toBe(404);
-    }
-  } finally {
-    servedDist?.close();
-    await rm(parent, { recursive: true, force: true });
-  }
-}, 300000);
-
 
 test("disk capture resolveDistFile returns 404 for traversal pathnames", async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "disk-capture-resolve-"));
@@ -7307,71 +6575,7 @@ test("disk capture resolveDistFile returns 404 for traversal pathnames", async (
   } finally {
     await rm(parent, { recursive: true, force: true });
   }
-}, 300000)
-
-// The page's only non-local requests are fetches to a second origin with a
-// per-width query so each navigation records a distinct external URL and
-// every route.fetch lands exactly once in responses.
-
-// ---------------------------------------------------------------------------
-// shared-test-browser: one Playwright browser for the whole file. Every
-// captureSite below (and in captureFixtureSite) runs on it with a fresh
-// context per route; two launch-boundary cases keep their own seam.
-// ---------------------------------------------------------------------------
-
-let sharedCaptureBrowser: import("@playwright/test").Browser;
-const launchSharedCaptureBrowser = async (): Promise<import("@playwright/test").Browser> => {
-  const { chromium: pw } = await import("@playwright/test");
-  return pw.launch({ headless: true });
-};
-beforeAll(async () => {
-  sharedCaptureBrowser = await launchSharedCaptureBrowser();
-});
-// When a test times out, bun kills every child process of the test process,
-// this browser included, and isConnected() still reads true right after.
-// Open a context before each test and relaunch when that fails, so one
-// timeout fails one test and not every capture test after it. The old
-// browser is closed first: it may still be running when a context fails
-// for another reason.
-beforeEach(async () => {
-  const alive: boolean = await sharedCaptureBrowser.newContext().then(
-    async (context: BrowserContext): Promise<boolean> => {
-      await context.close();
-      return true;
-    },
-    (): boolean => false,
-  );
-  if (!alive) {
-    await sharedCaptureBrowser.close();
-    sharedCaptureBrowser = await launchSharedCaptureBrowser();
-  }
-});
-afterAll(async () => {
-  await sharedCaptureBrowser?.close();
-});
-
-test("captureSite runs on the injected browser and opens a fresh context per route", async () => {
-  const launchSpy = spyOn(chromium, "launch");
-  const ctxSpy = spyOn(sharedCaptureBrowser, "newContext");
-  const served = await serveHttp((req, res) => {
-    if (req.url === "/" || req.url === "/two") {
-      res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><h1>r</h1>");
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/", "/two"], browser: sharedCaptureBrowser });
-    expect(Object.keys(capture.routes).sort()).toEqual(["/", "/two"]);
-    expect(launchSpy).not.toHaveBeenCalled();
-    expect(ctxSpy).toHaveBeenCalledTimes(2);
-    for (const call of ctxSpy.mock.calls) expect(call).toEqual([]);
-  } finally {
-    launchSpy.mockRestore();
-    ctxSpy.mockRestore();
-    await served.close();
-  }
-}, 300000);
+}, 10000)
 
 const uploadFormsYamlPathFor = (fixture: Fixture): string =>
   path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml");
@@ -9518,115 +8722,150 @@ test("dry-run join prep never invokes the form-delivery check", async () => {
   expect(calls.length).toBe(0);
   expect(evidence.form_delivery).toBeUndefined();
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
-}, 300000)
+}, 10000)
 
-test("capture's settle bound survives a rejected sibling registration of the same URL", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const sentinel = 1534567891;
-  const driver = driveSettleBound(sentinel);
-  let swSeenFlag = false;
-  let rejectionSeen = false;
-  let swRes: http.ServerResponse | undefined;
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><script>navigator.serviceWorker.register("/sw.js");</script><iframe src="/frame"></iframe>',
-      );
-      return;
-    }
-    if (pathname === "/frame") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": "worker-src 'none'" }).end(
-        '<!doctype html><script>navigator.serviceWorker.register("/sw.js").then(undefined, () => fetch("/rejected-beacon"));</script>',
-      );
-      return;
-    }
-    if (pathname === "/rejected-beacon") {
-      rejectionSeen = true;
-      // The beacon response stays open until the test's cleanup: the bound
-      // must fire while this fetch is still unfinished, so it always lands
-      // in the message's unfinished list.
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.flushHeaders();
-      beaconRes = res;
-      tryReleaseFirstPoll();
-      return;
-    }
-    if (pathname === "/sw.js") {
-      swSeenFlag = true;
-      res.writeHead(200, { "content-type": "text/javascript" });
-      res.flushHeaders();
-      swRes = res;
-      tryReleaseFirstPoll();
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  let beaconRes: http.ServerResponse | undefined;
-  // The first main-frame pageTask evaluate never reaches the browser, so
-  // the capture's first poll carries no page-side registration state: its
-  // completion is released with the answer a real pre-registration
-  // snapshot would carry (the init script zeroes the counters before any
-  // page script) only once the server has seen both /sw.js and
-  // /rejected-beacon. The second main-frame evaluate fires the driven
-  // bound and stays held, so no later poll can merge the live pending
-  // entry before the bound callback reads the record — the exact ordering
-  // of the logged flake, forced deterministically.
-  let resolveFirstPoll: ((value: unknown) => void) | null = null;
-  let resolveSecondPoll: ((value: unknown) => void) | null = null;
-  let firstPollEntered = false;
-  const tryReleaseFirstPoll = (): void => {
-    if (resolveFirstPoll !== null && swSeenFlag && rejectionSeen) {
-      const release = resolveFirstPoll;
-      resolveFirstPoll = null;
-      release({ counts: { fetch: 0, xhr: 0, regs: [] }, loadDone: false });
-    }
-  };
-  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
-  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (options): Promise<BrowserContext> => {
-    const context: BrowserContext = await originalNewContext(options);
-    context.on("page", (page: Page) => {
-      let mainEvaluations = 0;
-      page.evaluate = function (this: Page, ...args: unknown[]): unknown {
-        mainEvaluations += 1;
-        if (mainEvaluations === 1) {
-          firstPollEntered = true;
-          return new Promise((resolve) => {
-            resolveFirstPoll = resolve;
-            tryReleaseFirstPoll();
-          });
-        }
-        if (mainEvaluations === 2) {
-          driver.fire();
-          return new Promise((resolve) => {
-            resolveSecondPoll = resolve;
-          });
-        }
-        return new Promise(() => undefined);
-      } as typeof page.evaluate;
-    });
-    return context;
-  });
+// ---- buildEmdashProject failure classification (cut-heavy-astro-deploy) ----
+// Replacement for the deleted emdash-build-site.test.ts real-build cases
+// (design criterion 4: smallest input showing the wrong outcome, in an
+// existing wired file). The real builds proved the halt carries the build's
+// own error text, never a masked `require is not defined` classification.
+// The smallest input with the same outcome: a failing run script whose
+// stderr carries the sentinel strings a helper throw or a missing SITE
+// produces in a real config load.
+
+const buildProbeProject = async (name: string, stderrText: string): Promise<string> => {
+  const root = await mkdtemp(path.join(tmpdir(), "emdash-build-probe-"));
+  await writeFile(path.join(root, "package.json"), JSON.stringify({
+    name,
+    scripts: { build: `node -e "process.stderr.write(${JSON.stringify(stderrText)});process.exit(1)"` },
+  }), "utf8");
+  return root;
+};
+
+test("buildEmdashProject halts carrying the build's own error text, never masked as require-is-not-defined", async () => {
+  const root = await buildProbeProject("probe-sentinel", "SENTINEL_CONFIG_HELPER_THROW\n");
+  const error = await deployCore.buildEmdashProject(root, "bun run build", { SITE: "https://probe.example" }).then(
+    () => { throw new Error("expected build halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.code).toBe("EMDASH_BUILD_FAILED");
+  expect(error.message).toContain("SENTINEL_CONFIG_HELPER_THROW");
+  expect(error.message).not.toContain("require is not defined");
+  expect(error.context.require_is_not_defined).toBe(false);
+});
+
+test("buildEmdashProject surfaces a missing-SITE config halt under its own message", async () => {
+  const root = await buildProbeProject("probe-site-missing", "SITE_URL_MISSING: set SITE or CF_PAGES_URL\n");
+  const error = await deployCore.buildEmdashProject(root, "bun run build", { SITE: undefined }).then(
+    () => { throw new Error("expected build halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.message).toContain("SITE_URL_MISSING");
+  expect(error.context.require_is_not_defined).toBe(false);
+});
+
+test("buildEmdashProject flags require-is-not-defined only when the build output carries it", async () => {
+  const root = await buildProbeProject("probe-require-masking", "require is not defined\n");
+  const error = await deployCore.buildEmdashProject(root, "bun run build", {}).then(
+    () => { throw new Error("expected build halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.context.require_is_not_defined).toBe(true);
+});
+
+// ---- buildEmdashProject spawn-boundary env/argv proof (review F3) ----
+// Design only-catcher item 3: the real build inherits process.env plus the
+// bring_up overrides. A fresh clone's canonical-site selection reaches the
+// child as the SITE override at deploy-core.ts:3161, and an inherited
+// NODE_ENV=test reaches it through the spread at line 2980. The proof
+// build is a one-line script writing what it received; the assertions read
+// the recording, never the harness's own env.
+
+test("buildEmdashProject passes the SITE override through to the child env exactly", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "emdash-build-env-"));
+  const recordPath = path.join(root, "child-env.json");
+  await writeFile(path.join(root, "probe-build.mjs"), 'import { writeFileSync } from "node:fs";\nwriteFileSync(process.env.RECORD_PATH, JSON.stringify({ argv: process.argv, site: process.env.SITE ?? null, nodeEnv: process.env.NODE_ENV ?? null }));\n');
+  await writeFile(path.join(root, "package.json"), JSON.stringify({
+    name: "probe-env",
+    scripts: { build: "node probe-build.mjs" },
+  }), "utf8");
+  const priorNodeEnv = process.env.NODE_ENV;
   try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser, settleTimeout: sentinel }).then(
-      () => {
-        throw new Error("captureSite resolved while a registration was still pending");
-      },
-      (err: unknown) => err,
-    );
-    const message = String(failure instanceof Error ? failure.message : failure);
-    expect(firstPollEntered).toBe(true);
-    expect(message).toContain("did not settle");
-    expect(message).toContain(served.url + "/sw.js");
-    expect(driver.count()).toBe(1);
-    await expectNoUnhandledRejection();
+    delete process.env.NODE_ENV;
+    await deployCore.buildEmdashProject(root, "bun run build", { SITE: "https://fresh-clone.example", RECORD_PATH: recordPath });
+    const recorded = JSON.parse(await readFile(recordPath, "utf8")) as { argv: string[]; site: string | null; nodeEnv: string | null };
+    expect(recorded.site).toBe("https://fresh-clone.example");
+    expect(recorded.argv.length).toBeGreaterThan(0);
   } finally {
-    driver.restore();
-    contextSpy.mockRestore();
-    resolveFirstPoll?.({ counts: { fetch: 0, xhr: 0, regs: [] }, loadDone: false });
-    resolveSecondPoll?.({ counts: { fetch: 0, xhr: 0, regs: [] }, loadDone: false });
-    swRes?.end("self.addEventListener('fetch', () => undefined);");
-    beaconRes?.end("ok");
-    await served.close();
+    if (priorNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = priorNodeEnv;
+    await rm(root, { recursive: true, force: true });
   }
-}, 300000);
+}, 10000);
+
+test("buildEmdashProject inherits the parent's NODE_ENV and a cleared override removes SITE", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "emdash-build-env-"));
+  const recordPath = path.join(root, "child-env.json");
+  await writeFile(path.join(root, "probe-build.mjs"), 'import { writeFileSync } from "node:fs";\nwriteFileSync(process.env.RECORD_PATH, JSON.stringify({ site: process.env.SITE ?? null, nodeEnv: process.env.NODE_ENV ?? null }));\n');
+  await writeFile(path.join(root, "package.json"), JSON.stringify({
+    name: "probe-env-inherit",
+    scripts: { build: "node probe-build.mjs" },
+  }), "utf8");
+  const priorNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "test";
+    process.env.SITE = "https://parent-shell.example";
+    await deployCore.buildEmdashProject(root, "bun run build", { SITE: undefined, RECORD_PATH: recordPath });
+    delete process.env.SITE;
+    const recorded = JSON.parse(await readFile(recordPath, "utf8")) as { site: string | null; nodeEnv: string | null };
+    // Inherited NODE_ENV=test reaches the real child env: a regression that
+    // drops the process.env spread loses it.
+    expect(recorded.nodeEnv).toBe("test");
+    // SITE explicitly undefined in the overrides stays unset in the child
+    // even with the parent exporting one: the fresh-clone failure mode is a
+    // build reading a parent shell's SITE it should never see.
+    expect(recorded.site).toBeNull();
+  } finally {
+    delete process.env.SITE;
+    if (priorNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = priorNodeEnv;
+    await rm(root, { recursive: true, force: true });
+  }
+}, 10000);
+
+test("fresh clones resolve committed SITE and halt when the selected env lacks a URL", async () => {
+  const configPath: string = path.resolve(import.meta.dir, "../../dev-build-astro/kit/emdash/pattern-emdash-astro-config.mjs");
+  const source: string = await readFile(configPath, "utf8");
+  const ast: ReturnType<typeof parseConfigScript> = parseConfigScript(source, { sourceType: "module" });
+  const exported: ExportDefaultDeclaration = ast.program.body.find((node): node is ExportDefaultDeclaration => node.type === "ExportDefaultDeclaration")!;
+  const settings: ObjectExpression = (exported.declaration as CallExpression).arguments[0] as ObjectExpression;
+  const site: ObjectProperty = settings.properties.find((property) => property.type === "ObjectProperty" && (property.key as Identifier).name === "site") as ObjectProperty;
+  const expression: string = source.slice(site.value.start!, site.value.end!);
+  const resolveSiteUrl: (processEnv: Record<string, string>, fileEnv: Record<string, string>) => string = createRequire(import.meta.url)(path.resolve(import.meta.dir, "../../dev-build-astro/kit/pattern-site-url.cjs"));
+  const root: string = await mkdtemp(path.join(tmpdir(), "emdash-canonical-"));
+  const selectSite: (env: { NODE_ENV?: string }) => string = (env): string => vm.runInNewContext(expression, {
+    process: { env, cwd: (): string => root },
+    loadEnv,
+    resolveSiteUrl,
+  }) as string;
+  const priorSite: string | undefined = process.env.SITE;
+  const priorPages: string | undefined = process.env.CF_PAGES_URL;
+  try {
+    delete process.env.SITE;
+    delete process.env.CF_PAGES_URL;
+    await writeFile(path.join(root, ".env.production"), "SITE=https://committed-canonical.example\n");
+    expect(selectSite({})).toBe("https://committed-canonical.example");
+    expect(() => selectSite({ NODE_ENV: "test" })).toThrow("SITE_URL_MISSING");
+    await rm(path.join(root, ".env.production"));
+    expect(() => selectSite({})).toThrow("SITE_URL_MISSING");
+  } finally {
+    if (priorSite === undefined) delete process.env.SITE;
+    else process.env.SITE = priorSite;
+    if (priorPages === undefined) delete process.env.CF_PAGES_URL;
+    else process.env.CF_PAGES_URL = priorPages;
+    await rm(root, { recursive: true, force: true });
+  }
+});

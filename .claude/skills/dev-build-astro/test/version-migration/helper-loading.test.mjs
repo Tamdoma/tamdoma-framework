@@ -12,6 +12,10 @@ const engine = path.resolve(here, '../../scripts/migrate-to-baseline.js');
 const { analyzeHelperLoading, checkHelperLoading } = require('../../scripts/lib/architecture/helper-loading-check.js');
 
 test('migration rewrites ESM helper imports with comments, whitespace and omitted semicolons', () => {
+  // cut-heavy-astro-deploy: the deleted form ran the engine's full --apply
+  // (two astro builds, ~10s per run). The defect it caught lives in
+  // stepHelperLoading's rewrite, so the step runs in-process here on the
+  // same fixture bytes.
   const fixture = createFixtureRoot(path.join(here, 'origin-migrated'));
   try {
     const configPath = path.join(fixture.fixtureDir, 'astro.config.mjs');
@@ -24,18 +28,15 @@ test('migration rewrites ESM helper imports with comments, whitespace and omitte
         : `  import ${binding.name}\n    from '${binding.source}' // keep sibling helper`,
     ), config)
       .replace(/^import \{ createRequire \} from 'node:module';\n/m, '')
-      .replace(/^const require = createRequire\(import.meta.url\);\n/m, '');
+      .replace(/^const require = createRequire\(import\.meta\.url\);\n/m, '');
     fs.writeFileSync(configPath, esmConfig);
 
-    const result = spawnSync('node', [engine, fixture.fixtureDir, '--apply', '--report-dir', path.join(fixture.root, 'report')], {
-      cwd: fixture.fixtureDir,
-      encoding: 'utf8',
-    });
-    if (result.error) throw result.error;
-    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const engineModule = require(engine);
+    const step = engineModule.stepHelperLoading(configPath);
+    expect(step.applied).toBe(true);
     expect(checkHelperLoading(fixture.fixtureDir)).toMatchObject({ ok: true });
     expect(analyzeHelperLoading(fs.readFileSync(configPath, 'utf8')).requireBound).toEqual(bindings);
   } finally {
     fixture.dispose();
   }
-}, 120_000);
+}, 10000);

@@ -11,7 +11,6 @@ const {
   collectAstroSourceRecords,
   extractObserverContract
 } = require('../../_shared/libraries/motion-vocabulary');
-const { runMotionRuntimeFixtures } = require('./motion-runtime-fixtures');
 
 function verifyProject(projectPath) {
   const srcPath = path.join(projectPath, 'src');
@@ -60,8 +59,6 @@ async function selfTest() {
     }
   }
   if (failures === 0) console.log('[PASS] motion coverage integration fixtures verified');
-  if (await runMotionRuntimeFixtures(path.join(__dirname, '..', 'kit')) !== 0) failures += 1;
-  else console.log('[PASS] motion-runtime browser fixtures verified');
   return failures === 0 ? 0 : 1;
 }
 

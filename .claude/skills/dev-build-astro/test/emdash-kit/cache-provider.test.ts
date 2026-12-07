@@ -16,7 +16,7 @@ const SITE: string = siteFx.fixtureDir;
 // cache-response.test.ts).
 afterAll((): void => {
   siteFx.dispose();
-}, 300_000);
+}, 10000);
 
 // The recorded P4 refusal from issues/chart/emdash-cache-purge/forks/refusal-log.md
 // (2026-11-24, throwaway Worker on the real account): the 26th purge of one

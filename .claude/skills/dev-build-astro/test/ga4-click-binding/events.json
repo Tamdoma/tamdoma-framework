@@ -1,5 +1,0 @@
-[
-  { "name": "cta_click", "selector": "[data-track-cta]", "on": "click", "params": { "location_attr": "data-cta-location" } },
-  { "name": "interest_click", "selector": ".track-interest", "on": "click", "params": { "topic_attr": "data-interest" } },
-  { "name": "lead_submit", "selector": "form", "on": "submit", "params": {} }
-]

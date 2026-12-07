@@ -1,8 +1,0 @@
-{
-  "meta": {
-    "title": "Devis",
-    "description": "Page de demande de devis du fixture.",
-    "orgName": "Fixture SARL"
-  },
-  "form": { "title": "Devis", "description": "Demandez un devis." }
-}

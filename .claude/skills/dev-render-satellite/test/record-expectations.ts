@@ -3,24 +3,14 @@
 /**
  * Renderer expectations runner.
  *
- * Default mode builds the fixture network once under <runRoot>/seed, then
- * verifies every shipped renderers/<v>/ on a "default" mode root cloned from
- * the seed: closure.json matches the directory bytes, render.js imports
- * nothing but node: builtins, and each fixture site reproduces the recorded
- * dist/tokens/manifest hashes on the running Bun (which must be listed in
- * runtimes.json). A verified Bun missing from runtimes.json is appended only
- * when every expectation reproduces. Each named scenario then runs on its own
- * mode root cloned from the same seed with its own copied-skills sandbox.
- *
  * --record <v>   run once by freeze-renderer.ts to write expectations.
- * --scenario old-pin | removed-module  sandboxed regressions; standalone
- *              builds the network on runRoot directly (no seed exists).
  *
- * Package mode (versions >= PACKAGE_MIN_RENDERER): seeds the homepage-chain
- * sites, copies the committed site packages, and records/verifies site-1 and
- * site-2 — persona/contact-pair staging is a pooled-path concern.
+ * The recurring merge-verify sweep and standalone scenario modes were heavy
+ * build modes with no product caller and were removed by
+ * cut-heavy-astro-deploy; the sweep checks stay exported for their tests
+ * (record-expectations.test.ts, fixture-once.test.ts).
  *
- * Usage: bun record-expectations.ts [runRoot] [--record v | --scenario name]
+ * Usage: bun record-expectations.ts [runRoot] --record v
  * [runRoot] defaults to a fresh dir under os.tmpdir(), removed at exit. A
  * positional runRoot is recreated before the run and kept for the caller.
  */
@@ -1052,7 +1042,6 @@ async function main(): Promise<number> {
 		positional[0] ?? mkdtempSync(join(tmpdir(), "renderer-expectations-")),
 	);
 	const recordIdx = argv.indexOf("--record");
-	const scenarioIdx = argv.indexOf("--scenario");
 	rmSync(runRoot, { recursive: true, force: true });
 	mkdirSync(runRoot, { recursive: true });
 	try {
@@ -1060,99 +1049,15 @@ async function main(): Promise<number> {
 			await recordExpectations(argv[recordIdx + 1] as string, runRoot);
 			return 0;
 		}
-		if (scenarioIdx >= 0) {
-			// Standalone scenario: runRoot IS the mode root; no seed exists, so
-			// the network is built in place (buildFixtureSites self-activates).
-			const name = argv[scenarioIdx + 1] as ScenarioName;
-			const scenario = SCENARIOS[name];
-			if (scenario === undefined)
-				throw new Error(`unknown scenario ${String(name)}`);
-			const ctx = makeRunRoot(runRoot);
-			mkdirSync(ctx.runRoot, { recursive: true });
-			linkOrSandboxClaude(ctx, REPO, SCENARIO_SKILLS[name]);
-			await buildFixtureSites(ctx, REPO, SITE_IDS);
-			await scenario(ctx);
-			return 0;
-		}
-		// The network is built once as an immutable seed; each mode root clones
-		// it: default for frozen/source-drift checks, <name> per scenario.
-		// Two seeds: the repaired body seed feeds halting renderers (1.10.0,
-		// source drift, and the scenarios' dev-source render), while
-		// non-halting frozen versions keep reproducing their recorded
-		// expectations on the original recorded bodies.
-		const seedDir = join(runRoot, "seed");
-		const seedCtx = makeRunRoot(seedDir);
-		mkdirSync(seedCtx.runRoot, { recursive: true });
-		linkOrSandboxClaude(seedCtx, REPO, null);
-		// Reproduction seeds render frozen expectations byte-for-byte: no
-		// reachability coverage edits (merge F4). Audit-facing fixture
-		// builds keep the default coverage.
-		await buildFixtureSites(seedCtx, REPO, SITE_IDS, true, false);
-		const origSeedDir = join(runRoot, "seed-orig");
-		const origSeedCtx = makeRunRoot(origSeedDir);
-		mkdirSync(origSeedCtx.runRoot, { recursive: true });
-		linkOrSandboxClaude(origSeedCtx, REPO, null);
-		await buildFixtureSites(origSeedCtx, REPO, SITE_IDS, false, false);
-		const defaultCtx = prepareModeRoot(runRoot, seedDir, "default", null);
-		const origCtx = prepareModeRoot(runRoot, origSeedDir, "orig", null);
-		const packageCtx = preparePackageRoot(runRoot);
-		const renderersDir = join(SKILL_DIR, "renderers");
-		const expectationsDir = join(SKILL_DIR, "test", "fixtures", "renderer-expectations");
-		const versions = readdirSync(renderersDir)
-			.filter((name) => existsSync(join(renderersDir, name, "render.js")))
-			.sort()
-			.filter((name) => {
-				if (existsSync(join(expectationsDir, `${name}.json`))) return true;
-				throw new Error(`bundle ${name} carries no expectations file`);
-			});
-		if (versions.length === 0)
-			throw new Error(`no frozen versions under ${renderersDir}`);
-		const checks: NamedCheck[] = versions.map((version) => {
-			const versionDir = join(renderersDir, version);
-			return {
-				name: `expectations ${version} reproduce on Bun ${Bun.version}`,
-				run: () =>
-					verifyVersion(
-						versionDir,
-						packageModeFor(version)
-							? packageCtx
-							: bundleHaltsBodyH1(versionDir)
-								? defaultCtx
-								: origCtx,
-					),
-			};
-		});
-		checks.push({
-			name: `current source reproduces frozen ${RENDERER_VERSION}`,
-			run: () =>
-				verifySourceDrift(
-					packageModeFor(RENDERER_VERSION) ? packageCtx : defaultCtx,
-					RENDERER_VERSION,
-				),
-		});
-		for (const name of Object.keys(SCENARIOS) as ScenarioName[]) {
-			checks.push({
-				name: `scenario ${name}`,
-				run: async () => {
-					const ctx = prepareModeRoot(
-						runRoot,
-						seedDir,
-						name,
-						SCENARIO_SKILLS[name],
-					);
-					// The repro seed is uncovered by design; scenarios that audit
-					// their own render need the coverage the seed cannot carry.
-					coverSiteLinkGraph(
-						ctx,
-						readdirSync(ctx.artifactRoot).filter(
-							(entry) => entry !== "00-network",
-						),
-					);
-					await SCENARIOS[name](ctx);
-				},
-			});
-		}
-		return reportCheckResults(await runAllChecks(checks));
+		// cut-heavy-astro-deploy: the recurring merge-verify sweep (default
+		// mode) and the standalone --scenario regression runs were heavy
+		// build/boot modes with no product caller and are removed. --record
+		// is the freeze-renderer first-use path and stays. The sweep's checks
+		// remain exported for their tests.
+		throw new Error(
+			"the verify sweep and --scenario modes are removed (cut-heavy-astro-deploy); "
+			+ "the only invocation is --record <v>, run by freeze-renderer.ts",
+		);
 	} finally {
 		process.chdir(REPO);
 		if (!callerOwned) rmSync(runRoot, { recursive: true, force: true });

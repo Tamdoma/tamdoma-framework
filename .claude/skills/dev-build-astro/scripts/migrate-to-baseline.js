@@ -1268,6 +1268,7 @@ module.exports = {
   stepSitemapFinalizer: stepSitemapFinalizer,
   stepZImport: stepZImport,
   stepCsp: stepCsp,
+  stepHelperLoading: stepHelperLoading,
   stepDeps: stepDeps,
   stepScripts: stepScripts,
   stepEnvProduction: stepEnvProduction,

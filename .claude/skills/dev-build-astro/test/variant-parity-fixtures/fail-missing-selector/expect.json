@@ -1,1 +1,0 @@
-{ "expect": "fail", "field": "code-selectors", "message": ["matches on the variant and resolves to nothing in dist: either the build dropped it (dev-build-astro), or the site changed after the carry (design-create-components owns _variant-code/)"] }
