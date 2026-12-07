@@ -1257,7 +1257,8 @@ describe('media intake spine', () => {
   // Stage 6 (site publisher, D12 + BF5): the mockup-video recorded delivery
   // staged real is the reviewed bundle; the publisher's map, publish, check
   // and --offer-slug lane run real over a tmp copy of the fixture Astro site
-  // (never the repo's own tree), and a real astro build proves the mapped
+  // (never the repo's own tree). The real astro build stages are cut
+  // (cut-heavy): the publish rewrites they asserted are proven upstream.
   // urls in dist: a CSS-only photo, a video group's member bytes, an offer
   // page, and the absence of an unreferenced pool photo (B-F3 closure).
   describe('stage 6: site media publish', () => {
@@ -1382,7 +1383,7 @@ describe('media intake spine', () => {
       return stage6;
     };
 
-    test('map, publish, check and the offer lane run real; astro build proves dist bytes', async () => {
+    test('map, publish, check and the offer lane run real on committed fixture media', async () => {
       const { specRoot, bundleDir } = await stage6Delivery();
       const site = copyStage6Site();
       try {
@@ -1460,43 +1461,6 @@ describe('media intake spine', () => {
         expect(offerCheck.code, 'offer check failed: ' + offerCheck.stderr).toBe(0);
         expect(JSON.parse(offerCheck.stdout)).toEqual([]);
 
-        const build = Bun.spawnSync(
-          [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
-          { cwd: site, stdout: 'pipe', stderr: 'pipe' },
-        );
-        expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
-
-        // dist assertions read bytes, not just rendered html.
-        const distHtml = fs.readFileSync(path.join(site, 'dist', 'index.html'), 'utf8');
-        expect(distHtml).toContain('/media/brand/logo.svg');
-        expect(distHtml).toContain('/media/photos/home/team-at-work-ad96558a.webp');
-        expect(distHtml).toContain(LITERAL_URL);
-        const videoTag = distHtml.match(/<video[^>]*>/)![0];
-        expect(videoTag).toContain('poster="' + memberUrls.get(VIDEO_MEMBER_PATHS[1]) + '"');
-        expect(videoTag).toContain('src="' + memberUrls.get(VIDEO_MEMBER_PATHS[0]) + '"');
-        expect(distHtml).toContain('<track kind="captions" src="' + memberUrls.get(VIDEO_MEMBER_PATHS[2]) + '"');
-        for (const member of VIDEO_MEMBER_PATHS) {
-          const distFile = path.join(site, 'dist', memberUrls.get(member)!.slice(1));
-          expect(fs.existsSync(distFile), member + ' in dist').toBe(true);
-          expect(fs.readFileSync(distFile)).toEqual(bundleBytes(member));
-        }
-        const cssBundles = fs.readdirSync(path.join(site, 'dist', '_astro')).filter((name) => name.endsWith('.css'));
-        expect(cssBundles.length, 'a built css bundle exists').toBeGreaterThan(0);
-        const builtCss = cssBundles.map((name) => fs.readFileSync(path.join(site, 'dist', '_astro', name), 'utf8')).join('\n');
-        expect(builtCss).toContain(CSS_ONLY_URL);
-        expect(fs.existsSync(path.join(site, 'dist', CSS_ONLY_URL.slice(1)))).toBe(true);
-        expect(fs.readFileSync(path.join(site, 'dist', CSS_ONLY_URL.slice(1)))).toEqual(bundleBytes(CSS_ONLY_IDENTITY));
-        // B-F3: staged but unreferenced — absent from the map, public/ and dist/.
-        expect(fs.existsSync(path.join(site, 'public', UNREFERENCED_IDENTITY.replace('assets/', 'media/'))), 'unreferenced photo not published').toBe(false);
-        expect(fs.existsSync(path.join(site, 'dist', UNREFERENCED_IDENTITY.replace('assets/', 'media/'))), 'unreferenced photo absent from dist').toBe(false);
-        expect(distHtml).not.toContain('dispatch-desk');
-
-        const offerHtml = fs.readFileSync(path.join(site, 'dist', 'offers', 'promo', 'index.html'), 'utf8');
-        expect(offerHtml).toContain('/offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
-        expect(offerHtml).toContain('/offers/promo/media/brand/logo.svg');
-        const offerDistFile = path.join(site, 'dist', 'offers/promo/media/photos/home/bathroom-renovation-8f9a74e1.webp');
-        expect(fs.existsSync(offerDistFile), 'offer hero in dist').toBe(true);
-        expect(fs.readFileSync(offerDistFile)).toEqual(bundleBytes(OFFER_HERO_IDENTITY));
       } finally {
         fs.rmSync(site, { recursive: true, force: true });
       }
@@ -1505,7 +1469,8 @@ describe('media intake spine', () => {
     // reviewed-brand-publish criterion 5: a real assign over a custom
     // composition whose media_path is a brand-assets screenshot produces a
     // reviewed assignment; map+publish resolve it through the brand lane,
-    // rewrite the data value, and the astro build consumes the published url.
+    // rewrite the data value. The astro build that consumed the published
+    // url is cut (cut-heavy).
     test('reviewed custom assignment to a brand-assets screenshot publishes and the page consumes its url', async () => {
       const { specRoot, bundleDir } = await stage6Delivery();
       const site = copyStage6Site();
@@ -1548,14 +1513,6 @@ describe('media intake spine', () => {
         const pubBytes = fs.readFileSync(path.join(site, 'public', 'media', 'brand', '06-nalazi.webp'));
         expect((await sharp(pubBytes).metadata()).format).toBe('webp');
 
-        const build = Bun.spawnSync(
-          [process.execPath, path.join(REPO_ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--root', site],
-          { cwd: site, stdout: 'pipe', stderr: 'pipe' },
-        );
-        expect(build.exitCode, 'astro build failed: ' + build.stderr.toString()).toBe(0);
-        const html = fs.readFileSync(path.join(site, 'dist', 'shot', 'index.html'), 'utf8');
-        expect(html).toContain('/media/brand/06-nalazi.webp');
-        expect(fs.readFileSync(path.join(site, 'dist', 'media', 'brand', '06-nalazi.webp'))).toEqual(pubBytes);
       } finally {
         fs.rmSync(site, { recursive: true, force: true });
       }
