@@ -45,3 +45,10 @@ Correction 2026-12-07 by A, overnight stall (operator via watch t1xw, verbatim: 
   - The two satellite trims merge after cut-heavy-satellite.
   - Each rebases onto main first and fixes, in its own diff, any surviving reader of a file it deletes. That includes `package.json` `test:audit-satellite-network:unit`, `.claude/hooks/tests/verify-on-demand.txt` and `test-run-isolation-fixture-roots.test.ts:22-26` (C).
 - verify-scoped-collapse goes to `implement` when the four cuts are merged. verify-scope-gate goes to `implement` after the collapse.
+
+Correction 2026-12-07 by A (watch O1 proposal, operator "why is it all taking so long"). slots/o1-B.md and o1-D.md (C did not reply in time). Taken: O1 changed, as a step inside the running seats. There is no direct commit and no restart.
+- The two cut seats have no commit and no edit yet (07:33Z). Each one first runs a script over its own area's paths in `verify-on-demand.txt`: delete every path that no file outside tests imports, spawns or names, and commit that caller table. They do not read those files one by one.
+- Paths with a product caller stay, and only their heavy mode is stripped: `verify-variant-parity.ts` (bound gate, `verification-gates.json:437`), `record-expectations.ts` (`freeze-renderer.ts:201`), `run-fixture-network.ts` (`capture-chain-evidence.ts:44`, `record-fixture-weave.ts:95`) and paths under product `scripts/` (B, D).
+- Mixed files are trimmed by case. Only-catcher replacements land in the same diff as their deletion (D).
+- The satellite trims keep running. Their work (non-heavy cases) is not covered by the list.
+- O2 (faster model) rejected. The time is the reading, and the script removes it.

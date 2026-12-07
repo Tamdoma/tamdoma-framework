@@ -1,0 +1,5 @@
+# Brief: O1 scripted heavy delete (blind, 5 minutes, at most 150 words)
+
+The watch proposes O1: one scripted commit deletes every file in `.claude/hooks/tests/verify-on-demand.txt` (on origin/main, after cut-heavy-hooks-shared merged) that is not an only-catcher (`issues/open/lean-tests/test-trim/heavy-out/implementation/heavy-list.json` kept entries). It fixes every surviving reader (package.json scripts, the on-demand list, fixture-root lists, wiring pins), proven by cheap plus the land. Agents then write only the only-catcher replacements. That folds the 4 running leaves (cut-heavy-astro-deploy, cut-heavy-satellite, satellite-plan-trim-area, satellite-render-trim-area) into one direct commit plus one small replacement leaf. O2 is a faster model for slot A.
+
+Answer: O1, O2 or a change. Name the risks with a `path:line` (product callers of listed files, for example `freeze-renderer.ts`, `record-fixture-weave.ts`, `capture-chain-evidence.ts`), and say what happens to the 4 running seats. Write `issues/chart/lean-tests/slots/o1-<letter>.md`, then reply to t4vv "o1-<letter> written".
