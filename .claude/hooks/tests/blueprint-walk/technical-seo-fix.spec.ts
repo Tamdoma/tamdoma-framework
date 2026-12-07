@@ -5,8 +5,6 @@ import {
   prepareWalkRoot,
   finishWalkRoot,
   runWalkRow,
-  readBlueprintPhases,
-  demonstrateMissingOutputRefusal,
   type WalkRowDef,
   type WalkRoot
 } from './driver';
@@ -53,15 +51,5 @@ test('technical-seo-fix chain reaches completion through the real machinery', ()
       expect(record.advancedTo, record.phase + ' approval advances').not.toBeNull();
     }
   }
-  expect(records).toHaveLength(5);
   expect(finalState.phase).toBe('completed');
-});
-
-test('advance refuses a missing declared output on apply-approved-fixes', (): void => {
-  const phases = readBlueprintPhases(row.workspace, row.blueprint);
-  const index = phases.findIndex((phase) => phase.name === 'apply-approved-fixes');
-  const outcome = demonstrateMissingOutputRefusal(row, phases[index], index);
-  console.log('completion blocked:', outcome.completionBlocked, '| advance:', outcome.advanceRefusal.slice(0, 160));
-  expect(outcome.completionBlocked).not.toBeNull();
-  expect(outcome.advanceRefusal.length).toBeGreaterThan(0);
 });

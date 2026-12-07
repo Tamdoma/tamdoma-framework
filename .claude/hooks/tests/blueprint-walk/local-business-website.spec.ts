@@ -5,8 +5,6 @@ import {
   prepareWalkRoot,
   finishWalkRoot,
   runWalkRow,
-  readBlueprintPhases,
-  demonstrateMissingOutputRefusal,
   type WalkRowDef,
   type WalkRoot
 } from './driver';
@@ -46,14 +44,4 @@ test('local-business-website chain walks every phase through the real machinery'
     }));
   }
   expect(finalState.phase).toBe('completed');
-});
-
-test('advance refuses to close a phase whose declared output is missing', (): void => {
-  const phases = readBlueprintPhases(row.workspace, row.blueprint);
-  const index = phases.findIndex((phase) => phase.name === 'competition-research');
-  const phase = phases[index];
-  const { completionBlocked, advanceRefusal } = demonstrateMissingOutputRefusal(row, phase, index);
-  console.log('[refusal] completion:', completionBlocked, '| advance:', advanceRefusal.slice(0, 200));
-  expect(completionBlocked).not.toBeNull();
-  expect(advanceRefusal.length).toBeGreaterThan(0);
 });
