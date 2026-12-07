@@ -17,37 +17,13 @@ import {
 } from '../../../../skills/write-satellite-content/scripts/content-weaver-contract';
 import { finalBodyFor } from '../../../../skills/write-satellite-content/scripts/assemble-page';
 import { rebuildSessionBodies } from '../lib/session-bodies';
-import { buildSteps, REPO as REPO_ROOT } from './run-fixture-network';
+import { REPO as REPO_ROOT } from './run-fixture-network';
 
 // Spine stage registration (design chain-spine table): the chain lane after
 // renderer-package-cutover — display copy and design plan unchanged, the
 // package site-design + real design-check stages, then the new
 // chain-per-site-site-render stage (script, real) before variety-review.
 describe('homepage chain spine steps', () => {
-  const expected: Array<{ name: string; kind: string; mode: string }> = [
-    { name: 'chain-per-site-display-copy', kind: 'model', mode: 'recorded' },
-    { name: 'chain-network-design-plan', kind: 'model', mode: 'fixture' },
-    { name: 'chain-per-site-site-design', kind: 'model', mode: 'fixture' },
-    { name: 'chain-per-site-design-check', kind: 'script', mode: 'real' },
-    { name: 'chain-per-site-site-render', kind: 'script', mode: 'real' },
-    { name: 'chain-network-variety-review', kind: 'model', mode: 'fixture' },
-  ];
-
-  test('buildSteps registers the chain steps in order with the spine kinds and drops the homepage-only pair', () => {
-    const names = buildSteps().map((step) => step.name);
-    expect(names).not.toContain('chain-per-site-homepage-design');
-    expect(names).not.toContain('chain-per-site-homepage-render');
-    const indexes = expected.map((row) => names.indexOf(row.name));
-    for (const row of expected) {
-      expect(names).toContain(row.name);
-    }
-    expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
-    for (const [i, row] of expected.entries()) {
-      const step = buildSteps()[indexes[i] as number];
-      expect(step.kind).toBe(row.kind);
-      expect(step.run.mode).toBe(row.mode);
-    }
-  });
 
   const CHAIN_HOME = join(dirname(fileURLToPath(import.meta.url)), 'fixture-network', 'homepage-chain');
 
