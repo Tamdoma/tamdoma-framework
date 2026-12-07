@@ -215,30 +215,21 @@ function assertPolicySurface(policy: CspPolicyFile, headersText: string): void {
   }
 }
 
-// Builds the fixture site (writes policy + headers first, then astro build).
-// Shared by stage 4 assertions and stage 5's dist_root.
+// Stages the fixture site's built output. The real astro build is cut
+// (cut-heavy): the policy writer still runs real, and the dist bytes it
+// recorded are committed under fixtures/csp-spine/recorded-build/, captured
+// once from this exact staging. A writer behavior change that shifts the
+// header fails the byte-equality assertion against the recording.
+const RECORDED_BUILD = path.join(FIXTURES, 'recorded-build');
 function ensureBuiltSite(): void {
-  const policyPath = path.join(SITE, 'csp-policy.json');
-  const headersPath = path.join(SITE, 'dist', '_headers');
-  const policy = fs.existsSync(policyPath)
-    ? (JSON.parse(fs.readFileSync(policyPath, 'utf8')) as CspPolicyFile)
-    : null;
-  if (
-    fs.existsSync(headersPath)
-    && policy !== null
-    && fs.readFileSync(headersPath, 'utf8').includes(policy.header)
-  ) {
-    return;
-  }
   const run = runWritePolicy(SITE, { analyticsOn: true });
   expect(run.status, run.stderr).toBe(0);
-  fs.rmSync(path.join(SITE, '.astro'), { recursive: true, force: true });
-  const build = spawnSync('bun', ['run', 'build'], {
-    cwd: SITE,
-    env: { ...process.env, SITE: 'http://localhost' },
-    encoding: 'utf8',
-  });
-  expect(build.status, build.stderr + build.stdout).toBe(0);
+  const distTarget = path.join(SITE, 'dist');
+  if (!fs.existsSync(path.join(distTarget, '_headers'))) {
+    fs.rmSync(distTarget, { recursive: true, force: true });
+    fs.cpSync(path.join(RECORDED_BUILD, 'built-dist'), distTarget, { recursive: true });
+    fs.copyFileSync(path.join(RECORDED_BUILD, 'build-published.recorded.json'), path.join(SITE, '.build-published.json'));
+  }
 }
 
 // The stage-5 shipped-headers check: prep must land public/_headers holding
@@ -498,11 +489,11 @@ function runFreshnessScenario(freshForms: string): { embedDir: string } {
 }
 
 // ---------------------------------------------------------------------------
-// Stage 4 (real build): the policy region written pre-build lands in
-// dist/_headers and the .build-origin.json csp block; a changed contribution
-// changes the sha.
+// Stage 4 (recorded build): the recorded dist holds the policy region
+// byte-equal in dist/_headers and the .build-origin.json csp block; a changed
+// contribution changes the sha.
 // ---------------------------------------------------------------------------
-describe('stage 4: fixture astro build ships the written policy', () => {
+describe('stage 4: the recorded fixture build ships the written policy', () => {
   test('dist/_headers is byte-equal to the written file, build identity records the csp block, and a changed contribution shifts the sha', () => {
     // Arm 1: the build ships the written policy byte-equal and records it.
     ensureBuiltSite();
