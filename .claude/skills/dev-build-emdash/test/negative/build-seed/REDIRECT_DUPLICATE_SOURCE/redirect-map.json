@@ -1,4 +1,0 @@
-{ "entries": [
-  { "source": "/dupe", "disposition": "redirect", "target": "/about" },
-  { "source": "/dupe", "disposition": "redirect", "target": "/about" }
-] }

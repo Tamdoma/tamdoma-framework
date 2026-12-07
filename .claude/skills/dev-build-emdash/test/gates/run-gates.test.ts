@@ -33,9 +33,7 @@ test(
     } finally {
       rmSync(project, { recursive: true, force: true });
     }
-  },
-  { timeout: 120000 },
-);
+  });
 
 test(
   "run-gates exits non-zero naming the failed gate",
@@ -49,7 +47,5 @@ test(
     } finally {
       rmSync(project, { recursive: true, force: true });
     }
-  },
-  { timeout: 120000 },
-);
+  });
 

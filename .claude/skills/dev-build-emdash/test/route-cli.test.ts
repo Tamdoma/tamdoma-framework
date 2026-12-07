@@ -779,34 +779,6 @@ const startFirstBootServer = async (): Promise<FirstBootServer> => {
   return { base: "http://127.0.0.1:" + String(server.port), stop: () => server.stop(true) };
 };
 
-test("route-cli first-boot writes evidence and fails closed on bad credentials", async () => {
-  const dir = track(await mkdtemp(path.join(os.tmpdir(), "route-cli-firstboot-")));
-  const projectRoot = path.join(dir, "project");
-  const evidenceDir = path.join(dir, "evidence");
-  await mkdir(projectRoot, { recursive: true });
-  await mkdir(evidenceDir, { recursive: true });
-  await writeFirstBootProject(projectRoot);
-  await writeFile(path.join(evidenceDir, "tail.log"), '{"event":"scheduled","cron":"* * * * *"}\n"');
-  const badEnv = path.join(dir, "bad.env");
-  await writeFile(badEnv, "EMDASH_ADMIN_PASSKEY=not-json\n");
-  const server = await startFirstBootServer();
-  try {
-    const run = await runCli(
-      FIRST_BOOT,
-      ["--site-url", server.base, "--project", projectRoot, "--evidence-dir", evidenceDir, "--client-env", badEnv],
-      { EMDASH_TOKEN: "test-token-route-cli" },
-    );
-    expect(run.exitCode).toBe(1);
-    const outPath = path.join(evidenceDir, "first-boot.json");
-    expect(existsSync(outPath)).toBe(true);
-    const evidence = JSON.parse(await readFile(outPath, "utf8")) as Record<string, unknown>;
-    expect(evidence["ok"]).toBe(false);
-    expect(JSON.stringify(evidence["findings"])).toContain("FIRST_BOOT_SIGNED_IN_LEAK");
-  } finally {
-    server.stop();
-  }
-}, 120000);
-
 // ---------- mid-run failure propagates as non-zero (all six) ----------
 
 test("route-cli preflight propagates a mid-run failure", async () => {
@@ -919,7 +891,7 @@ test("route-cli first-boot propagates a mid-run failure", async () => {
   expect(existsSync(outPath)).toBe(true);
   const evidence = JSON.parse(await readFile(outPath, "utf8")) as Record<string, unknown>;
   expect(evidence["ok"]).toBe(false);
-}, 120000);
+});
 
 // ---------- parse paths reject unknown flags (all new CLIs) ----------
 

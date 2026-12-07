@@ -4,7 +4,10 @@ import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { collectConvertFitFindings } from "../scripts/lib/convert-fit";
-import { scanRouteFamilies } from "../scripts/lib/route-families";
+import { noindexRoutes } from "../scripts/lib/convert-shared";
+import { rewriteStaticRoute, scanRouteFamilies } from "../scripts/lib/route-families";
+import { mkdirSync, writeFileSync, mkdtempSync } from "node:fs";
+import { join } from "node:path";
 import { addServiceLocationRoute, copyFixture, rewriteServiceLocationRoutes, setServiceLocationTemplateType } from "./helpers/index";
 
 const HERE = import.meta.dir;
@@ -256,4 +259,44 @@ test("a valid single-bucket family keeps the family slug and no slug finding", a
   const bucket = scan.buckets.find((entry) => entry.parent === "bed-bugs");
   expect(bucket).toBeDefined();
   expect(bucket?.collection).toBe("service_location");
+});
+
+// static-parity only-catcher replacement (P11, cut-heavy-emdash): the
+// conversion keeps a static noindex decision through conversion — the
+// noindex route list drives robots 'noindex' and a dropped canonical in the
+// rewritten static route. A static noindex page that converts to indexable
+// ships client-private routes to search engines. Tiny input: two HTML files.
+
+function tinyProject(): string {
+  const root = mkdtempSync(join(os.tmpdir(), "robots-parity-"));
+  scratchParents.push(root);
+  mkdirSync(join(root, "dist-static", "about"), { recursive: true });
+  writeFileSync(join(root, "dist-static", "about", "index.html"), '<html><head><meta name="robots" content="noindex, follow"></head><body>x</body></html>');
+  writeFileSync(join(root, "dist-static", "index.html"), '<html><head><title>Home</title></head><body>x</body></html>');
+  return root;
+}
+
+test("a noindex static page joins the conversion noindex route list while the index page stays out", () => {
+  const projectDir = tinyProject();
+  expect([...noindexRoutes(projectDir)].sort()).toEqual(["/about"]);
+});
+
+test("a noindexed retained route rewrites to robots noindex with the canonical dropped", () => {
+  const projectDir = tinyProject();
+  const source = [
+    "---",
+    "import BaseLayout from '../layouts/BaseLayout.astro';",
+    "---",
+    '<BaseLayout title="About us" description="The about page">',
+    "<p>about</p>",
+    "</BaseLayout>",
+  ].join("\n");
+  const rewritten = rewriteStaticRoute(source, join(projectDir, "src", "pages", "about.astro"), projectDir, "Fixture Site", "https://fixture.example", "suffixed", ["/about"]);
+  expect(rewritten).not.toBeNull();
+  expect(rewritten as string).toContain("robots: seoNoindex ? 'noindex' : null");
+  expect(rewritten as string).toContain("canonical: seoNoindex ? null :");
+  expect(rewritten as string).toContain('["/about"].includes(');
+  const clean = rewriteStaticRoute(source, join(projectDir, "src", "pages", "about.astro"), projectDir, "Fixture Site", "https://fixture.example", "suffixed", []);
+  expect(clean as string).toContain("robots: null");
+  expect(clean as string).not.toContain("seoNoindex");
 });
