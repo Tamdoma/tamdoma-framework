@@ -26,6 +26,13 @@ const row: WalkRowDef = {
     'write-satellite-content:prep:network_root': { fixtureDir: 'satellite/network-artifacts', as: '/seo/satellite-network/' + NETWORK_ID + '/' },
     '*:*:network_id': NETWORK_ID
   },
+  checkpointClose: {
+    // The operator answers the human gate by rejecting one site: the gate
+    // approves through admin-satellite-reject (the partial-deploy leg —
+    // site-4 halts, the rest of the network deploys past the gate), which
+    // is the rejection path the real first-run review offers.
+    'network-human-gate': { skill: 'admin-satellite-reject', args: ['walk rejection of site-4', 'site-4'] }
+  },
   stepFiles: {
     // The photo gate proves this visit's targets record postdates phase
     // entry and each affected site's photos.json is fresh; the walk plants

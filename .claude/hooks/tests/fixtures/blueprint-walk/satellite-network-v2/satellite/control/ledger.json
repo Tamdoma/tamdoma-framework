@@ -53,11 +53,11 @@
  "sites": [
   {
    "artifact_root": "seo/satellite-network/walk-net-2026-q1/site-2",
-   "current_state": "planned",
+   "current_state": "audited",
    "domain": {
-    "mode": "new",
-    "name": "tucsonplumbingscout.example",
-    "status": "planned"
+    "mode": "existing",
+    "name": "walk-site-1.example",
+    "status": "configured"
    },
    "drip_last_run_ts": null,
    "drip_state": "pending",
@@ -67,11 +67,11 @@
   },
   {
    "artifact_root": "seo/satellite-network/walk-net-2026-q1/site-2",
-   "current_state": "planned",
+   "current_state": "audited",
    "domain": {
-    "mode": "new",
-    "name": "tucsonplumbingscout.example",
-    "status": "planned"
+    "mode": "existing",
+    "name": "walk-site-2.example",
+    "status": "configured"
    },
    "drip_last_run_ts": null,
    "drip_state": "pending",
@@ -81,11 +81,11 @@
   },
   {
    "artifact_root": "seo/satellite-network/walk-net-2026-q1/site-2",
-   "current_state": "planned",
+   "current_state": "audited",
    "domain": {
-    "mode": "new",
-    "name": "tucsonplumbingscout.example",
-    "status": "planned"
+    "mode": "existing",
+    "name": "walk-site-3.example",
+    "status": "configured"
    },
    "drip_last_run_ts": null,
    "drip_state": "pending",
@@ -95,11 +95,11 @@
   },
   {
    "artifact_root": "seo/satellite-network/walk-net-2026-q1/site-2",
-   "current_state": "planned",
+   "current_state": "audited",
    "domain": {
-    "mode": "new",
-    "name": "tucsonplumbingscout.example",
-    "status": "planned"
+    "mode": "existing",
+    "name": "walk-site-4.example",
+    "status": "configured"
    },
    "drip_last_run_ts": null,
    "drip_state": "pending",

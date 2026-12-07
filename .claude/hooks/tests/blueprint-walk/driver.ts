@@ -13,6 +13,7 @@
 // test edit because the phase list, route declarations and input manifests
 // are all read live from the blueprint and skill files.
 
+import { spawnSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
@@ -56,6 +57,7 @@ export interface BlueprintPhaseRow {
   'parallel-with'?: string;
   repairs_with?: string;
   reviews_with?: string;
+  approval_skill?: string;
   inputs?: Record<string, string>;
 }
 
@@ -110,6 +112,11 @@ export interface WalkRowDef {
   // utf8 content. Proves visit-timed artifacts some gates require (the
   // satellite photo gate's targets record must postdate phase entry).
   stepFiles?: Record<string, Record<string, string>>;
+  // Checkpoint close override, keyed phase name: the approval runs this
+  // skill's resolve-gate script with these args appended after the row's
+  // binding values (satellite rejection closes the gate through
+  // admin-satellite-reject, never the plain approval).
+  checkpointClose?: Record<string, { skill: string; args: string[] }>;
 }
 
 export function rowDataFolder(row: WalkRowDef): string {
@@ -1005,6 +1012,30 @@ export function walkCheckpointPhase(row: WalkRowDef, phase: BlueprintPhaseRow, i
       state.checkpoint_gate.prompt_stamp = stamped.prompt_stamp;
     }
   });
+  const phaseAny = phase as BlueprintPhaseRow & { approval_skill?: string };
+  if (typeof phaseAny.approval_skill === 'string') {
+    // The blueprint names its own approval surface (satellite readiness,
+    // purchase caps): the walk runs that skill's resolver script exactly as
+    // the operator command does, against the planted evidence.
+    const closeOverride = row.checkpointClose?.[phase.name];
+    const runSkill = closeOverride?.skill ?? phaseAny.approval_skill;
+    const argValues = [...Object.values(row.bindings ?? {}), ...(closeOverride?.args ?? [])];
+    const approvalScript = path.join(process.cwd(), '.claude', 'skills', runSkill, 'scripts', 'resolve-gate.ts');
+    if (!fs.existsSync(approvalScript)) {
+      record.notes.push('approval skill script missing: ' + approvalScript);
+      return record;
+    }
+    const approval = spawnSync(process.execPath, [approvalScript, ...argValues], { encoding: 'utf8', timeout: 30000, cwd: process.cwd() });
+    const stderr = String(approval.stderr ?? '').trim();
+    record.notes.push('approval skill exit ' + String(approval.status) + (stderr === '' ? '' : ': ' + stderr.split('\n')[0].slice(0, 160)));
+    if (approval.status !== 0) {
+      record.completionOutcome = 'approval-failed';
+      return record;
+    }
+    const after = readWalkState(row);
+    record.advancedTo = after.phase;
+    return record;
+  }
   const resolution = resolveCheckpointGate({
     action: 'approve',
     phase: phase.name,
