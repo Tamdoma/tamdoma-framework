@@ -36,3 +36,6 @@ Also read as (lean-tests forks/seat-full-verify.md correction, 2026-12-06): a se
 
 heavy-out reads as (lean-tests forks/cut-order.md correction, 2026-12-06): no blocker. Do every area outside emdash and satellite-network first. Take the emdash and satellite-network heavy files out only after verify-area-lanes has landed, rebased onto it. Do not enter merge before verify-area-lanes has landed.
 - Reads as (2026-12-07, operator "fixed without lifecycle"): the remaining test-trim leaves run implement then merge, with no plan or review pass. Order and merge holds are in chart/lean-tests/forks/cut-order.md (correction 2026-12-07).
+- [blueprint-walk](blueprint-walk/brief.md): one table-driven essentials walk per blueprint, with the driver plus the website and satellite rows (blocked by verify-scoped-collapse).
+- [blueprint-walk-rows](blueprint-walk-rows/brief.md): the other blueprints as data rows (blocked by blueprint-walk).
+- Reads as (2026-12-07, blueprint-essentials Taken Q4 and cut-order correction): verify-scoped-collapse also (1) takes the four reduced spines (schema, csp, composition, media-intake) off `verify-on-demand.txt` and wires them into merge verify, and (2) adds the three factory-update paths (`admin-factory-update/test/run-fixtures.ts`, `root-lock.fixtures.ts`, `root-lock-staged.fixtures.ts`) to its K1 proof list.

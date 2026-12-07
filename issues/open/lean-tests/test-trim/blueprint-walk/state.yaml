@@ -1,0 +1,7 @@
+slug: blueprint-walk
+phase: plan.synthesis
+created: 2026-12-07
+repo: framework
+blocked-by:
+  - verify-scoped-collapse
+sources: []
