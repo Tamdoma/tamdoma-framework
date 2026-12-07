@@ -310,8 +310,7 @@ function edgesOf(
 // unchanged files, and changed files read at HEAD, which errs toward
 // following edges the base tree also had (never the other way).
 // `notes` carry the file they belong to; `laneNotes` attributes each note
-// to the lanes whose scan hit it — a lane with unresolved edges is never
-// clean-skipped, but other lanes are unaffected.
+// to the lanes whose scan hit it. Any note makes the gate run all lanes.
 export function scanClosures(opts: {
   laneSeeds: Map<string, string[]>;
   exists: (repoPath: string) => boolean;
@@ -420,9 +419,8 @@ function testFilesUnder(list: string[], roots: string[], ignorePatterns: string[
 }
 
 // The scope decision: which core lane units no changed path reaches. Never
-// throws for the diff/env cases. Scan notes exclude their lane from
-// would-skip (a lane whose reach is unknown is never clean-skipped); a
-// changed file inside such a lane escalates to `run all: unresolved`.
+// throws for the diff/env cases. Any unresolved edge makes the gate run
+// all lanes, regardless of where the changed paths were placed.
 export function computeGateDecision(root: string): GateDecision {
   const started = performance.now();
   const empty: GateDecision = {
@@ -534,11 +532,9 @@ export function computeGateDecision(root: string): GateDecision {
   const laneSetOf = scan.laneSets;
 
   const unresolved = [...new Set(scan.notes)].sort();
-  const unresolvedLanes = new Set(scan.laneNotes.keys());
   const wouldSkip: string[] = [];
   const unplaced: string[] = [];
   for (const unit of units) {
-    if (unresolvedLanes.has(unit.lane)) continue;
     const set = laneSetOf.get(unit.lane) as Set<string>;
     const reached = uniqueChanged.some((file) => set.has(file));
     if (!reached) wouldSkip.push(unit.lane);
@@ -548,15 +544,7 @@ export function computeGateDecision(root: string): GateDecision {
     if (!placed) unplaced.push(file);
   }
 
-  // `run all: unresolved` is for the cases the brief names: a changed path
-  // whose lane membership the gate cannot evaluate at all. A changed file
-  // inside a lane carrying unresolved scan notes counts: its true reach is
-  // unknown. Changed files that scan cleanly never trigger this path.
-  const changedUnresolvable = uniqueChanged.some((file) => {
-    if (unresolvedLanes.size === 0) return false;
-    return [...unresolvedLanes].some((lane) => (laneSetOf.get(lane) as Set<string>).has(file));
-  });
-  if (changedUnresolvable) {
+  if (unresolved.length > 0) {
     return finish({ runAllReason: 'unresolved', wouldSkip: [], unplaced: unplaced.sort(), unresolved, base, head });
   }
   return finish({ runAllReason: null, wouldSkip: wouldSkip.sort(), unplaced: unplaced.sort(), unresolved, base, head });
