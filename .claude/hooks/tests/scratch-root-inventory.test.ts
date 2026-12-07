@@ -555,7 +555,7 @@ describe('scratch-root inventory', () => {
       }
       expect(copierStderr, `concurrent tree copy of ${tree}`).toBe('');
     }
-  }, { timeout: 240_000 });
+  }, { timeout: 10000 });
 
   // selftest-in-core: the gate's --self-test wrote .script-execution-report.json
   // into the committed fixture dirs; parallel selftest members snapshotting git

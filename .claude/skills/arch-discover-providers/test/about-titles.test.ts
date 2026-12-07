@@ -70,7 +70,7 @@ test('criterion 2: --check names every untitled fresh site, exit 4, ahead of the
   // eligibility verdict (STALE pages) would print if it ran first.
   const other = result.stdout.split('\n').filter((line) => line.length > 0 && !line.startsWith('MISSING about-titles.json '));
   expect(other, 'no eligibility, facts or ownership verdict beside the title verdict').toEqual([]);
-}, 120_000);
+}, 10000);
 
 test('criterion 2: --check reports a formula or duplicate title as INVALID, exit 4', async () => {
   stage(net);
@@ -84,7 +84,7 @@ test('criterion 2: --check reports a formula or duplicate title as INVALID, exit
   const duplicate = await pools(['--check', '--pages', 'plan']);
   expect(duplicate.code, duplicate.stderr).toBe(4);
   expect(duplicate.stdout).toContain('INVALID about-titles.json');
-}, 120_000);
+}, 10000);
 
 test('criterion 2: a live network with no fresh site checks the same with or without the title file', async () => {
   await plannedWithoutTitles();
@@ -98,7 +98,7 @@ test('criterion 2: a live network with no fresh site checks the same with or wit
     expect(without.stdout, 'no title verdict ' + pages.join(' ')).not.toContain('about-titles');
     expect({ code: without.code, stdout: without.stdout, stderr: without.stderr }, 'check ' + pages.join(' ')).toEqual({ code: withFile.code, stdout: withFile.stdout, stderr: withFile.stderr });
   }
-}, 180_000);
+}, 10000);
 
 test('freeze reports the invalid frozen file when the research replacement is valid', async () => {
   stage(net);
@@ -127,7 +127,7 @@ test('criterion 3: the freeze writes the file on a planned network before topic 
   const again = await freeze();
   expect(again.code, again.stderr).toBe(0);
   expect(readFileSync(net.titlesPath, 'utf8')).toBe(bytes);
-}, 180_000);
+}, 10000);
 
 test('criterion 3: frozen titles carry over byte-identical', async () => {
   stage(net);
@@ -136,7 +136,7 @@ test('criterion 3: frozen titles carry over byte-identical', async () => {
   const result = await freeze();
   expect(result.code, result.stderr).toBe(0);
   expect(frozenTitles()).toEqual(NETWORK_TITLES);
-}, 120_000);
+}, 10000);
 
 test('criterion 3: the freeze refuses an empty, formula or repeated title and writes nothing', async () => {
   const refusals: Array<[string, Record<string, string>]> = [
@@ -154,7 +154,7 @@ test('criterion 3: the freeze refuses an empty, formula or repeated title and wr
     expect(result.stderr, label).toContain('site-2');
     expect(existsSync(net.titlesPath), label + ' writes nothing').toBe(false);
   }
-}, 180_000);
+}, 10000);
 
 test('criterion 3: on a recorded live network the freeze refuses a peer or kept persona title and accepts a new one', async () => {
   await plannedWithoutTitles();
@@ -171,7 +171,7 @@ test('criterion 3: on a recorded live network the freeze refuses a peer or kept 
   const accepted = await freeze();
   expect(accepted.code, accepted.stderr).toBe(0);
   expect(frozenTitles()).toEqual({ 'site-2': 'Notes On What Changed This Season' });
-}, 180_000);
+}, 10000);
 
 // provider-site-citations criterion 3 exemption: the title freeze runs no
 // citation work, so it never asks for providers.json.
@@ -182,4 +182,4 @@ test('criterion 3 exemption: the title freeze passes with providers.json absent'
   const result = await freeze();
   expect(result.code, result.stderr).toBe(0);
   expect(frozenTitles()).toEqual(NETWORK_TITLES);
-}, 180_000);
+}, 10000);

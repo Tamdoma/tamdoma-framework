@@ -18,6 +18,7 @@
 
 import * as fs from 'fs';
 import { spawnSync } from 'child_process';
+import * as ts from 'typescript';
 
 const violations: string[] = [];
 
@@ -49,153 +50,86 @@ const testFiles = listed.stdout.split('\n').filter((line) => line !== '' && /\.t
 
 const CHILD_PROCESS = new Set(['spawnSync', 'spawn', 'execFileSync', 'execFile', 'exec', 'execSync', 'fork']);
 const TESTISH = new Set(['test', 'it', 'describe']);
-const TIMER = new Set(['setTimeout', 'setInterval', 'setImmediate']);
 
-// Blank strings and comments to spaces, keeping positions and newlines, so
-// bracket pairing never trips on their contents. Template literals are
-// opaque: their interpolations are not scanned.
-function maskSource(src: string): string {
-  const out = src.split('');
-  let i = 0;
-  const blank = (from: number, to: number): void => {
-    for (let k = from; k < to; k += 1) if (out[k] !== '\n') out[k] = ' ';
-  };
-  while (i < src.length) {
-    const ch = src[i];
-    if (ch === '/' && src[i + 1] === '/') {
-      let end = i;
-      while (end < src.length && src[end] !== '\n') end += 1;
-      blank(i, end);
-      i = end;
-    } else if (ch === '/' && src[i + 1] === '*') {
-      const close = src.indexOf('*/', i + 2);
-      const end = close < 0 ? src.length : close + 2;
-      blank(i, end);
-      i = end;
-    } else if (ch === "'" || ch === '"' || ch === '`') {
-      let end = i + 1;
-      while (end < src.length && src[end] !== ch) {
-        if (src[end] === '\\') end += 1;
-        end += 1;
-      }
-      blank(i, Math.min(end + 1, src.length));
-      i = end + 1;
-    } else {
-      i += 1;
-    }
-  }
-  return out.join('');
+function callChain(expression: ts.Expression): string {
+  if (ts.isIdentifier(expression)) return expression.text;
+  if (ts.isPropertyAccessExpression(expression)) return `${callChain(expression.expression)}.${expression.name.text}`;
+  if (ts.isCallExpression(expression)) return callChain(expression.expression);
+  return '';
 }
 
-interface Scan {
-  // innermost open paren's identifier chain at each position, '' when none
-  parenIdentAt(pos: number): string;
-}
-
-function scanParens(masked: string): Scan {
-  // pass 1: pair every bracket
-  const pair = new Map<number, number>();
-  const opens: Array<{ pos: number; ch: string }> = [];
-  const closing: Record<string, string> = { ')': '(', '}': '{', ']': '[' };
-  for (let pos = 0; pos < masked.length; pos += 1) {
-    const ch = masked[pos];
-    if (ch === '(' || ch === '{' || ch === '[') opens.push({ pos, ch });
-    else if (ch === ')' || ch === '}' || ch === ']') {
-      for (let k = opens.length - 1; k >= 0; k -= 1) {
-        if (opens[k].ch === closing[ch]) {
-          pair.set(opens[k].pos, pos);
-          pair.set(pos, opens[k].pos);
-          opens.splice(k, 1);
-          break;
-        }
+function numericValue(expression: ts.Expression, seen: ReadonlySet<ts.VariableDeclaration> = new Set()): number | null {
+  if (ts.isNumericLiteral(expression)) return Number(expression.text);
+  if (ts.isIdentifier(expression)) {
+    for (let scope = expression.parent; scope !== undefined; scope = scope.parent) {
+      if (ts.isFunctionLike(scope) && scope.parameters.some((parameter) => parameter.name.getText() === expression.text)) return null;
+      if (!ts.isSourceFile(scope) && !ts.isBlock(scope)) continue;
+      for (const statement of scope.statements) {
+        if (!ts.isVariableStatement(statement)) continue;
+        const declaration = statement.declarationList.declarations.find((item) => ts.isIdentifier(item.name) && item.name.text === expression.text);
+        if (declaration === undefined) continue;
+        if (!(statement.declarationList.flags & ts.NodeFlags.Const) || declaration.initializer === undefined || seen.has(declaration)) return null;
+        return numericValue(declaration.initializer, new Set([...seen, declaration]));
       }
     }
+    return null;
   }
-  // pass 2: for each position, the innermost unclosed '(' and its ident
-  const identCache = new Map<number, string>();
-  const chainBefore = (open: number): string => {
-    if (identCache.has(open)) return identCache.get(open) as string;
-    let cursor = open - 1;
-    while (cursor >= 0 && /\s/.test(masked[cursor])) cursor -= 1;
-    if (cursor >= 0 && masked[cursor] === ')' && pair.has(cursor)) {
-      // call chaining: test.each(table)( — use the chain before the pair's open
-      const inner = chainBefore(pair.get(cursor) as number);
-      identCache.set(open, inner);
-      return inner;
-    }
-    let end = cursor + 1;
-    while (cursor >= 0 && /[\w$.]/.test(masked[cursor])) cursor -= 1;
-    const chain = masked.slice(cursor + 1, end);
-    identCache.set(open, chain);
-    return chain;
-  };
-  const stack: number[] = [];
-  const atPosition: string[] = new Array(masked.length).fill('');
-  for (let pos = 0; pos < masked.length; pos += 1) {
-    const ch = masked[pos];
-    atPosition[pos] = stack.length > 0 ? chainBefore(stack[stack.length - 1]) : '';
-    if (ch === '(') stack.push(pos);
-    else if (ch === ')') {
-      const open = pair.get(pos);
-      if (open !== undefined) {
-        const at = stack.lastIndexOf(open);
-        if (at >= 0) stack.splice(at, 1);
-      }
-    }
+  if (ts.isParenthesizedExpression(expression)) return numericValue(expression.expression, seen);
+  if (ts.isPrefixUnaryExpression(expression)) {
+    const value = numericValue(expression.operand, seen);
+    if (value === null) return null;
+    if (expression.operator === ts.SyntaxKind.PlusToken) return value;
+    if (expression.operator === ts.SyntaxKind.MinusToken) return -value;
+    return null;
   }
-  return { parenIdentAt: (pos: number): string => atPosition[pos] ?? '' };
+  if (!ts.isBinaryExpression(expression)) return null;
+  const left = numericValue(expression.left, seen);
+  const right = numericValue(expression.right, seen);
+  if (left === null || right === null) return null;
+  switch (expression.operatorToken.kind) {
+    case ts.SyntaxKind.PlusToken: return left + right;
+    case ts.SyntaxKind.MinusToken: return left - right;
+    case ts.SyntaxKind.AsteriskToken: return left * right;
+    case ts.SyntaxKind.SlashToken: return left / right;
+    case ts.SyntaxKind.PercentToken: return left % right;
+    case ts.SyntaxKind.AsteriskAsteriskToken: return left ** right;
+    default: return null;
+  }
 }
 
-const chainBase = (chain: string): string => chain.split('.')[0] ?? '';
-const isChildProcess = (chain: string): boolean =>
-  CHILD_PROCESS.has(chainBase(chain)) || /(?:^|\.)Bun\.spawn(?:Sync)?$/.test(chain) || chain.endsWith('.spawn') || chain.endsWith('.spawnSync');
-const isTestish = (chain: string): boolean => TESTISH.has(chainBase(chain));
+function enclosingCall(node: ts.Node): ts.CallExpression | null {
+  for (let parent = node.parent; parent !== undefined; parent = parent.parent) {
+    if (ts.isCallExpression(parent)) return parent;
+  }
+  return null;
+}
 
-const lineOf = (src: string, pos: number): number => src.slice(0, pos).split('\n').length;
+function isChildProcess(call: ts.CallExpression): boolean {
+  const chain = callChain(call.expression);
+  const members = chain.split('.');
+  return CHILD_PROCESS.has(members[0]) || ['spawn', 'spawnSync'].includes(members[members.length - 1]);
+}
 
 for (const file of testFiles) {
-  let content: string;
-  try {
-    content = fs.readFileSync(file, 'utf8');
-  } catch {
-    continue;
-  }
-  const masked = maskSource(content);
-  const scan = scanParens(masked);
-
-  // object/constant form: timeout: <n> over the ceiling anywhere except
-  // lexically inside a child-process call
-  for (const match of masked.matchAll(/timeout:\s*(\d{4,})/g)) {
-    const value = Number(match[1]);
-    if (value <= 10000) continue;
-    const pos = match.index as number;
-    const chain = scan.parenIdentAt(pos);
-    if (isChildProcess(chain)) continue;
-    const kind = isTestish(chain) ? 'per-case timeout' : 'timeout binding outside a child-process call';
-    violations.push(`${file}:${lineOf(content, pos)}: ${kind}: ${match[1]} over the 10000 ceiling`);
-  }
-
-  // trailing numeric form: `, <n>)` ending a line; a case timeout only when
-  // the innermost open call is testish (timers and helper numeric args are
-  // not case timeouts)
-  const lines = masked.split('\n');
-  let offset = 0;
-  for (const line of lines) {
-    // two trailing shapes: the number closes on the same line as its comma
-    // (}, 60000);) or starts the closing line after a multiline callback
-    // (},\n  60000);). Both are a bare numeric last argument.
-    const trailing = /,\s*(\d{4,})\s*\)\s*;?\s*$/.exec(line) ?? /^\s*(\d{4,})\s*\)\s*;?\s*$/.exec(line);
-    if (trailing !== null && Number(trailing[1]) > 10000) {
-      // classify at the closing paren itself: there the innermost open call
-      // is the one the number belongs to; at end of line it has closed.
-      const closePos = offset + (trailing.index as number) + trailing[0].lastIndexOf(')');
-      const chain = scan.parenIdentAt(closePos);
-      if (isTestish(chain) && !TIMER.has(chainBase(chain))) {
-        violations.push(`${file}:${lineOf(content, offset + (trailing.index as number))}: per-case trailing timeout ${trailing[1]} over the 10000 ceiling`);
-      }
+  const content = fs.readFileSync(file, 'utf8');
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
+  const report = (node: ts.Node, expression: ts.Expression, kind: string): void => {
+    const value = numericValue(expression);
+    if (value === null || value <= 10000) return;
+    const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    violations.push(`${file}:${line}: ${kind}: ${expression.getText(source)} = ${value} over the 10000 ceiling`);
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node) && node.name.getText(source).replace(/^['"]|['"]$/g, '') === 'timeout') {
+      const call = enclosingCall(node);
+      if (call === null || !isChildProcess(call)) report(node, node.initializer, 'timeout binding outside a child-process call');
     }
-    offset += line.length + 1;
-  }
+    if (ts.isCallExpression(node) && TESTISH.has(callChain(node.expression).split('.')[0]) && node.arguments.length >= 3) {
+      report(node, node.arguments[node.arguments.length - 1], 'per-case trailing timeout');
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
 }
 
 if (violations.length > 0) {

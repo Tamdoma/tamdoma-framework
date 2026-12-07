@@ -171,7 +171,7 @@ test('a session that does not return after the workspace leaves content-verify i
   expect(end.end).toBe('grace-kill');
   expect(end.cost).toEqual({ total_cost_usd: null, complete: false });
   expect(fs.readFileSync(path.join(evidenceDir, 'session.jsonl'), 'utf8')).toContain('"subtype":"init"');
-}, 20_000);
+}, 10000);
 
 test('a trial that reaches its time limit is ended, keeps its transcript and marks cost incomplete', async () => {
   const { consumerRoot, statePath, evidenceDir } = consumerWithState('content-prep');
@@ -182,7 +182,7 @@ test('a trial that reaches its time limit is ended, keeps its transcript and mar
   expect(end.cost.complete).toBe(false);
   expect(end.cost.total_cost_usd).toBeNull();
   expect(fs.existsSync(path.join(evidenceDir, 'session.jsonl'))).toBe(true);
-}, 20_000);
+}, 10000);
 
 test('a session that exits with no result before the content-verify exit ends as no-result', async () => {
   const { consumerRoot, statePath, evidenceDir } = consumerWithState('content-writing');
@@ -191,7 +191,7 @@ test('a session that exits with no result before the content-verify exit ends as
   const end = await launchOrchestrator({ consumerRoot, evidenceDir, env, argv: orchestratorArgv({ sessionId: 'u', settingsPath: '/s.json', prompt: 'p' }), statePath, limitMs: 30_000, graceMs: 1_000, pollMs: 100 });
   expect(end.end).toBe('no-result');
   expect(end.cost).toEqual({ total_cost_usd: null, complete: false });
-}, 20_000);
+}, 10000);
 
 test('a session that returns before the segment ends, with no probe decided, is a trial stop', () => {
   expect(trialStopReason({ end: 'returned', finalPhase: 'content-writing', probeDecided: false })).toBe('returned-before-segment-end');

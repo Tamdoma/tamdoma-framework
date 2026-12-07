@@ -189,4 +189,4 @@ test('the accepted gate-3 rerun closes content-verify at the real advance-phase 
   expect(close.code, 'advance-phase exit ' + close.code + '\nstderr: ' + close.stderr + '\nstdout: ' + close.stdout).toBe(0);
   expect(close.stdout).toContain('advance-phase: content-verify -> network-photo-gate');
   expect(readWorkspacePhase(paths).phase).toBe('network-photo-gate');
-}, 120_000);
+}, 10000);
