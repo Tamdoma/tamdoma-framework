@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   assertImportPlanExecutable,
   assertImportReceiptVerified,
@@ -80,6 +83,75 @@ test("import errors never carry the token the call was given", async () => {
     }
   } finally {
     unauthorized.stop(true);
+  }
+});
+
+test("successful import CLI keeps token and header values out of its receipt and output", async () => {
+  const project: string = await mkdtemp(join(tmpdir(), "import-secret-proof-"));
+  const headerSecret: string = "header-import-secret-123456789";
+  const headers: string = "X-Probe-Secret: " + headerSecret;
+  const target: Bun.Server<undefined> = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request: Request): Response {
+      if (request.headers.get("Authorization") !== "Bearer " + IMPORT_TOKEN || request.headers.get("X-Probe-Secret") !== headerSecret) {
+        return new Response("unauthorized", { status: 401 });
+      }
+      const url: URL = new URL(request.url);
+      switch (url.pathname) {
+        case "/_emdash/api/redirects":
+          return Response.json({ data: { items: [] } });
+        case "/_emdash/api/admin/users":
+          return Response.json({ data: { items: [{ id: "admin-id", role: 50 }] } });
+        case "/_emdash/api/content/pages/home-id":
+          return Response.json({ data: { item: { id: "home-id" } } });
+        case "/_emdash/api/content/site/site-id":
+          return Response.json({ data: { item: { id: "site-id" } } });
+        default:
+          return new Response("not found", { status: 404 });
+      }
+    },
+  });
+  try {
+    const packagePath: string = join(project, "probe.emdash");
+    const preloadPath: string = join(project, "emdash-child.ts");
+    const evidenceDir: string = join(project, "evidence");
+    await mkdir(join(project, "src", "emdash"), { recursive: true });
+    await writeFile(join(project, "src", "emdash", "entry-ids.json"), JSON.stringify({ home: "home-id", site: "site-id", offers: {} }));
+    await writeFile(packagePath, "small package placeholder");
+    const analyze: string = JSON.stringify({ planDigest: "plan-digest", plan: { principals: [{ id: "source-author" }], blockers: [], transformations: [], decisions: { principalMappings: { "source-author": "admin-id" } } } });
+    const confirm: string = JSON.stringify({ operationId: "probe-import", state: "complete", receiptDigestValid: true, receipt: { verification: "verified" } });
+    const preload: string = `import { strict as assert } from "node:assert";
+const spawnSync: typeof Bun.spawnSync = Bun.spawnSync;
+Bun.spawnSync = ((argv: string[], options: { env: { EMDASH_TOKEN: string; EMDASH_HEADERS: string } }): ReturnType<typeof Bun.spawnSync> => {
+  assert.deepEqual(argv.slice(0, 5), [process.execPath, "x", "emdash", "site", "import"]);
+  assert.equal(options.env.EMDASH_TOKEN, ${JSON.stringify(IMPORT_TOKEN)});
+  assert.equal(options.env.EMDASH_HEADERS, ${JSON.stringify(headers)});
+  const output: string = argv.includes("--confirm") ? ${JSON.stringify(confirm)} : ${JSON.stringify(analyze)};
+  return spawnSync([process.execPath, "-e", "process.stdout.write(" + JSON.stringify(output) + ")"]);
+}) as typeof Bun.spawnSync;
+`;
+    await writeFile(preloadPath, preload);
+    const child: Bun.Subprocess<"ignore", "pipe", "pipe"> = Bun.spawn([
+      process.execPath, "--preload", preloadPath, join(import.meta.dir, "..", "scripts", "import.ts"),
+      "--project", project, "--url", "http://127.0.0.1:" + String(target.port),
+      "--package", packagePath, "--evidence-dir", evidenceDir,
+    ], { cwd: project, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...process.env, EMDASH_TOKEN: IMPORT_TOKEN, EMDASH_HEADERS: headers } });
+    const [stdout, stderr]: [string, string] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    expect(await child.exited, stdout + stderr).toBe(0);
+    const receipt: string = await readFile(join(evidenceDir, "import-receipt.json"), "utf8");
+    const parsed: { verification: string; receiptDigestValid: boolean; firstAnalyzeArgv: string[]; confirmArgv: string[] } = JSON.parse(receipt);
+    expect(parsed.verification).toBe("verified");
+    expect(parsed.receiptDigestValid).toBe(true);
+    expect(parsed.firstAnalyzeArgv).toContain("--analyze");
+    expect(parsed.confirmArgv).toContain("--confirm");
+    expect(stdout + stderr).not.toContain(IMPORT_TOKEN);
+    expect(stdout + stderr).not.toContain(headerSecret);
+    expect(receipt).not.toContain(IMPORT_TOKEN);
+    expect(receipt).not.toContain(headerSecret);
+  } finally {
+    target.stop(true);
+    await rm(project, { recursive: true, force: true });
   }
 });
 
