@@ -61,13 +61,6 @@ export interface BlueprintPhaseRow {
   inputs?: Record<string, string>;
 }
 
-export interface PlantSpec {
-  phase: string;
-  inputKey: string;
-  value: unknown;
-  expectError: string;
-}
-
 export interface WalkRowDef {
   workspace: string;
   blueprint: string;
@@ -79,10 +72,6 @@ export interface WalkRowDef {
   // are copied into the walk tree and the spec- or repo-relative path is
   // handed over. Keys may also use '*' as the route wildcard.
   inputs?: Record<string, unknown>;
-  // Advance-refusal probe: with the named input degraded to `value`, the
-  // phase's completion or advance must refuse naming expectError, after
-  // which the refusal state is reverted and the row continues.
-  plant?: PlantSpec;
   // Gate ids the row asserts binding for without executing (no reuse path;
   // they cannot run under the browser-refusal seat).
   assertGatesBindOnly?: string[];

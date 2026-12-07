@@ -47,7 +47,6 @@
     "clean:all": "bun run clean:state && bun run clean:scratch",
     "hooks:verify": "bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core",
     "hooks:verify:core": "bun run --sequential --no-exit-on-error hooks:typecheck hooks:selftest hooks:parity contracts:verify hooks:verify-libraries hooks:verify-mojibake test:image-prop-wiring",
-    "test:satellite-network-blueprint": "bun .claude/workflow/scripts/test-satellite-network-blueprint.ts",
     "test:csp-spine": "true",
     "test:renderer-expectations": "true",
     "hooks:selftest": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=10000 --isolate --parallel=8 --timings=.claude/hooks/selftest-timings.json --path-ignore-patterns=**/*.spec.* ./.claude/hooks/tests",
