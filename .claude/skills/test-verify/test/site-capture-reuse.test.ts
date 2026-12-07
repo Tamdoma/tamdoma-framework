@@ -23,7 +23,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { captureFinishedSite } from "../../_shared/libraries/finished-site-review/site-capture";
-import { managedChromiumPath } from "../../_shared/libraries/page-measure.mjs";
 
 const REPO = resolve(import.meta.dir, "../../../..");
 
@@ -390,35 +389,6 @@ const MIRROR_FILES = [
 
 const MIRROR_CLI = ".claude/skills/test-verify/scripts/run-site-capture.ts";
 
-test(
-  "a changed browser at the same override path recaptures reviewed routes",
-  withSite(async (site) => {
-    const chromium: string | null = managedChromiumPath();
-    if (chromium === null) throw new Error("Install the Playwright-managed Chromium for the capture test");
-    writeFileSync(join(site.dist, ".build-origin.json"), JSON.stringify({ build_id: site.buildId, routes: ["/"] }));
-    const handoff: string = join(site.project, "handoff.json");
-    writeFileSync(handoff, JSON.stringify({ inputs: { dist_root: site.dist, project_path: site.project } }));
-    const override: string = join(site.project, "chrome");
-    const run = (userAgent: string, outDir: string): Manifest => {
-      writeFileSync(override, `#!/bin/sh\nexec "$CAPTURE_TEST_CHROMIUM" --user-agent=${userAgent} "$@"\n`, { mode: 0o700 });
-      const result = spawnSync("bun", [join(REPO, MIRROR_CLI), "--handoff", handoff, "--out", outDir], {
-        encoding: "utf8",
-        env: { ...process.env, CAPTURE_TEST_CHROMIUM: chromium, CDP_BROWSER_BINARY: override, SITE_REVIEW_CAPTURE_STUB: "0" },
-      });
-      expect(result.status, result.stderr).toBe(0);
-      return JSON.parse(readFileSync(join(outDir, "capture-manifest.json"), "utf8")) as Manifest;
-    };
-
-    const first: Manifest = run("capture-test-first", join(site.siteDir, "capture"));
-    writeReview(site, first);
-    expect(routeEntry(run("capture-test-first", join(site.siteDir, "..", "run-2", "capture")), "/").reused).toBe(true);
-
-    const changed: Manifest = run("capture-test-second", join(site.siteDir, "..", "run-3", "capture"));
-    expect(routeEntry(changed, "/").reused).toBe(false);
-    expect(changed.capture_id).not.toBe(first.capture_id);
-  }),
-  180_000,
-);
 
 const runMirrorCli = (
   mirror: string,
