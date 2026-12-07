@@ -246,6 +246,39 @@ function distinctUrls(manifest: DilutorsFile): string[] {
 }
 
 describe('check-dilutor-liveness', () => {
+  test('fixture stub remains available when an earlier parallel process exits', async () => {
+    const childCode: string = `
+      import { ensureDilutorLivenessStub, DILUTOR_LIVENESS_ORIGIN } from ${JSON.stringify(join(import.meta.dir, 'dilutor-liveness-stub.ts'))};
+      ensureDilutorLivenessStub();
+      console.log('ready');
+      await Bun.stdin.text();
+      const response = await fetch(DILUTOR_LIVENESS_ORIGIN + '/authority');
+      if (response.status !== 200) throw new Error('Unexpected stub status: ' + response.status);
+    `;
+    const owner: Bun.Subprocess<'pipe', 'pipe', 'pipe'> = Bun.spawn([process.execPath, '-e', childCode], {
+      stdin: 'pipe', stdout: 'pipe', stderr: 'pipe'
+    });
+    try {
+      await owner.stdout.getReader().read();
+      const borrower: Bun.Subprocess<'pipe', 'pipe', 'pipe'> = Bun.spawn([process.execPath, '-e', childCode], {
+        stdin: 'pipe', stdout: 'pipe', stderr: 'pipe'
+      });
+      try {
+        await borrower.stdout.getReader().read();
+        owner.stdin.end();
+        expect(await owner.exited).toBe(0);
+        borrower.stdin.end();
+        const borrowerError: string = await new Response(borrower.stderr).text();
+        expect(await borrower.exited, borrowerError).toBe(0);
+      } finally {
+        borrower.stdin.end();
+        await borrower.exited;
+      }
+    } finally {
+      owner.stdin.end();
+      await owner.exited;
+    }
+  });
 
   test('reads a manifest written by the real network-plan allocator', async () => {
     const { linkPlan, dilutors } = allocateSiteLinks(allocateArgs);
@@ -264,6 +297,30 @@ describe('check-dilutor-liveness', () => {
       expect(row.outcome).toBe('live');
       expect(row.cited_by.length).toBeGreaterThan(0);
     }
+  });
+
+  test('reads a manifest rewritten by the real finalize-network swap', async () => {
+    const { linkPlan, dilutors } = allocateSiteLinks(allocateArgs);
+    const dilutorsPath = 'dilutors.json';
+    // finalize-network.ts:430 verbatim: swaps applied through the shared
+    // allocator, re-parsed through parseDilutors, then written.
+    const swapped = parseDilutors(
+      applyDilutorSwaps(linkPlan, dilutors, dilutors.pages.map((page) => ({
+        page_slugs: [page.slug],
+        replace_url: page.dilutors[0].url,
+        dilutor_url: `${base}/new-authority`
+      }))).dilutors,
+      dilutorsPath
+    );
+    const root = siteRoot();
+    writeManifest(root, swapped);
+    const result = await runCheck(root);
+    expect(result.status).toBe('pass');
+    const details = detailsOf(result);
+    expect(details.distinct_urls).toBe(1);
+    const row = details.urls[0];
+    expect(row.url).toBe(`${base}/new-authority`);
+    expect(row.cited_by).toEqual(['home', 'guide']);
   });
 
   test('a URL cited on several pages is requested once', async () => {
@@ -525,6 +582,23 @@ describe('check-dilutor-liveness attestations', () => {
     expect(details.remedy ?? '').toContain('predeploy-dilutor-swap.ts');
   });
 
+  test('an attested connection-failure url inside the TTL passes covered', async () => {
+    const stopped = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
+    const deadPort = stopped.port;
+    stopped.stop(true);
+    const deadUrl = `http://127.0.0.1:${deadPort}/gone`;
+    const at = isoBefore(ATTEST_FROZEN, DAY_MS);
+    const root = attestedRoot([{ url: deadUrl, attested_at: at, note: 'Opened it by hand; the article loads.' }]);
+    writeManifest(root, singleUrlManifest([deadUrl]));
+    const result = await runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN), { dilutorRetryWaitsMs: [1, 1] });
+    expect(result.status).toBe('pass');
+    const details = attestedDetailsOf(result);
+    expect(details.not_covered).toEqual([]);
+    expect(details.urls[0].outcome).toBe('unverified');
+    expect(details.urls[0].reason).toBe('connection_failure');
+    expect(details.urls[0].attested_at).toBe(at);
+  });
+
   test('an attested URL that now answers 404 halts FAILED', async () => {
     const root = attestedRoot([attestation('/missing', isoBefore(ATTEST_FROZEN, DAY_MS))]);
     citeRoutes(root, ['/missing']);
@@ -533,6 +607,14 @@ describe('check-dilutor-liveness attestations', () => {
     const details = attestedDetailsOf(halt.checkResult);
     expect(details.urls[0].outcome).toBe('dead');
     expect(details.not_covered).toEqual([`${base}/missing`]);
+  });
+
+  test('one attested challenge plus one 404 halts FAILED naming only the 404', async () => {
+    const root = attestedRoot([attestation('/challenge', isoBefore(ATTEST_FROZEN, DAY_MS))]);
+    citeRoutes(root, ['/challenge', '/missing']);
+    const halt = await haltOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
+    expect(attestedDetailsOf(halt.checkResult).not_covered).toEqual([`${base}/missing`]);
   });
 
   test('a row covers through exactly audit_evidence_ttl_days and not one second past it, against frozen_time_iso', async () => {
@@ -605,4 +687,10 @@ describe('check-dilutor-liveness attestations', () => {
     }
   });
 
+  test('an attestation with a runtime-unparseable UTC offset fails loud on read', async () => {
+    const root = attestedRoot([attestation('/live', '2026-11-18T06:00:00+00')]);
+    citeRoutes(root, ['/live']);
+    const error = await rejectionOf(runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN)));
+    expect(error.message).toContain(`DILUTOR_ATTESTATION_INVALID: ${join(root, 'control', 'ledger.json')}: /0/attested_at:`);
+  });
 });

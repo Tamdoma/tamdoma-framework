@@ -68,6 +68,15 @@ describe('site-review record: P1-only shape', () => {
     expect(parsed.findings[0]).toEqual({ kind: 'design', url_path: '/', failure: 'site.css hides the h1 under .nav-menu' });
   });
 
+  test('kind design still parses a legacy finding that carries heading', () => {
+    const parsed = parseSiteReviewValue({
+      ...review,
+      result: 'fail',
+      findings: [{ kind: 'design', url_path: '/pricing', heading: 'card-grid', failure: 'heading prints the template part name' }],
+    });
+    expect(parsed.findings[0]).toEqual({ kind: 'design', url_path: '/pricing', failure: 'heading prints the template part name' });
+  });
+
   test('kind design missing failure halts findings[0].failure', () => {
     expect(() => parseSiteReviewValue({
       ...review,
@@ -215,6 +224,18 @@ describe('design repair routing across walks', () => {
     const request = requests.get('site-1');
     expect(request?.pairs).toEqual([['site-1', 'site-2']]);
     expect(request?.spec_path).toBe('08-review/variety-findings.json');
+  });
+
+  test('criterion 4: an absent stamp with an open cycle holds the same way', () => {
+    const requests = mergeVarietyFindings(
+      pair('site-1', 'site-2'),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2, open_cycle_id: 'c2' }],
+        ['site-2', { repairs_used: 1, revision: 2, repair_cycle_id: 'c2', open_cycle_id: 'c2' }],
+      ]),
+      new Map(),
+    );
+    expect(requests.has('site-1')).toBe(true);
   });
 
   test('criterion 4: a peer with no open cycle never takes the request whatever its stamp', () => {

@@ -404,7 +404,13 @@ describe("design-prep classification", () => {
 		expect(emitted.repair).toBeUndefined();
 	});
 
-	
+	test("an operator-named built site with no package starts cycle 1", () => {
+		const root = fixtureNetwork({ "site-1": { built: true } }, { operatorNamed: ["site-1"] });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		expect(spec(root, "site-1").cycle).toBe(1);
+	});
+
 	test("a stale handoff for a site with no emitted unit is pruned", () => {
 		// A.F1 realistic source: phase re-entry after a completed design run.
 		// runBatchPhase dispatches every .json in the handoff dir, so a file
@@ -610,7 +616,30 @@ describe("design-prep renderer upgrade intent", () => {
 		})).toBe(RENDERER_VERSION);
 	});
 
-	
+	test("a rerun derives pending members from state, not just the emitted units", () => {
+		// rerun-state criterion 2 + home-rebind-repair criterion 1: site-2's
+		// package plus below-target build record joins site-1's membership on
+		// the first run; the operator admission changes nothing.
+		const root = fixtureNetwork({
+			"site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" },
+			"site-2": { built: true, builtVersion: "1.12.1", hasPackage: true },
+		}, {
+			upgradeFile: JSON.stringify({ to_version: RENDERER_VERSION, site_ids: ["site-1"] }),
+		});
+		expect(run("test-network", root).status).toBe(0);
+		let pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual(["site-1", "site-2"]);
+
+		writeFileSync(
+			join(root, "00-network", "homepage-design-request.json"),
+			JSON.stringify({ operator_named_sites: ["site-2"], operator_reasons: { "site-2": "operator reason for site-2" } })
+		);
+		expect(run("test-network", root).status).toBe(0);
+		pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual(["site-1", "site-2"]);
+		expect(handoffs(root)).toContain("site-2.json");
+	});
+
 	test("a malformed renderer-upgrade.json halts prep naming its path", () => {
 		// rerun-state criterion 2: the file is the only record that survives a
 		// zero-unit rerun, so an unreadable or wrong-shape member list halts
@@ -764,7 +793,30 @@ describe("design-prep directions revalidation", () => {
 		}
 	});
 
+	test("the gate CLI and design-prep report the same violations for the same file", () => {
+		// C3/D1: two violations from different check stages pin the collected
+		// list — a fail-fast refactor drops the second one.
+		const directions = [
+			{ site_id: "site-1", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES, 0), arrangements: arrangementMap(SITEMAP_PAGES, 0), lockup: "integrated", pinning: "sticky" },
+			{ site_id: "site-2", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1), arrangements: arrangementMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1), lockup: "separate", pinning: "static" },
+		];
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions });
+		expect(run("test-network", root).status).toBe(0);
+		const plan = readHandoff(root, "network-plan.json");
+		const carried = (plan.inputs as Record<string, unknown>).directions_violations as string[];
+		const directionsPath = join(root, "00-network", "homepage-directions.json");
+		const gate = spawnSync("bun", [GATE, directionsPath, join(root, "network.json"), root], { encoding: "utf8" });
+		expect(gate.status).toBe(1);
+		const reported = `${gate.stderr ?? ""}`
+			.split("\n")
+			.filter((line) => line.length > 0)
+			.map((line) => line.slice(directionsPath.length + 2));
+		// Three violations: the duplicate direction, and site-2's 'about' miss
+		// produces both the missing-idea and missing-arrangement refusals.
+		expect(carried.length).toBe(3);
+		expect(reported).toEqual(carried);
 	});
+});
 
 describe("design-prep repair bound", () => {
 	test("the spec carries the site's declared lockup and pinning on a create unit", () => {
@@ -787,7 +839,32 @@ describe("design-prep repair bound", () => {
 		expect(emitted.pinning).toBe("sticky");
 	});
 
-	
+	test("directions without the fields send prep into plan repair, and a repaired file lets prep continue", () => {
+		// kind-arrangement-spread criterion 3: a file whose only violation is
+		// a missing arrangements map takes the same plan-repair route; repair
+		// adds the values and keeps every direction and idea.
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, {
+			directions: [
+				{ site_id: "site-1", direction: "direction-0", kinds: ideaMap(SITEMAP_PAGES, 0) },
+				{ site_id: "site-2", direction: "direction-1", kinds: ideaMap(SITEMAP_PAGES, 1) },
+			],
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toEqual(["network-plan.json"]);
+		const plan = readHandoff(root, "network-plan.json");
+		const violations = (plan.inputs as Record<string, unknown>).directions_violations as string[];
+		expect(violations.join("\n")).toContain("site-1");
+		expect(violations.join("\n")).toContain("site-2");
+		expect(violations.join("\n")).toContain("lockup");
+		expect(violations.join("\n")).toContain("pinning");
+		expect(violations.join("\n")).toContain("arrangements");
+		// Repair adds only the fields; the next prep emits the site units.
+		writeDirections(root, { "site-1": {}, "site-2": {} });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		expect(handoffs(root)).toContain("site-2.json");
+	});
+
 	test("a review request after the one cycle repair prints the ignore line and emits no unit, whatever the revision", () => {
 		// The revision bumped twice since the spent repair; the bound reads
 		// repairs_used within the cycle, not the revision number.
@@ -910,7 +987,25 @@ describe("design-prep per-walk repair allowance", () => {
 		}
 	});
 
-	
+	test("criterion 1 variant: a manifest stamped in an earlier cycle is re-served the same way", () => {
+		const { sandbox, artifact } = ledgerSandbox({
+			"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: "c1", reviewRequest: { reasons: ["same hero as site-2"] } },
+			"site-2": { hasPackage: true, built: true },
+			"site-3": { hasPackage: true, built: true },
+			"site-4": { hasPackage: true, built: true },
+		}, { cycle_id: "c2", sites: allOpen(IDS) });
+		try {
+			const result = ledgerRun(sandbox, ledgerNetworkId());
+			expect(result.status, result.out).toBe(0);
+			expect(handoffs(artifact)).toContain("site-1.json");
+			const emitted = spec(artifact, "site-1");
+			expect(emitted.repairs_used).toBe(1);
+			expect(emitted.repair_cycle_id).toBe("c2");
+		} finally {
+			rmSync(sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("criterion 2: inside one walk the bound holds — a stamp naming the open cycle refuses the repair", () => {
 		const { sandbox, artifact } = ledgerSandbox({
 			"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: "c2", reviewRequest: { reasons: ["same hero as site-2"] } },
@@ -944,7 +1039,25 @@ describe("design-prep per-walk repair allowance", () => {
 		}
 	});
 
-	
+	test("criterion 2: a ledger with no update cycles means no open cycle, so the count blocks whatever the stamp", () => {
+		for (const stamp of [undefined, "c2"] as const) {
+			const { sandbox, artifact } = ledgerSandbox({
+				"site-1": { hasPackage: true, built: true, repairsUsed: 1, repairCycleId: stamp, reviewRequest: { reasons: ["same hero as site-2"] } },
+				"site-2": { hasPackage: true, built: true },
+				"site-3": { hasPackage: true, built: true },
+				"site-4": { hasPackage: true, built: true },
+			}, null);
+			try {
+				const result = ledgerRun(sandbox, ledgerNetworkId());
+				expect(result.status, result.out).toBe(0);
+				expect(handoffs(artifact)).not.toContain("site-1.json");
+				expect(result.out).toContain("design repair ignored for site-1: allowance already spent this walk");
+			} finally {
+				rmSync(sandbox, { recursive: true, force: true });
+			}
+		}
+	});
+
 	test("criterion 3: a home-hero rebind in a new walk carries repairs_used and repair_cycle_id unchanged", () => {
 		const LEGACY_HERO = "<main><h1>site-1 display headline</h1>{{{body}}}</main>";
 		const { sandbox, artifact } = ledgerSandbox({
@@ -1745,7 +1858,18 @@ describe("design-prep home rebind", () => {
 		expect((spec(root, "site-1").repair as { kind?: string } | undefined)?.kind).toBe("rebind");
 	});
 
-	
+	test("a text node equal to one of the sidecar lines triggers the rebind", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true, built: true,
+				homeDisplay: { lines: ["Trusted for forty years."] },
+				homeTemplate: "<main>{{page.title}}{{{display.lines}}}<footer>Trusted for forty years.</footer>{{{body}}}</main>",
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect((spec(root, "site-1").repair as { kind?: string } | undefined)?.kind).toBe("rebind");
+	});
+
 	test("a compliant site with no literal sidecar copy emits no rebind", () => {
 		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true } });
 		expect(run("test-network", root).status).toBe(0);
@@ -1982,7 +2106,18 @@ describe("walk c6: a saved package is not admitted when its recorded plan inputs
 		expect(handoffs(root)).toContain("site-1.json");
 	});
 
+	test("a record that only drifts on the page list emits", () => {
+		const root = fixtureNetwork({
+			"site-1": {
+				hasPackage: true,
+				personaName: "Fixture Business",
+				planInputs: { site_name: "Fixture Business", page_paths: ["/", "/elsewhere"] },
+			},
+		});
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
 	});
+});
 
 // design-close-evidence: the phase close must hold once the last prep has
 // pruned the handoff files its records were admitted on. Records admit
@@ -2315,7 +2450,27 @@ describe("design-phase close survives pruned handoffs", () => {
 		}
 	});
 
-	
+	test("criterion 2: a site-only entry on existing directions closes the same way", () => {
+		const fx = closeFixture({ "site-1": {} });
+		try {
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual(["site-1.json"]);
+			const frozen = manifestText(fx);
+			completeSiteDesign(fx, "site-1", 1, 1, 0);
+
+			prep(fx);
+			expect(handoffs(fx.artifact)).toEqual([]);
+			expect(manifestText(fx)).toBe(frozen);
+
+			deleteRecordHandoffs(fx);
+			const result = close(fx);
+			expect(result.status, result.out).toBe(0);
+			expect(result.out).toContain(PHASE + " -> network-build");
+		} finally {
+			rmSync(fx.sandbox, { recursive: true, force: true });
+		}
+	});
+
 	test("criterion 3: an unfinished site design refuses the close naming the site, display copy completed or not", () => {
 		const fx = closeFixture({ "site-1": { homeDisplay: false }, "site-2": {} });
 		try {

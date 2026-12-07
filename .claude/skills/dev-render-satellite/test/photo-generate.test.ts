@@ -644,4 +644,31 @@ describe("criterion 5: every request carries the fixed settings and the constrai
 		});
 	});
 
+	test("a job not marked treatment_visible drops the treatment sentence", async () => {
+		const plan: PlanFile = {
+			network_id: NETWORK,
+			sites: [
+				{
+					site_id: "site-02",
+					direction: "Cool even clinical daylight",
+					jobs: [
+						{
+							slug: "team",
+							subject: "A calm spa lounge with linen chairs",
+							treatment_visible: false,
+						},
+					],
+					skipped: [],
+				},
+			],
+		};
+		const planHash = writePlan(plan);
+		const { fetchImpl, calls } = scriptedFetch([
+			recordedResponse("site-02-response.json", SITE_02_REQUEST_ID),
+		]);
+		await runPhotoGenerate(runOptions(planHash, fetchImpl));
+		const prompt = (calls[0] as FetchCall).body.prompt as string;
+		expect(prompt).not.toContain("Treatment or equipment visible.");
+		expect(prompt).toContain("No visible face");
+	});
 });
