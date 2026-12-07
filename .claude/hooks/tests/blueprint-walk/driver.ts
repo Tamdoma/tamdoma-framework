@@ -1064,6 +1064,7 @@ export function runAdvance(row: WalkRowDef, from: string, extra?: { manifest?: s
 // ============================================================================
 
 export interface RowWalkResult {
+  rejectedInputs: PhaseWalkRecord[];
   records: PhaseWalkRecord[];
   finalState: { phase: string | null; index: number | null };
 }
@@ -1209,7 +1210,7 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
     }
   }
 
-  return { records, finalState: readWalkState(row) };
+  return { records, rejectedInputs: [], finalState: readWalkState(row) };
 }
 
 // ============================================================================

@@ -26,7 +26,10 @@ afterAll((): void => {
 });
 
 test('technical-seo-fix chain reaches completion through the real machinery', (): void => {
-  const { records, finalState } = runWalkRow(row);
+  const { records, finalState, rejectedInputs } = runWalkRow(row);
+  expect(rejectedInputs).toHaveLength(1);
+  expect(rejectedInputs[0].schemaValid).toBe(false);
+  expect(rejectedInputs[0].completionOutcome).toBeNull();
   for (const record of records) {
     if (record.kind === 'skill') {
       expect(record.outputRefusal?.completionCode).toBe('NO_LOG');
