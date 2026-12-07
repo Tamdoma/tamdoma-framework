@@ -4,7 +4,6 @@
  *
  * Usage:
  *   bun verify-variant-parity.ts --variant <html> --library <component library folder or file> --dist <dir> --out <dir>
- *   bun verify-variant-parity.ts --self-test [--fixtures <dir>]
  *
  * Parity checks what the mockup owns: carried code, horizontal layout of
  * shared sections, motion and visibility. It does not check what later approved
@@ -37,8 +36,7 @@
  * the injected browser and never closes it; without one it launches its own
  * via deps.launch and closes it in finally.
  */
-import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -356,167 +354,8 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
   return { code: report.failures.length ? 1 : 0, report };
 }
 
-export async function selfTest(fixturesDir: string): Promise<number> {
-  // Scratch root must live under os.tmpdir(): the checkout-guard treats a
-  // repo .temp/ write as checkout drift and it races parallel selftest cases.
-  const { mkdtempSync } = await import('node:fs');
-  const os = await import('node:os');
-  const outRoot = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-selftest-'));
-  // Scratch goes on every exit path: return, process.exit and a throw.
-  process.on('exit', () => rmSync(outRoot, { recursive: true, force: true }));
-  if (!path.relative(REPO_ROOT, outRoot).startsWith('..')) {
-    console.error('self-test scratch ' + outRoot + ' is inside the checkout ' + REPO_ROOT);
-    return 1;
-  }
-  const names = readdirSync(fixturesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-  if (!names.length) { console.error('no fixtures under ' + fixturesDir); return 1; }
-  const browser: Browser = await launchParityBrowser();
-  let failures = 0;
-  try {
-    for (const name of names) {
-      const dir = path.join(fixturesDir, name);
-      const expectFile = path.join(dir, 'expect.json');
-      const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string; message?: string[] };
-      // noop fixtures (no variant code carried) are CLI-spawn cases covered
-      // in the matrix below, never runParity cases.
-      if (exp.expect === 'noop') continue;
-      const { code, report } = await runParity({
-        variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
-        code: path.join(dir, '_variant-code', 'manifest.json'), record: path.join(dir, '_motion-record.json'),
-        out: path.join(outRoot, name),
-      }, {
-        browser,
-        // The injected browser is authoritative: a runParity that falls back
-        // to deps.launch must throw, not silently relaunch.
-        launch: () => Promise.reject(new Error('launch must not be called: browser is injected')),
-      });
-      if (exp.expect === 'pass') {
-        if (code === 0) console.log('[PASS] fixture ' + name);
-        else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
-      } else if (code === 0) {
-        console.error('[FAIL] fixture ' + name + ': expected failure, got pass'); failures += 1;
-      } else if (exp.field && !report.failures.every((f) => f.includes(exp.field as string))) {
-        console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
-      } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
-      if (Array.isArray(exp.message)) {
-        const fixtureLog = existsSync(path.join(outRoot, name, 'parity.log')) ? readFileSync(path.join(outRoot, name, 'parity.log'), 'utf8') : '';
-        for (const needle of exp.message) {
-          if (!fixtureLog.includes(needle)) {
-            console.error('[FAIL] fixture ' + name + ': parity.log is missing "' + needle + '"');
-            failures += 1;
-          }
-        }
-      }
-    }
-    // clock-step: the scenario deadline must ride a monotonic clock, not the
-    // adjustable system realtime clock (systemd-timesyncd steps). Every
-    // Date.now() jumps +60 s, so a realtime-based deadline expires on its
-    // first post-start read while a monotonic one is unaffected.
-    {
-      const realNow = Date.now;
-      let stepped = realNow();
-      Date.now = (): number => { stepped += 60_000; return stepped; };
-      try {
-        const dir = path.join(fixturesDir, 'late-reveal');
-        const { code, report } = await runParity({
-          variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
-          code: path.join(dir, '_variant-code', 'manifest.json'), record: path.join(dir, '_motion-record.json'),
-          out: path.join(outRoot, 'clock-step'),
-        }, {
-          browser,
-          launch: () => Promise.reject(new Error('launch must not be called: browser is injected')),
-        });
-        if (code === 0 && report.failures.length === 0) console.log('[PASS] fixture late-reveal under stepped realtime clock');
-        else { console.error('[FAIL] clock-step: deadline not monotonic, failures: ' + report.failures.join(', ')); failures += 1; }
-      } finally {
-        Date.now = realNow;
-      }
-    }
-  } finally {
-    await browser.close();
-  }
-  if (launchStats.attempts !== 1) {
-    console.error('[FAIL] launch budget: ' + launchStats.attempts + ' browser launch attempts, expected 1 shared'); failures += 1;
-  }
-
-  // Import safety: importing the module runs no browser launch; the imported
-  // counter must read 0 after import. Exits 9 when the counter is missing.
-  {
-    const res = spawnSync(process.execPath, [
-      '-e',
-      'const mod = await import(' + JSON.stringify(import.meta.url) + ');' +
-      'if (!mod.launchStats || mod.launchStats.attempts !== 0) process.exit(9);',
-    ], { encoding: 'utf8', timeout: 60_000 });
-    if (res.status === 0) console.log('[PASS] import launches no browser');
-    else { console.error('[FAIL] import launches no browser (exit ' + res.status + ') ' + (res.stderr || '').trim().slice(-500)); failures += 1; }
-  }
-
-  // CLI matrix: the final CLI takes --library, no-ops a library with no
-  // _variant-code/, names the report folder on failure, and refuses the
-  // removed --code/--record flags by name. Each spawn counts into failures.
-  {
-    const cli = (library: string, extra: string[] = [], fixture = 'empty-record'): { status: number; out: string; outDir: string } => {
-      const dir = path.join(fixturesDir, fixture);
-      const outDir = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-cli-'));
-      const res = spawnSync(process.execPath, [
-        fileURLToPath(import.meta.url),
-        '--variant', path.join(dir, 'variant.html'),
-        '--library', library,
-        '--dist', path.join(dir, 'dist'),
-        '--out', outDir,
-        ...extra,
-      ], { encoding: 'utf8', timeout: 180_000 });
-      const out = (res.stdout || '') + (res.stderr || '');
-      return { status: res.status ?? -1, out, outDir };
-    };
-    const matrixCheck = (label: string, ok: boolean, evidence: string): void => {
-      if (ok) console.log('[PASS] ' + label);
-      else { console.error('[FAIL] ' + label + ': ' + evidence); failures += 1; }
-    };
-    // (a) folder-form library on a passing fixture exits 0.
-    {
-      const r = cli(path.join(fixturesDir, 'empty-record'));
-      matrixCheck('cli pass case exits 0', r.status === 0, 'exit ' + r.status + ' ' + r.out.trim().slice(-300));
-      rmSync(r.outDir, { recursive: true, force: true });
-    }
-    // (b) file-form library on a fixture carrying no _variant-code/ no-ops:
-    // exit 0, the no-op line, and nothing written under --out. The library
-    // path need not exist — resolution only needs its dirname.
-    {
-      const r = cli(path.join(fixturesDir, 'no-variant-code', 'placeholder.txt'), [], 'no-variant-code');
-      const nothingWritten = !existsSync(r.outDir) || readdirSync(r.outDir).length === 0;
-      matrixCheck('cli no-op case', r.status === 0 && r.out.includes('no _variant-code/') && nothingWritten,
-        'exit ' + r.status + ' noopLine=' + r.out.includes('no _variant-code/') + ' nothingWritten=' + nothingWritten + ' ' + r.out.trim().slice(-300));
-      rmSync(r.outDir, { recursive: true, force: true });
-    }
-    // (c) failure visibility: a real parity failure through the CLI exits 1
-    // naming the variant, the differing values and the --out report path.
-    {
-      const r = cli(path.join(fixturesDir, 'fail-layout-box'), [], 'fail-layout-box');
-      const namesVariant = r.out.includes('fail-layout-box/variant.html');
-      const namesValues = r.out.includes('variant=') && r.out.includes('dist=');
-      const namesOut = r.out.includes(r.outDir);
-      matrixCheck('cli fail case prints variant, values and report path', r.status === 1 && namesVariant && namesValues && namesOut,
-        'exit ' + r.status + ' namesVariant=' + namesVariant + ' namesValues=' + namesValues + ' namesOut=' + namesOut);
-      rmSync(r.outDir, { recursive: true, force: true });
-    }
-    // (d) and (e): the removed flags are refused by name, even with a garbage
-    // value, before any existence scan can complain about it.
-    for (const flag of ['--code', '--record']) {
-      const r = cli(path.join(fixturesDir, 'empty-record'), [flag, 'x']);
-      matrixCheck('cli refuses removed ' + flag + ' flag', r.status !== 0 && r.out.includes(flag),
-        'exit ' + r.status + ' namesFlag=' + r.out.includes(flag) + ' ' + r.out.trim().slice(-300));
-      rmSync(r.outDir, { recursive: true, force: true });
-    }
-  }
-
-  console.log('self-test artifacts (removed at exit): ' + outRoot);
-  return failures ? 1 : 0;
-}
-
 function usage(): never {
   console.error('usage: verify-variant-parity.ts --variant <html> --library <component library folder or file> --dist <dir> --out <dir>');
-  console.error('       verify-variant-parity.ts --self-test [--fixtures <dir>]');
   process.exit(2);
 }
 
@@ -530,16 +369,14 @@ async function main(): Promise<void> {
     return;
   }
   const opts: Record<string, string> = {};
-  let self = false;
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--self-test') self = true;
+    if (argv[i] === '--self-test') {
+      console.error('--self-test is removed: the recurring browser sweep was cut (cut-heavy-astro-deploy); the gate path is --variant/--library/--dist/--out');
+      process.exit(2);
+    }
     else if (argv[i] === '--help' || argv[i] === '-h') usage();
     else if (argv[i].startsWith('--')) { opts[argv[i].slice(2)] = argv[i + 1] ?? ''; i += 1; }
     else usage();
-  }
-  if (self) {
-    const fixtures = opts.fixtures || path.join(import.meta.dir, '..', 'test', 'variant-parity-fixtures');
-    process.exit(await selfTest(fixtures));
   }
   // Removed flags refuse before the required-flag and existence scans, so a
   // garbage value never masquerades as a missing file: the operator learns
