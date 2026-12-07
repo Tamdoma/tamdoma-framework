@@ -1,56 +1,14 @@
 # fixture-network
 
-Checked-in fixture tree for the satellite-network leaf (4 sites, plumbing niche,
-Tucson AZ + Albuquerque NM). Producers: network init, provider build, pool build,
-network plan (persona, sitemap, schema, link plan, dilutors, slot plan), a
-topic-facts stage, design
-tokens, image bootstrap, audits, rendered review, status report, gate approval,
-and deploy preflight run as real script steps; research/content/dist and domain
-purchase are checked in as recorded model/external outputs.
+Checked-in inputs and recordings for a four-site plumbing network in Tucson AZ
+and Albuquerque NM, plus the two-site homepage design chain. Planning helpers,
+small deterministic tests, renderer recording and the capture commands below
+read this tree.
 
-D17 swap rule: to swap a later leaf's step in, change the step's `run` to its real
-implementation, set `kind` to what the step now is, delete the step's recorded files, and keep
-every downstream consumer check unchanged.
-
-Step table (`buildSteps()` order; report prints kind/run per step):
-
-| step | kind | run |
-| --- | --- | --- |
-| validate-inputs | script | real (gates the committed chain design-plan directions and seed design specs through their real validators, run in an isolated scratch copy) |
-| network-init | script | real |
-| network-provider-discovery | script | real |
-| network-pool-build | script | real |
-| network-plan | script | real (also writes `00-network/topic-facts.json` from the committed captures + judgments) |
-| per-site-persona | script | real |
-| per-site-ia | script | real |
-| per-site-design-system | script | real |
-| per-site-image-bootstrap | script | real |
-| per-site-content-weave | model | recorded |
-| recorded-build | external | recorded |
-| per-site-audit | script | real |
-| network-comparison-audit | script | real |
-| network-rendered-review | script | real |
-| chain-per-site-display-copy | model | recorded |
-| chain-network-design-plan | model | fixture |
-| chain-per-site-site-design | model | fixture |
-| chain-per-site-design-check | script | real |
-| chain-per-site-site-render | script | real |
-| chain-network-variety-review | model | fixture |
-| network-preapproval-status | script | real |
-| network-human-gate | script | real |
-| per-site-domain-purchase | external | recorded |
-| per-site-deploy-preflight | script | real |
-| network-status-and-drip | script | real |
-
-Recorded research observations (provider plus pool, the pool file is a live
-research recording) are replayed as inputs to the real provider and pool build
-steps; `network-pool-build` freezes `00-network/pools/` plus `citations.json`,
-then `network-init` + `network-plan` draw every site's persona, sitemap, schema,
-link plan, dilutors and slot plan from them. Inside `network-plan`, the facts
-stage freezes `00-network/topic-facts.json` through the real
-`topic-facts.ts --freeze` over the committed `00-network/captures/` records and
-`00-network/topic-facts-judgments.json`, then asserts the real `--check`
-verdict.
+`../run-fixture-network.ts` exports fixture seeding, planning and chain helpers
+used by `record-fixture-weave.ts`, `capture-chain-evidence.ts` and their callers.
+Its `buildSteps()` export describes the six chain stages. The module has no CLI
+runner: invoking it directly performs no checks and prints no report.
 
 ## Recorded inputs
 
@@ -68,16 +26,11 @@ Named `04-content` units re-record through `.claude/workflow/scripts/record-fixt
 
 ## Homepage chain
 
-`homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
-homepage design chain: six `chain-*` spine steps run over a second seeded
-network inside the same run root. The recorded step replays one paid
-recording, `chain-network-design-plan` and `chain-per-site-site-design` copy
-the committed `design-plan/` directions and `site-packages/` in place of the
-model's outputs, `chain-per-site-design-check` runs the
-real `check-site-design.ts` over each copied package plus one
-`--network` sentence-repeat pass across them, and
-`chain-network-variety-review` replays the committed `review/` findings and
-site reviews through the real verify.
+`homepage-chain/` holds the two-site seed (`homepage-chain-2026-q4`), recorded
+display copy, design directions, site packages and review findings used by the
+retained chain helpers. `capture-chain-evidence.ts` calls those helpers when
+recording evidence. The small `homepage-chain-spine.test.ts` checks the stage
+registration and committed inputs without running the build/browser chain.
 
 - `homepage-chain/seed/` — pre-design state for site-1 and site-2 (control +
   `00-network/` + per-site trees) trimmed from one throwaway fixture-runner
@@ -108,8 +61,7 @@ site reviews through the real verify.
   `captured_at`; a capture re-records only states whose key moved. Do not
   hand-edit.
 
-Chain steps (`buildSteps()` order, after `network-rendered-review`; a
-missing recording or fixture fails the step, it never skips):
+Retained chain stage descriptions (`buildSteps()` order):
 
 | step | kind | run |
 | --- | --- | --- |
@@ -125,7 +77,6 @@ inventory.
 
 ## Command inventory
 
-- Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
 - Fixture weave: `bun ./.claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-3/our-story --max-sessions 4`
   — `--units` accepts comma-separated `site-N/<slug>` and `site-N/chrome` units; `--max-sessions` bounds the run to that many sessions of any kind (1–24).
   The recorded grants are consumed; another paid run requires renewed operator
