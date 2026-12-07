@@ -683,7 +683,7 @@ test('concurrent locked mutations preserve both fields', async () => {
         env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec') },
         stdio: ['ignore', 'pipe', 'pipe']
       });
-      const timer = setTimeout(() => { child.kill('SIGKILL'); });
+      const timer = setTimeout(() => { child.kill('SIGKILL'); }, 25000);
       let stdout = '';
       let readyFired = false;
       const onData = (data: Buffer): void => {

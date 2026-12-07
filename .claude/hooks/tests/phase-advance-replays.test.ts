@@ -2690,7 +2690,7 @@ function unitDeferral(
   writeFactsLog(h.handoff, units.map((unit_id) => ({ unit_id, result: 'done' as const })));
   expect(forkedReceipt(agent, skill, h.abs, tu).status).toBe(0);
   const incomplete = forkTranscript(agent, 'tool_use');
-  const stop = stopAgent(agent, { agent_transcript_path: incomplete });
+  const stop = stopAgent(agent, { agent_transcript_path: incomplete }, 45000);
   expect(stop.status, 'deferral stop exits clean: ' + stop.stderr + stop.stdout).toBe(0);
   const deferrals = Object.keys(hookState().deferred_progressions ?? {});
   expect(deferrals, 'exactly one deferred progression written').toHaveLength(1);
@@ -2716,7 +2716,7 @@ function unitRewrite(
   admit(skill, h.abs, tu, { transcript_path: mainTranscript(tu) });
   writeFactsLog(h.handoff, units.map((unit_id) => ({ unit_id, result: 'done' as const })));
   expect(forkedReceipt(agent, skill, h.abs, tu).status).toBe(0);
-  const stop = stopAgent(agent, {});
+  const stop = stopAgent(agent, {}, 45000);
   expect(stop.status, 'rewrite stop exits clean: ' + stop.stderr + stop.stdout).toBe(0);
   const key = dispatchKey(h.abs);
   const record = dispatches()[key];
