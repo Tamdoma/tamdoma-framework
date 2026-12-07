@@ -3,6 +3,12 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { setupNetwork, runNetworkDeploy, readOfflineCalls } from '../../../skills/dev-cf-pages-deploy/test/_helpers/network-fixture';
+import { runPurchase, type RunPurchaseOptions } from '../../../skills/dev-cf-domain-purchase/scripts/purchase-domains';
+import { purchaseApprovalFor } from '../../../skills/dev-cf-domain-purchase/libraries/purchase-approval';
+import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { recordPurchase } from '../../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
+import { recordDeploy } from '../../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-deployer';
 import {
   prepareWalkRoot,
   finishWalkRoot,
@@ -103,6 +109,87 @@ test('satellite-network-v2 chain walks every phase through the real machinery', 
   expect(halted?.halt_reason).toBe('walk rejection of site-4');
   const live = ledger.sites.find((site) => site.site_id === 'site-1');
   expect(live?.current_state).not.toBe('halted');
+
+  const fixture = await setupNetwork('blueprint-walk', [
+    { siteId: 'site-1', state: 'domain_ready', domainStatus: 'configured', deployedVersionId: null },
+    { siteId: 'site-2', state: 'domain_ready', domainStatus: 'configured', deployedVersionId: null },
+    { siteId: 'site-3', state: 'halted', domainStatus: 'configured', deployedVersionId: null }
+  ]);
+  const config = JSON.parse(fs.readFileSync(fixture.configPath, 'utf8')) as SatelliteNetworkConfig;
+  const purchaseLedger = JSON.parse(fs.readFileSync(fixture.ledgerPath, 'utf8')) as NetworkLedger;
+  const configuredLedger = JSON.parse(fs.readFileSync(fixture.ledgerPath, 'utf8')) as NetworkLedger;
+  const purchaseLogPath = path.join(fixture.siteRoot('site-1'), '08-domain/purchase_log.json');
+  const configuredPurchaseLog = fs.readFileSync(purchaseLogPath);
+  const otherPurchaseLogs = ['site-2', 'site-3'].map((siteId): { file: string; bytes: Buffer } => {
+    const file = path.join(fixture.siteRoot(siteId), '08-domain/purchase_log.json');
+    const bytes = fs.readFileSync(file);
+    fs.rmSync(file);
+    return { file, bytes };
+  });
+  const domain = purchaseLedger.sites[0].domain!.name;
+  purchaseLedger.sites[0] = { ...purchaseLedger.sites[0], current_state: 'audited', domain: { mode: 'new', name: domain, status: 'planned' } };
+  fs.rmSync(purchaseLogPath);
+  fs.writeFileSync(fixture.ledgerPath, JSON.stringify(purchaseLedger));
+  const registrarRoot = path.resolve(__dirname, '../../../skills/dev-cf-domain-purchase/test/fixtures/recorded');
+  const quote = JSON.parse(fs.readFileSync(path.join(registrarRoot, 'domain-check-available.json'), 'utf8')) as { result: { domains: { name: string }[] } };
+  const registered = JSON.parse(fs.readFileSync(path.join(registrarRoot, 'registration-status-succeeded.json'), 'utf8')) as { result: { context: { domain_name: string } } };
+  quote.result.domains[0].name = domain;
+  registered.result.context.domain_name = domain;
+  const requests: string[] = [];
+  const options: RunPurchaseOptions = {
+    configPath: fixture.configPath, ledgerPath: fixture.ledgerPath, networkRoot: fixture.networkRoot,
+    siteId: 'site-1',
+    earlyCheck: async () => ({ ok: true, verified: [], problems: [] }),
+    resolveToken: async () => 'offline-token',
+    fetcher: async (url, init) => {
+      requests.push(url);
+      if (url.endsWith('/registrar/domain-check')) return Response.json(quote);
+      if (url.endsWith('/registrar/registrations') && init.method === 'POST') {
+        purchases.push(recordPurchase({ siteId: 'site-1', domain }));
+        return Response.json(registered);
+      }
+      if (url.endsWith('/registration-status')) return Response.json(registered);
+      throw new Error('Unrecorded registrar request: ' + url);
+    }
+  };
+  await expect(runPurchase(options)).rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_MISSING' });
+  expect(requests).toHaveLength(0);
+  expect(purchases).toHaveLength(0);
+  fs.writeFileSync(fixture.ledgerPath, JSON.stringify({
+    ...purchaseLedger,
+    sites: purchaseLedger.sites.map((site) => site.current_state === 'halted' ? site : {
+      ...site, current_state: 'audited', domain: { ...site.domain, status: 'planned' }
+    })
+  }));
+  expect((await runNetworkDeploy(fixture)).exitCode).toBe(1);
+  expect((await readOfflineCalls(fixture.offline)).filter((call) => call.kind === 'wrangler')).toHaveLength(0);
+  purchaseLedger.purchase_approval = purchaseApprovalFor(purchaseLedger, config, 'recorded-human-gate', { max_network_spend: 100, max_account_spend: 100 });
+  fs.writeFileSync(fixture.ledgerPath, JSON.stringify(purchaseLedger));
+  expect((await runPurchase(options)).site_outcomes).toEqual([{ site_id: 'site-1', result: 'done' }]);
+
+  // Replay the zone-configuration producer output before the deploy consumer.
+  fs.writeFileSync(fixture.ledgerPath, JSON.stringify({ ...configuredLedger, purchase_approval: purchaseLedger.purchase_approval }));
+  fs.writeFileSync(purchaseLogPath, configuredPurchaseLog);
+  for (const log of otherPurchaseLogs) fs.writeFileSync(log.file, log.bytes);
+  const failedDist = path.join(fixture.siteRoot('site-2'), '07-build/dist/index.html');
+  const cleanDist = fs.readFileSync(failedDist);
+  fs.writeFileSync(failedDist, '<title>unreviewed drift</title>');
+  expect((await runNetworkDeploy(fixture)).exitCode).toBe(1);
+  const partial = await fixture.readLedger();
+  expect(partial.sites.find((site) => site.site_id === 'site-1')!.current_state).toBe('live');
+  expect(partial.sites.find((site) => site.site_id === 'site-2')!.current_state).toBe('domain_ready');
+  const firstCalls = (await readOfflineCalls(fixture.offline)).filter((call) => call.kind === 'wrangler' && call.detail.startsWith('deploy '));
+  expect(firstCalls).toHaveLength(1);
+  deploys.push(recordDeploy({ siteId: 'site-1', distPath: path.join(fixture.siteRoot('site-1'), '07-build/dist') }));
+  fs.writeFileSync(failedDist, cleanDist);
+  expect((await runNetworkDeploy(fixture)).exitCode).toBe(1);
+  const recovered = await fixture.readLedger();
+  expect(recovered.sites.find((site) => site.site_id === 'site-2')!.current_state).toBe('live');
+  expect(recovered.sites.find((site) => site.site_id === 'site-3')!.current_state).toBe('halted');
+  const allCalls = (await readOfflineCalls(fixture.offline)).filter((call) => call.kind === 'wrangler' && call.detail.startsWith('deploy '));
+  expect(allCalls).toHaveLength(2);
+  expect(allCalls[1].detail).toContain('site-2');
+  deploys.push(recordDeploy({ siteId: 'site-2', distPath: path.join(fixture.siteRoot('site-2'), '07-build/dist') }));
   expect(purchases).toHaveLength(1);
   expect(deploys.map((entry) => entry.siteId)).toEqual(['site-1', 'site-2']);
 });
