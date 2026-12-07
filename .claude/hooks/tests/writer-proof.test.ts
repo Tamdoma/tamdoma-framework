@@ -120,6 +120,17 @@ function tempProject(): string {
 describe('page-map writer unit_id contract', () => {
   // Criterion 3: a binding without unit_id is refused with
   // PAGE_MAP_BINDINGS_INVALID; a binding carrying unit_id is copied through.
+  test('deliverable contract holds: frontmatter, markers, metadata boundary', () => {
+    for (const slug of UNITS) {
+      const source = fs.readFileSync(path.join(WREC, 'output', slug + '.md'), 'utf8');
+      expect(source.startsWith('---\n')).toBe(true);
+      expect(source).toContain('<!-- METADATA -->');
+      for (const section of WRITER_SECTIONS[slug]) {
+        expect(source.includes(`<!-- section: ${section} -->`)).toBe(true);
+      }
+    }
+  });
+
   test('writer refuses a binding missing unit_id and copies a present one', () => {
     const base = {
       route: '/proof/repair/',
