@@ -164,10 +164,6 @@ function openCycle(siteIds: string[]): NonNullable<FixtureLedger['update_cycles'
   };
 }
 
-function closedCycle(siteIds: string[]): NonNullable<FixtureLedger['update_cycles']>[number] {
-  const cycle = openCycle(siteIds);
-  return { ...cycle, sites: cycle.sites.map((site) => ({ ...site, state: 'deployed' })) };
-}
 
 function readLedger(): FixtureLedger {
   return JSON.parse(readFileSync(ledgerPath, 'utf8')) as FixtureLedger;
@@ -360,30 +356,6 @@ test('a handoff network id that differs from the config halts NETWORK_BINDING_MI
   expect(message.includes('other-network-2026-q1') && message.includes(networkId), 'the halt should name both network ids, got: ' + message).toBe(true);
   expect(existsSync(ledgerPath), 'a binding mismatch must not create the ledger').toBe(false);
 });
-
-const SPAWN_SEED = JSON.stringify([
-  { account_id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', label: 'acct-a' },
-  { account_id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', label: 'acct-b' },
-  { account_id: 'cccccccccccccccccccccccccccccccc', label: 'acct-c' }
-]);
-
-function spawnInitCli(args: string[], env?: Record<string, string>, cwd?: string) {
-  return spawnSync(process.execPath, [
-    '--preload', resolve(import.meta.dir, 'init-preload.ts'),
-    resolve(import.meta.dir, '../scripts/init.ts'),
-    ...args
-  ], {
-    encoding: 'utf8',
-    cwd,
-    env: {
-      ...process.env,
-      HOSTING_LEDGER_ORIGIN: 'git@github.com:team/consumer.git',
-      HOSTING_LEDGER_SEED: SPAWN_SEED,
-      INIT_CHECK_FIXTURE: 'ok',
-      ...env
-    }
-  });
-}
 
 function labelOf(config: SatelliteNetworkConfig, siteId: string): string | undefined {
   return config.per_site_overrides.find((override) => override.site_id === siteId)?.overrides.cf_hosting_label;
