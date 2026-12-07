@@ -15,14 +15,25 @@ const row: WalkRowDef = {
   inputs: {
     // dev-build-astro rows bind the recorded project fixture the row data
     // folder carries; dist_root stays under it for every route.
-    'dev-build-astro:*:project_path': { fixture: 'website-project' },
-    'dev-build-astro:*:composition_maps_path': { fixture: 'website-project', subpath: 'composition-maps' },
-    'dev-build-astro:*:component_library_path': { fixture: 'website-project', subpath: 'src/components' }
+    'dev-build-astro:*:project_path': { fixtureDir: '../website-project' },
+    'dev-build-astro:*:composition_maps_path': { fixtureDir: '../website-project', subpath: 'composition-maps' },
+    'dev-build-astro:*:component_library_path': { fixtureDir: '../website-project', subpath: 'src/components' },
+    'arch-create-wireframe:*:evidence_path': { fixtureDir: 'evidence' },
+    'arch-create-wireframe:*:business_data_path': { fixtureDir: 'business', into: 'business' },
+    'arch-create-wireframe:*:ia_path': { fixture: 'ia/architecture.md' },
+    'arch-create-wireframe:*:competition_report_path': { fixture: 'competition/report.md' },
+    'arch-create-wireframe:*:competitor_marks_path': { fixture: 'competition/marks.yaml' },
+    'arch-create-wireframe:*:page_plan_path': { fixture: 'ia/architecture.md' },
+    'arch-create-wireframe:*:output_path': { fixtureDir: 'wireframes', into: 'project' },
+    'design-create-design-system:*:output_path': { fixtureDir: 'design-system', as: '/.spec/workspaces/website/deliverables/design/brand-tokens/walk-proj/' }
   },
   // Browser gates execute through the route-verdict reuse branch, seeded
   // against the recorded dist; parity and script-execution have no reuse
   // path, so the row proves their binding without executing them.
   assertGatesBindOnly: ['parity', 'script-execution'],
+  outputsPatches: {
+    'write-review-copy:*:deliverable_dir': '/.spec/workspaces/website/deliverables/writing/walk-proj-review/'
+  },
   checkpointEvidence: {
     'info-gathering': {
       '.spec/shared/business/media/web/photo-map.json': JSON.stringify({ recipe_version: '1', entries: [], excluded: [] }),
@@ -90,7 +101,7 @@ test('local-business-website chain walks every phase through the real machinery'
       schemaValid: record.schemaValid,
       completion: record.completionOutcome,
       advancedTo: record.advancedTo,
-      notes: record.notes.map((note) => note.slice(0, 200)),
+      notes: record.notes.map((note) => note.slice(0, 500)),
       errors: record.errors
     }));
   }

@@ -1,0 +1,13 @@
+stem: home
+template_type: home
+routes:
+  - /
+blocks: []
+sections:
+  - id: hero
+    source_tier: client_fact
+    source_name: facts.yaml#tagline
+    topics: []
+    resolution_brief: Hero carries the tagline.
+omission_waivers: []
+borrowed_bans: []

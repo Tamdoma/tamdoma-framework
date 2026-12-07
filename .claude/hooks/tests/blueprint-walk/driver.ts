@@ -89,6 +89,10 @@ export interface WalkRowDef {
     dependsOn: string[];
     settings: unknown;
   }>;
+  // Output key patches keyed like inputs — some completer machinery
+  // (write-review-copy supersede) needs outputs a log-output skill does not
+  // otherwise carry.
+  outputsPatches?: Record<string, string>;
   // Approval evidence some checkpoint approvals require (photo-map intake,
   // satellite readiness): files planted before approval, repo-relative path
   // to utf8 content.
@@ -255,13 +259,34 @@ function stageValue(ctx: SynthContext, inputKey: string, value: unknown): unknow
     return specRel;
   }
   if (typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { fixtureDir?: unknown }).fixtureDir === 'string') {
-    const rel = (value as { fixtureDir: string }).fixtureDir;
-    const source = path.join(ctx.dataDir, rel);
+    const spec = value as { fixtureDir: string; into?: 'project' | 'business'; as?: string; subpath?: string };
+    const rel = spec.fixtureDir;
+    const source = path.join(ctx.dataDir, rel, ...(typeof spec.subpath === 'string' ? [spec.subpath] : []));
     if (!fs.existsSync(source)) throw new Error('row fixture dir missing: ' + source);
-    const dest = path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, rel);
-    fs.rmSync(dest, { recursive: true, force: true });
+    // into: 'project' copies beneath the workspace project root and hands
+    // that path over — producer-output fixtures the gates read as outputs.
+    const intoProject = spec.into === 'project';
+    const intoBusiness = spec.into === 'business';
+    // 'as' overrides the destination and the handed-over path: canonical
+    // deliverable lanes the promotion machinery requires.
+    const subpathSuffix = typeof spec.subpath === 'string' ? '/' + spec.subpath : '';
+    const asRel = typeof spec.as === 'string' ? spec.as.replace(/^\//, '') : null;
+    const dest = path.join(asRel !== null
+      ? path.join(process.cwd(), asRel)
+      : intoProject
+        ? path.join(process.cwd(), ctx.row.workspace, 'walk-proj')
+        : intoBusiness
+          ? path.join(process.cwd(), '.spec/shared/business')
+          : path.join(rootSpecDir(), 'blueprint-walk-inputs', ctx.row.blueprint, rel), ...(typeof spec.subpath === 'string' ? [] : []));
+    // Project and business destinations accumulate across phases: earlier
+    // phases' producer outputs stay readable by later phases' gates.
+    if (!intoProject && !intoBusiness) fs.rmSync(dest, { recursive: true, force: true });
     fs.cpSync(source, dest, { recursive: true });
-    const specRel = '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + rel;
+    const specRel = (asRel ?? (intoProject
+      ? ctx.row.workspace + '/walk-proj'
+      : intoBusiness
+        ? '.spec/shared/business'
+        : '.spec/blueprint-walk-inputs/' + ctx.row.blueprint + '/' + rel)) + subpathSuffix;
     ctx.staged.set(inputKey, specRel);
     return specRel;
   }
@@ -282,10 +307,16 @@ export function synthesizeInputs(ctx: SynthContext, manifest: InputManifest | nu
       ? raw.replace(/\[workspace\]/g, ctx.row.workspace).replace(/\[project\]/g, 'walk-proj')
       : raw;
   }
-  // Framework input the orchestrator always includes.
-  inputs.business_data_path = '.spec/shared/business/';
-  const businessDir = path.join(rootSpecDir(), 'shared', 'business');
-  fs.mkdirSync(businessDir, { recursive: true });
+  // Framework input the orchestrator always includes, unless the row
+  // patches it with staged business facts.
+  const businessPatch = lookupPatch(ctx.row, ctx.skillName, ctx.route, 'business_data_path');
+  if (businessPatch !== undefined) {
+    inputs.business_data_path = stageValue(ctx, 'business_data_path', businessPatch);
+  } else {
+    inputs.business_data_path = '.spec/shared/business/';
+    const businessDir = path.join(rootSpecDir(), 'shared', 'business');
+    fs.mkdirSync(businessDir, { recursive: true });
+  }
 
   // Only required entries are synthesized; optionals stay absent unless the
   // row patches them — an invented optional would trip constraints real
@@ -634,6 +665,11 @@ export function seedRouteVerdicts(opts: {
   return routes.length;
 }
 
+
+function collapseSlashesDrive(input: string): string {
+  return input.replace(/\/+/g, '/');
+}
+
 /**
  * The generic per-phase walk step: synthesize inputs, write the handoff,
  * validate it against the real schema, execute the phase's route-bound gates
@@ -678,7 +714,34 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
   };
   const inputs = synthesizeInputs(ctx, manifest);
   const outputs = synthesizeOutputs(row, phase, inputs);
+  for (const [key, value] of Object.entries(row.outputsPatches ?? {})) {
+    const [skill, routeKey, outputKey] = key.split(':');
+    if (skill !== phase.skill) continue;
+    if (routeKey !== '*' && routeKey !== (route ?? '-')) continue;
+    outputs[outputKey] = value;
+    if (typeof value === 'string' && value.endsWith('/')) {
+      fs.mkdirSync(path.join(process.cwd(), value.replace(/^\//, '')), { recursive: true });
+    }
+  }
   const { handoffPath, handoff } = writeHandoffFile(ctx, inputs, outputs, route !== null ? { route } : {});
+
+  // Materialize every declared outputs_written the templates resolve to:
+  // the completer's obligations bind exactly these paths, and the walk's
+  // recorded producer output is a tiny file at each.
+  for (const template of outputsWrittenTemplates(phase.skill, route)) {
+    const resolved = collapseSlashesDrive(substituteTemplateSegments(template, { workspace: row.workspace, ...inputs })).replace(/^\/+/, '');
+    if (resolved.includes('[')) continue;
+    const isDir = template.trim().endsWith('/');
+    const target = path.join(process.cwd(), resolved);
+    if (isDir) {
+      fs.mkdirSync(target, { recursive: true });
+      const stub = path.join(target, 'walk-output.txt');
+      if (!fs.existsSync(stub)) fs.writeFileSync(stub, 'walk output\n');
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      if (!fs.existsSync(target)) fs.writeFileSync(target, '# walk output for ' + phase.name + '\n');
+    }
+  }
 
   const validation = validateHandoffSchema(handoff as never, phase.skill);
   record.schemaValid = validation.valid;
@@ -690,6 +753,12 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
   fs.mkdirSync(path.dirname(logAbs), { recursive: true });
   fs.writeFileSync(logAbs,
     '---\nskill: ' + phase.skill + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\nWalk log for ' + phase.name + '.\n');
+  if (phase.skill === 'write-review-copy') {
+    // The completer supersedes reviewed pages from the review's before
+    // file; an empty website-lane record supersedes nothing.
+    const beforePath = logAbs.slice(0, logAbs.length - path.extname(logAbs).length) + '.before.json';
+    fs.writeFileSync(beforePath, JSON.stringify({ lane: 'website', pages: {} }));
+  }
 
   const dispatch = seedDispatch(handoffPath, logRel, phase.skill);
 
@@ -880,11 +949,35 @@ function unitManifestPath(row: WalkRowDef, phase: BlueprintPhaseRow): string {
   return rel;
 }
 
-function emptyRepairsFile(handoffId: string): string {
-  const rel = '.spec/orchestrator/handoffs/' + handoffId + '.repairs.json';
-  const abs = path.join(process.cwd(), rel);
-  fs.writeFileSync(abs, JSON.stringify({ gate_handoff_id: handoffId, repairs: [] }));
+function emptyRepairsFile(row: WalkRowDef, phase: BlueprintPhaseRow, handoffId: string): string {
+  // The canonical receipt dir the gate-repairs contract scans: the gate
+  // handoff's log directory joined with the handoff id.
+  const logRel = '.spec/workspaces/' + row.workspace + '/logs/' + receiptsCategory(row, phase) + '/' + phase.skill + '/';
+  const dir = path.join(process.cwd(), logRel, handoffId);
+  fs.mkdirSync(dir, { recursive: true });
+  const envelope = {
+    blueprint: row.blueprint,
+    output_dir: logRel,
+    units_per_batch: 1,
+    gate_handoff_id: handoffId,
+    repairs: [],
+    operator_dispositions: []
+  };
+  const rel = logRel + handoffId + '/repairs.json';
+  fs.writeFileSync(path.join(process.cwd(), rel), JSON.stringify(envelope));
   return rel;
+}
+
+function receiptsCategory(row: WalkRowDef, phase: BlueprintPhaseRow): string {
+  // The log directory must match the handoff the walker writes, which uses
+  // skillLogPath; recompute rather than duplicating its category table.
+  const id = 'walk-' + row.blueprint + '-' + phase.name;
+  const canonical = skillLogPath(phase.skill, row.workspace, id);
+  if (canonical !== null) {
+    const match = canonical.match(/\/logs\/([^/]+)\//);
+    if (match !== null) return match[1];
+  }
+  return 'development';
 }
 
 /**
@@ -944,7 +1037,7 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
       // repairs_with gates close on the latest completed gate handoff plus
       // an empty repairs file.
       const gateHandoff = '.spec/orchestrator/handoffs/walk-' + row.blueprint + '-' + phase.name + '.json';
-      emptyRepairsFile('walk-' + row.blueprint + '-' + phase.name);
+      emptyRepairsFile(row, phase, 'walk-' + row.blueprint + '-' + phase.name);
       const close = runAdvance(row, phase.name, { gateHandoff });
       record.notes.push('gate close: ' + close.status + (close.message ? ' — ' + close.message.slice(0, 200) : ''));
       if (close.status !== 'advanced') record.completionOutcome = 'close-failed';
