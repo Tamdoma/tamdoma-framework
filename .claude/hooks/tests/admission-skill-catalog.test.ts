@@ -123,4 +123,14 @@ describe('catalog discovery (criterion 2)', () => {
     expect(registryPaths(fixtureRoot)).toEqual(fixturePaths);
   });
 
-      });
+      
+  test('finds the same SKILL.md set the base walk finds on the real skills tree', () => {
+    const realPaths = baseWalk(path.join(worktreeRoot, '.claude', 'skills'))
+      .map((p) => path.relative(worktreeRoot, p).replace(/\\/g, '/'))
+      .filter((p) => p.split('/').length === 4)
+      .sort();
+    expect(realPaths.length, 'real tree must contain catalog skills').toBeGreaterThan(50);
+    expect(registryPaths(worktreeRoot)).toEqual(realPaths);
+  });
+
+});
