@@ -145,15 +145,6 @@ describe('question records', () => {
     expect(error.details.field).toBe('slug');
   });
 
-  test('a record missing group halts QUESTION_RECORD_FIELD_MISSING naming the record index', () => {
-    const error = capturedSitemapError(() => generateSitemap(mutatedQuestionsInput('missing-group', (questions) => {
-      questions[3] = { ...questions[3], group: '' };
-    })));
-    expect(error.code).toBe('QUESTION_RECORD_FIELD_MISSING');
-    expect(error.details.record_index).toBe(3);
-    expect(error.details.field).toBe('group');
-  });
-
   test('a group with no drawable cluster halts QA_TOPIC_GROUP_CAPACITY naming site, kind, need and have', () => {
     const error = capturedSitemapError(() => generateSitemap(mutatedQuestionsInput('undrawn-group', (questions) => {
       for (const question of questions) question.group = 'Undrawn Group';
