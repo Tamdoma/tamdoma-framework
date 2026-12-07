@@ -14,6 +14,7 @@
 // are all read live from the blueprint and skill files.
 
 import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
@@ -23,7 +24,7 @@ import { resetHookState } from '../harness/index';
 import { resetWorkspaceCache, rootSpecDir, specPath } from '../../infrastructure/paths';
 import { resetRepoRootCache } from '../../../skills/_shared/libraries/repo-paths';
 import { invalidateCache as invalidateSkillCache, getSkillByName, skillLogPath } from '../../infrastructure/skill-registry';
-import { mutateHookStateStrict, readHookState, type SkillDispatch } from '../../infrastructure/hook-state';
+import { mutateHookStateStrict, readHookState, writeHookState, type SkillDispatch } from '../../infrastructure/hook-state';
 import { leasePath, withLeaseLock } from '../../infrastructure/session-lease';
 import { normalizeRepoRelative } from '../../infrastructure/paths';
 import type { InputManifest, ManifestEntry } from '../../types/contracts';
@@ -841,6 +842,7 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
 
   const logRel = String(outputs.log_path);
   const logAbs = path.join(process.cwd(), logRel);
+  record.outputRefusal = probeMissingOutput(row, phase, handoffPath, handoff, logRel);
   fs.mkdirSync(path.dirname(logAbs), { recursive: true });
   fs.writeFileSync(logAbs,
     '---\nskill: ' + phase.skill + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\nWalk log for ' + phase.name + '.\n');
@@ -979,6 +981,7 @@ export function walkCheckpointPhase(row: WalkRowDef, phase: BlueprintPhaseRow, i
     return record;
   }
   record.notes.push('checkpoint stop: gate awaiting_user for ' + phase.name);
+  record.checkpointStopped = true;
 
   // advance-phase must refuse: checkpoint phases close on the approval path.
   const refusal = runAdvance(row, phase.name);
@@ -1170,6 +1173,10 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
         record.notes.push('checkpoint completion set no gate');
         record.completionOutcome = 'approval-failed';
       } else {
+        assert.equal(gate.status, 'awaiting_user', phase.name);
+        assert.equal(readWalkState(row).phase, phase.name, phase.name);
+        assert.equal(runAdvance(row, phase.name).status, 'refused', phase.name);
+        record.checkpointStopped = true;
         const stamped = { ...gate, prompt_stamp: { key: 'walk-stamp-' + phase.name, at: Date.now(), text: 'approved' } };
         mutateHookStateStrict((state): void => {
           if (state.checkpoint_gate) state.checkpoint_gate.prompt_stamp = stamped.prompt_stamp;
@@ -1208,6 +1215,31 @@ export function runWalkRow(row: WalkRowDef, opts?: WalkOptions): RowWalkResult {
 // ============================================================================
 // Missing declared output refusal demonstration (criterion 2)
 // ============================================================================
+
+function probeMissingOutput(row: WalkRowDef, phase: BlueprintPhaseRow, handoffPath: string, handoff: Record<string, unknown>, logRel: string): { completionCode: string; advanceStatus: string } {
+  const state = structuredClone(readHookState(true));
+  const workspacePath = path.join(rootSpecDir(), 'workspaces', row.workspace, 'orchestrator', 'state.md');
+  const workspace = fs.readFileSync(workspacePath);
+  const logAbs = path.join(process.cwd(), logRel);
+  const log = fs.existsSync(logAbs) ? fs.readFileSync(logAbs) : null;
+  fs.rmSync(logAbs, { force: true });
+  try {
+    const dispatch = seedDispatch(handoffPath, logRel, phase.skill);
+    const result = withLeaseLock(null, (held) => completeDispatchResult(dispatch, {
+      skillName: phase.skill, argsPath: handoffPath, handoff: handoff as never
+    }, held));
+    assert.equal(result?.outcome, 'blocked', phase.name);
+    assert.equal(result?.outcome === 'blocked' ? result.code : null, 'NO_LOG', phase.name);
+    const refusal = runAdvance(row, phase.name);
+    assert.equal(refusal.status, 'refused', phase.name);
+    return { completionCode: 'NO_LOG', advanceStatus: refusal.status };
+  } finally {
+    writeHookState(state);
+    fs.writeFileSync(workspacePath, workspace);
+    if (log !== null) fs.writeFileSync(logAbs, log);
+    resetWorkspaceCache();
+  }
+}
 
 /**
  * Demonstrate advance's refusal of a missing declared output on one phase:
