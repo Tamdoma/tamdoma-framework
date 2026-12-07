@@ -12,7 +12,7 @@
  * fails these tests. No browser boots.
  */
 
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
 	cpSync,
@@ -41,16 +41,16 @@ const ADAPTER_SOURCE: string = path.join(
 const REPORT_NAME = ".script-execution-report.json";
 const scratchRoots: string[] = [];
 
-// One bin dir per test file: blepsis resolves to the vm adapter.
-const BIN_ROOT: string = mkdtempSync(path.join(os.tmpdir(), "cas-bin-"));
-scratchRoots.push(BIN_ROOT);
-cpSync(ADAPTER_SOURCE, path.join(BIN_ROOT, "blepsis"));
-
-process.on("exit", () => {
+afterAll(() => {
 	for (const root of scratchRoots) {
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+// One bin dir per test file: blepsis resolves to the vm adapter.
+const BIN_ROOT: string = mkdtempSync(path.join(os.tmpdir(), "cas-bin-"));
+scratchRoots.push(BIN_ROOT);
+cpSync(ADAPTER_SOURCE, path.join(BIN_ROOT, "blepsis"));
 
 interface GateRun {
 	exitCode: number | null;
