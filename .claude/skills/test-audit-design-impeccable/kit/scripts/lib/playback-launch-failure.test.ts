@@ -67,8 +67,7 @@ test(
     } finally {
       rmSync(childTmp, { recursive: true, force: true });
     }
-  },
-  { timeout: 150000 },
+  }
 );
 
 // Codec lane rule: the playback CLI is the real-Chrome lane (brief criterion
@@ -121,8 +120,7 @@ test(
     } finally {
       rmSync(childTmp, { recursive: true, force: true });
     }
-  },
-  { timeout: 150000 },
+  }
 );
 
 // A configured CHROME_PATH is an explicit real-Chrome override (plan D1): the
@@ -174,6 +172,5 @@ test(
     } finally {
       rmSync(childTmp, { recursive: true, force: true });
     }
-  },
-  { timeout: 150000 },
+  }
 );

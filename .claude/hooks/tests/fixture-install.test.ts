@@ -17,7 +17,7 @@ type CreateFixtureRoot = (sourceDir: string, options?: { installs?: string[] }) 
 const createRoot: CreateFixtureRoot = createFixtureRoot;
 
 const REPO_ROOT: string = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..', '..', '..');
-const INSTALL_TIMEOUT_MS: number = 120_000;
+const INSTALL_TIMEOUT_MS: number = 10000;
 
 const tempDirs: string[] = [];
 const roots: FixtureRoot[] = [];

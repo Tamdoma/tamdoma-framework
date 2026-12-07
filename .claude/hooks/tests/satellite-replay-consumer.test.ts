@@ -534,4 +534,4 @@ test('concurrent trust writers from separate processes keep every entry', async 
   for (let w = 0; w < writers; w++) {
     for (let i = 0; i < perWriter; i++) expect(projects['/trial-' + w + '-' + i]?.hasTrustDialogAccepted).toBe(true);
   }
-}, 60_000);
+}, 10000);

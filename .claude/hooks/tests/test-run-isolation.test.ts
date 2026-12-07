@@ -55,7 +55,7 @@ test('fresh global: a plain multi-file bun test runs each file isolated in eithe
   } finally {
     scratch.cleanup();
   }
-}, 120_000);
+}, 10000);
 
 // The re-exec signature: the inner runner and its parent BOTH reference the
 // scratch path — the parent is the outer runner that re-executed it. A
@@ -130,7 +130,7 @@ test('tri green case in the other file', () => {
   } finally {
     scratch.cleanup();
   }
-}, 120_000);
+}, 10000);
 
 test('a -t filter and trailing arguments reach the rerun unchanged', () => {
   const scratch = makeScratch('tri-crit2b-');
@@ -164,7 +164,7 @@ test('tri filter beta excluded', () => { expect(1).toBe(1); });
   } finally {
     scratch.cleanup();
   }
-}, 120_000);
+}, 10000);
 
 test('killing the outer runner leaves no nested descendant test runner alive', async () => {
   const scratch = makeScratch('tri-crit2c-nested-');
@@ -250,7 +250,7 @@ test('tri nesting case', async () => {
   } finally {
     scratch.cleanup();
   }
-}, 60_000);
+}, 10000);
 
 test('killing the outer runner leaves no test runner process alive', async () => {
   const scratch = makeScratch('tri-crit2c-');
@@ -304,7 +304,7 @@ test('tri slow case', async () => {
   } finally {
     scratch.cleanup();
   }
-}, 60_000);
+}, 10000);
 
 for (const flagSet of [['--isolate'], ['--no-isolate'], ['--parallel=2']]) {
   test(`a run already carrying ${flagSet.join(' ')} starts one runner only`, async () => {
@@ -348,7 +348,7 @@ test('tri slow flag case', async () => {
     } finally {
       scratch.cleanup();
     }
-  }, 60_000);
+  }, 10000);
 }
 
 test('a run carrying --test-worker is never re-executed', async () => {
@@ -395,7 +395,7 @@ test('tri worker protocol case', () => { expect(1).toBe(1); });
   } finally {
     scratch.cleanup();
   }
-}, 60_000);
+}, 10000);
 
 test('a plain bun --preload run of the test preload is never re-run', () => {
   const scratch = makeScratch('tri-crit2e-');
@@ -435,4 +435,4 @@ console.log('tri script with test arg ran');
   } finally {
     scratch.cleanup();
   }
-}, 60_000);
+}, 10000);

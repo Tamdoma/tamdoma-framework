@@ -70,4 +70,4 @@ test('git-negative temp folders stay git-negative when TMPDIR sits inside a git 
   } finally {
     scratch.cleanup();
   }
-}, 120_000);
+}, 10000);

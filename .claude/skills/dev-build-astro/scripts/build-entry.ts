@@ -152,6 +152,14 @@ function main(): void {
   if (!existsSync(args.project)) halt('INVALID_INPUT', `project root not found: ${args.project}`);
   const offerLane: boolean = args.offerSlug !== undefined;
 
+  // K1 refusal: under a test run the whole entry refuses before any side
+  // effect (verify-scoped-collapse). The entry's steps end in `astro build`;
+  // nothing it spawns belongs inside a test run.
+  if (process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER === '1') {
+    console.error('BUILD_ENTRY_FAILED step=entry exit=refused (TAMDOMA_REFUSE_BUILD_BOOT_BROWSER)');
+    process.exit(1);
+  }
+
   // The website lane binds both derivation inputs, the legacy lane binds
   // neither; exactly one is a malformed invocation.
   const websiteLane: boolean = !offerLane && args.writerContent !== undefined && args.compositions !== undefined;

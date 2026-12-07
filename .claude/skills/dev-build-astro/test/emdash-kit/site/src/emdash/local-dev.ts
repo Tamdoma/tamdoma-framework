@@ -173,6 +173,12 @@ export async function startLocalEmDash(input: {
   host?: string;
   deadlineMs?: number;
 }): Promise<LocalEmDash> {
+  // K1 refusal: refuse before any file write or spawn when a test run is in
+  // effect (verify-scoped-collapse). Checked first so no .emdash/ or .astro/
+  // mutation happens under the flag.
+  if (process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER === "1") {
+    throw new Error("refused: startLocalEmDash under TAMDOMA_REFUSE_BUILD_BOOT_BROWSER");
+  }
   const { projectPath, localId, host = "127.0.0.1", deadlineMs = LOCAL_EMDASH_START_DEADLINE_MS } = input;
   const emdashDir = join(projectPath, ".emdash");
   const configPath = join(emdashDir, "wrangler.local.jsonc");
@@ -297,6 +303,9 @@ export async function startProductionEmDash(input: {
   host?: string;
   deadlineMs?: number;
 }): Promise<LocalEmDash> {
+  if (process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER === "1") {
+    throw new Error("refused: startProductionEmDash under TAMDOMA_REFUSE_BUILD_BOOT_BROWSER");
+  }
   const { projectPath, port, localId, host = "127.0.0.1", deadlineMs = LOCAL_EMDASH_START_DEADLINE_MS } = input;
   const origin = `http://${host}:${port}`;
   const emdashDir = join(projectPath, ".emdash");

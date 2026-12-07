@@ -74,5 +74,4 @@ Cited by name; the checkers own the detection rules.
 
 ## Tests
 
-- `bun run test:emdash-kit` — unit suites over the pure modules and checkers (`test/emdash-kit/`, fixture site under `test/emdash-kit/site/`).
-- `bun run test:e2e:emdash-kit` — Playwright run of the fixture site; output lands in `test/emdash-kit/.e2e-evidence/`, with a trace per test only under `TAMDOMA_DIAGNOSTIC_RERUN=1`.
+- `test:lane-astro` — the emdash-kit unit suites over the pure modules and checkers (`test/emdash-kit/`, fixture site under `test/emdash-kit/site/`), inside the astro area lane. The Playwright run of the fixture site is out of the merge run (cut-heavy leaves, scoped verify).

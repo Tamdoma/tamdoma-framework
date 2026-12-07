@@ -41,4 +41,4 @@ test('a timed-out case leaves the next case its own env and files (#705)', () =>
   } finally {
     rmSync(outDir, { recursive: true, force: true });
   }
-}, 120_000);
+}, 10000);

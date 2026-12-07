@@ -1,0 +1,26 @@
+# Test-data size cap exceptions (fixtures 3a + technical-seo-cap correction).
+# Each line: <repo-relative tracked test-data path> | <reader> | <reason>.
+# The check fails a tracked test-data file over 512 KB unless listed here.
+#
+# Permanent, byte-identical to main (technical-seo-cap correction 2026-12-06):
+.claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_inlinks.csv | .claude/skills/test-audit-technical-seo/scripts/map-sitemap-membership.ts + ingest tests | permanent exception, byte-identical to main
+.claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/raw/all_outlinks.csv | .claude/skills/test-audit-technical-seo/scripts/map-sitemap-membership.ts + ingest tests | permanent exception, byte-identical to main
+.claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_inlinks.csv | .claude/hooks/tests/technical-seo-crawl tests | permanent exception, byte-identical to main
+.claude/hooks/tests/fixtures/technical-seo-crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/raw/all_outlinks.csv | .claude/hooks/tests/technical-seo-crawl tests | permanent exception, byte-identical to main
+#
+# Walk-control recordings, listed until lean-walk-control (fixtures 3a):
+.claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/recording/agent-a629eca505705b978.jsonl | unit-outcome walk replay tests | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/recording/agent-acf21ccbd100e47ba.jsonl | unit-outcome walk replay tests | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap/recording/agent-ac070d50caa88a145.jsonl | unit-outcome walk replay tests | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/finished-site-review/recordings/review-acceptable/transcript-child.jsonl | .claude/hooks/tests/finished-site-review.test.ts | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/finished-site-review/recordings/review-unacceptable/transcript-child.jsonl | .claude/hooks/tests/finished-site-review.test.ts | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/shape-inline-trace/child-transcript.jsonl | .claude/workflow/scripts/check-shape-inline-trace.ts | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/internal-gate-function/recordings/pre-page/child-transcript.jsonl | .claude/hooks/tests/gate-runs-outside-hooks.test.ts | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/internal-gate-function/recordings/fidelity/child-transcript.jsonl | .claude/hooks/tests/internal-gate-function.test.ts + fidelity-role-source.test.ts | walk-control recording until lean-walk-control
+.claude/workflow/scripts/recordings/variant-count-proofs/cases/mini-blueprint/transcripts/review-child.jsonl | .claude/workflow/scripts/check-variant-count-proofs.ts | walk-control recording until lean-walk-control
+.claude/hooks/tests/fixtures/ia-spine/recordings/locations-ads-us.json | .claude/hooks/tests/ia-spine.test.ts + apply-change tests | walk-control recording until lean-walk-control
+#
+# N1-waiting media deliverables the live media tests read (mockup-video delivery):
+.claude/hooks/tests/fixtures/mockup-video/delivery/media/web/videos/tour/intro-clip-f91f0815.mp4 | .claude/hooks/tests/media-intake-spine.test.ts + site-media-publisher.test.ts | media deliverable read by live tests, N1-waiting
+.claude/hooks/tests/fixtures/mockup-video/delivery/assets/videos/tour/intro-clip-f91f0815.mp4 | .claude/hooks/tests/media-intake-spine.test.ts + site-media-publisher.test.ts | media deliverable read by live tests, N1-waiting
+.claude/hooks/tests/fixtures/mockup-video/delivery/media/videos/tour/intro-clip.mp4 | .claude/hooks/tests/media-intake-spine.test.ts + site-media-publisher.test.ts | media deliverable read by live tests, N1-waiting

@@ -95,6 +95,14 @@ export function launchOptionsEnv() {
 }
 
 export function launchTestBrowser(chromium, options) {
+  // K1 refusal: refuse before any side effect when the preload (or
+  // run-verify-stages) has marked this process as a test run. The k1-stubs
+  // PATH shims are the net for direct binary invocations; this check is the
+  // first wall for the in-process spelling, proven with a spawn spy by
+  // verify-scoped-collapse's criterion 10.
+  if (process.env.TAMDOMA_REFUSE_BUILD_BOOT_BROWSER === '1') {
+    throw new Error('refused: launchTestBrowser under TAMDOMA_REFUSE_BUILD_BOOT_BROWSER');
+  }
   ensureBrowserOwner();
   // A set DBUS_SESSION_BUS_ADDRESS makes distro chrome wrappers re-exec the
   // browser with environ rebuilt from the command line, dropping the tags.

@@ -219,7 +219,7 @@ function runGate(repo: RepoFixture, gateArgs: string[] = [repo.configPath, repo.
 }
 
 describe('chrome-copy-complete gate', () => {
-  test('a valid chrome set for every expected site passes', { timeout: 30000 }, () => {
+  test('a valid chrome set for every expected site passes', () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     for (const site of ['site-1', 'site-2']) writeChrome(repo, site, writeSitemap(repo, site));
@@ -227,7 +227,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(0);
   });
 
-  test('an expected site whose chrome.json selects a route outside its sitemap fails naming site, file and field', { timeout: 30000 }, () => {
+  test('an expected site whose chrome.json selects a route outside its sitemap fails naming site, file and field', () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
@@ -241,7 +241,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).not.toContain(chromeRel('site-1'));
   });
 
-  test('an unbuilt site whose chrome.json lacks nav_routes fails naming the field', { timeout: 30000 }, () => {
+  test('an unbuilt site whose chrome.json lacks nav_routes fails naming the field', () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'), { nav_routes: undefined });
@@ -250,7 +250,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain('nav_routes');
   });
 
-  test('first cycle (no ledger cycle) expects every configured site: a missing file fails CHROME_COPY_MISSING', { timeout: 30000 }, () => {
+  test('first cycle (no ledger cycle) expects every configured site: a missing file fails CHROME_COPY_MISSING', () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
     writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
@@ -261,7 +261,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain(chromeRel('site-2'));
   });
 
-  test('an affected site missing its chrome.json fails even when other files exist on disk', { timeout: 30000 }, () => {
+  test('an affected site missing its chrome.json fails even when other files exist on disk', () => {
     const repo = makeRepo(['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], updateCycle({ 'site-1': 'deployed', 'site-2': 'open' }));
     // Only the unaffected site has a file: the gate must still expect site-2.
@@ -273,7 +273,7 @@ describe('chrome-copy-complete gate', () => {
     expect(r.output).toContain(chromeRel('site-2'));
   });
 
-  test('a below-floor site design-prep admits is upgraded and its migrated chrome passes the gate', { timeout: 30000 }, () => {
+  test('a below-floor site design-prep admits is upgraded and its migrated chrome passes the gate', () => {
     // Criterion 1 end to end: real design-prep lists the site at
     // RENDERER_VERSION, migrates its roots-shape chrome.json to the section
     // roots, and this gate (the content chrome gate) accepts it with no

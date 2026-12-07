@@ -1,0 +1,15 @@
+# Kept spines: named kept end-to-end proofs (their fast stages after the cuts).
+# The wiring check fails when an entry resolves to no executing lane.
+# One repo-relative path per line; blank lines and # comments are ignored.
+.claude/hooks/tests/backlink-audit-spine.test.ts
+.claude/hooks/tests/client-voice-spine.test.ts
+.claude/hooks/tests/client-voice-spine-adaptations.test.ts
+.claude/hooks/tests/composition-spine.test.ts
+.claude/hooks/tests/csp-spine.test.ts
+.claude/hooks/tests/extract-template-family-spine.test.ts
+.claude/hooks/tests/family-membership-spine.test.ts
+.claude/hooks/tests/ia-spine.test.ts
+.claude/hooks/tests/media-intake-spine.test.ts
+.claude/hooks/tests/satellite-review-spine.test.ts
+.claude/hooks/tests/schema-spine.test.ts
+.claude/hooks/tests/unit-outcome-spine.test.ts

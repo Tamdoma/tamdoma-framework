@@ -4,7 +4,9 @@
 // AKROGON_RERUN_NAMES points to a file with one name per line, as akrogon's failureNames prints them:
 // a Bun test title ("describe > test"), "(unnamed) <script>" or "(script) <script>".
 // A title reruns through the framework:verify script whose `bun test` paths hold the file that
-// defines it, filtered with -t to that title. A script name reruns that whole script.
+// defines it, filtered with -t to that title. A script name reruns that whole script. A
+// `suite > (unnamed)` setup failure (#1015) reruns the owning file whole through the lane's
+// own bun test flags, never the rest of the lane.
 
 import * as fs from 'fs';
 import { spawnSync } from 'child_process';
@@ -13,6 +15,7 @@ interface BunTestScript {
   name: string;
   paths: string[];
   ignored: string[];
+  flags: string[];
 }
 
 const ROOT_SCRIPT = 'framework:verify';
@@ -52,11 +55,12 @@ function bunTestScript(name: string, command: string): BunTestScript[] {
   const at = tail.startsWith('bun test ') ? 0 : tail.indexOf(' bun test ');
   if (at < 0) return [];
   const tokens = tail.slice(at).trim().split(/\s+/).slice(2);
+  const flags = tokens.filter((token) => token.startsWith('-'));
   const paths = tokens.filter((token) => !token.startsWith('-')).map(stripDot);
   const ignored = tokens
     .filter((token) => token.startsWith('--path-ignore-patterns='))
     .map((token) => stripDot(token.slice('--path-ignore-patterns='.length)));
-  return paths.length === 0 ? [] : [{ name, paths, ignored }];
+  return paths.length === 0 ? [] : [{ name, paths, ignored, flags }];
 }
 
 function covers(script: BunTestScript, file: string): boolean {
@@ -74,13 +78,36 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
 
-function scriptsForTitle(title: string, candidates: BunTestScript[], files: string[]): string[] {
+interface Owner {
+  script: BunTestScript;
+  file: string;
+}
+
+function ownersForTitle(title: string, candidates: BunTestScript[], files: string[]): Owner[] {
   const last = title.split(' > ').at(-1) as string;
-  const owners = candidates.filter((script) =>
-    files.some((file) => covers(script, file) && fs.readFileSync(file, 'utf8').includes(last)),
-  );
+  const owners: Owner[] = [];
+  for (const script of candidates) {
+    for (const file of files) {
+      if (covers(script, file) && fs.readFileSync(file, 'utf8').includes(last)) {
+        owners.push({ script, file });
+      }
+    }
+  }
   if (owners.length === 0) throw new Error(`no framework:verify bun test script holds a file naming: ${title}`);
-  return owners.map((script) => script.name);
+  return owners;
+}
+
+function scriptsForTitle(title: string, candidates: BunTestScript[], files: string[]): string[] {
+  return ownersForTitle(title, candidates, files).map((owner) => owner.script.name);
+}
+
+// #1015: a title ending in ` > (unnamed)` is a beforeAll/beforeEach failure
+// Bun reports without a case name. Filtering it with -t matches nothing, so
+// the whole owning file reruns instead: the owning script is the one whose
+// paths cover the file naming the suite (the title minus the trailing
+// ` > (unnamed)`).
+function setupFailureSuite(title: string): string | null {
+  return title.endsWith(' > (unnamed)') ? title.slice(0, -' > (unnamed)'.length) : null;
 }
 
 function main(): number {
@@ -90,11 +117,25 @@ function main(): number {
   const files = trackedTestFiles();
   const whole = new Set<string>();
   const filtered = new Map<string, string[]>();
+  const fileScoped = new Map<string, string[]>();
   for (const name of readNames()) {
     const script = /^\((unnamed|script)\) (.+)$/.exec(name);
     if (script !== null) {
       if (!inVerify.includes(script[2])) throw new Error(`rerun names no framework:verify script: ${name}`);
       whole.add(script[2]);
+      continue;
+    }
+    const suite = setupFailureSuite(name);
+    if (suite !== null) {
+      // Setup failure: rerun the owning file whole, unfiltered — a beforeAll
+      // failure matches no case filter, but the lane's other files are
+      // unrelated work whose failures must not decide this retry. The lane's
+      // own bun test flags (timeout, isolation, ignores) carry over verbatim.
+      for (const owner of ownersForTitle(suite, candidates, files)) {
+        const argv = ['test', ...owner.script.flags, `./${owner.file}`];
+        const key = argv.join('\0');
+        if (!fileScoped.has(key)) fileScoped.set(key, argv);
+      }
       continue;
     }
     const pattern = `^${escapeRegex(name.split(' > ').join(' '))}$`;
@@ -105,6 +146,7 @@ function main(): number {
   const runs: string[][] = [
     ...[...whole].map((name) => ['run', name]),
     ...[...filtered].filter(([name]) => !whole.has(name)).map(([name, patterns]) => ['run', name, '-t', patterns.join('|')]),
+    ...[...fileScoped.values()],
   ];
   let failed = 0;
   for (const argv of runs) {
