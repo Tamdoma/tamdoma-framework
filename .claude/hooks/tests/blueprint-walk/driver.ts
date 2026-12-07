@@ -100,8 +100,14 @@ export interface WalkRowDef {
   canonicalContent?: Record<string, string>;
   // Files written at step start, keyed phase name then repo-relative path to
   // utf8 content. Proves visit-timed artifacts some gates require (the
-  // satellite photo gate's targets record must postdate phase entry).
+  // satellite photo gate's targets record must postdate phase entry). A
+  // '__fixture:<path>' value copies bytes from the row data folder.
   stepFiles?: Record<string, Record<string, string>>;
+  // The completion log for the named phase comes from the row data folder
+  // instead of the generated placeholder: real recorded producer output the
+  // walk's downstream consumers read (the technical-seo apply log carries
+  // the structured Affected Files contract).
+  logFixture?: Record<string, string>;
   // Checkpoint close override, keyed phase name: the approval runs this
   // skill's resolve-gate script with these args appended after the row's
   // binding values (satellite rejection closes the gate through
@@ -780,7 +786,15 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
   for (const [rel, content] of Object.entries(plants)) {
     const abs = path.join(process.cwd(), rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, content);
+    // '__fixture:<path>' reads bytes from the row data folder; the row
+    // plants real recorded producer output rather than inline copies.
+    if (content.startsWith('__fixture:')) {
+      const fixturePath = path.join(ctx.dataDir, content.slice('__fixture:'.length));
+      if (!fs.existsSync(fixturePath)) throw new Error('row stepFiles fixture missing: ' + fixturePath);
+      fs.copyFileSync(fixturePath, abs);
+    } else {
+      fs.writeFileSync(abs, content);
+    }
   }
   const inputs = synthesizeInputs(ctx, manifest);
   const outputs = synthesizeOutputs(row, phase, inputs);
@@ -844,8 +858,15 @@ export function walkSkillPhase(row: WalkRowDef, phase: BlueprintPhaseRow, index:
   const logAbs = path.join(process.cwd(), logRel);
   record.outputRefusal = probeMissingOutput(row, phase, handoffPath, handoff, logRel);
   fs.mkdirSync(path.dirname(logAbs), { recursive: true });
-  fs.writeFileSync(logAbs,
-    '---\nskill: ' + phase.skill + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\nWalk log for ' + phase.name + '.\n');
+  const logFixture = row.logFixture?.[phase.name];
+  if (logFixture !== undefined) {
+    const fixturePath = path.join(ctx.dataDir, logFixture);
+    if (!fs.existsSync(fixturePath)) throw new Error('row logFixture missing: ' + fixturePath);
+    fs.copyFileSync(fixturePath, logAbs);
+  } else {
+    fs.writeFileSync(logAbs,
+      '---\nskill: ' + phase.skill + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\nlocal_plans: []\nstatus: success\n---\nWalk log for ' + phase.name + '.\n');
+  }
   if (phase.skill === 'write-review-copy') {
     // The completer supersedes reviewed pages from the review's before
     // file; an empty website-lane record supersedes nothing.
