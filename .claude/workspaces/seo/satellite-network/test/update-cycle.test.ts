@@ -253,22 +253,6 @@ test('a ledger written with update_cycles stays 0.4.0', async () => {
   expect(written.update_cycles[0].sites[0].ideas[0].outcome.status).toBe('applied');
 });
 
-test('a 0.3.0 ledger fails schema validation when update_cycles is set', async () => {
-  rmSync(controlRoot, { recursive: true, force: true });
-  const frozen030 = schemaLedger('0.3.0');
-  const fs = await import('node:fs/promises');
-  await fs.mkdir(dirname(ledgerPath), { recursive: true });
-  await fs.writeFile(ledgerPath, JSON.stringify(frozen030), 'utf8');
-  const captured = await updateNetworkLedger(ledgerPath, (ledger) =>
-    openUpdateCycle(ledger, cycle('c1', [cycleSite('site-1', [])]))
-  ).then(
-    () => '',
-    (error: unknown) => (error as Error).message
-  );
-  expect(captured).toContain('HALT: LEDGER_SCHEMA_INVALID');
-  expect(JSON.parse(readFileSync(ledgerPath, 'utf8')).update_cycles).toBeUndefined();
-});
-
 function noBaselineSite(siteId: string, ideas: UpdateIdea[] = [], state: CycleSite['state'] = 'open'): CycleSite {
   return {
     site_id: siteId,

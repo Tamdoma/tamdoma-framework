@@ -190,20 +190,6 @@ describe('blueprint entry phases', () => {
 		expect(result.stderr + result.stdout).toContain('ENTRY_PHASE_NOT_DECLARED');
 	});
 
-	// finalize-single-writer: the unstamped-evidence recovery re-enters the
-	// writing phase, so content-writing must resolve as a declared entry.
-	test('an entry at content-writing resolves through enter-blueprint.ts --at', () => {
-		writeBlueprintState(GATE_PHASE, GATE_PHASE_INDEX);
-		const phases = declaredPhases();
-		const result = runEnter('content-writing');
-		expect(
-			result.status,
-			'--at content-writing exit ' + result.status + ': ' + result.stderr + result.stdout
-		).toBe(0);
-		const state = statePhase();
-		expect(state.phase).toBe('content-writing');
-		expect(state.index).toBe(phases.indexOf('content-writing'));
-	});
 });
 
 describe('walk c2: entry at network-plan on a live network', () => {

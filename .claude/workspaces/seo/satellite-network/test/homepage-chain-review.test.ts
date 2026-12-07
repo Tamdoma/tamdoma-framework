@@ -23,51 +23,49 @@ describe('homepage-chain review fixtures', () => {
     expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-accept'))).toBe(false);
   });
 
-  for (const leg of ['negative', 'accept', 'favicon'] as const) {
-    describe(`review/${leg}`, () => {
-      const legDir = join(CHAIN_HOME, 'review', leg);
+  describe('review/favicon', () => {
+    const legDir = join(CHAIN_HOME, 'review', 'favicon');
 
-      // The negative/accept existence and coverage scans were cut as CAUGHT
-      // (satellite-chain-test-audit): the protected replay re-enforces both on
-      // every run. Only the favicon leg keeps them — it replays nowhere a
-      // named test watches.
-      if (leg === 'favicon') {
-        test('is committed with hand-written findings and per-site reviews', () => {
-          expect(existsSync(join(legDir, 'variety-findings.json'))).toBe(true);
-          for (const site of CHAIN_SITES) {
-            expect(existsSync(join(legDir, site, 'site-review.json'))).toBe(true);
-          }
-        });
-
-        test('findings cover every shared kind/state pair of the chain sites', () => {
-          const findings = parseVarietyFindings(
-            JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
-          );
-          expect(varietyCoverageComplete(findings, CHAIN_SITES, SHARED_KINDS)).toBe(true);
-          // Pairs judge kind+state, not just site identity: the shared set is
-          // {home, about, contact, thank_you} × default + the two chrome states.
-          const keys = new Set(findings.pairs.map((p) => `${p.page_kind ?? ''}|${p.state}`));
-          for (const kind of ['home', 'about', 'contact', 'thank_you']) {
-            expect(keys.has(`${kind}|default`), `missing ${kind}/default`).toBe(true);
-          }
-          expect(keys.has('|desktop-chrome')).toBe(true);
-          expect(keys.has('|phone-menu-open')).toBe(true);
-        });
+    // The negative/accept existence and coverage scans were cut as CAUGHT
+    // (satellite-chain-test-audit): the protected replay re-enforces both on
+    // every run. Only the favicon leg keeps them — it replays nowhere a
+    // named test watches.
+    test('is committed with hand-written findings and per-site reviews', () => {
+      expect(existsSync(join(legDir, 'variety-findings.json'))).toBe(true);
+      for (const site of CHAIN_SITES) {
+        expect(existsSync(join(legDir, site, 'site-review.json'))).toBe(true);
       }
-
-      // homepage-photo-subjects-vary criterion 2: every hand leg carries the
-      // 1.2.0 homepage_photos block, one entry per chain site, and calls the
-      // chain's home photos not converged so the legs keep their design routing.
-      test('carries a not-converged homepage_photos block naming every chain site', () => {
-        const findings = parseVarietyFindings(
-          JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
-        );
-        expect(findings._schema_version).toBe('1.2.0');
-        expect(findings.homepage_photos.call).toBe('not_converged');
-        expect(findings.homepage_photos.sites.map((entry) => entry.site).sort()).toEqual(CHAIN_SITES);
-      });
     });
-  }
+
+    test('findings cover every shared kind/state pair of the chain sites', () => {
+      const findings = parseVarietyFindings(
+        JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
+      );
+      expect(varietyCoverageComplete(findings, CHAIN_SITES, SHARED_KINDS)).toBe(true);
+      // Pairs judge kind+state, not just site identity: the shared set is
+      // {home, about, contact, thank_you} × default + the two chrome states.
+      const keys = new Set(findings.pairs.map((p) => `${p.page_kind ?? ''}|${p.state}`));
+      for (const kind of ['home', 'about', 'contact', 'thank_you']) {
+        expect(keys.has(`${kind}|default`), `missing ${kind}/default`).toBe(true);
+      }
+      expect(keys.has('|desktop-chrome')).toBe(true);
+      expect(keys.has('|phone-menu-open')).toBe(true);
+    });
+
+    // homepage-photo-subjects-vary criterion 2: the favicon leg carries the
+    // 1.2.0 homepage_photos block, one entry per chain site. The
+    // negative/accept legs skip this scan for the same reason as the
+    // existence and coverage scans above: their protected replays consume
+    // the block on every run.
+    test('carries a not-converged homepage_photos block naming every chain site', () => {
+      const findings = parseVarietyFindings(
+        JSON.parse(readFileSync(join(legDir, 'variety-findings.json'), 'utf8')),
+      );
+      expect(findings._schema_version).toBe('1.2.0');
+      expect(findings.homepage_photos.call).toBe('not_converged');
+      expect(findings.homepage_photos.sites.map((entry) => entry.site).sort()).toEqual(CHAIN_SITES);
+    });
+  });
 
   test('the accept leg judges the same lattice with no same-look verdicts', () => {
     const findings = parseVarietyFindings(
