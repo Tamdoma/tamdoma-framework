@@ -207,14 +207,16 @@ function buildCanonicalScratch(root: string): void {
   }));
   writeScratch(root, '.claude/skills/alpha/test/alpha.test.ts', [
     "import { test, expect } from 'bun:test';",
+    "import { spawnSync } from 'node:child_process';",
     "import { helper } from '../../shared-lib/helper';",
     "import { fixtureText } from '../../shared-lib/fixture-reader';",
     "test('alpha case', () => {",
     '  expect(helper()).toBe(1);',
     '  expect(fixtureText().length).toBeGreaterThan(0);',
+    "  expect(spawnSync(process.execPath, ['.claude/skills/shared-lib/run-fixtures.ts']).status).toBe(0);",
     '});'
   ].join('\n'));
-  writeScratch(root, '.claude/skills/alpha/test/run-fixtures.ts', [
+  writeScratch(root, '.claude/skills/shared-lib/run-fixtures.ts', [
     "const value = 1;",
     'export {};',
     'console.log(value);'
@@ -360,7 +362,7 @@ test('a change reached only by a spawned-script path keeps the spawning lane out
   // wrong outcome: spawned scripts invisible to the gate (the 184-file
   // cross-skill spawn problem the guardrail names)
   const root = cloneScratch(scopeTemplate, 'verify-scope-spawn-');
-  writeScratch(root, '.claude/skills/alpha/test/run-fixtures.ts', 'export {}; // touched');
+  writeScratch(root, '.claude/skills/shared-lib/run-fixtures.ts', 'export {}; // touched');
   commitScratch(root, 'touch spawned script');
   const base = spawnSync('git', ['-C', root, 'rev-parse', 'HEAD~1'], { encoding: 'utf8' }).stdout.trim();
   const result = runStagedScratch(root, { AKROGON_BASE: base });
