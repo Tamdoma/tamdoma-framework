@@ -21,6 +21,11 @@ import {
   type WalkRoot
 } from './driver';
 
+// Per-row stub state: script-execution's stub blepsis writes one shared
+// tmp file by default, and parallel lane rows race it; isolate per spec.
+process.env.SCRIPT_EXECUTION_STUB_STATE = process.env.SCRIPT_EXECUTION_STUB_STATE ?? '/tmp/bwstub-client-pitch-presentation.json';
+
+
 const row: WalkRowDef = {
   workspace: 'pitch',
   blueprint: 'client-pitch-presentation',

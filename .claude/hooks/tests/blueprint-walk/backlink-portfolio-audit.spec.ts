@@ -19,6 +19,11 @@ import {
   type WalkRoot
 } from './driver';
 
+// Per-row stub state: script-execution's stub blepsis writes one shared
+// tmp file by default, and parallel lane rows race it; isolate per spec.
+process.env.SCRIPT_EXECUTION_STUB_STATE = process.env.SCRIPT_EXECUTION_STUB_STATE ?? '/tmp/bwstub-backlink-portfolio-audit.json';
+
+
 const SITE_SLUG = 'fixture-heating.test';
 const RUN_ID = '2026-10-13T00-00-00Z';
 const RUN_REL = 'seo/' + SITE_SLUG + '/backlink-pulls/' + RUN_ID + '/';

@@ -10,6 +10,11 @@ import {
 } from './driver';
 import { websiteRow } from './website-row';
 
+// Per-row stub state: script-execution's stub blepsis writes one shared
+// tmp file by default, and parallel lane rows race it; isolate per spec.
+process.env.SCRIPT_EXECUTION_STUB_STATE = process.env.SCRIPT_EXECUTION_STUB_STATE ?? '/tmp/bwstub-local-business-website.json';
+
+
 const row: WalkRowDef = websiteRow('local-business-website');
 
 let walk: WalkRoot;

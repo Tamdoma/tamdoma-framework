@@ -19,6 +19,11 @@ import {
   type WalkRoot
 } from './driver';
 
+// Per-row stub state: script-execution's stub blepsis writes one shared
+// tmp file by default, and parallel lane rows race it; isolate per spec.
+process.env.SCRIPT_EXECUTION_STUB_STATE = process.env.SCRIPT_EXECUTION_STUB_STATE ?? '/tmp/bwstub-journey-strategy-audit.json';
+
+
 const CLIENT_SLUG = 'reference-7r-audit';
 const RUN_REL = '.spec/workspaces/strategy/deliverables/audit/journey-strategy/' + CLIENT_SLUG + '/';
 
