@@ -135,7 +135,7 @@ test('advertising-landing-page row walks the chain to the internal-skill boundar
 
   // The canonical mockup final.html sits where the blueprint pins it before
   // the chain starts; copy phases write the writer pages.
-  const mockupsDir = path.join(process.cwd(), '.spec/workspaces/landing-pages/deliverables/design/mockups/walk-proj');
+  const mockupsDir = path.join(walk.root, '.spec/workspaces/landing-pages/deliverables/design/mockups/walk-proj');
   fs.mkdirSync(mockupsDir, { recursive: true });
   const repoRoot = path.join(__dirname, '../../../..');
   fs.copyFileSync(
