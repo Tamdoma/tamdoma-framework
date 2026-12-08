@@ -1,0 +1,72 @@
+{
+  "language_code": "en",
+  "offices": [
+    {
+      "office": "buffalo-ny",
+      "read_place": "Buffalo,New York,United States",
+      "location_code": 1022764,
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "homepage_term": "pest control western new york"
+    }
+  ],
+  "service_rows": [
+    {
+      "office": "buffalo-ny",
+      "service": "bed-bugs",
+      "head_term": "bed bug exterminator",
+      "volume": 390
+    }
+  ],
+  "routes": [
+    {
+      "route": "/",
+      "keyword": "pest control western new york",
+      "services": [],
+      "office": null,
+      "status": "live-and-planned"
+    },
+    {
+      "route": "/locations/buffalo-ny",
+      "keyword": "pest control buffalo",
+      "services": [],
+      "office": "buffalo-ny",
+      "status": "live-and-planned"
+    }
+  ],
+  "pack_tasks": [
+    {
+      "term": "pest control western new york",
+      "office": "buffalo-ny",
+      "location_code": 1022764
+    },
+    {
+      "term": "bed bug exterminator",
+      "office": "buffalo-ny",
+      "location_code": 1022764
+    }
+  ],
+  "fetch_list": [
+    "https://buffaloexterminators.test/",
+    "https://buffaloexterminators.test/locations/buffalo-ny"
+  ],
+  "commands": {
+    "serp": {
+      "command": "serp",
+      "task_count": 2,
+      "unit_price_usd": 0.002,
+      "expected_spend_usd": 0.004,
+      "cap_usd": 1,
+      "price_source": "issues/chart/dataforseo-integration/forks/integration-shape.md P3 and P4, serp/google/organic/live/advanced charged $0.002 per task.",
+      "source": "live-site-audit contracts Taken 1; matches arch-research-keywords data/settings.yaml max_cost_usd_per_call."
+    },
+    "business-info": {
+      "command": "business-info",
+      "task_count": 1,
+      "unit_price_usd": 0.0054,
+      "expected_spend_usd": 0.0054,
+      "cap_usd": 0.1,
+      "price_source": "issues/chart/ia-revamp/forks/business-facts.md P8, business_data/google/my_business_info/live charged $0.0054 per task.",
+      "source": "live-site-audit contracts Taken 1, the fixed --max-cost for the business-info pull."
+    }
+  }
+}

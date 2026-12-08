@@ -1,0 +1,516 @@
+{
+  "rows": [
+    {
+      "id": "pack/pest-control-western-new-york/buffalo-ny/1022764",
+      "kind": "pack",
+      "phrase": "pest control western new york",
+      "office": "buffalo-ny",
+      "location_code": 1022764,
+      "device": "desktop",
+      "depth": 10,
+      "attempt_times": [
+        "2026-12-08T00:14:54.822Z"
+      ],
+      "answer_time": "2026-12-08T00:14:54.822Z",
+      "answer_datetime": "2026-11-14 21:21:55 +00:00",
+      "state": "in_pack",
+      "items": [
+        {
+          "title": "Buffalo Exterminators",
+          "cid": "10940064109811980654",
+          "rank_group": 1,
+          "match": "office:buffalo-ny"
+        },
+        {
+          "title": "Buffalo Exterminators - Sanborn",
+          "cid": "17698969931847712174",
+          "rank_group": 2,
+          "match": "competitor"
+        },
+        {
+          "title": "Fox Pest Control Buffalo",
+          "cid": "11030643876081962213",
+          "rank_group": 3,
+          "match": "competitor"
+        }
+      ]
+    },
+    {
+      "id": "pack/bed-bug-exterminator/buffalo-ny/1022764",
+      "kind": "pack",
+      "phrase": "bed bug exterminator",
+      "office": "buffalo-ny",
+      "location_code": 1022764,
+      "device": "desktop",
+      "depth": 10,
+      "attempt_times": [
+        "2026-12-08T00:14:54.823Z"
+      ],
+      "answer_time": "2026-12-08T00:14:54.823Z",
+      "answer_datetime": "2026-11-14 21:21:55 +00:00",
+      "state": "in_pack",
+      "items": [
+        {
+          "title": "Buffalo Exterminators",
+          "cid": "10940064109811980654",
+          "rank_group": 1,
+          "match": "office:buffalo-ny"
+        },
+        {
+          "title": "Buffalo Exterminators - Sanborn",
+          "cid": "17698969931847712174",
+          "rank_group": 2,
+          "match": "competitor"
+        },
+        {
+          "title": "Fox Pest Control Buffalo",
+          "cid": "11030643876081962213",
+          "rank_group": 3,
+          "match": "competitor"
+        }
+      ]
+    },
+    {
+      "id": "listing/buffalo-ny/phone",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "phone",
+      "value": "+1716-800-2847",
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "listing/buffalo-ny/address",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "address",
+      "value": "567 Exchange St Ste 303, Buffalo, NY 14210",
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "listing/buffalo-ny/postcode",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "postcode",
+      "value": "14210",
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "listing/buffalo-ny/hours",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "hours",
+      "value": {
+        "work_hours": {
+          "timetable": {
+            "sunday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ],
+            "monday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ],
+            "tuesday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ],
+            "wednesday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ],
+            "thursday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ],
+            "friday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ],
+            "saturday": [
+              {
+                "open": {
+                  "hour": 0,
+                  "minute": 0
+                },
+                "close": {
+                  "hour": 24,
+                  "minute": 0
+                }
+              }
+            ]
+          },
+          "current_status": "open"
+        }
+      },
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "listing/buffalo-ny/website",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "website",
+      "value": "https://buffaloexterminators.com/",
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "listing/buffalo-ny/categories",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "categories",
+      "value": [
+        "Pest control service"
+      ],
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "listing/buffalo-ny/payment",
+      "kind": "listing",
+      "office": "buffalo-ny",
+      "place_id": "ChIJs1WF1tt80G0RbtlXTVjq0pc",
+      "title": "Buffalo Exterminators",
+      "field": "payment",
+      "value": "not returned",
+      "source_file": "business-info-65d1a716e3a4b98e.json",
+      "manifest": "manifest-20261208T001454.823-ba4bdf8c.json"
+    },
+    {
+      "id": "charges/business-info",
+      "kind": "charges",
+      "command": "business-info",
+      "spent_usd": 0.0054,
+      "skipped_tasks": 0,
+      "unanswered_attempts": 0,
+      "cost_state": "exact"
+    },
+    {
+      "id": "charges/serp",
+      "kind": "charges",
+      "command": "serp",
+      "spent_usd": 0.004,
+      "skipped_tasks": 0,
+      "unanswered_attempts": 0,
+      "cost_state": "exact"
+    },
+    {
+      "id": "page/0",
+      "kind": "page",
+      "file": "pages/0.html",
+      "status": 200,
+      "final_url": "https://buffaloexterminators.test/",
+      "requested_url": "https://buffaloexterminators.test/",
+      "content_type": "text/html",
+      "captured_at": "2026-12-08T00:14:54.820Z",
+      "body_text_length": 196
+    },
+    {
+      "id": "page/1",
+      "kind": "page",
+      "file": "pages/1.html",
+      "status": 200,
+      "final_url": "https://buffaloexterminators.test/locations/buffalo-ny",
+      "requested_url": "https://buffaloexterminators.test/locations/buffalo-ny",
+      "content_type": "text/html",
+      "captured_at": "2026-12-08T00:14:54.820Z",
+      "body_text_length": 196
+    },
+    {
+      "id": "page-field/0/title",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "title",
+      "value": "Buffalo Exterminators"
+    },
+    {
+      "id": "page-field/0/meta-description",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "meta-description",
+      "value": "Buffalo pest control for homes and businesses across Erie County."
+    },
+    {
+      "id": "page-field/0/h1",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "h1",
+      "value": [
+        "Buffalo Exterminators"
+      ]
+    },
+    {
+      "id": "page-field/0/h2",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "h2",
+      "value": []
+    },
+    {
+      "id": "page-field/0/json-ld",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "json-ld",
+      "value": "present"
+    },
+    {
+      "id": "page-field/0/json-ld.telephone",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "json-ld.telephone",
+      "value": "+1-716-555-0100"
+    },
+    {
+      "id": "page-field/0/json-ld.address",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "json-ld.address",
+      "value": "1 Main St, Buffalo, NY 14203"
+    },
+    {
+      "id": "page-field/0/json-ld.openingHours",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "json-ld.openingHours",
+      "value": "not returned"
+    },
+    {
+      "id": "page-field/0/json-ld.paymentAccepted",
+      "kind": "page-field",
+      "page": "page/0",
+      "field": "json-ld.paymentAccepted",
+      "value": "not returned"
+    },
+    {
+      "id": "page-field/1/title",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "title",
+      "value": "Buffalo Exterminators"
+    },
+    {
+      "id": "page-field/1/meta-description",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "meta-description",
+      "value": "Buffalo pest control for homes and businesses across Erie County."
+    },
+    {
+      "id": "page-field/1/h1",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "h1",
+      "value": [
+        "Buffalo Exterminators"
+      ]
+    },
+    {
+      "id": "page-field/1/h2",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "h2",
+      "value": []
+    },
+    {
+      "id": "page-field/1/json-ld",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "json-ld",
+      "value": "present"
+    },
+    {
+      "id": "page-field/1/json-ld.telephone",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "json-ld.telephone",
+      "value": "+1-716-555-0100"
+    },
+    {
+      "id": "page-field/1/json-ld.address",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "json-ld.address",
+      "value": "1 Main St, Buffalo, NY 14203"
+    },
+    {
+      "id": "page-field/1/json-ld.openingHours",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "json-ld.openingHours",
+      "value": "not returned"
+    },
+    {
+      "id": "page-field/1/json-ld.paymentAccepted",
+      "kind": "page-field",
+      "page": "page/1",
+      "field": "json-ld.paymentAccepted",
+      "value": "not returned"
+    },
+    {
+      "id": "phrase/index",
+      "kind": "phrase-on-page",
+      "route": "/",
+      "keyword": "pest control western new york",
+      "page": "page/0",
+      "found": false,
+      "where": []
+    },
+    {
+      "id": "phrase/locations-buffalo-ny",
+      "kind": "phrase-on-page",
+      "route": "/locations/buffalo-ny",
+      "keyword": "pest control buffalo",
+      "page": "page/1",
+      "found": false,
+      "where": []
+    },
+    {
+      "id": "record/buffalo-ny/phone/facts-gbp-profiles-yaml",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "phone",
+      "value": "+1716-800-2847",
+      "record_path": "facts/gbp-profiles.yaml"
+    },
+    {
+      "id": "record/buffalo-ny/address",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "address",
+      "value": "no record",
+      "record_path": null
+    },
+    {
+      "id": "record/buffalo-ny/postcode",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "postcode",
+      "value": "no record",
+      "record_path": null
+    },
+    {
+      "id": "record/buffalo-ny/hours",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "hours",
+      "value": "no record",
+      "record_path": null
+    },
+    {
+      "id": "record/buffalo-ny/website",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "website",
+      "value": "no record",
+      "record_path": null
+    },
+    {
+      "id": "record/buffalo-ny/categories/facts-gbp-profiles-yaml",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "categories",
+      "value": [
+        "Pest control service"
+      ],
+      "record_path": "facts/gbp-profiles.yaml"
+    },
+    {
+      "id": "record/buffalo-ny/payment",
+      "kind": "record",
+      "office": "buffalo-ny",
+      "field": "payment",
+      "value": "no record",
+      "record_path": null
+    },
+    {
+      "id": "office-service/buffalo-ny/bed-bugs",
+      "kind": "office-service",
+      "office": "buffalo-ny",
+      "service": "bed-bugs",
+      "head_term": "bed bug exterminator",
+      "volume": 390
+    },
+    {
+      "id": "route/index",
+      "kind": "route",
+      "route": "/",
+      "keyword": "pest control western new york",
+      "services": [],
+      "office": null,
+      "status": "live-and-planned"
+    },
+    {
+      "id": "route/locations-buffalo-ny",
+      "kind": "route",
+      "route": "/locations/buffalo-ny",
+      "keyword": "pest control buffalo",
+      "services": [],
+      "office": "buffalo-ny",
+      "status": "live-and-planned",
+      "office_service_ids": []
+    }
+  ]
+}
