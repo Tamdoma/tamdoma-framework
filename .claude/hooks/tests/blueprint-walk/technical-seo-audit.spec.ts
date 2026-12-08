@@ -31,7 +31,12 @@ const row: WalkRowDef = {
   },
   stepFiles: {
     'seo-analysis': {
-      'seo/mdconsultingny-com/crawls/2026-10-14T07-22-34Z-70bdcfe6/manifest.json': '__fixture:crawl/manifest.json'
+      'seo/mdconsultingny-com/crawls/2026-10-14T07-22-34Z-70bdcfe6/manifest.json': '__fixture:crawl/manifest.json',
+      // The analysis deliverable the recorded pull produced: the ingest's
+      // findings plus the remediation plan the analysis phase writes at the
+      // blueprint's Crawl->Analysis deliverable folder.
+      '.spec/workspaces/seo/deliverables/seo/technical-seo-audit/mdconsultingny-com/findings.json': '__fixture:analysis/findings.json',
+      '.spec/workspaces/seo/deliverables/seo/technical-seo-audit/mdconsultingny-com/remediation-plan.md': '__fixture:analysis/remediation-plan.md'
     }
   },
   outputsPatches: {

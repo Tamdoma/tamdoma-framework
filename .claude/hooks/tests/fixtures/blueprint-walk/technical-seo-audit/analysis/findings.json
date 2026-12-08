@@ -1,0 +1,15 @@
+{
+ "provenance": {
+  "target_host": "mdconsultingny.com",
+  "manifest_path": "seo/mdconsultingny-com/crawls/2026-10-14T07-22-34Z-70bdcfe6/manifest.json"
+ },
+ "site": "https://mdconsultingny.com",
+ "site_slug": "mdconsultingny-com",
+ "crawl": {
+  "run_id": "2026-10-14T07-22-34Z-70bdcfe6",
+  "crawl_start": "2026-10-14T07-22-40Z",
+  "crawl_end": "2026-10-14T07-25-39Z",
+  "export_tier": "full"
+ },
+ "findings": []
+}
