@@ -37,14 +37,14 @@ const row: WalkRowDef = {
     'test-audit-live-site:setup:serp_list': { fixture: 'inputs/locations-us.json' },
     // The recorded pull: the setup phase's produced run folder, bound the
     // way the orchestrator binds the setup log's `run folder:` line.
-    'test-audit-live-site:pull:run_dir': { fixtureDir: 'run' },
-    'test-audit-live-site:analysis:run_dir': { fixtureDir: 'run' }
+    'test-audit-live-site:pull:run_dir': { fixtureDir: 'run', as: '/.spec/workspaces/seo/deliverables/seo/live-site-audit/buffaloexterminators.test/2026-11-21T05-00-00Z' },
+    'test-audit-live-site:analysis:run_dir': { fixtureDir: 'run', as: '/.spec/workspaces/seo/deliverables/seo/live-site-audit/buffaloexterminators.test/2026-11-21T05-00-00Z' }
   },
   outputsPatches: {
     // The pull and analysis routes deliver the run folder itself: no
     // promotion, the run stays workspace-local under the audit root.
-    'test-audit-live-site:pull:deliverable_dir': '/.spec/blueprint-walk-inputs/live-site-audit/run/',
-    'test-audit-live-site:analysis:deliverable_dir': '/.spec/blueprint-walk-inputs/live-site-audit/run/'
+    'test-audit-live-site:pull:deliverable_dir': '/.spec/workspaces/seo/deliverables/seo/live-site-audit/buffaloexterminators.test/2026-11-21T05-00-00Z/',
+    'test-audit-live-site:analysis:deliverable_dir': '/.spec/workspaces/seo/deliverables/seo/live-site-audit/buffaloexterminators.test/2026-11-21T05-00-00Z/'
   }
 };
 
@@ -101,7 +101,7 @@ test('live-site-audit chain reaches completion through the real machinery', (): 
   const pullHandoff = JSON.parse(fs.readFileSync(
     path.join(process.cwd(), '.spec/orchestrator/handoffs/walk-live-site-audit-live-audit-pull.json'), 'utf8')
   ) as { inputs: Record<string, string> };
-  expect(pullHandoff.inputs.run_dir).toContain('live-site-audit/run');
+  expect(pullHandoff.inputs.run_dir).toContain('live-site-audit/buffaloexterminators.test/2026-11-21T05-00-00Z');
   const plan = JSON.parse(fs.readFileSync(
     path.join(process.cwd(), pullHandoff.inputs.run_dir, 'plan.json'), 'utf8')
   ) as { commands: Record<string, { cap_usd: number; expected_spend_usd: number; source: string }> };
