@@ -1,0 +1,21 @@
+area:
+  name: New York,United States
+  ads_location_code: 21167
+  location_honored: true
+offices:
+  - office: buffalo-ny
+    read_place: Buffalo,New York,United States
+    uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    services:
+      - service: bed-bugs
+        head_term: bed bug exterminator
+        volume: 390
+        grouped_volume: 1640
+        city_phrase: false
+        pinned: false
+        unsure: []
+        terms:
+          - term: bed bug exterminator
+            volume: 390
+homepage:
+  term: pest control western new york

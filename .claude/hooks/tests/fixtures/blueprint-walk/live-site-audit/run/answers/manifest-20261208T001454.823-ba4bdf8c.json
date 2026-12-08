@@ -1,0 +1,35 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-12-08T00:14:54.823Z",
+  "totals": {
+    "spent": 0.0054,
+    "highest_single_cost": 0.0054,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keyword": "place_id:ChIJs1WF1tt80G0RbtlXTVjq0pc",
+        "location_code": 1022764,
+        "language_code": "en"
+      },
+      "endpoint": "business_data/google/my_business_info/live",
+      "fingerprint": "65d1a716e3a4b98e",
+      "state": "answered",
+      "cost": 0.0054,
+      "attempts": [
+        {
+          "time": "2026-12-08T00:14:54.823Z",
+          "cost": 0.0054,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "business-info-65d1a716e3a4b98e.json",
+      "time": "2026-12-08T00:14:54.823Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

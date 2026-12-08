@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-10-13T00:00:00Z",
+  "toxicity_window_days": 90,
+  "total_in_window": 1,
+  "by_tier": {
+    "Tier 0": 0,
+    "Tier 1": 0,
+    "Tier 2": 0,
+    "Tier 3": 1
+  },
+  "by_cluster": {},
+  "by_reason": {
+    "spam-signal:spam-signal-vendor-tokens": 1
+  },
+  "flagged_hosts": [
+    "spam-src-100.test"
+  ]
+}

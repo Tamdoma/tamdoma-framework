@@ -1,0 +1,17 @@
+routes:
+  - route: /
+    name: Home
+    type: HOME
+    page_type: CUSTOM
+    keyword: pest control western new york
+    page_role: home
+  - route: /locations/buffalo-ny
+    name: Buffalo NY
+    type: LOCATION
+    page_type: LOCATION
+    keyword: pest control buffalo
+    tree_parent: /locations
+    page_role: gbp_landing_page
+    offices:
+      - office: buffalo-ny
+        office_type: plb

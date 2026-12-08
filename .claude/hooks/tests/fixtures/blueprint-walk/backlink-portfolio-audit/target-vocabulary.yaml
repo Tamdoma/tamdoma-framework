@@ -1,0 +1,79 @@
+brand_tokens:
+  - Fixture Heat
+  - fixture heat
+  - fixtureheat
+  - fixture-heating
+service_tokens:
+  - hvac
+  - heating
+  - cooling
+  - air conditioning
+  - ac repair
+  - furnace
+  - furnace repair
+  - heat pump
+  - ductless
+  - mini split
+  - plumbing
+  - plumber
+  - drain cleaning
+  - water heater
+  - generator
+  - electrical panel
+  - maintenance
+  - thermostat
+  - air conditioner
+location_tokens:
+  - Springfield
+  - Metro Area
+  - Fakestate
+competitor_domain_tokens:
+  - fixture-rival.test
+body_scrape_sentinels:
+  - fixture heat
+  - fake comfort line
+cluster_taxonomy:
+  AC Repair:
+    - ac repair
+    - air conditioning repair
+    - air conditioner repair
+  AC Installation:
+    - ac installation
+    - ac replacement
+    - air conditioning installation
+  Heating Repair:
+    - heating repair
+    - furnace repair
+    - heating replacement
+  Heat Pump:
+    - heat pump
+  Cooling:
+    - air conditioning
+    - air conditioner
+    - cooling
+  HVAC Maintenance:
+    - hvac maintenance
+    - air conditioning maintenance
+    - furnace maintenance
+    - maintenance
+  Ductless Mini-Split:
+    - ductless
+    - mini-split
+    - mini split
+  Plumbing:
+    - water heater
+    - drain cleaning
+    - plumbing
+    - plumber
+  Generator:
+    - generator installation
+    - generator
+competitor_brands:
+  fixture-rival-two.test:
+    brands:
+      - Fixture Rival Two
+    source: operator
+  fixture-rival.test:
+    brands:
+      - Fixture Rival
+    source: "anchors.csv text 'Fixture Rival heating service' and asset name 'fixture-rival-Heating-and-Air-icon' match host fixture-rival.test"

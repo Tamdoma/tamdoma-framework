@@ -1,0 +1,18 @@
+[
+  {
+    "requested_url": "https://buffaloexterminators.test/",
+    "final_url": "https://buffaloexterminators.test/",
+    "status": 200,
+    "content_type": "text/html",
+    "captured_at": "2026-12-08T00:14:54.820Z",
+    "file": "pages/0.html"
+  },
+  {
+    "requested_url": "https://buffaloexterminators.test/locations/buffalo-ny",
+    "final_url": "https://buffaloexterminators.test/locations/buffalo-ny",
+    "status": 200,
+    "content_type": "text/html",
+    "captured_at": "2026-12-08T00:14:54.820Z",
+    "file": "pages/1.html"
+  }
+]

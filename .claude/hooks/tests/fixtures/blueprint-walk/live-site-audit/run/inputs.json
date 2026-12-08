@@ -1,0 +1,7 @@
+{
+  "site": "https://buffaloexterminators.test",
+  "keyword_run": "<INPUTS>/keyword-run",
+  "ia_run": "<INPUTS>",
+  "business": "<INPUTS>/business",
+  "serp_list": "<INPUTS>/locations-us.json"
+}

@@ -18,6 +18,7 @@ let previousCwd: string;
 beforeAll((): void => {
   previousCwd = process.cwd();
   walk = prepareWalkRoot();
+  process.env.SCRIPT_EXECUTION_STUB_STATE = walk.root + '/script-execution-stub-state.json';
 });
 
 afterAll((): void => {

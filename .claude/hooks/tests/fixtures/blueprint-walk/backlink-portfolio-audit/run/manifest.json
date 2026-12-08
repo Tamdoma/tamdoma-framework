@@ -1,0 +1,260 @@
+{
+  "run_id": "2026-10-13T00-00-00Z",
+  "site_slug": "fixture-heating.test",
+  "target_url": "https://fixture-heating.test/",
+  "pulled_at": "2026-10-13T00:00:00Z",
+  "input_source": "ahrefs-api",
+  "quota_cost": null,
+  "competitors": [
+    {
+      "competitor_slug": "fixture-rival-test",
+      "host": "fixture-rival.test",
+      "registrable_domain": "fixture-rival.test",
+      "source_clusters": []
+    },
+    {
+      "competitor_slug": "fixture-rival-two-test",
+      "host": "fixture-rival-two.test",
+      "registrable_domain": "fixture-rival-two.test",
+      "source_clusters": []
+    }
+  ],
+  "discovery": {
+    "realised_count": 2,
+    "discovery_cap": 15,
+    "competitor_pull_cap": 3,
+    "country": "us",
+    "query_location": "Springfield"
+  },
+  "target_site_tokens": {
+    "domain_tokens": [
+      "fixture-heating.test",
+      "www.fixture-heating.test",
+      "fixture-heating"
+    ],
+    "brand_tokens": [
+      "Fixture Heat",
+      "fixture heat",
+      "fixtureheat",
+      "fixture-heating"
+    ],
+    "location_tokens": [
+      "Springfield",
+      "Metro Area",
+      "Fakestate"
+    ],
+    "service_tokens": [
+      "hvac",
+      "heating",
+      "cooling",
+      "air conditioning",
+      "ac repair",
+      "furnace",
+      "furnace repair",
+      "heat pump",
+      "ductless",
+      "mini split",
+      "plumbing",
+      "plumber",
+      "drain cleaning",
+      "water heater",
+      "generator",
+      "electrical panel",
+      "maintenance",
+      "thermostat",
+      "air conditioner"
+    ],
+    "competitor_domain_tokens": [
+      "fixture-rival.test"
+    ],
+    "body_scrape_sentinels": [
+      "fixture heat",
+      "fake comfort line"
+    ],
+    "cluster_taxonomy": {
+      "AC Repair": [
+        "ac repair",
+        "air conditioning repair",
+        "air conditioner repair"
+      ],
+      "AC Installation": [
+        "ac installation",
+        "ac replacement",
+        "air conditioning installation"
+      ],
+      "Heating Repair": [
+        "heating repair",
+        "furnace repair",
+        "heating replacement"
+      ],
+      "Heat Pump": [
+        "heat pump"
+      ],
+      "Cooling": [
+        "air conditioning",
+        "air conditioner",
+        "cooling"
+      ],
+      "HVAC Maintenance": [
+        "hvac maintenance",
+        "air conditioning maintenance",
+        "furnace maintenance",
+        "maintenance"
+      ],
+      "Ductless Mini-Split": [
+        "ductless",
+        "mini-split",
+        "mini split"
+      ],
+      "Plumbing": [
+        "water heater",
+        "drain cleaning",
+        "plumbing",
+        "plumber"
+      ],
+      "Generator": [
+        "generator installation",
+        "generator"
+      ]
+    }
+  },
+  "unknown_headers": {
+    "anchors": [],
+    "referring_domains": [],
+    "backlinks": []
+  },
+  "pulls": [
+    {
+      "endpoint": "data/ahrefs-anchors-pull",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-referring-domains-pull",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-backlinks-pull",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-anchors-pull@competitor:fixture-rival-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-referring-domains-pull@competitor:fixture-rival-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-anchors-pull@competitor:fixture-rival-two-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-referring-domains-pull@competitor:fixture-rival-two-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-two-test",
+      "cost": null
+    }
+  ],
+  "toxicity_window_days": 90,
+  "disavow_justification": {
+    "status": "justified",
+    "evidence": "manual-action",
+    "actor": "capture",
+    "rationale": "fixture seed"
+  },
+  "technical_pack": {
+    "root": ".spec/shared/deliverables/seo/technical-seo-audit/fixture-heating.test",
+    "findings_sha256": "54864a21d149ab52b545891d1571892f4db565547378f57b0d226f1e316228e0",
+    "target_host": "fixture-heating.test"
+  },
+  "cluster_taxonomy_source": "analyst",
+  "competitor_brands": {
+    "fixture-rival-two.test": {
+      "brands": [
+        "Fixture Rival Two"
+      ],
+      "source": "operator"
+    },
+    "fixture-rival.test": {
+      "brands": [
+        "Fixture Rival"
+      ],
+      "source": "anchors.csv text 'Fixture Rival heating service' and asset name 'fixture-rival-Heating-and-Air-icon' match host fixture-rival.test"
+    }
+  },
+  "target_resolved_at": "2026-10-15T04:06:00Z",
+  "protected_domains": [
+    {
+      "host": "fixture-heating.test",
+      "scope": "host-and-subdomains",
+      "reason": "target site"
+    }
+  ],
+  "toxicity_summary": {
+    "generated_at": "2026-10-13T00:00:00Z",
+    "toxicity_window_days": 90,
+    "total_in_window": 1,
+    "by_tier": {
+      "Tier 0": 0,
+      "Tier 1": 0,
+      "Tier 2": 0,
+      "Tier 3": 1
+    },
+    "by_cluster": {},
+    "by_reason": {
+      "spam-signal:spam-signal-vendor-tokens": 1
+    },
+    "flagged_hosts": [
+      "spam-src-100.test"
+    ]
+  },
+  "disavow_summary": {
+    "generated_at": "2026-10-13T00:00:00Z",
+    "upload_advice": "recommended",
+    "per_domain_count": 1,
+    "rendered_candidates": [
+      {
+        "host": "spam-src-100.test",
+        "entry": "domain:spam-src-100.test",
+        "detector_ids": [
+          "15",
+          "16"
+        ],
+        "rule_ids": [
+          "tier-primary-toxic-tail",
+          "link-grade-target-scope-consensus"
+        ],
+        "source_ids": [
+          "spam-src-100.test"
+        ],
+        "reason_label": "patent-flagged toxic tail corroborated by a second detector",
+        "review_comment": null
+      }
+    ],
+    "single_detector_candidates": [
+      {
+        "host": "src-073.test",
+        "detector_ids": [
+          "15"
+        ],
+        "rule_ids": [
+          "link-grade-target-scope-consensus"
+        ]
+      }
+    ],
+    "tld_review": [],
+    "prior_status": "uploaded",
+    "prior_source": "google-search-console",
+    "prior_file": "prior.txt",
+    "prior_lines": 1,
+    "cumulative_count": 2,
+    "marks_ignored": [],
+    "protected_exclusions": []
+  }
+}

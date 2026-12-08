@@ -1,0 +1,4 @@
+# disavow-tld-aggressive.txt
+# Site: https://fixture-heating.test/
+# Run: 2026-10-13T00-00-00Z (2026-10-13T00:00:00Z)
+# Scope: exact source hosts only; review every line before upload

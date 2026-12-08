@@ -1,0 +1,62 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-12-08T00:14:54.821Z",
+  "totals": {
+    "spent": 0.004,
+    "highest_single_cost": 0.002,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "keyword": "pest control western new york",
+        "location_code": 1022764,
+        "language_code": "en",
+        "device": "desktop",
+        "depth": 10
+      },
+      "endpoint": "serp/google/organic/live/advanced",
+      "fingerprint": "5615dc1d335a963c",
+      "state": "answered",
+      "cost": 0.002,
+      "attempts": [
+        {
+          "time": "2026-12-08T00:14:54.822Z",
+          "cost": 0.002,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "serp-5615dc1d335a963c.json",
+      "time": "2026-12-08T00:14:54.822Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "keyword": "bed bug exterminator",
+        "location_code": 1022764,
+        "language_code": "en",
+        "device": "desktop",
+        "depth": 10
+      },
+      "endpoint": "serp/google/organic/live/advanced",
+      "fingerprint": "ead3caa7b708e962",
+      "state": "answered",
+      "cost": 0.002,
+      "attempts": [
+        {
+          "time": "2026-12-08T00:14:54.823Z",
+          "cost": 0.002,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "serp-ead3caa7b708e962.json",
+      "time": "2026-12-08T00:14:54.823Z",
+      "http_status": 200,
+      "task_status": 20000
+    }
+  ]
+}

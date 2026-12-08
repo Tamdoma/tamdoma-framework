@@ -1,0 +1,4 @@
+url_from,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,is_spam,traffic,link_status
+https://src-201.test/reviews/local-hvac,https://fixture-rival-two.test/,Fixture Rival Two,text,34,18,2025-01-19T09:00:00Z,2026-09-18T07:30:00Z,true,false,120,live
+https://src-202.test/guides/furnace-install,https://fixture-rival-two.test/install,Fixture Rival Two furnace installation,text,21,9,2025-03-02T10:00:00Z,2026-08-02T11:05:00Z,true,false,45,live
+https://src-203.test/links,https://fixture-rival-two.test/,click here,text,12,4,2024-11-05T13:10:00Z,2026-07-12T16:40:00Z,false,true,8,live
