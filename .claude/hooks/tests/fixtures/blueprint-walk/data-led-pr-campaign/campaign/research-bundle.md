@@ -1,1 +1,0 @@
-../../../../../../workspaces/seo/data-led-pr-campaign/examples/research-bundle.example.md
