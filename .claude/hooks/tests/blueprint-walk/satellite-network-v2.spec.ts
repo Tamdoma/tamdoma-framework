@@ -17,11 +17,6 @@ import {
   type WalkRoot
 } from './driver';
 
-// Per-row stub state: script-execution's stub blepsis writes one shared
-// tmp file by default, and parallel lane rows race it; isolate per spec.
-process.env.SCRIPT_EXECUTION_STUB_STATE = process.env.SCRIPT_EXECUTION_STUB_STATE ?? '/tmp/bwstub-satellite-network-v2.json';
-
-
 const NETWORK_ID = 'walk-net-2026-q1';
 
 const row: WalkRowDef = {
@@ -68,6 +63,7 @@ let previousCwd: string;
 beforeAll((): void => {
   previousCwd = process.cwd();
   walk = prepareWalkRoot();
+  process.env.SCRIPT_EXECUTION_STUB_STATE = walk.root + '/script-execution-stub-state.json';
 });
 
 afterAll((): void => {

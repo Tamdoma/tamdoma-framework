@@ -10,11 +10,6 @@ import {
 } from './driver';
 import { websiteRow } from './website-row';
 
-// Per-row stub state: script-execution's stub blepsis writes one shared
-// tmp file by default, and parallel lane rows race it; isolate per spec.
-process.env.SCRIPT_EXECUTION_STUB_STATE = process.env.SCRIPT_EXECUTION_STUB_STATE ?? '/tmp/bwstub-ecommerce-website.json';
-
-
 const row: WalkRowDef = websiteRow('ecommerce-website');
 
 let walk: WalkRoot;
@@ -23,6 +18,7 @@ let previousCwd: string;
 beforeAll((): void => {
   previousCwd = process.cwd();
   walk = prepareWalkRoot();
+  process.env.SCRIPT_EXECUTION_STUB_STATE = walk.root + '/script-execution-stub-state.json';
 });
 
 afterAll((): void => {
