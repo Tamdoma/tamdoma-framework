@@ -1,0 +1,52 @@
+slug: blueprint-walk-rows
+phase: merged
+created: 2026-12-07
+repo: framework
+blocked-by:
+  - blueprint-walk
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak70fe48f2ac2df6933e1850d3c024d2
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5yj
+  B:
+    session: infra
+    address: t5yk
+prompted:
+  B:
+    turn: 3
+    address: t5yk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-08T02:18:04.702Z
+broadcast:
+  kind: epic
+  name: lean-tests
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lean-tests
+  pushed: dfbc4d20050c5e87e521d7e6ce6b3bffb6d2672c
+  sources:
+    - "Tamdoma/tamdoma-framework#1015"
+frozen: {}
+frozen_cited: []

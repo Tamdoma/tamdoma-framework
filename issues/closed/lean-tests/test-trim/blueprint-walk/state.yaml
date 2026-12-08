@@ -1,14 +1,12 @@
 slug: blueprint-walk
-phase: implement
+phase: merged
 created: 2026-12-07
 repo: framework
 blocked-by:
   - verify-scoped-collapse
 sources: []
-busy_since:
-  A: 2026-12-07T14:12:40.575Z
-busy_notified:
-  A: shown
+busy_since: {}
+busy_notified: {}
 blocked_notified: {}
 attempts:
   A: 0
@@ -20,10 +18,9 @@ errored:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: ak196f860151e807bd67bf9393fd7365
-worktree: /home/ivan/.akrogon/worktrees/framework/blueprint-walk
 env_names:
   - GOOGLE_OAUTH_REFRESH_TOKEN
   - GOOGLE_OAUTH_CLIENT_ID
@@ -33,13 +30,13 @@ pane: {}
 seat:
   A:
     session: infra
-    address: t5wq
+    address: t5y3
+  B:
+    session: infra
+    address: t5x6
 prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-07T23:29:00.472Z
 frozen: {}
 frozen_cited: []
-reset:
-  address: t5wq
-  stage: due
-  retired: null
