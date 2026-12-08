@@ -35,7 +35,15 @@ const row: WalkRowDef = {
     'dev-create-pitch:*:client_slug': 'hollow-brook',
     'dev-create-pitch:*:genre': 'audit',
     'dev-create-pitch:*:output_root': '/pitch/hollow-brook/',
-    'dev-create-pitch:*:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:setup:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:outline:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:narration-synthesis:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:composition:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:render:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:assemble:business_data_path': '/.spec/shared/business/',
+    'dev-create-pitch:publish:business_data_path': '/.spec/shared/business/',
+    // The recorded agency business snapshot accumulates at the shared root.
+    'dev-create-pitch:setup:business_fixture': { fixtureDir: 'business', into: 'business' },
     // The assemble phase gates read the project path the gate binding
     // declares; the staged project is the skill's own pass fixtures.
     'dev-create-pitch:*:project_path': { fixtureDir: 'project' },
@@ -67,16 +75,6 @@ const row: WalkRowDef = {
     // write-review-copy's supersede machinery reads the review handoff's
     // outputs.deliverable_dir; the pitch lane's deliverables root.
     'write-review-copy:pitch:deliverable_dir': '/.spec/workspaces/pitch/deliverables/writing/walk-pitch-review/'
-  },
-  steps: {
-    // The shared business snapshot the agency sources resolve against.
-    '001-business': (ctx): void => {
-      fs.cpSync(
-        path.join(ctx.dataDir, 'business'),
-        path.join(process.cwd(), '.spec/shared/business'),
-        { recursive: true }
-      );
-    }
   },
   stepFiles: {
     // The approved copy at the writer output path inside the pitch-copy
