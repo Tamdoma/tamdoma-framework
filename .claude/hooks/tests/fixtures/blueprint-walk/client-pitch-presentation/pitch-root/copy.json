@@ -1,0 +1,71 @@
+{
+ "pitch_id": "northgate-hollow-brook",
+ "client_slug": "hollow-brook",
+ "genre": "audit",
+ "markdownFields": [
+  "headline",
+  "body"
+ ],
+ "proper_noun_allowlist": [
+  {
+   "name": "Northgate Studio",
+   "owner": "agency",
+   "source": ".spec/shared/business/business/info.md"
+  },
+  {
+   "name": "Ellis Grant",
+   "owner": "agency",
+   "source": ".spec/shared/business/business/info.md"
+  },
+  {
+   "name": "Montclair, NJ",
+   "owner": "agency",
+   "source": ".spec/shared/business/business/info.md"
+  },
+  {
+   "name": "Hollow Brook Physical Therapy",
+   "owner": "prospect",
+   "source": "source-manifest.json#record-business-info"
+  },
+  {
+   "name": "Hollow Brook",
+   "owner": "prospect",
+   "source": "source-manifest.json#record-business-info"
+  },
+  {
+   "name": "Dana",
+   "owner": "prospect",
+   "source": "source-manifest.json#discovery-notes"
+  }
+ ],
+ "sections": [
+  {
+   "id": "s1",
+   "headline": "Referred patients check three clinics before they call one",
+   "clip_kind": "hook-intro",
+   "body": "About 70% of your new patients come from surgeon referrals. Dana told us what they do next: they \"Google us and two other clinics, then call whoever looks most real.\"\n\nYour site was built in 2015 and is not mobile friendly. It has no service pages, and each therapist gets one page. That is the page a referred patient judges you on.",
+   "narration": "About seventy percent of your new patients come from surgeon referrals. Dana told us what they do next. They Google Hollow Brook and two other clinics, then call whoever looks most real. Your site was built in 2015 and is not mobile friendly. It has no service pages. That is the page a referred patient judges you on."
+  },
+  {
+   "id": "s2",
+   "headline": "Your front desk answers the same question on almost every call",
+   "clip_kind": "talking-points-reveal",
+   "body": "- Almost every new-patient call opens with \"Do I get the same therapist?\"\n- Your answer is yes: one licensed therapist, one-on-one, from evaluation to discharge.\n- Your site says none of it, so your front desk says it on the phone.\n- We would put that answer where a referred patient looks first.",
+   "narration": "Almost every new-patient call opens with the same question. Do I get the same therapist? Your answer is yes. One licensed therapist, one on one, from evaluation to discharge. Your site says none of that, so your front desk says it on the phone. We would put that answer where a referred patient looks first."
+  },
+  {
+   "id": "s3",
+   "headline": "Who we are",
+   "clip_kind": "talking-points-reveal",
+   "body": "- Ellis Grant founded Northgate Studio in 2017.\n- We are four people in Montclair, NJ, doing web design and local SEO.\n- We have built about 60 local service-business sites, mostly healthcare and trades.",
+   "narration": "Ellis Grant founded Northgate Studio in 2017. We are four people in Montclair, New Jersey, doing web design and local search. We have built about sixty local service-business sites, mostly healthcare and trades."
+  },
+  {
+   "id": "s4",
+   "headline": "A rebuild inside the range we discussed",
+   "clip_kind": "cta-outro",
+   "body": "A rebuild that works on phones, gives each service its own page and answers the same-therapist question fits inside the $12k to $18k range we discussed.\n\nReply and we will book the walkthrough.",
+   "narration": "A rebuild that works on phones, gives each service its own page and answers the same therapist question fits inside the twelve to eighteen thousand dollar range we discussed. Reply and we will book the walkthrough."
+  }
+ ]
+}

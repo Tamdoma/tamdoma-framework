@@ -1,0 +1,21 @@
+{
+ "engine": "elevenlabs",
+ "sections": [
+  {
+   "id": "s1",
+   "file": "narration/s1.txt"
+  },
+  {
+   "id": "s2",
+   "file": "narration/s2.txt"
+  },
+  {
+   "id": "s3",
+   "file": "narration/s3.txt"
+  },
+  {
+   "id": "s4",
+   "file": "narration/s4.txt"
+  }
+ ]
+}
