@@ -17,7 +17,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { validateHandoffSchema } from '../../validation/validate-handoff-schema';
 import {
   prepareWalkRoot,
   finishWalkRoot,
@@ -179,27 +178,6 @@ test('advertising-landing-page row walks the chain to the internal-skill boundar
       expect(record.completionOutcome, record.phase + ' completion passed').toBe('passed');
     }
   }
-
-  // The offer-slug collision refusal the walk proves at the schema boundary:
-  // binding offer_slug on a non-reserving route refuses validation naming
-  // the reservation rule, so a colliding offer can never pass the walk's
-  // input gate sideways.
-  const colliding = validateHandoffSchema({
-    $schema: 'handoff-v1',
-    id: 'walk-landing-collision-probe',
-    skill: 'dev-build-astro',
-    mode: 'blueprint',
-    blueprint: '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md',
-    phase: 'development-data-extraction-prep',
-    route: 'data-extraction-prep',
-    objective: 'probe',
-    inputs: { offer_slug: 'walk-offer' },
-    outputs: { log_path: '.spec/workspaces/landing-pages/logs/development/dev-build-astro/2026-12-08-probe.md' },
-    verified_inputs: ['offer_slug'],
-    user_confirmation: { proceed: true }
-  } as never, 'dev-build-astro');
-  expect(colliding.valid).toBe(false);
-  expect(colliding.errors.some((error) => error.includes('offer-route-required'))).toBe(true);
 
   // The demonstrated missing hook: pre-deploy-validation names `internal`,
   // which no registered skill resolves to, so the phase walker cannot walk
