@@ -38,30 +38,15 @@ const row: WalkRowDef = {
     // identity resolve-run-identity.ts --manifest writes back: site_slug,
     // run_id and manifest_path pointing at the run tree the analysis stage
     // produced.
-    'test-audit-backlink-portfolio:pull:manifest_path': MANIFEST_REL,
+    'test-audit-backlink-portfolio:pull:manifest_path': { fixtureDir: 'run', as: '/' + RUN_REL.slice(0, -1), subpath: 'manifest.json' },
     'test-audit-backlink-portfolio:pull:site_slug': SITE_SLUG,
     'test-audit-backlink-portfolio:pull:run_id': RUN_ID,
-    'test-audit-backlink-portfolio:analysis:manifest_path': MANIFEST_REL,
+    'test-audit-backlink-portfolio:analysis:manifest_path': { fixtureDir: 'run', as: '/' + RUN_REL.slice(0, -1), subpath: 'manifest.json' },
     'test-audit-backlink-portfolio:analysis:site_slug': SITE_SLUG,
     'test-audit-backlink-portfolio:analysis:run_id': RUN_ID,
-    'test-audit-backlink-portfolio:review:manifest_path': MANIFEST_REL,
+    'test-audit-backlink-portfolio:review:manifest_path': '/' + MANIFEST_REL,
     'test-audit-backlink-portfolio:review:site_slug': SITE_SLUG,
     'test-audit-backlink-portfolio:review:run_id': RUN_ID
-  },
-  steps: {
-    // The pull/analyze stages operate inside the real skill; here the
-    // recorded run tree they produced is materialized where the audit
-    // contract writes it, once, before the walk starts binding it.
-    '001-materialize-run': (ctx): void => {
-      const dataDir = ctx.dataDir;
-      const repoRun = path.join(process.cwd(), RUN_REL);
-      fs.mkdirSync(repoRun, { recursive: true });
-      fs.cpSync(path.join(dataDir, 'run'), repoRun, { recursive: true });
-      fs.copyFileSync(
-        path.join(dataDir, 'target-vocabulary.yaml'),
-        path.join(process.cwd(), SITE_REL + 'target-vocabulary.yaml')
-      );
-    }
   },
   outputsPatches: {
     // The analysis outputs_written family root is seo/[site_slug]/: the run
@@ -72,6 +57,14 @@ const row: WalkRowDef = {
     'test-audit-backlink-portfolio:review:deliverable_dir': '/.spec/shared/deliverables/seo/backlink-portfolio-audit/' + SITE_SLUG + '/'
   },
   stepFiles: {
+    // The extraction step's rewrite of target-vocabulary beside the run
+    // tree: the recorded post-analysis file.
+    'backlink-pull': {
+      ['seo/' + SITE_SLUG + '/target-vocabulary.yaml']: '__fixture:target-vocabulary.yaml'
+    },
+    'backlink-analysis': {
+      ['seo/' + SITE_SLUG + '/target-vocabulary.yaml']: '__fixture:target-vocabulary.yaml'
+    },
     // The shared pack is what promote-deliverable copies from the run: the
     // recorded promoted artifacts, planted inside the promote dispatch
     // window the way the real promotion produces them.
