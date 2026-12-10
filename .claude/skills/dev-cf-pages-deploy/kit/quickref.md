@@ -35,6 +35,7 @@ Evidence:
 - `09-deploy/deploy_log.json`
 - `09-deploy/deploy_error.json`
 - `09-network/deploy-index.json`
+- `indexable-urls.csv` (network root, beside `STATUS.html`, on a `DONE` per-network run)
 - shutdown: rewritten `09-deploy/deploy_log.json` (same file, `link_removed` fields) plus the site report at `outputs.log_path`
 - ledger site fields: `hosting_platform`, `cf_hosting_label`, `cf_account_id`, env var names, `cf_worker_name`, `_deployed_dist_tree_hash`, `live_url`, `deploy_log`
 

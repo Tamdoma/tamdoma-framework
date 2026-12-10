@@ -26,7 +26,7 @@ const CANONICAL_RE = /<link\b[^>]*?\brel\s*=\s*"canonical"[^>]*?\bhref\s*=\s*"([
 const CANONICAL_ALT_RE = /<link\b[^>]*?\bhref\s*=\s*"([^"]*)"[^>]*?\brel\s*=\s*"canonical"/i;
 const OG_URL_RE = /<meta\b[^>]*?\bproperty\s*=\s*"og:url"[^>]*?\bcontent\s*=\s*"([^"]*)"/i;
 const ROBOTS_RE = /<meta\b[^>]*?\bname\s*=\s*"robots"[^>]*?\bcontent\s*=\s*"([^"]*)"/i;
-const SITEMAP_LOC_RE = /<loc>([^<]+)<\/loc>/g;
+export const SITEMAP_LOC_RE = /<loc>([^<]+)<\/loc>/g;
 
 const isIndexable = (html: string): boolean => {
   const robots = ROBOTS_RE.exec(html)?.[1] ?? "";

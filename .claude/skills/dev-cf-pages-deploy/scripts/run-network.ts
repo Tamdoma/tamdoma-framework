@@ -1,4 +1,5 @@
 import path from "path";
+import { readFile, writeFile } from "fs/promises";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { readJsonFile } from "./libraries/atomic-write";
@@ -8,6 +9,7 @@ import { findLedgerSite, appendPhaseLog, readLedger, updateLedgerAtomic } from "
 import { BUILD_DIST_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
 import { readDeployPending, reconcilePendingSite, runSingleSiteDeploy, SKILL_NAME } from "./deploy-core";
 import { edgeFailureSummary } from "../subroutines/validation/edge-check";
+import { SITEMAP_LOC_RE } from "../subroutines/validation/url-smoke";
 import { buildFreshness, buildRecordFileHash, BuildRecordHalt, ledgerBuildContract } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { affectedSites, openCycleSite, siteOwesDeploy } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
@@ -149,6 +151,30 @@ const failureReason = (error: DeployHalt): string =>
   Object.keys(error.context).length === 0
     ? error.message
     : `${error.message} ${JSON.stringify(error.context)}`;
+
+// Every indexable URL of the network: the <loc> values of each live or
+// handed-off site's on-disk sitemap, in config order, one per line under the
+// network root beside STATUS.html. The ledger is re-read here because the
+// copy held during the deploy loop predates it. A live or handed-off site
+// with no readable sitemap throws its read error: a short list that looks
+// complete is worse than a failed run. No deduplication: a URL repeated
+// within or across sitemaps stays in place.
+const INDEXABLE_URLS_FILENAME = "indexable-urls.csv";
+const LISTED_SITE_STATES: ReadonlySet<string> = new Set(["live", "handed_off"]);
+
+const writeIndexableUrlsCsv = async (networkRoot: string, ledgerPath: string, config: SatelliteNetworkConfig): Promise<string> => {
+  const freshLedger = await readLedger(ledgerPath);
+  const urls: string[] = [];
+  for (const configSite of config.sites) {
+    const site = freshLedger.sites.find((entry) => entry.site_id === configSite.site_id);
+    if (site === undefined || !LISTED_SITE_STATES.has(site.current_state)) continue;
+    const sitemap = await readFile(path.join(siteRootFor(networkRoot, configSite.site_id), BUILD_DIST_PATH, "sitemap.xml"), "utf8");
+    for (const match of sitemap.matchAll(SITEMAP_LOC_RE)) urls.push(match[1] as string);
+  }
+  const csvPath = path.join(networkRoot, INDEXABLE_URLS_FILENAME);
+  await writeFile(csvPath, urls.map((url) => `${url}\n`).join(""));
+  return csvPath;
+};
 
 export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome[]> => {
   const handoff = await parseNetworkHandoff(handoffPath);
@@ -294,9 +320,10 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
       sites: pendingSites.map((outcome) => `${outcome.site_id}:${outcome.reason ?? outcome.status}`).join(","),
     });
   }
+  const indexableUrlsPath = dryRun ? null : await writeIndexableUrlsCsv(networkRoot, ledgerPath, config);
   await writeLogFacts(handoff.outputs.log_path, {
     skill: SKILL_NAME, outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
-  }, `DONE\n${lines.join("\n")}\n${statusNote}\n`, handoff.id);
+  }, `DONE\n${lines.join("\n")}\n${statusNote}\n${indexableUrlsPath === null ? "" : `INDEXABLE_URLS: ${indexableUrlsPath}\n`}`, handoff.id);
   return outcomes;
 };
 
