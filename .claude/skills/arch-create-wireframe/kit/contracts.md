@@ -87,7 +87,7 @@ pages:
     evidence: <Evidence>      # kind read is {kind: read, read} here; the call comes from the card
 ```
 
-On the local route `office` is the page's own office, else its landing's first office, else its parent's office. A page none of these reach (home, service hubs) has no office. Route facts are `services`, `locks`, matching disclosures, an office or an area. A page with a read or route facts gets a page brief. A page with neither (about, contact, legal) reads only its stem brief.
+On the local route `office` is the page's own office, else the first office of the `gbp_landing_page` entry holding `city/<city>` when the page carries a `city/<city>/<service>` key, else its own `offices[0]`, else its parent's office. A page none of these reach (home, service hubs) has no office. Route facts are `services`, `locks`, matching disclosures, an office or an area. A page with a read or route facts gets a page brief. A page with neither (about, contact, legal) reads only its stem brief.
 
 ## Unit Input
 

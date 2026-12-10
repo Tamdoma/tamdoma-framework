@@ -19,6 +19,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { load as loadYaml } from 'js-yaml';
+import { officeOf } from '../../arch-create-ia/scripts/ia-plan';
 
 export class AuditPlanError extends Error {
 	constructor(message: string) {
@@ -65,7 +66,10 @@ interface GbpOffice {
 interface PlanRoute {
 	route: string;
 	keyword?: string;
+	page_role?: string;
+	pages?: string[];
 	services?: string[];
+	office?: string;
 	offices?: { office: string }[];
 	parent?: { route: string };
 }
@@ -421,22 +425,11 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 	const sitemapLocs = await sitemapUrls(options.site, options.fetchPage ?? defaultSitemapFetch);
 	const liveByPath = new Map(sitemapLocs.map((entry) => [stripOneSlash(entry.pathname), entry.loc]));
 	const plannedRoutes = pagePlan.routes;
-	const officeByRoute = new Map<string, string>();
-	for (const route of plannedRoutes) {
-		if (route.offices !== undefined && route.offices.length > 0) {
-			officeByRoute.set(route.route, route.offices[0]!.office);
-		}
-	}
 	const plannedSet = new Set(plannedRoutes.map((route) => stripOneSlash(route.route)));
 	const routes = [
 		...plannedRoutes.map((route) => {
 			const normalized = stripOneSlash(route.route);
-			const office =
-				route.offices !== undefined && route.offices.length > 0
-					? route.offices[0]!.office
-					: route.parent !== undefined
-						? (officeByRoute.get(route.parent.route) ?? null)
-						: null;
+			const office = officeOf(route, plannedRoutes) ?? null;
 			return {
 				route: normalized,
 				keyword: typeof route.keyword === 'string' && route.keyword !== '-' ? route.keyword : NO_PHRASE,

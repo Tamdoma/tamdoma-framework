@@ -4,7 +4,7 @@
 // Usage: bun plan-units.ts --plan <page-plan> --competition <reads run dir> --business <dir> --deliverables <dir> --project <p> --specs <dir> [--defaults <json>]
 import { mkdirSync, rmSync } from 'fs';
 import * as path from 'path';
-import { type StampedEntry, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
+import { type StampedEntry, officeOf, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
 import { readReport, readSavedRead } from '../../arch-extract-competition-data/scripts/competition-reads';
 import { type Route, compareText, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 import { type RouteEvidence, type RouteFactsPage, resolveStem } from '../../_shared/libraries/wireframe/wireframe';
@@ -33,7 +33,6 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
   const disclosures = readTrust(args.business).facts.disclosures;
 
   const entryOf = (pageRoute: string): PlanEntry => byRoute.get(pageRoute) ?? refuse(pageRoute, 'route is not in the page plan');
-  const officeOf = (e: PlanEntry): string | undefined => e.office ?? e.offices?.[0]?.office ?? (e.parent === undefined ? undefined : officeOf(entryOf(e.parent.route)));
   const stemOf = (pageRoute: string): string => resolveStem(entryOf(pageRoute));
   const reportRow = (id: string) => report.reads.find((entry) => entry.id === id) ?? refuse(id, `read is not in ${args.competition}/report.yaml`);
   const readRef = (id: string): ReadRef => {
@@ -55,7 +54,7 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
 
   const pages: RouteFactsPage[] = entries
     .map((entry: PlanEntry): RouteFactsPage => {
-      const office = officeOf(entry);
+      const office = officeOf(entry, entries);
       return {
         route: entry.route,
         page_role: entry.page_role ?? refuse(`${entry.route}.page_role`, 'is missing'),

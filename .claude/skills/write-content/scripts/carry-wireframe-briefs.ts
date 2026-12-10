@@ -8,9 +8,10 @@
 // root with no children gets none. Rows to those targets or tagged section: child-links are dropped first.
 // inputs.office_type is the office_type of the gbp_landing_page offices[] entry naming the page brief's office, absent
 // when the page brief holds no office.
-// inputs.sibling_place: {parent_route} marks a town page: a geo_area page's parent is its parent.route; a geo_service page,
-// or a city_service page whose pages lack service/<services[0]>, has the plan entry whose pages hold that service. Other
-// pages get no mark, and a stale mark on the incoming spec is dropped. A marked page without a row to its parent after the
+// inputs.sibling_place: {parent_route} marks a town page: a geo_area page's parent is its parent.route; a geo_service
+// or city_service page's full page is the entry whose pages hold service/<services[0]>, else the one city_service entry
+// listing that service when exactly one does. A page that is its own full page gets no mark. Other pages get no mark,
+// and a stale mark on the incoming spec is dropped. A marked page without a row to its parent after the
 // lock link gets an untagged {to_route: <parent>, anchor_text: <parent name>} row, kept beside any child-links rows.
 //
 // Usage: bun carry-wireframe-briefs.ts --wireframes <W> --meta-mapping <meta-mapping.md> --page-plan <page-plan.yaml> --specs <dir> [unit_id ...]
@@ -62,10 +63,18 @@ function siblingParent(route: string, entry: StampedEntry | undefined, plan: Pla
     throw new CarryError('SIBLING_PARENT_MISSING', `${route}: ${detail}; rerun arch-create-ia so the page plan names the parent`);
   };
   if (entry?.page_role === 'geo_area') return entry.parent?.route ?? missing('geo_area entry has no parent.route');
-  const key = `service/${entry?.services?.[0] ?? ''}`;
-  const town = entry?.page_role === 'geo_service' || (entry?.page_role === 'city_service' && !(entry.pages ?? []).includes(key));
-  if (!town) return null;
-  return [...plan.entries.values()].find((item: StampedEntry) => (item.pages ?? []).includes(key))?.route ?? missing(`no page-plan entry holds ${key}`);
+  if (entry?.page_role !== 'geo_service' && entry?.page_role !== 'city_service') return null;
+  const service: string | undefined = entry.services?.[0];
+  if (service === undefined) return missing('no page-plan entry holds service/');
+  const key = `service/${service}`;
+  const byKey: StampedEntry | undefined = [...plan.entries.values()].find((item: StampedEntry) => (item.pages ?? []).includes(key));
+  const listing: StampedEntry[] =
+    byKey === undefined
+      ? [...plan.entries.values()].filter((item: StampedEntry) => item.page_role === 'city_service' && (item.services ?? []).includes(service))
+      : [];
+  const full: StampedEntry | undefined = byKey ?? (listing.length === 1 ? listing[0] : undefined);
+  if (full === undefined) return missing(`no page-plan entry holds ${key}`);
+  return full.route === route ? null : full.route;
 }
 
 function linkedProductRecordPaths(core: string, links: readonly YamlRecord[], productIds: ReadonlyMap<string, string>, bad: Bad): string[] {

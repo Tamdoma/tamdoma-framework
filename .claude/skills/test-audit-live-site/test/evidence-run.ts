@@ -100,7 +100,10 @@ export function gbpOffices(): GbpOffice[] {
 interface PlanRouteInput {
 	route: string;
 	keyword?: string;
+	page_role?: string;
+	pages?: string[];
 	services?: string[];
+	office?: string;
 	offices?: { office: string }[];
 	parent?: { route: string };
 }
@@ -115,26 +118,37 @@ export interface RouteRow {
 
 export const NO_PHRASE = 'no phrase planned';
 
-// plan-audit's route rule on the committed page plan: office from the route's
-// own offices[] else the parent.route route's offices[], keyword '-' or absent
-// -> 'no phrase planned'; status from the given live pathnames.
+// plan-audit's route rule on the committed page plan: office from the route's own office, else the
+// landing entry holding city/<city> for a city/<city>/<service> key, else its own offices[], else the
+// parent.route walk; keyword '-' or absent -> 'no phrase planned'; status from the given live pathnames.
+// Copied, not imported: this expected result stays independent of the code under test.
+const plannedOfficeOf = (entry: PlanRouteInput, planned: readonly PlanRouteInput[]): string | undefined => {
+	if (entry.office !== undefined) return entry.office;
+	const city: string | undefined = (entry.pages ?? [])
+		.map((page: string): string | undefined => /^city\/([^/]+)\/[^/]+$/.exec(page)?.[1])
+		.find((value: string | undefined): boolean => value !== undefined);
+	if (city !== undefined) {
+		const landingOffice: string | undefined = planned.find(
+			(route: PlanRouteInput): boolean => route.page_role === 'gbp_landing_page' && (route.pages ?? []).includes(`city/${city}`),
+		)?.offices?.[0]?.office;
+		if (landingOffice !== undefined) return landingOffice;
+	}
+	const ownOffice: string | undefined = entry.offices?.[0]?.office;
+	if (ownOffice !== undefined) return ownOffice;
+	if (entry.parent === undefined) return undefined;
+	const parent: PlanRouteInput | undefined = planned.find((route: PlanRouteInput): boolean => route.route === entry.parent!.route);
+	return parent === undefined ? undefined : plannedOfficeOf(parent, planned);
+};
+
 export function defaultRoutes(livePathnames: string[], plannedOnly = false): RouteRow[] {
 	const strip = (pathname: string) => (pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname);
 	const planned = (loadYaml(readFileSync(PAGE_PLAN, 'utf8')) as { routes: PlanRouteInput[] }).routes;
-	const officeByRoute = new Map(
-		planned.filter((route) => route.offices !== undefined && route.offices.length > 0).map((route) => [route.route, route.offices![0]!.office]),
-	);
 	const liveSet = new Set(livePathnames.map(strip));
 	const plannedRows: RouteRow[] = planned.map((route) => ({
 		route: strip(route.route),
 		keyword: typeof route.keyword === 'string' && route.keyword !== '-' ? route.keyword : NO_PHRASE,
 		services: route.services ?? [],
-		office:
-			route.offices !== undefined && route.offices.length > 0
-				? route.offices[0]!.office
-				: route.parent !== undefined
-					? (officeByRoute.get(route.parent.route) ?? null)
-					: null,
+		office: plannedOfficeOf(route, planned) ?? null,
 		status: liveSet.has(strip(route.route)) ? 'live-and-planned' : 'planned-not-live',
 	}));
 	const plannedSet = new Set(plannedRows.map((route) => route.route));
