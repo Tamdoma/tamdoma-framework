@@ -32,3 +32,15 @@ observations. The replay skipped pool discovery, so this recording leaves the
 new publisher-writing instruction untested.
 The recorder rewrites the whole tree; this file is restored by hand because
 it documents the snapshot, not the session.
+
+Refreshed 2026-12-10 for client-link words (client-link-texts): the fit
+record (`fit-input.json`, `fit-judgments.json`, `dilutor-eligibility.json`)
+was re-frozen through the current plan-source workflow
+(`dilutor-fit.ts --preview/--freeze/--check --pages plan`) over the
+snapshot's own config, pools and citations, which bind byte-identically to
+the recorded pages and citations. The recorded page judgments are kept
+verbatim; the refresh adds the chosen `client_links` words and reasons for
+the three listed sites (site-1 partial_match home, site-3 branded footer,
+site-4 branded home) and the preview's `client_name`/`client_link_sites`.
+Every other snapshot file is byte-identical; only the three refreshed
+files carry new sha256 entries in the manifest.

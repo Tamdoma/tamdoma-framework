@@ -4,7 +4,24 @@
     "config_sha256": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43",
     "pages_sha256": "074b5fc2072b96188fead1f22d014643437750b15225f0f131b9137c466eec78"
   },
-  "generated_at": "2026-11-29T00:01:13Z",
+  "client_links": [
+    {
+      "anchor_text": "family-run Tucson plumbers",
+      "reason": "Partial-match home link: mirrors the site's family-operated Tucson contractor angle, and avoids repeating the client name the branded sites carry.",
+      "site_id": "site-1"
+    },
+    {
+      "anchor_text": "Cottonwood Plumbing & Drain (Tucson)",
+      "reason": "Branded footer link: carries the exact client name with its Tucson base for Albuquerque maintenance-guide readers.",
+      "site_id": "site-3"
+    },
+    {
+      "anchor_text": "the Cottonwood Plumbing & Drain team",
+      "reason": "Branded home link: the exact client name in team phrasing fits the single-expert question-desk homepage body.",
+      "site_id": "site-4"
+    }
+  ],
+  "generated_at": "2026-12-10T20:34:58.000Z",
   "network_id": "fixture-network-2026-q1",
   "pages": [
     {

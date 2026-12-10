@@ -401,7 +401,7 @@
     },
     {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/dilutor-eligibility.json",
-      "sha256": "0a1322a1681fbcfb3a6e4324d27e13c1399ce139fcaafee5aa659e50f6fcde0b"
+      "sha256": "5ee685d7669ccb3614559cf4f4cd56d820121b146780afc1e7abb6d5d27ba72c"
     },
     {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/facts-input.json",
@@ -409,11 +409,11 @@
     },
     {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/fit-input.json",
-      "sha256": "6f1288ca7b4b937651d689fe79cc75f06584ce7d54b6cf062da8be588115fe64"
+      "sha256": "04286e75fa12e45344c9a91e1f36c1ab56e0421ba02d304305d075e5234f4e4d"
     },
     {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/fit-judgments.json",
-      "sha256": "ec260cdbed12ff9956706d8bf767e4d3eaf7f3ffc594d70777a4c86f056d69a4"
+      "sha256": "22d51de21d6dcc5c9e663f296fde61d90bcef5617e2982811a2885049559d4bf"
     },
     {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/persona-seeds.json",
