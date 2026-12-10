@@ -4,17 +4,14 @@
 
 Every satellite site carries exactly one client link. The planner never emits
 per-page client links beyond the placement rule for the site's assigned
-position.
+position. Allocation runs on a fresh plan only; an update run keeps each
+site's recorded link plan (see `arch-plan-satellite-network` SKILL.md) and
+assigns no anchors.
 
-1. `planned_total = site count`: affected sites plus peers, one link each.
-2. Compute desired final network counts by largest-remainder rounding over
+1. `planned_total = site count`: a fresh plan covers every site, one link each.
+2. Compute desired final counts by largest-remainder rounding over
    `anchor_distribution[type] * planned_total`. Tie order: `branded`,
-   `partial_match`, `naked`, `exact_match`. Peers' recorded `anchor_summary`
-   sums subtract from the desired counts once — their placements are never
-   charged again. A `partial_match` deficit is placeable while the network
-   has any home site, affected or peer. When a desired type the peers
-   already exhausted blocks an affected rank or footer site, the halt names
-   the recovery: change `anchor_distribution` or the affected set.
+   `partial_match`, `naked`, `exact_match`.
 3. Assign per placement:
    - `rank` sites take `branded`.
    - `footer` sites take `branded` or `naked`.
@@ -27,5 +24,4 @@ position.
 ## Summary
 
 `anchor_summary` in each 0.2.0 link plan sums to 1: the single link the site
-received. Peers recover their recorded counts from their own 0.2.0 files; the
-orchestrator owns the canonical running total.
+received. An update run keeps the recorded summary with the recorded plan.

@@ -583,6 +583,10 @@ describe('finalize-network', () => {
     const pages = [{ slug: 'page-01', page_kind: 'service' }, { slug: 'page-02', page_kind: 'blog_post' }];
     writeSitemap(repo, 'site-1', pages, 'partner_business');
     writeLinkPlan(repo, 'site-1', pages);
+    const planFile = path.join(repo.artifact, 'site-1', '04-content/link-plan.json');
+    const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as { pages: { client_link?: Record<string, unknown> }[] };
+    for (const page of plan.pages) page.client_link = CLIENT_LINK;
+    writeJson(planFile, plan);
     writeDilutors(repo, 'site-1', {
       'page-01': [],
       'page-02': [{ url: 'https://d.example/guide', title: 'Permit Guide' }]
@@ -636,6 +640,41 @@ describe('finalize-network', () => {
     // The contract helper renders empty refusals as the empty string; finalize
     // writes its output verbatim.
     expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8')).toBe(renderRefusals([]));
+  });
+
+  test('client-link-target: finalize records the planned new address over a stale brief', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'service' }];
+    writeSitemap(repo, 'site-1', pages, 'partner_business');
+    writeLinkPlan(repo, 'site-1', pages);
+    const newUrl = 'https://client.example/locations/tucson/';
+    const planFile = path.join(repo.artifact, 'site-1', '04-content/link-plan.json');
+    const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as {
+      client_url: string;
+      pages: { slug: string; client_link?: Record<string, unknown> }[];
+    };
+    plan.client_url = newUrl;
+    plan.pages[0].client_link = { url: newUrl, anchor_type: 'branded', anchor_text: 'Client Home', position: 'body' };
+    writeJson(planFile, plan);
+    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    const body = BODY + '\nSee [Client Home](' + newUrl + ') for service.\n';
+    writePage(repo, 'site-1', 'page-01', 'service', body);
+    // The older saved brief still holds the old address.
+    writeBrief(repo, 'site-1', 'page-01', 'service');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+
+    const r = runFinalizeCli(repo);
+    expectOk(r);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: { kind: string; target_url: string }[] }[];
+    };
+    const page = manifest.pages.find((p) => p.slug === 'page-01')!;
+    const clientLinks = page.links.filter((link) => link.kind === 'client');
+    expect(clientLinks.length, 'manifest should record one client link from the plan').toBe(1);
+    expect(clientLinks[0].target_url, 'manifest client link should be the new planned address').toBe(newUrl);
   });
 
   // Criterion 1 + 3: a manifest unit whose writer logged done without running

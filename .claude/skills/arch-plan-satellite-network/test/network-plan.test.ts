@@ -1254,6 +1254,175 @@ test('sites omitting client_target_url fall back to primary_site and identity st
   assertAuthorIdentity('site-2', primary);
 });
 
+// client-link-target: a live retarget keeps the deployed link plan with only
+// client_url and every client_link.url replaced, on every placement.
+interface RawLinkPlan {
+  client_url: string;
+  site_placement?: string;
+  anchor_summary?: Record<string, number>;
+  total_pages?: number;
+  pages: Array<{
+    slug: string;
+    client_link?: { url?: string; anchor_type: string; anchor_text: string; position: string };
+    [key: string]: unknown;
+  }>;
+}
+
+function readRawLinkPlan(siteId: string): RawLinkPlan {
+  return JSON.parse(readFileSync(join(artifactRoot, siteId, '04-content/link-plan.json'), 'utf8')) as RawLinkPlan;
+}
+
+function retargetSites(configPath: string, targets: ReadonlyMap<string, string>): void {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+  for (const site of config.sites) {
+    const target = targets.get(site.site_id);
+    if (target !== undefined) site.client_target_url = target;
+  }
+  writeJson(configPath, config);
+}
+
+function withoutLinkUrls(plan: RawLinkPlan): unknown {
+  const clone = JSON.parse(JSON.stringify(plan)) as RawLinkPlan;
+  delete (clone as { client_url?: unknown }).client_url;
+  for (const page of clone.pages) {
+    if (page.client_link !== undefined) delete page.client_link.url;
+  }
+  return clone;
+}
+
+test('client-link-target: live retarget keeps deployed plan except urls on footer home and rank sites', async () => {
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'info_or_blog', 'Evanston'),
+    testSite('site-3', 'partner_business', 'Naperville'),
+    testSite('site-4', 'info_or_blog', 'Aurora'),
+    testSite('site-5', 'review_or_comparison', 'Springfield')
+  ]);
+  const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deployed = new Map(siteIds.map((siteId) => [siteId, readRawLinkPlan(siteId)]));
+  const placements = new Set([...deployed.values()].map((plan) => plan.site_placement));
+  expect(placements.has('footer') && placements.has('home') && placements.has('rank'), 'fixture should cover footer, home and rank, got ' + [...placements].join(','));
+  await publishAll(config, 'rev-1');
+  await pushCycle('cycle-1', siteIds.map((site_id) => ({ site_id, state: 'open' as const, ideas: [] })));
+  const targets = new Map(siteIds.map((siteId, index) => [siteId, LOCATION_URLS[index % LOCATION_URLS.length]]));
+  retargetSites(configPath, targets);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the retargeted update should complete, got ' + JSON.stringify(lastPlanEntry()));
+  for (const siteId of siteIds) {
+    const before = deployed.get(siteId)!;
+    const after = readRawLinkPlan(siteId);
+    const target = targets.get(siteId)!;
+    expect(after.site_placement === before.site_placement, siteId + ' placement should stay ' + String(before.site_placement));
+    expect(after.client_url, siteId + ' client_url should be the new target').toBe(target);
+    expect(stableJsonForHash(withoutLinkUrls(after) as never), siteId + ' plan should equal deployed except link urls').toBe(stableJsonForHash(withoutLinkUrls(before) as never));
+    for (const page of after.pages) {
+      if (page.client_link !== undefined) expect(page.client_link.url, siteId + '/' + page.slug + ' client link should use the new target').toBe(target);
+    }
+  }
+});
+
+test('client-link-target: deployed link words stay on retarget with no PLAN_DRIFT', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  const revision = 'rev-1-site-1';
+  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-1');
+  const snapshotLinkPlanPath = join(snapshotRoot, 'revisions', revision, 'tree', '04-content', 'link-plan.json');
+  const plan = JSON.parse(readFileSync(snapshotLinkPlanPath, 'utf8')) as RawLinkPlan;
+  const linked = plan.pages.find((page) => page.client_link !== undefined)!;
+  const linkedSlug = linked.slug;
+  linked.client_link!.anchor_type = 'exact_match';
+  linked.client_link!.anchor_text = 'recorded drifted anchor';
+  const planning = (linked.client_link as unknown as { body_link_planning?: { suggested_anchor: string; suggested_anchor_type: string } }).body_link_planning;
+  if (planning !== undefined) {
+    planning.suggested_anchor = 'recorded drifted anchor';
+    planning.suggested_anchor_type = 'exact_match';
+  }
+  plan.anchor_summary = { branded: 0, partial_match: 0, naked: 0, exact_match: 1 };
+  writeJson(snapshotLinkPlanPath, plan);
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
+  });
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const target = LOCATION_URLS[0];
+  retargetSites(configPath, new Map([['site-1', target]]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the retargeted update should complete without PLAN_DRIFT, got ' + JSON.stringify(lastPlanEntry()));
+  const after = readRawLinkPlan('site-1');
+  expect(after.client_url, 'client_url should be the new target').toBe(target);
+  const afterLinked = after.pages.find((page) => page.slug === linkedSlug)!;
+  expect(afterLinked.client_link?.anchor_type, 'deployed anchor type should stay').toBe('exact_match');
+  expect(afterLinked.client_link?.anchor_text, 'deployed anchor text should stay').toBe('recorded drifted anchor');
+  expect(afterLinked.client_link?.url, 'client link should use the new target').toBe(target);
+});
+
+test('client-link-target: moving a deployed site link to another origin refuses before writes naming the site', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const pristine = artifactBytes();
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+  config.client.primary_site = 'https://www.otherclient.example';
+  config.sites.find((site) => site.site_id === 'site-1')!.client_target_url = 'https://www.otherclient.example/locations/chicago/';
+  writeJson(configPath, config);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('PLAN_UPDATE_INPUT_REFUSED') && error.message.includes('site-1'), 'another-origin move should refuse naming site-1, got: ' + error.message).toBe(true);
+  const after = artifactBytes();
+  expect(after.size, 'a refused run writes no artifacts').toBe(pristine.size);
+  for (const [path, bytes] of pristine) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
+  }
+});
+
+test('client-link-target: page added by earlier update listed once after retarget', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const drawn1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; group?: string }> };
+  const hub = drawn1.pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined)!;
+  const plannedSlug = 'fixture-article-about-furnaces';
+  const pendingIdea = {
+    kind: 'new_article' as const,
+    idea_id: 'idea-1',
+    subject: 'furnace upkeep',
+    title: 'Fixture Article About Furnaces',
+    slug: plannedSlug,
+    page_kind: 'article' as const,
+    group: hub.group as string,
+    rationale: 'r'
+  };
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  await publishAll(twoCityConfig, 'rev-2');
+  await updateNetworkLedger(ledgerPath, (ledger) => setIdeaOutcome(ledger, 'cycle-1', 'site-1', 'idea-1', { status: 'applied', slugs: [plannedSlug], dilutor_url: null }));
+  await updateNetworkLedger(ledgerPath, (ledger) => closeCycleSite(ledger, 'cycle-1', 'site-1', 'deployed'));
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'cycle-2',
+    opened_at: NOW_RERUN,
+    sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }], state: 'open' }],
+    gate_intent: null
+  }));
+  const target = LOCATION_URLS[2];
+  retargetSites(configPath, new Map([['site-1', target]]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const after = readRawLinkPlan('site-1');
+  expect(after.client_url, 'client_url should be the new target').toBe(target);
+  expect(after.pages.filter((page) => page.slug === plannedSlug).length, 'the earlier appended page should be listed once').toBe(1);
+  const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+  expect(sitemap.pages.filter((page) => page.slug === plannedSlug).length, 'sitemap should list the page once').toBe(1);
+});
+
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
   const config = testConfig([
     testSite('site-1', 'info_or_blog', 'Chicago'),
@@ -1556,8 +1725,8 @@ test('a new_article appends under the drawn topic_hub sharing its group', async 
 test('a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)', async () => {
   // snapshot-page-reuse criterion 5, atomicity half: covered sites reuse
   // snapshot pages so a pool mutation no longer moves a redraw; the drift
-  // source becomes a recorded link-plan anchor the re-derived plan cannot
-  // match — the same fixture the standalone link-plan drift test plants.
+  // source becomes a recorded schema page entry the regenerated schema
+  // cannot match.
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await publishAll(twoCityConfig, 'rev-1');
@@ -1574,20 +1743,11 @@ test('a PLAN_DRIFT on the second affected site leaves every final path untouched
   }));
   const revision = 'rev-1-site-2';
   const snapshotSiteRoot = join(deployedSnapshotRoot(networkId, 'site-2'), 'revisions', revision, 'tree');
-  const snapshotLinkPlanPath = join(snapshotSiteRoot, '04-content', 'link-plan.json');
-  const plan = JSON.parse(readFileSync(snapshotLinkPlanPath, 'utf8')) as {
-    anchor_summary: Record<string, number>;
-    pages: Array<{ slug: string; client_link?: { anchor_type: string; anchor_text: string; body_link_planning?: { suggested_anchor: string; suggested_anchor_type: string } } }>
-  };
-  const linked = plan.pages.find((page) => page.client_link !== undefined)!;
-  linked.client_link!.anchor_type = 'exact_match';
-  linked.client_link!.anchor_text = 'recorded drifted anchor';
-  if (linked.client_link!.body_link_planning !== undefined) {
-    linked.client_link!.body_link_planning.suggested_anchor = 'recorded drifted anchor';
-    linked.client_link!.body_link_planning.suggested_anchor_type = 'exact_match';
-  }
-  plan.anchor_summary = { branded: 0, partial_match: 0, naked: 0, exact_match: 1 };
-  writeJson(snapshotLinkPlanPath, plan);
+  const snapshotSchemaPath = join(snapshotSiteRoot, '02-schema', 'schema.json');
+  const schema = JSON.parse(readFileSync(snapshotSchemaPath, 'utf8')) as { pages: Record<string, Record<string, unknown>> };
+  const firstSlug = Object.keys(schema.pages)[0];
+  schema.pages[firstSlug]._recorded_drift = 'drifted';
+  writeJson(snapshotSchemaPath, schema);
   const snapshotRoot = deployedSnapshotRoot(networkId, 'site-2');
   writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
     revision,
@@ -1597,7 +1757,7 @@ test('a PLAN_DRIFT on the second affected site leaves every final path untouched
     tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
   });
   const error = await planError(configPath);
-  expect(error.message.includes('PLAN_DRIFT'), 'a recorded link-plan drift should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
+  expect(error.message.includes('PLAN_DRIFT'), 'a recorded schema drift should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
   expect((error as { planSiteId?: string }).planSiteId === 'site-2', 'the halt should be attributed to site-2, got: ' + String((error as { planSiteId?: string }).planSiteId)).toBe(true);
   for (const [rel, prior] of before) {
     const full = join(artifactRoot, rel);
@@ -1843,48 +2003,6 @@ test('snapshot-page-reuse: a second cycle re-emits a recorded article exactly on
   expect(fitSlugs.filter((slug) => slug === plannedSlug).length, 'the fit page list should hold the article exactly once').toBe(1);
   expect(fitSlugs.indexOf(plannedSlug), 'the article\'s fit position should match its sitemap position').toBe(stagedV2.pages.findIndex((page) => page.slug === plannedSlug));
   expect(lastPlanEntry().status === 'completed', 'the second cycle should complete, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
-});
-
-test('an update replan halts PLAN_DRIFT on a snapshot-covered link-plan whose recorded anchor differs', async () => {
-  // anchor-peer-charge design question: a live network replanned after the
-  // peer-charge fix trips PLAN_DRIFT for affected sites whose recorded plan
-  // predates it. checkDrift compares snapshot link-plan page entries
-  // canonical-equal, so a recorded anchor the corrected allocator would not
-  // re-derive drifts. The fixture stands in for the pre-change plan by
-  // rewriting the snapshot's client_link anchor to exact_match — a type the
-  // allocator never emits — and restamping the tree hash.
-  const configPath = await setupNetwork(twoCityConfig);
-  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  await publishAll(twoCityConfig, 'rev-1');
-  const revision = 'rev-1-site-1';
-  const snapshotSiteRoot = join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', revision, 'tree');
-  const snapshotLinkPlanPath = join(snapshotSiteRoot, '04-content', 'link-plan.json');
-  const plan = JSON.parse(readFileSync(snapshotLinkPlanPath, 'utf8')) as {
-    anchor_summary: Record<string, number>;
-    pages: Array<{ slug: string; client_link?: { anchor_type: string; anchor_text: string; body_link_planning?: { suggested_anchor: string; suggested_anchor_type: string } } }>
-  };
-  const linked = plan.pages.find((page) => page.client_link !== undefined)!;
-  linked.client_link!.anchor_type = 'exact_match';
-  linked.client_link!.anchor_text = 'recorded drifted anchor';
-  if (linked.client_link!.body_link_planning !== undefined) {
-    linked.client_link!.body_link_planning.suggested_anchor = 'recorded drifted anchor';
-    linked.client_link!.body_link_planning.suggested_anchor_type = 'exact_match';
-  }
-  plan.anchor_summary = { branded: 0, partial_match: 0, naked: 0, exact_match: 1 };
-  writeJson(snapshotLinkPlanPath, plan);
-  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-1');
-  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
-    revision,
-    dist_tree_hash: 'd'.repeat(64),
-    version_id: null,
-    deployed_at: NOW,
-    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
-  });
-  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
-  const error = await planError(configPath, NOW_RERUN);
-  expect(error.message.includes('PLAN_DRIFT') && error.message.includes('04-content/link-plan.json') && error.message.includes(linked.slug),
-    'a recorded anchor differing from the re-derived one should halt PLAN_DRIFT on the link-plan page entry, got: ' + error.message).toBe(true);
-  expect(lastPlanEntry().status === 'failed', 'the replan should record a failed entry, got: ' + JSON.stringify(lastPlanEntry())).toBe(true);
 });
 
 test('a deployed cycle re-emits a recorded planned_slug at its position without drift', async () => {
@@ -2385,7 +2503,7 @@ test('anchor mix: rank takes branded, footer takes branded|naked, partial lands 
   // desired for 5 sites: raw {3, 1.25, 0.75, 0} -> floors {3,1,0,0} + naked
   // remainder -> {3, 1, 1, 0}; rank consumes one branded, partial goes to a
   // home, footer draws from the branded|naked pool.
-  const anchors = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
+  const anchors = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, 'pick-seed');
   expect(anchors.get('site-r')).toBe('branded');
   expect(['branded', 'naked'].includes(anchors.get('site-f') as string)).toBe(true);
   const homeAnchors = ['site-h1', 'site-h2', 'site-h3'].map((id) => anchors.get(id) as string);
@@ -2393,141 +2511,8 @@ test('anchor mix: rank takes branded, footer takes branded|naked, partial lands 
   const counts = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
   for (const type of anchors.values()) counts[type] += 1;
   expect(counts).toEqual({ branded: 3, partial_match: 1, naked: 1, exact_match: 0 });
-  const rerun = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, { branded: 0, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
+  const rerun = assignSiteAnchors(placements, siteIds, { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 5, 'pick-seed');
   expect([...rerun.entries()]).toEqual([...anchors.entries()]);
-});
-
-test('the #631 shape: drawn peers leave one branded, and an affected rank site takes it', () => {
-  // Issue #631: an update cycle halted "rank sites need branded" while one
-  // branded anchor was still free — peer anchors were charged once through
-  // usedSoFar and again through peerCapacity. Fixture: 6 sites, 5 spent
-  // peers whose recorded anchor_summary sums supply one anchor each (three
-  // footer peers drew branded, the other footer and the home peer drew
-  // partial_match); desired {branded:4, partial_match:1, naked:1} leaves a
-  // branded deficit of exactly 1 for the affected rank site.
-  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
-    ['site-r', { placement: 'rank' }],
-    ['site-p1', { placement: 'footer' }],
-    ['site-p2', { placement: 'footer' }],
-    ['site-p3', { placement: 'footer' }],
-    ['site-p4', { placement: 'footer' }],
-    ['site-p5', { placement: 'home' }]
-  ]);
-  const used = { branded: 3, partial_match: 2, naked: 0, exact_match: 0 };
-  const anchors = assignSiteAnchors(placements, ['site-r'], { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 6, used, 'pick-seed');
-  expect(anchors.get('site-r')).toBe('branded');
-  expect(anchors.size).toBe(1);
-});
-
-test('peers holding every desired branded halt the affected rank naming anchor_distribution', () => {
-  // Criterion 2: the halt stays when peers already spent the whole branded
-  // share, and its message names the recovery — change anchor_distribution
-  // or the affected set.
-  const placements = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
-    ['site-r', { placement: 'rank' }],
-    ['site-p1', { placement: 'footer' }],
-    ['site-p2', { placement: 'footer' }],
-    ['site-p3', { placement: 'footer' }],
-    ['site-p4', { placement: 'footer' }],
-    ['site-p5', { placement: 'footer' }]
-  ]);
-  const used = { branded: 5, partial_match: 0, naked: 0, exact_match: 0 };
-  let message = '';
-  try {
-    assignSiteAnchors(placements, ['site-r'], { branded: 0.6, partial_match: 0.25, naked: 0.15, exact_match: 0 }, 6, used, 'pick-seed');
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('ANCHOR_MIX_UNPLACEABLE') && message.includes('rank sites need branded'), 'the rank halt should fire, got: ' + message).toBe(true);
-  expect(message.includes('anchor_distribution') && message.includes('affected'), 'the halt should name the recovery, got: ' + message).toBe(true);
-});
-
-test('a partial_match deficit with a peer home but no affected home plans; with no home anywhere it halts', () => {
-  // Criterion 3: peerCapacity.home === 0 stays in the halt — a peer home
-  // satisfies the network's home need (its recorded draw already covered the
-  // placement), so a partial deficit plans; a network with no home at all
-  // still halts. The peer home here drew branded, leaving the partial
-  // deficit open for the affected sites.
-  const mix = { branded: 0.5, partial_match: 0.25, naked: 0.25, exact_match: 0 };
-  const withHomePeer = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
-    ['site-r', { placement: 'rank' }],
-    ['site-f', { placement: 'footer' }],
-    ['site-h', { placement: 'home' }],
-    ['site-p1', { placement: 'footer' }],
-    ['site-p2', { placement: 'footer' }]
-  ]);
-  const anchors = assignSiteAnchors(withHomePeer, ['site-r', 'site-f'], mix, 5, { branded: 1, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
-  expect(anchors.get('site-r')).toBe('branded');
-  expect(['branded', 'naked'].includes(anchors.get('site-f') as string)).toBe(true);
-  const noHome = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
-    ['site-r', { placement: 'rank' }],
-    ['site-f', { placement: 'footer' }],
-    ['site-p1', { placement: 'footer' }],
-    ['site-p2', { placement: 'footer' }],
-    ['site-p3', { placement: 'footer' }]
-  ]);
-  let message = '';
-  try {
-    assignSiteAnchors(noHome, ['site-r', 'site-f'], mix, 5, { branded: 1, partial_match: 0, naked: 0, exact_match: 0 }, 'pick-seed');
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  expect(message.includes('ANCHOR_MIX_UNPLACEABLE') && message.includes('partial_match needs a home site'), 'the no-home halt should fire, got: ' + message).toBe(true);
-});
-
-test('spent peers leave the deficit for affected sites: counts reach desired and home leftovers stay placeable', () => {
-  // Was 'anchor fallback beyond the deficit cycles placeable types': its
-  // expected map pinned the double charge (peerCapacity subtracted on top of
-  // usedSoFar), so the deficit tokens never reached the affected homes.
-  // Rewritten to assert the corrected assignments and totals (signpost 4a).
-  // Fixture A — review-B F1 peer skew kept: 8 sites, 4 spent peers
-  // (2 footer + 2 home, all branded), 4 affected home sites. desired is
-  // {branded:5, partial_match:2, naked:1}; the used branded:4 leaves
-  // {branded:1, partial_match:2, naked:1} for the four homes.
-  const placementsA = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
-    ['site-1', { placement: 'footer' }],
-    ['site-2', { placement: 'footer' }],
-    ['site-3', { placement: 'home' }],
-    ['site-4', { placement: 'home' }],
-    ['site-5', { placement: 'home' }],
-    ['site-6', { placement: 'home' }],
-    ['site-7', { placement: 'home' }],
-    ['site-8', { placement: 'home' }]
-  ]);
-  const affectedA = ['site-5', 'site-6', 'site-7', 'site-8'];
-  const mixA = { branded: 0.6316, partial_match: 0.2632, naked: 0.1052, exact_match: 0 };
-  const usedA = { branded: 4, partial_match: 0, naked: 0, exact_match: 0 };
-  const anchorsA = assignSiteAnchors(placementsA, affectedA, mixA, 8, usedA, 'pick-seed');
-  const homeOrderA = hashOrder(affectedA, '|anchor-home', 'pick-seed');
-  expect([...anchorsA.entries()]).toEqual(homeOrderA.map((id, index) => [id, ['partial_match', 'partial_match', 'branded', 'naked'][index]]));
-  const totalsA: Record<string, number> = { ...usedA };
-  for (const type of anchorsA.values()) totalsA[type] += 1;
-  expect(totalsA).toEqual({ branded: 5, partial_match: 2, naked: 1, exact_match: 0 });
-  // Fixture B — 11 sites, 6 spent home peers ({branded:5, partial_match:1}),
-  // 5 affected homes: the {branded:2, partial_match:2, naked:1} deficit
-  // covers every home and the extra branded lands on a home leftover. Every
-  // leftover home still takes only a placeable type, never exact_match.
-  const placementsB = new Map<string, { placement: 'footer' | 'rank' | 'home' }>([
-    ['site-1', { placement: 'home' }],
-    ['site-2', { placement: 'home' }],
-    ['site-3', { placement: 'home' }],
-    ['site-4', { placement: 'home' }],
-    ['site-5', { placement: 'home' }],
-    ['site-6', { placement: 'home' }],
-    ['site-7', { placement: 'home' }],
-    ['site-8', { placement: 'home' }],
-    ['site-9', { placement: 'home' }],
-    ['site-10', { placement: 'home' }],
-    ['site-11', { placement: 'home' }]
-  ]);
-  const affectedB = ['site-7', 'site-8', 'site-9', 'site-10', 'site-11'];
-  const usedB = { branded: 5, partial_match: 1, naked: 0, exact_match: 0 };
-  const anchorsB = assignSiteAnchors(placementsB, affectedB, mixA, 11, usedB, 'pick-seed');
-  const homeOrderB = hashOrder(affectedB, '|anchor-home', 'pick-seed');
-  expect([...anchorsB.entries()]).toEqual(homeOrderB.map((id, index) => [id, ['partial_match', 'partial_match', 'branded', 'branded', 'naked'][index]]));
-  for (const type of anchorsB.values()) {
-    expect(['branded', 'partial_match', 'naked'].includes(type), 'a home leftover must stay placeable, never exact_match, got: ' + type).toBe(true);
-  }
 });
 
 test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be placed', () => {
@@ -2535,17 +2520,16 @@ test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be plac
     ['site-1', { placement: 'footer' }],
     ['site-2', { placement: 'footer' }]
   ]);
-  const used = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
   let exactMessage = '';
   try {
-    assignSiteAnchors(placements, ['site-1', 'site-2'], { branded: 0.5, partial_match: 0, naked: 0.3, exact_match: 0.2 }, 5, used, 'pick-seed');
+    assignSiteAnchors(placements, ['site-1', 'site-2'], { branded: 0.5, partial_match: 0, naked: 0.3, exact_match: 0.2 }, 5, 'pick-seed');
   } catch (error) {
     exactMessage = (error as Error).message;
   }
   expect(exactMessage.includes('ANCHOR_MIX_UNPLACEABLE') && exactMessage.includes('exact_match'), 'exact_match should be unplaceable, got: ' + exactMessage).toBe(true);
   let partialMessage = '';
   try {
-    assignSiteAnchors(placements, ['site-1', 'site-2'], { branded: 0.4, partial_match: 0.4, naked: 0.2, exact_match: 0 }, 5, used, 'pick-seed');
+    assignSiteAnchors(placements, ['site-1', 'site-2'], { branded: 0.4, partial_match: 0.4, naked: 0.2, exact_match: 0 }, 5, 'pick-seed');
   } catch (error) {
     partialMessage = (error as Error).message;
   }

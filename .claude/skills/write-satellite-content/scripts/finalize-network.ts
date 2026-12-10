@@ -217,7 +217,7 @@ function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: Li
   const planPage = plan.pages.find((page) => page.slug === slug);
   const kind = typeof doc.frontmatter.kind === 'string' ? doc.frontmatter.kind : brief?.page_kind;
   if (kind === undefined) fail('PAGE_KIND_MISSING: ' + siteId + '/' + slug);
-  const clientLink = brief?.client_link ?? planPage?.client_link;
+  const clientLink = planPage?.client_link;
   const links: ManifestLink[] = [];
   // The manifest records the anchor text actually emitted in the assembled
   // page body, never the planning suggestion: a phrased partial link and a
