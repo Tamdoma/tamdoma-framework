@@ -34,7 +34,7 @@ const { loadSanctions, matchSanction, REQUIRED_FIELDS } = require('../libraries/
   matchSanction(register: { entries: Record<string, unknown>[] }, ruleId: string, scope: string): Record<string, unknown> | null;
   REQUIRED_FIELDS: string[];
 };
-import { resolveHandoffPhaseDetailed, resolveWalkRepairsPhaseMatch, walkSlotRefusal } from '../../../hooks/infrastructure/handoff-route';
+import { resolveHandoffPhaseDetailed, resolveWalkRepairsPhaseMatch } from '../../../hooks/infrastructure/handoff-route';
 import { readEffectivePhaseSnapshot } from '../../../hooks/infrastructure/phase-actor';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
@@ -537,16 +537,13 @@ const runDir = (args: string[]): number => {
   if (resolution.status !== 'resolved' && handoff.mode !== 'blueprint') {
     // Walk-gate carry (#816): a direct walk handoff is judged by the same
     // lookup draft used — earlier match: name the phase it must carry;
-    // current-or-later: the shared slot refusal; none: not a repairs gate.
+    // current-or-later or none: not a repairs gate.
     const match = resolveWalkRepairsPhaseMatch(
       { skill: handoff.skill, route: handoff.route },
       readEffectivePhaseSnapshot()
     );
     if (match.status === 'earlier') {
       fail(`walk handoff matches earlier repairs phase "${match.phase.name}"; carry mode "blueprint" with phase "${match.phase.name}"`);
-    }
-    if (match.status === 'current-or-later') {
-      fail(walkSlotRefusal(match.phase));
     }
     process.stdout.write('NOT_REPAIRS_GATE\n');
     return 0;

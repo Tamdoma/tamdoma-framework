@@ -217,6 +217,8 @@ phases:
     skill: dev-cf-workers-deploy
     checkpoint: true
     scope: prep
+    inputs:
+      zone_id: null
     route: prep
   - name: deployment-bringup
     skill: dev-cf-workers-deploy

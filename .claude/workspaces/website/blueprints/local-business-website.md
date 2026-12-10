@@ -270,6 +270,8 @@ phases:
     skill: dev-cf-workers-deploy
     checkpoint: true
     scope: prep
+    inputs:
+      zone_id: null
     route: prep
   - name: deployment-bringup
     skill: dev-cf-workers-deploy
@@ -1350,6 +1352,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - **Type:** artifact
 - **Checkpoint:** Yes
 - **Purpose:** Run the client's real built-site sign-off round on the verified workers.dev deployment
+
+The review link may open while an earlier phase still waits: draft the Lens `site-review` step direct. Client fixes start only when `site-client-review` is the current phase. The review deploy remains the `deployment-bringup` dispatch named in the first pass below.
 
 **First pass:** dispatch `deployment-bringup` with `route: review-deploy`, `deploy_action: review_deploy` and `affected_files: []`, register the exact staging host, verify local/served identity plus exactly-once wrapper markers, and open one review link at the host root.
 
