@@ -15,12 +15,12 @@
  *   then run-dir, write-findings and emit.
  * - criterion 3: a derived earlier-phase completion leaves workspace
  *   state.md byte-identical.
- * - criterion 5: a draft whose match is the current or a later slot is
- *   refused naming the phase; a walk phase with no repairs match stays
- *   direct with no blueprint key.
+ * - criterion 5: a draft whose match is the current or a later slot stays
+ *   direct with no blueprint or phase (drafts-not-refused 1a); a walk phase
+ *   with no repairs match stays direct with no blueprint key.
  * - criterion 6: run-dir on a direct handoff exits 1 naming the earlier
- *   repairs phase, exits 1 with the slot refusal on a current-or-later
- *   match, and prints NOT_REPAIRS_GATE with no blueprint state.
+ *   repairs phase, prints NOT_REPAIRS_GATE on a current-or-later match,
+ *   and prints NOT_REPAIRS_GATE with no blueprint state.
  *
  * Fixture state: blueprint mode on website/local-business-website at
  * site-client-review (index 55) with blueprint_bindings {} — the Buffalo
@@ -400,7 +400,7 @@ test('a completed marker with an in-range saved index still uses the slot and re
   expect(sequence.message).toContain('.claude/workflow/scripts/reconcile-phase.ts');
 });
 
-test('criterion 5: draft refuses a current-or-later slot match naming the phase; no-match walks stay direct', () => {
+test('criterion 5: draft stays direct on a current-or-later slot match; no-match walks stay direct', () => {
   removeState();
   const refs = writePhaseHandoffs();
   const overlayPath = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'c5-overlay.json');
@@ -416,9 +416,38 @@ test('criterion 5: draft refuses a current-or-later slot match naming the phase;
   ] as const) {
     writeState(phase, blueprintPhaseIndex(BLUEPRINT, phase), { enteredAt: Date.now() - 60000 });
     const r = run(['bun', RESOLVER, 'draft', 'test-verify', '--mode', 'direct', '--overlay', overlayPath]);
-    expect(r.code === 1, label + ': draft refuses the slot match, exit ' + r.code + ': ' + r.stdout).toBe(true);
-    expect(r.stderr.includes(GATE_PHASE), label + ': refusal names the phase: ' + r.stderr).toBe(true);
+    expect(r.code, label + ': current-or-later match drafts without refusal, exit ' + r.code + ': ' + r.stderr).toBe(0);
+    const report = JSON.parse(r.stdout) as Record<string, any>;
+    expect(report.draft_handoff.mode, label + ': match at or later than the slot stays direct').toBe('direct');
+    expect(report.draft_handoff.blueprint, label + ': no blueprint key lands on a current-or-later match').toBeUndefined();
+    expect(report.draft_handoff.phase, label + ': no phase lands on a current-or-later match').toBeUndefined();
   }
+
+  // drafts-not-refused criterion 1 surface: the built-site client review
+  // (dev-lens-connector site-review, repairs_with at site-client-review)
+  // drafted direct while the walk waits at analytics-apply-preflight.
+  writeState('analytics-apply-preflight', blueprintPhaseIndex(BLUEPRINT, 'analytics-apply-preflight'), { enteredAt: Date.now() - 60000 });
+  writeFile(path.join(TEMP_ROOT, 'website', 'dist', 'index.html'), '<h1>Fixture</h1>\n');
+  writeFile(path.join(TEMP_ROOT, '.temp', 'walk-gates', 'lens-evidence.md'), 'review_deploy evidence\n');
+  fs.mkdirSync(path.join(TEMP_ROOT, '.temp', 'walk-gates', 'lens-site'), { recursive: true });
+  const lensOverlay = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'c5-lens-overlay.json');
+  writeFile(lensOverlay, JSON.stringify({
+    objective: 'Open the built-site client review', route: 'site-review',
+    inputs: {
+      site_host: 'fixture-site.workers.dev',
+      deliverable_dir: '/.temp/walk-gates/lens-site/',
+      built_dist_path: '/website/dist/index.html',
+      deployment_evidence_path: '/.temp/walk-gates/lens-evidence.md'
+    },
+    outputs: {}
+  }));
+  const lens = run(['bun', RESOLVER, 'draft', 'dev-lens-connector', '--mode', 'direct', '--overlay', lensOverlay]);
+  expect(lens.code, 'site-review draft at analytics-apply-preflight exits 0: ' + lens.stderr).toBe(0);
+  const lensReport = JSON.parse(lens.stdout) as Record<string, any>;
+  expect(lensReport.status, 'site-review draft resolves: ' + JSON.stringify(lensReport.missing_fields)).toBe('RESOLVED');
+  expect(lensReport.draft_handoff.mode, 'site-review draft stays direct while an earlier phase waits').toBe('direct');
+  expect(lensReport.draft_handoff.blueprint, 'site-review draft names no blueprint').toBeUndefined();
+  expect(lensReport.draft_handoff.phase, 'site-review draft names no phase').toBeUndefined();
 
   writeState(CURRENT_PHASE, blueprintPhaseIndex(BLUEPRINT, CURRENT_PHASE), { enteredAt: Date.now() - 60000 });
   const applyOverlay = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'c5-apply.json');
@@ -431,7 +460,7 @@ test('criterion 5: draft refuses a current-or-later slot match naming the phase;
   expect(report.draft_handoff.phase, 'no phase lands on a no-match walk').toBeUndefined();
 });
 
-test('criterion 6: run-dir on the committed Buffalo handoff names the earlier phase; slot refusal and no-state sentinel hold', () => {
+test('criterion 6: run-dir on the committed Buffalo handoff names the earlier phase; current-or-later prints the sentinel and no-state sentinel hold', () => {
   removeState();
   writeState(CURRENT_PHASE, blueprintPhaseIndex(BLUEPRINT, CURRENT_PHASE), { enteredAt: Date.now() - 60000 });
   const buffalo = path.join(FIXTURES, 'handoff-83a62e88.json');
@@ -445,11 +474,10 @@ test('criterion 6: run-dir on the committed Buffalo handoff names the earlier ph
   for (const phase of [GATE_PHASE, 'development-build-verify']) {
     writeState(phase, blueprintPhaseIndex(BLUEPRINT, phase), { enteredAt: Date.now() - 60000 });
     const r = run(['bun', GATE_REPAIRS, 'run-dir', buffalo]);
-    expect(r.code === 1, phase + ': current-or-later slot exits 1: ' + r.stdout).toBe(true);
-    expect(r.stderr.includes(GATE_PHASE), phase + ': slot refusal names the phase: ' + r.stderr).toBe(true);
+    expect(r.code, phase + ': current-or-later match prints the sentinel, exit ' + r.code + ': ' + r.stdout + r.stderr).toBe(0);
+    expect(r.stdout, phase + ': run-dir prints NOT_REPAIRS_GATE on a current-or-later match').toBe('NOT_REPAIRS_GATE\n');
     const d = run(['bun', RESOLVER, 'draft', 'test-verify', '--mode', 'direct', '--overlay', overlayPath]);
-    expect(d.code === 1, phase + ': draft refuses the same slot match: ' + d.stdout).toBe(true);
-    expect(r.stderr, phase + ': run-dir prints the same refusal draft throws, modulo the adapter prefix: run-dir=' + r.stderr + ' draft=' + d.stderr).toBe('gate-repairs: ' + d.stderr);
+    expect(d.code, phase + ': draft stays direct on the same slot match: ' + d.stdout).toBe(0);
   }
 
   removeState();

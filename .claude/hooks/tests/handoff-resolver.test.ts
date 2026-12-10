@@ -829,6 +829,90 @@ test('site review checkpoint permits the explicit earlier review deploy action',
   }
 });
 
+test('drafts-not-refused criterion 3: a required list given empty is kept and not reported missing; a filled list wins; an ungiven list is missing', () => {
+  // drafts-not-refused 2a: sources keep their order by filled values; when
+  // no source is filled, an empty list that was given counts as given.
+  const draftDeploy = (label: string, route: string, inputs: Record<string, unknown>, existingInputs?: Record<string, unknown>): ResolverReport => {
+    const overlayPath = path.join(TEST_DIR, label + '-overlay.json');
+    fs.mkdirSync(TEST_DIR, { recursive: true });
+    fs.writeFileSync(overlayPath, JSON.stringify({ route, objective: label, inputs, outputs: {} }), 'utf8');
+    const args = ['.claude/hooks/infrastructure/handoff-resolver.ts', 'draft', 'dev-cf-workers-deploy', '--mode', 'direct', '--overlay', overlayPath];
+    if (existingInputs !== undefined) {
+      const existingPath = path.join(TEST_DIR, label + '-existing.json');
+      fs.writeFileSync(existingPath, JSON.stringify({
+        $schema: 'handoff-v1', id: label + '-existing', mode: 'direct',
+        skill: 'dev-cf-workers-deploy', route, inputs: existingInputs, outputs: {}
+      }), 'utf8');
+      args.push('--existing-handoff', existingPath);
+    }
+    const result = spawnSync('bun', args, { cwd: sourceRoot, encoding: 'utf8', env: childEnvironment });
+    expect(result.status, label + ' CLI draft exits 0: ' + String(result.stderr)).toBe(0);
+    return JSON.parse(result.stdout) as ResolverReport;
+  };
+  try {
+    restoreWorkspace();
+    const emptyReview = draftDeploy('dnr-empty-review', 'review-deploy', { deploy_action: 'review_deploy', affected_files: [] });
+    expect(emptyReview.missing_fields.some((field) => field.key === 'affected_files'), 'given-empty affected_files is not missing: ' + JSON.stringify(emptyReview.missing_fields)).toBe(false);
+    expect(emptyReview.draft_handoff.inputs?.affected_files, 'given-empty affected_files is kept as []').toEqual([]);
+
+    const emptyPrep = draftDeploy('dnr-empty-prep', 'prep', { deploy_action: 'prep', custom_domains: [] });
+    expect(emptyPrep.missing_fields.some((field) => field.key === 'custom_domains'), 'given-empty custom_domains is not missing: ' + JSON.stringify(emptyPrep.missing_fields)).toBe(false);
+    expect(emptyPrep.draft_handoff.inputs?.custom_domains, 'given-empty custom_domains is kept as []').toEqual([]);
+
+    const filledWins = draftDeploy('dnr-filled-wins', 'review-deploy', { deploy_action: 'review_deploy', affected_files: ['src/data/home.json'] }, { affected_files: [] });
+    expect(filledWins.draft_handoff.inputs?.affected_files, 'filled overlay list wins over an empty existing list').toEqual(['src/data/home.json']);
+
+    const filledExisting = draftDeploy('dnr-filled-existing', 'review-deploy', { deploy_action: 'review_deploy', affected_files: [] }, { affected_files: ['src/data/keep.json'] });
+    expect(filledExisting.draft_handoff.inputs?.affected_files, 'filled existing list wins over an empty overlay list').toEqual(['src/data/keep.json']);
+    expect(filledExisting.missing_fields.some((field) => field.key === 'affected_files'), 'filled existing list is not missing').toBe(false);
+
+    const ungiven = draftDeploy('dnr-ungiven', 'review-deploy', { deploy_action: 'review_deploy' });
+    expect(ungiven.missing_fields.some((field) => field.key === 'affected_files'), 'a list nobody gave is still missing: ' + JSON.stringify(ungiven.missing_fields)).toBe(true);
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('drafts-not-refused criterion 4: deployment-prep blueprint drafts carry zone_id null and a given zone id wins', () => {
+  const blueprints: Array<[string, string]> = [
+    ['website/local-business-website', 'local-business-website'],
+    ['website/national-brand-website', 'national-brand-website'],
+    ['website/ecommerce-website', 'ecommerce-website'],
+    ['landing-pages/advertising-landing-page', 'advertising-landing-page']
+  ];
+  try {
+    for (const [qualified, bare] of blueprints) {
+      setBlueprintState(qualified, 'deployment-prep');
+      const result = spawnSync('bun', [
+        '.claude/hooks/infrastructure/handoff-resolver.ts',
+        'draft', 'dev-cf-workers-deploy', '--mode', 'blueprint',
+        '--blueprint', bare, '--phase', 'deployment-prep'
+      ], { cwd: sourceRoot, encoding: 'utf8', env: childEnvironment });
+      expect(result.status, qualified + ' prep draft exits 0: ' + String(result.stderr)).toBe(0);
+      const report = JSON.parse(result.stdout) as ResolverReport;
+      const inputs = report.draft_handoff.inputs ?? {};
+      expect('zone_id' in inputs, qualified + ' prep draft carries the zone_id key').toBe(true);
+      expect(inputs.zone_id, qualified + ' prep draft carries zone_id null with no zone given').toBeNull();
+    }
+
+    setBlueprintState('website/local-business-website', 'deployment-prep');
+    const overlayPath = path.join(TEST_DIR, 'dnr-zone-given-overlay.json');
+    fs.mkdirSync(TEST_DIR, { recursive: true });
+    fs.writeFileSync(overlayPath, JSON.stringify({ inputs: { zone_id: 'zone-given-1' } }), 'utf8');
+    const given = spawnSync('bun', [
+      '.claude/hooks/infrastructure/handoff-resolver.ts',
+      'draft', 'dev-cf-workers-deploy', '--mode', 'blueprint',
+      '--blueprint', 'local-business-website', '--phase', 'deployment-prep',
+      '--overlay', overlayPath
+    ], { cwd: sourceRoot, encoding: 'utf8', env: childEnvironment });
+    expect(given.status, 'prep draft with a given zone id exits 0: ' + String(given.stderr)).toBe(0);
+    const givenReport = JSON.parse(given.stdout) as ResolverReport;
+    expect(givenReport.draft_handoff.inputs?.zone_id, 'a given zone id wins over the phase-input null').toBe('zone-given-1');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
 test('site review earlier dispatch rejects contradictory phase scope or skill', () => {
   try {
     setBlueprintState('website/local-business-website', 'site-client-review');
