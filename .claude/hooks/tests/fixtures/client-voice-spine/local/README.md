@@ -59,7 +59,7 @@ With no read there is nothing to fetch, so the content-parsing step is skipped. 
 
 ## Recapture
 
-A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `<evidence-root>/<case>-<pin>`, where `<evidence-root>` is a fresh mkdtemp under `os.tmpdir()` printed at run start and `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
+A recapture needs an operator grant. It runs on a clean, committed tree and builds its scratch consumer under `<evidence-root>/<case>-<pin>`, where `<evidence-root>` is `--evidence-root`, then `$AKROGON_EVIDENCE`, else a fresh mkdtemp under `os.tmpdir()` printed at run start and `<pin>` is the `write-research-voc` pin label (for example `opus55-medium`).
 
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local

@@ -13,7 +13,7 @@ Replayed by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 3 and 4 webs
 
 ## Recapture
 
-Each case runs on a clean, committed tree and builds its own scratch consumer under `<evidence-root>/<case>-<pin>`, where `<evidence-root>` is a fresh mkdtemp under `os.tmpdir()` printed at run start (override with `--evidence-root`). Cleanup and the absence check run on success and on failure. Live runs need an operator grant.
+Each case runs on a clean, committed tree and builds its own scratch consumer under `<evidence-root>/<case>-<pin>`, where `<evidence-root>` is `--evidence-root`, then `$AKROGON_EVIDENCE`, else a fresh mkdtemp under `os.tmpdir()` printed at run start. Cleanup and the absence check run on success and on failure. Live runs need an operator grant.
 
 ```bash
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy
@@ -31,7 +31,7 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 
 `unique-pages` runs alone on its own inputs and runs the happy lane. Prep runs without `voc/research.md`, with `no_customer_words_approval`. Recapture it when its inputs, the write-content unit files, `libraries/writer-brief.md`, `kit/contracts.md` or `scripts/carry-wireframe-briefs.ts` change.
 
-`rewrite` runs alone and builds its consumer under a `selected-page-rewrite-` mkdtemp at `<root>/rewrite-<pin>`; its absence check also requires that root to be gone. After the writer sync it plants one sentence of at least 12 words (the `find-repeated-passages.ts` floor, so the review's `--units` evidence lists it) from untouched `pelvic-floor` into `sports-injury` and runs a `write-review-copy` route `website` review session (`review`) on the writer dispatch set, with `check-review-edit` record and check `--units`, before the extraction rewrite. It records `artifacts/site/` (extraction manifest, outcomes, page JSON, rendered HTML), `hashes-before.json` / `hashes-post-sync.json` / `hashes-after.json` and `plants.json` (the planted unit, source unit, section and sentence) beside the usual layout.
+`rewrite` runs alone and builds its consumer under a `selected-page-rewrite-` mkdtemp (or the `--evidence-root`/`$AKROGON_EVIDENCE` root, which counts as caller-named) at `<root>/rewrite-<pin>`; its absence check also requires that root to be gone unless the root came from `--evidence-root` or `$AKROGON_EVIDENCE`. After the writer sync it plants one sentence of at least 12 words (the `find-repeated-passages.ts` floor, so the review's `--units` evidence lists it) from untouched `pelvic-floor` into `sports-injury` and runs a `write-review-copy` route `website` review session (`review`) on the writer dispatch set, with `check-review-edit` record and check `--units`, before the extraction rewrite. It records `artifacts/site/` (extraction manifest, outcomes, page JSON, rendered HTML), `hashes-before.json` / `hashes-post-sync.json` / `hashes-after.json` and `plants.json` (the planted unit, source unit, section and sentence) beside the usual layout.
 
 `refine` and `repair` seed from the `happy` recording. `refine+repair` runs both in one consumer, so `repair` continues from the live refine state and each case still gets its own recording folder. The refine inputs (`inputs/refine/`) are built from the recorded happy homepage, and the repair finding (`inputs/repair/`) quotes the approved block the refine writer sync writes, so recapturing `happy` means rebuilding both before recapturing `refine+repair`.
 

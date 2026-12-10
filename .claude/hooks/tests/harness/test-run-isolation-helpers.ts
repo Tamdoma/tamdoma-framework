@@ -40,11 +40,15 @@ export interface ChildRun {
 }
 
 // A plain `bun test` at the checkout root, the shape seats type. Arguments are
-// passed unchanged; the preload decides whether the run re-executes.
+// passed unchanged; the preload decides whether the run re-executes. The
+// child never gets CLAUDECODE: Bun prints less under it and callers parse
+// the case titles out of that output.
 export function runPlainBunTest(args: string[], env: Record<string, string>, timeoutMs: number): ChildRun {
+  const childEnv: Record<string, string | undefined> = { ...process.env, ...env };
+  delete childEnv.CLAUDECODE;
   const res: SpawnSyncReturns<string> = spawnSync(process.execPath, ['test', ...args], {
     cwd: CHECKOUT_ROOT,
-    env: { ...process.env, ...env },
+    env: childEnv,
     encoding: 'utf8',
     timeout: timeoutMs,
   });

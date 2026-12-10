@@ -22,7 +22,12 @@ test('successful pitch cleanup preserves unrelated evidence in the caller holder
 });
 
 test('successful pitch cleanup removes its own default root', () => {
+  // Outside run-check the default root is a mkdtemp: run-check's
+  // AKROGON_EVIDENCE would make parseArgs return that env root instead.
+  const savedEvidenceRoot: string | undefined = process.env.AKROGON_EVIDENCE;
+  delete process.env.AKROGON_EVIDENCE;
   const args: ReturnType<typeof parseArgs> = parseArgs(['--case', 'accept']);
+  if (savedEvidenceRoot !== undefined) process.env.AKROGON_EVIDENCE = savedEvidenceRoot;
   try {
     const caseDir: string = join(args.evidenceRoot, 'accept-sonnet55-high');
     mkdirSync(caseDir);
