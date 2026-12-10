@@ -411,8 +411,10 @@ describe('scratch-root inventory', () => {
     // hooks:selftest runs this whole directory.
     for (const f of walkDir(TEST_DIR)) entryFiles.add(f);
 
-    // framework:verify:core -> leaf scripts -> entry files.
-    const scripts = expandScripts(pkg.scripts, ['framework:verify:core']);
+    // framework:verify:core and its former walk prefix test:blueprint-walk
+    // -> leaf scripts -> entry files. Seeding the walk itself keeps the
+    // exact prior coverage now that it is its own verify stage.
+    const scripts = expandScripts(pkg.scripts, ['framework:verify:core', 'test:blueprint-walk']);
     for (const cmd of Object.values(scripts)) {
       for (const f of entryFilesOf(cmd)) entryFiles.add(f);
     }

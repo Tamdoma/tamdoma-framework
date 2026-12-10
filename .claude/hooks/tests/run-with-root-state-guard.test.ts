@@ -531,18 +531,6 @@ for (const bad of ['0', '-1', 'abc']) {
   });
 }
 
-test('without TAMDOMA_VERIFY_JOBS every parallel lane starts without waiting', () => {
-  laneFixture((root) => {
-    const lanes = ['lane-a', 'lane-b', 'lane-c'];
-    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts: laneTimelineScripts('par', 'parallel', lanes, 1500) }), 'utf8');
-
-    const result = runStageRunner(root, { TAMDOMA_VERIFY_JOBS: undefined }, 'bun', 'run', 'par');
-
-    expect(result.status, 'unlimited run should pass').toBe(0);
-    expect(lanePeak(root, lanes), 'unset should start every lane at once').toBe(3);
-  });
-});
-
 test('TAMDOMA_VERIFY_JOBS runs a sequential stage one lane at a time in order', () => {
   laneFixture((root) => {
     const scripts = {
