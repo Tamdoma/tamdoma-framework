@@ -212,6 +212,32 @@ export function readInputs(files: InputFiles): Inputs {
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 const sameSet = (a: readonly string[], b: readonly string[]): boolean => [...a].sort().join('\n') === [...b].sort().join('\n');
 export const routeKey = (route: string): string => (route === '/' ? '/' : route.replace(/\/+$/, ''));
+
+export type OfficeEntry = {
+  route: string;
+  page_role?: string;
+  pages?: string[];
+  office?: string;
+  offices?: { office: string }[];
+  parent?: { route: string };
+};
+
+// The page's office: its own `office`, else the first office of the gbp_landing_page entry holding
+// `city/<city>` for a page carrying a `city/<city>/<service>` key, else its own `offices`, else the parent walk.
+export function officeOf(entry: OfficeEntry, entries: readonly OfficeEntry[]): string | undefined {
+  if (entry.office !== undefined) return entry.office;
+  const city: string | undefined = (entry.pages ?? []).map((page: string): string | undefined => /^city\/([^/]+)\/[^/]+$/.exec(page)?.[1]).find((value: string | undefined): boolean => value !== undefined);
+  if (city !== undefined) {
+    const landingOffice: string | undefined = entries.find((item: OfficeEntry): boolean => item.page_role === 'gbp_landing_page' && (item.pages ?? []).includes(`city/${city}`))?.offices?.[0]?.office;
+    if (landingOffice !== undefined) return landingOffice;
+  }
+  const ownOffice: string | undefined = entry.offices?.[0]?.office;
+  if (ownOffice !== undefined) return ownOffice;
+  if (entry.parent === undefined) return undefined;
+  const parent: OfficeEntry | undefined = entries.find((item: OfficeEntry): boolean => item.route === entry.parent!.route);
+  return parent === undefined ? undefined : officeOf(parent, entries);
+}
+
 const officeCity = (office: OfficePhrases): string => slugify(cityOf(office.read_place));
 const servicePage = (kind: ReadKind, city: string, service: string): string => (kind === 'city' ? `city/${city}/${service}` : `offering/${service}`);
 const servicesOfPage = (page: string): string[] => {
