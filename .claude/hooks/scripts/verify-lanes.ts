@@ -130,7 +130,7 @@ export interface LaneListPlan {
 // and the wiring check refuses a core script that is not one parallel list,
 // so both read this one pattern.
 export function parseLaneList(body: string): LaneListPlan | null {
-  const match = body.match(/^bun run\s+--(parallel|sequential)((?:\s+--no-exit-on-error)*)\s+(.+)$/);
+  const match = body.match(/^bun run[ \t]+--(parallel|sequential)((?:[ \t]+--no-exit-on-error)*)[ \t]+([^&|;<>()\r\n]+)$/);
   if (!match) return null;
   return {
     mode: match[1] as 'parallel' | 'sequential',
