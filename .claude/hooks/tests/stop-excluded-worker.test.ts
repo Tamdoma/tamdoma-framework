@@ -341,11 +341,20 @@ test('full-window stillness catches off-target writes', async () => {
   seedDispatches([{ key: handoffA, task: 'task-c6', handoff: handoffA, completed: true, evidence: 'stopped by TaskStop' }]);
   const extra = path.join(MOCKUPS_DIR, 'notes.txt');
   fs.writeFileSync(extra, 'v1');
-  const writer = Bun.spawn(['bash', '-c', 'sleep 0.4 && echo v2 >> ' + extra]);
-  const r = runStop(['task-c6', '--still-ms', '1500']);
-  await writer.exited;
-  expect(r.status).toBe(1);
-  expect(r.stderr).toContain('STOP_EXCLUDED_STILL_WRITING');
+  // The writer keeps appending until the test kills it, and a preload delays
+  // the stop command's start by a second: however late the stop command
+  // starts, writes land inside its still window.
+  const writer = Bun.spawn(['bash', '-c', 'while :; do echo v2 >> ' + extra + '; sleep 0.1; done']);
+  const preload = path.join(TEMP_ROOT, 'delay-stop-start.ts');
+  fs.writeFileSync(preload, 'await Bun.sleep(1000);\n');
+  try {
+    const r = runStop(['task-c6', '--still-ms', '1500'], ['--preload', preload]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('STOP_EXCLUDED_STILL_WRITING');
+  } finally {
+    writer.kill();
+    await writer.exited;
+  }
 });
 
 test('posttool stamps forked on receipt and false on plain results', () => {
