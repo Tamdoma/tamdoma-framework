@@ -38,7 +38,7 @@ The driver archives HEAD into a consumer without this fixture tree or `ia-spine.
 
 Restart boundary: files already in `phrases/<case>/answers/` are seeded into the run folder's `answers/` before the session, so DataForSEO reuses them at $0. A failed run saves its answers there too.
 
-When only the plan or phrase output changes, regenerate `run/plan.yaml` and `run/phrases.yaml` with the keyword scripts if the recorded answers cover the tasks and the regenerated `candidates.yaml` matches the saved input to grouping. Keep the recorded `groups.yaml`. Re-record an affected case when the grouping input or instructions change, the skill's model pin changes, or the DataForSEO command contracts change. A change limited to the local route's `provider` rule in `group-terms.md` requires re-recording only Buffalo. The national and e-commerce runs have no `provider` map.
+When only the plan or phrase output changes, regenerate `run/plan.yaml` and `run/phrases.yaml` with the keyword scripts if the recorded answers cover the tasks and the regenerated `candidates.yaml` matches the saved input to grouping. Keep the recorded `groups.yaml`. Re-record an affected case when the grouping input or instructions change, the skill's model pin changes, or the DataForSEO command contracts change. A change limited to the local route's `provider` rule in `group-terms.md` requires re-recording only Buffalo. The national and e-commerce runs have no `provider` map. Today's cut may be smaller than the saved candidates (volume ties are now broken by place in the answer): the replay asks that the saved terms cover today's cut instead of equalling it, and the saved candidates and groups stay the replay input to grouping, so a smaller cut alone regenerates nothing.
 
 ## Stage 3: reads
 

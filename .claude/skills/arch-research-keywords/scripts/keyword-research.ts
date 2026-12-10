@@ -8,6 +8,7 @@ import {
   BusinessFactsError,
   GBP_FILE,
   MARKET_FILE,
+  SERVICES_FILE,
   type GbpOffice,
   type LocationRow,
   type ServicesFacts,
@@ -29,7 +30,8 @@ export type KeywordResearchCode =
   | 'OVERRIDE_STALE'
   | 'MAIN_KEYWORD_REFUSED'
   | 'MAIN_KEYWORD_MISSING'
-  | 'OFFICE_PAGES_REFUSED';
+  | 'OFFICE_PAGES_REFUSED'
+  | 'KEYWORD_REFUSED';
 
 export class KeywordResearchError extends Error {
   constructor(readonly code: KeywordResearchCode, readonly detail: string) {
@@ -206,11 +208,18 @@ export function uule(name: string): string {
 type RecordFile = { rel: string; text: string };
 
 const factText = (line: string): string => line.split(' (source:')[0]!.trim();
-const bullets = (content: string): string[] => content.split('\n').filter((line: string) => line.startsWith('- ')).map((line: string) => factText(line.slice(2)));
+type BulletLine = { text: string; line: number };
+const bulletLines = (content: string): BulletLine[] =>
+  content.split('\n').flatMap((line: string, index: number): BulletLine[] => (line.startsWith('- ') ? [{ text: factText(line.slice(2)), line: index + 1 }] : []));
+const bullets = (content: string): string[] => bulletLines(content).map((entry: BulletLine) => entry.text);
 const keyedBullets = (content: string, key: string): string[] =>
   bullets(content)
     .filter((bullet: string) => bullet.startsWith(`${key}:`))
     .map((bullet: string) => bullet.slice(key.length + 1).trim());
+const keyedBulletLines = (content: string, key: string): BulletLine[] =>
+  bulletLines(content)
+    .filter((entry: BulletLine) => entry.text.startsWith(`${key}:`))
+    .map((entry: BulletLine): BulletLine => ({ text: entry.text.slice(key.length + 1).trim(), line: entry.line }));
 
 function markdownFiles(dir: string, rel: string): RecordFile[] {
   return readdirSync(dir, { withFileTypes: true })
@@ -222,15 +231,16 @@ function markdownFiles(dir: string, rel: string): RecordFile[] {
     });
 }
 
-function heading(file: RecordFile): string {
-  const line = file.text.split('\n').find((entry: string) => entry.startsWith('# '));
-  if (line === undefined) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `${file.rel}: # title`);
-  return line.slice(2).trim();
+function heading(file: RecordFile): BulletLine {
+  const lines = file.text.split('\n');
+  const index = lines.findIndex((entry: string) => entry.startsWith('# '));
+  if (index < 0) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `${file.rel}: # title`);
+  return { text: lines[index]!.slice(2).trim(), line: index + 1 };
 }
 
 // ---------- offerings (D4, IN7) ----------
 
-type Named = { service: string; name: string; folder: string };
+type Named = { service: string; name: string; folder: string; source: string };
 
 function namedOfferings(business: string, route: Route, settings: Settings): Named[] {
   const { folders, fact_keys: factKeys } = settings.offering_sources.value[route];
@@ -246,17 +256,22 @@ function namedOfferings(business: string, route: Route, settings: Settings): Nam
   const items = folders.flatMap((folder: string) =>
     filesOf(folder)
       .filter((file: RecordFile) => !listFiles.includes(path.posix.basename(file.rel)))
-      .map((file: RecordFile): Named => ({ service: path.posix.basename(file.rel, '.md'), name: heading(file), folder }))
+      .map((file: RecordFile): Named => {
+        const title = heading(file);
+        return { service: path.posix.basename(file.rel, '.md'), name: title.text, folder, source: `${file.rel}:${title.line}` };
+      })
   );
-  const fromBullets = (folder: string, names: string[]): Named[] => names.map((name: string): Named => ({ service: slugify(name), name, folder }));
+  const fromBullets = (folder: string, rel: string, entries: readonly BulletLine[]): Named[] =>
+    entries.map((entry: BulletLine): Named => ({ service: slugify(entry.text), name: entry.text, folder, source: `${rel}:${entry.line}` }));
   const listed = folders.flatMap((folder: string) =>
     filesOf(folder).flatMap((file: RecordFile): Named[] => {
       const base = path.posix.basename(file.rel);
-      if (listFiles.includes(base)) return fromBullets(folder, bullets(file.text));
+      if (listFiles.includes(base)) return fromBullets(folder, file.rel, bulletLines(file.text));
       return fromBullets(
         folder,
-        factKeys.flatMap((key: string) => keyedBullets(file.text, key).flatMap((value: string) => value.split(',').map((part: string) => part.trim()))).filter(isText)
-      );
+        file.rel,
+        factKeys.flatMap((key: string) => keyedBulletLines(file.text, key).flatMap((entry: BulletLine): BulletLine[] => entry.text.split(',').map((part: string): BulletLine => ({ text: part.trim(), line: entry.line }))))
+      ).filter((entry: Named) => isText(entry.name));
     })
   );
   const all = [...items, ...listed];
@@ -268,25 +283,70 @@ function namedOfferings(business: string, route: Route, settings: Settings): Nam
 const stripSuffixes = (category: string, suffixes: readonly string[]): string =>
   suffixes.reduce((name: string, suffix: string) => (name.toLowerCase().endsWith(suffix.toLowerCase()) ? name.slice(0, -suffix.length) : name), category).trim().toLowerCase();
 
-export function offerings(business: string, route: Route, settings: Settings, services: ServicesFacts, secondaryCategories: readonly string[]): Offering[] {
+export type SeedCheck = { text: string; sources: string[]; parts: string[] };
+type OfferingCheck = { offering: Offering; record: SeedCheck; namePart: SeedCheck; seeds: SeedCheck[] };
+type CategoryInput = { text: string; source: string };
+
+function offeringsChecked(
+  business: string,
+  route: Route,
+  settings: Settings,
+  services: ServicesFacts,
+  categoryInputs: readonly CategoryInput[]
+): { offerings: Offering[]; checks: OfferingCheck[] } {
   const named = namedOfferings(business, route, settings);
   const solutions = named.filter((entry: Named) => entry.folder === 'solutions/');
-  const aliasesOf = (entry: Named): string[] =>
+  const aliasesOf = (entry: Named): SeedCheck[] =>
     Object.entries(services.aliases)
       .filter(([key]: [string, string[]]) => [entry.name.toLowerCase(), entry.service].includes(key.toLowerCase()))
-      .flatMap(([, names]: [string, string[]]) => names.map((name: string) => name.toLowerCase()));
-  const categories = secondaryCategories.map((category: string) => stripSuffixes(category, settings.category_suffixes_stripped.value));
-  return named.map((entry: Named): Offering => {
+      .flatMap(([key, names]: [string, string[]]): SeedCheck[] =>
+        names.map((name: string): SeedCheck => {
+          const text = name.toLowerCase();
+          return { text, sources: [`${SERVICES_FILE}: aliases.${key}`], parts: [text] };
+        })
+      );
+  const categories: CategoryInput[] = categoryInputs.map((entry: CategoryInput): CategoryInput => ({
+    text: stripSuffixes(entry.text, settings.category_suffixes_stripped.value),
+    source: entry.source
+  }));
+  const checks = named.map((entry: Named): OfferingCheck => {
     const aliases = aliasesOf(entry);
-    const matched = categories.filter((category: string) => [entry.name.toLowerCase(), ...aliases].some((name: string) => hasWord(category, name)));
+    const matched = categories
+      .filter((category: CategoryInput) => [entry.name.toLowerCase(), ...aliases.map((alias: SeedCheck) => alias.text)].some((name: string) => hasWord(category.text, name)))
+      .map((category: CategoryInput): SeedCheck => ({ text: category.text, sources: [category.source], parts: [category.text] }));
+    const namePart: SeedCheck = { text: entry.name.toLowerCase(), sources: [entry.source], parts: [entry.name.toLowerCase()] };
+    const dedupe = (seeds: SeedCheck[]): SeedCheck[] => seeds.filter((seed: SeedCheck, index: number) => seeds.findIndex((other: SeedCheck) => other.text === seed.text) === index);
     if (entry.folder !== 'industries/') {
       const recordPhrase = entry.name.toLowerCase();
-      return { service: entry.service, name: entry.name, record_phrase: recordPhrase, seeds: unique([recordPhrase, ...aliases, ...matched]) };
+      const record: SeedCheck = { text: recordPhrase, sources: [entry.source], parts: [recordPhrase] };
+      const seeds = dedupe([record, ...aliases, ...matched]);
+      return { offering: { service: entry.service, name: entry.name, record_phrase: recordPhrase, seeds: seeds.map((seed: SeedCheck) => seed.text) }, record, namePart, seeds };
     }
     if (solutions.length === 0) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `solutions/: industry "${entry.name}" needs a solution record for its phrase`);
-    const seeds = solutions.map((solution: Named) => `${solution.name} for ${entry.name}`.toLowerCase());
-    return { service: entry.service, name: entry.name, record_phrase: seeds[0]!, seeds: unique([...seeds, ...aliases, ...matched]) };
+    const solutionSeeds = solutions.map((solution: Named): SeedCheck => {
+      const solutionText = solution.name.toLowerCase();
+      const industryText = entry.name.toLowerCase();
+      return { text: `${solutionText} for ${industryText}`, sources: [solution.source, entry.source], parts: [solutionText, industryText] };
+    });
+    const seeds = dedupe([...solutionSeeds, ...aliases, ...matched]);
+    return {
+      offering: { service: entry.service, name: entry.name, record_phrase: seeds[0]!.text, seeds: seeds.map((seed: SeedCheck) => seed.text) },
+      record: seeds[0]!,
+      namePart,
+      seeds
+    };
   });
+  return { offerings: checks.map((entry: OfferingCheck) => entry.offering), checks };
+}
+
+export function offerings(business: string, route: Route, settings: Settings, services: ServicesFacts, secondaryCategories: readonly string[]): Offering[] {
+  return offeringsChecked(
+    business,
+    route,
+    settings,
+    services,
+    secondaryCategories.map((text: string): CategoryInput => ({ text, source: '' }))
+  ).offerings;
 }
 
 // ---------- lists ----------
@@ -373,11 +433,52 @@ export function officeTowns(business: string, office: string, readPlace: string)
 
 export type PlanInput = { business: string; route: Route; lists: Lists; settings: Settings; office: string | undefined };
 
-function mainTerm(offices: readonly GbpOffice[], settings: Settings): string {
+// DataForSEO refuses a keyword holding any character outside letters and marks, decimal digits, space and & ' + - . /, over 80 characters, or over 10 words.
+const KEYWORD_CHAR = /[\p{L}\p{M}\p{Nd} &'+./-]/u;
+function keywordReasons(text: string): string[] {
+  const bad = unique([...text].filter((char: string) => !KEYWORD_CHAR.test(char)));
+  const trimmed = text.trim();
+  const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+  const chars = [...text].length;
+  return [
+    ...(bad.length === 0 ? [] : [`refused character${bad.length === 1 ? '' : 's'} ${bad.map((char: string) => `"${char}"`).join(' ')}`]),
+    ...(chars > 80 ? [`${chars} characters over 80`] : []),
+    ...(words > 10 ? [`${words} words over 10`] : [])
+  ];
+}
+
+// A part that fails alone is listed once and suppresses every text built from it; a composite failing only combined is listed with every part's record.
+function refuseBadTexts(parts: readonly SeedCheck[], sent: readonly SeedCheck[]): void {
+  const refusals = new Map<string, { reasons: string[]; sources: string[] }>();
+  const add = (entry: SeedCheck): void => {
+    const reasons = keywordReasons(entry.text);
+    if (reasons.length === 0) return;
+    const held = refusals.get(entry.text);
+    if (held === undefined) refusals.set(entry.text, { reasons, sources: unique(entry.sources) });
+    else held.sources = unique([...held.sources, ...entry.sources]);
+  };
+  parts.forEach(add);
+  sent.forEach((entry: SeedCheck) => {
+    if (entry.parts.some((part: string) => keywordReasons(part).length > 0)) return;
+    add(entry);
+  });
+  if (refusals.size === 0) return;
+  const detail = [...refusals.entries()].map(([text, refusal]) => `"${text}" (${refusal.reasons.join('; ')}; ${refusal.sources.join('; ')})`).join('; ');
+  throw new KeywordResearchError('KEYWORD_REFUSED', detail);
+}
+
+function simpleParts(checks: readonly OfferingCheck[]): SeedCheck[] {
+  return checks.flatMap((check: OfferingCheck): SeedCheck[] => [check.namePart, ...check.seeds.filter((seed: SeedCheck) => seed.parts.length === 1)]);
+}
+
+function mainTerm(offices: readonly GbpOffice[], settings: Settings): { term: string; sources: string[] } {
   const categories = offices.map((office: GbpOffice) => office.primary_category);
   const count = (category: string): number => categories.filter((entry: string) => entry === category).length;
   const top = categories.reduce((best: string, category: string) => (count(category) > count(best) ? category : best), categories[0]!);
-  return stripSuffixes(top, settings.category_suffixes_stripped.value);
+  return {
+    term: stripSuffixes(top, settings.category_suffixes_stripped.value),
+    sources: offices.filter((office: GbpOffice) => office.primary_category === top).map((office: GbpOffice) => `${GBP_FILE}: ${office.name}.primary_category`)
+  };
 }
 
 function localPlan(input: PlanInput): Plan {
@@ -385,7 +486,14 @@ function localPlan(input: PlanInput): Plan {
   const gbp = readGbpProfiles(business).offices;
   const chosen = input.office === undefined ? gbp : gbp.filter((office: GbpOffice) => office.name === input.office);
   if (chosen.length === 0) throw new KeywordResearchError('OFFICE_UNKNOWN', `${GBP_FILE}: no office named "${input.office}"`);
-  const planOfferings = offerings(business, 'local', settings, readServicesFacts(business), gbp.flatMap((office: GbpOffice) => office.secondary_categories));
+  const checked = offeringsChecked(
+    business,
+    'local',
+    settings,
+    readServicesFacts(business),
+    gbp.flatMap((office: GbpOffice): CategoryInput[] => office.secondary_categories.map((text: string): CategoryInput => ({ text, source: `${GBP_FILE}: ${office.name}.secondary_categories` })))
+  );
+  const planOfferings = checked.offerings;
   const offices = chosen.map((office: GbpOffice): PlanOffice => {
     const city = cityOf(office.read_place).toLowerCase();
     return {
@@ -404,27 +512,66 @@ function localPlan(input: PlanInput): Plan {
   if (areaCountries.length !== 1) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `${GBP_FILE}: offices span several countries: ${areaCountries.join(', ')}`);
   const areaName = areaStates.length === 1 ? areaStates[0]! : areaCountries[0]!;
   const area: Area = { name: areaName, ads_location_code: adsCode(lists, areaName, GBP_FILE, 'offices area'), location_honored: true };
-  const term = mainTerm(gbp, settings);
+  const main = mainTerm(gbp, settings);
+  const term = main.term;
   const chosenNames = chosen.map((office: GbpOffice) => office.name);
   const allNames = gbp.map((office: GbpOffice) => office.name);
   // market.yaml regions (seed decision #697): a bare name covers every office; {name, offices} covers only the named offices.
   // A named office must exist in gbp-profiles; a region covering none of the chosen offices is dropped before region_limit slices.
-  const candidates = (readMarketFacts(business).regions ?? []).map((entry: string | { name: string; offices: string[] }): { region: string; offices: string[] } => {
-    if (typeof entry === 'string') return { region: entry, offices: allNames };
-    const unknown = entry.offices.find((name: string) => !allNames.includes(name));
-    if (unknown !== undefined) throw new KeywordResearchError('OFFICE_UNKNOWN', `${GBP_FILE}: no office named "${unknown}"`);
-    return { region: entry.name, offices: entry.offices };
-  }).filter((entry) => entry.offices.some((name: string) => chosenNames.includes(name)));
-  return {
+  const candidates = (readMarketFacts(business).regions ?? []).map(
+    (entry: string | { name: string; offices: string[] }, index: number): { region: string; offices: string[]; source: string } => {
+      if (typeof entry === 'string') return { region: entry, offices: allNames, source: `${MARKET_FILE}: regions[${index}]` };
+      const unknown = entry.offices.find((name: string) => !allNames.includes(name));
+      if (unknown !== undefined) throw new KeywordResearchError('OFFICE_UNKNOWN', `${GBP_FILE}: no office named "${unknown}"`);
+      return { region: entry.name, offices: entry.offices, source: `${MARKET_FILE}: regions[${index}].name` };
+    }
+  ).filter((entry) => entry.offices.some((name: string) => chosenNames.includes(name)));
+  const sliced = candidates.slice(0, settings.region_limit.value);
+  const plan: Plan = {
     route: 'local',
     area,
     main_term: term,
     offerings: planOfferings,
     offices,
-    regions: candidates.slice(0, settings.region_limit.value).map((entry) => ({ region: entry.region, phrase: `${term} ${entry.region.toLowerCase()}`, offices: entry.offices })),
+    regions: sliced.map((entry) => ({ region: entry.region, phrase: `${term} ${entry.region.toLowerCase()}`, offices: entry.offices })),
     geo_areas: offices.flatMap((office: PlanOffice) => officeTowns(business, office.office, office.read_place)),
     pins: []
   };
+  const cityPart = (office: GbpOffice): SeedCheck => {
+    const text = cityOf(office.read_place).toLowerCase();
+    return { text, sources: [`${GBP_FILE}: ${office.name}.read_place`], parts: [text] };
+  };
+  const cityPhrases: SeedCheck[] = chosen.flatMap((office: GbpOffice): SeedCheck[] => {
+    const city = cityPart(office);
+    const planned = offices.find((entry: PlanOffice) => entry.office === office.name)!;
+    return checked.checks.map((check: OfferingCheck, index: number): SeedCheck => {
+      const termText = planned.city_phrases[index]!.term;
+      const builtIn = hasWord(check.offering.record_phrase, city.text);
+      return {
+        text: termText,
+        sources: builtIn ? check.record.sources : [...check.record.sources, ...city.sources],
+        parts: builtIn ? [check.offering.record_phrase] : [check.offering.record_phrase, city.text]
+      };
+    });
+  });
+  refuseBadTexts(
+    [
+      ...simpleParts(checked.checks),
+      { text: term, sources: main.sources, parts: [term] },
+      ...sliced.map((entry): SeedCheck => ({ text: entry.region.toLowerCase(), sources: [entry.source], parts: [entry.region.toLowerCase()] })),
+      ...chosen.map(cityPart)
+    ],
+    [
+      ...checked.checks.flatMap((check: OfferingCheck) => check.seeds),
+      ...cityPhrases,
+      ...plan.regions.map((region, index: number): SeedCheck => ({
+        text: region.phrase,
+        sources: [...main.sources, sliced[index]!.source],
+        parts: [term, region.region.toLowerCase()]
+      }))
+    ]
+  );
+  return plan;
 }
 
 function areaPlan(input: PlanInput): Plan {
@@ -432,16 +579,19 @@ function areaPlan(input: PlanInput): Plan {
   const market = readMarketFacts(business);
   const name = market.read_place ?? inferArea(business, settings, lists);
   const code = adsCode(lists, name, MARKET_FILE, 'read_place');
-  return {
+  const checked = offeringsChecked(business, route, settings, readServicesFacts(business), []);
+  const plan: Plan = {
     route,
     area: { name, ads_location_code: code, location_honored: false },
     main_term: '',
-    offerings: offerings(business, route, settings, readServicesFacts(business), []),
+    offerings: checked.offerings,
     offices: [{ office: name, read_place: name, ads_location_code: code, city_phrases: [] }],
     regions: [],
     geo_areas: [],
     pins: []
   };
+  refuseBadTexts(simpleParts(checked.checks), checked.checks.flatMap((check: OfferingCheck) => check.seeds));
+  return plan;
 }
 
 export const buildPlan = (input: PlanInput): Plan => (input.route === 'local' ? localPlan(input) : areaPlan(input));
@@ -619,11 +769,16 @@ export function cutIdeas(plan: Plan, answers: readonly Answer[], settings: Setti
   const rowsAt = (code: number): Row[] => answered.filter((answer: Answer) => answer.location_code === code).flatMap((answer: Answer) => answer.rows);
   const codes = unique(plan.offices.map((office: PlanOffice) => office.ads_location_code));
   const kept = codes.flatMap((code: number) => {
-    const rows = rowsAt(code);
-    const volumes = new Map(rows.map((row: Row): [string, number | null] => [row.keyword, row.search_volume]));
-    return unique(rows.map((row: Row) => row.keyword))
-      .sort(byVolume((term: string) => volumes.get(term) ?? null))
-      .slice(0, settings.ideas_cap_per_area.value);
+    // Place is the row index counted against its answer's seed count, so tied terms rank alike in every answer; a term in several answers counts at its best place.
+    const placed = answered
+      .filter((answer: Answer) => answer.location_code === code)
+      .flatMap((answer: Answer) => answer.rows.map((row: Row, index: number) => ({ keyword: row.keyword, volume: row.search_volume, place: index / answer.keywords.length })))
+      .sort((a, b) => a.place - b.place);
+    const best = placed.filter((entry, index: number) => placed.findIndex((other) => other.keyword === entry.keyword) === index);
+    return best
+      .sort(byValueDesc((entry) => entry.volume))
+      .slice(0, settings.ideas_cap_per_area.value)
+      .map((entry) => entry.keyword);
   });
   const recordPhrases = plan.offerings.map((offering: Offering) => offering.record_phrase);
   const omitted = (code: number, terms: readonly string[]): string[] => {

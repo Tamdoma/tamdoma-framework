@@ -9,7 +9,7 @@
 // Every check runs before any write: overrides.yaml (only with --head-terms), then <out>/plan.yaml, then <out>/ideas-tasks.json. A halt writes nothing.
 // Exit 0 printing `area: <name> <code>` first. Exit 1 printing `plan-keywords: <CODE>: <detail>` (ENTRIES_INVALID for a head-terms service
 // that is not an offering or a blank term, OVERRIDE_STALE for a pin naming no offering or no GBP office, MAIN_KEYWORD_REFUSED for a
-// main_keyword pin holding "near me" or a GBP office city). Exit 2 on bad usage.
+// main_keyword pin holding "near me" or a GBP office city, KEYWORD_REFUSED for a text DataForSEO would reject, listing every refused text by its record). Exit 2 on bad usage.
 import { existsSync, mkdirSync } from 'fs';
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
