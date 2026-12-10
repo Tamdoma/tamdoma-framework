@@ -583,6 +583,10 @@ describe('finalize-network', () => {
     const pages = [{ slug: 'page-01', page_kind: 'service' }, { slug: 'page-02', page_kind: 'blog_post' }];
     writeSitemap(repo, 'site-1', pages, 'partner_business');
     writeLinkPlan(repo, 'site-1', pages);
+    const planFile = path.join(repo.artifact, 'site-1', '04-content/link-plan.json');
+    const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as { pages: { client_link?: Record<string, unknown> }[] };
+    for (const page of plan.pages) page.client_link = CLIENT_LINK;
+    writeJson(planFile, plan);
     writeDilutors(repo, 'site-1', {
       'page-01': [],
       'page-02': [{ url: 'https://d.example/guide', title: 'Permit Guide' }]
