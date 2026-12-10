@@ -20,7 +20,8 @@ import {
   placementInputs,
   type AnchorDistribution,
   type FrozenCitation,
-  type DilutorsFile
+  type DilutorsFile,
+  type ListedClientLinkSite
 } from './link-allocator';
 import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 
@@ -234,7 +235,17 @@ export function clientLinkSitesForPreview(configRaw: unknown, preview: DrawPrevi
     preview.sites
   );
   const aboutBySite = new Map(configSites.map((site) => [site.site_id, site.persona_angle]));
-  return listedClientLinkSites(inputs, config.anchor_distribution, config.picker_seed ?? config.network_id ?? '').map((site) => {
+  let listedSites: ListedClientLinkSite[];
+  try {
+    listedSites = listedClientLinkSites(inputs, config.anchor_distribution, config.picker_seed ?? config.network_id ?? '');
+  } catch (error) {
+    // An unplaceable mix has no assignment to list from; the fresh planner's
+    // own placement step halts ANCHOR_MIX_UNPLACEABLE for it. The preview
+    // lists nothing rather than inventing a second halt here.
+    if ((error as Error).message.startsWith('HALT: ANCHOR_MIX_UNPLACEABLE')) return [];
+    throw error;
+  }
+  return listedSites.map((site) => {
     const about = aboutBySite.get(site.site_id);
     if (about === undefined || about.trim().length === 0) {
       throw new Error('HALT: DILUTOR_FIT_INVALID: ' + site.site_id + ': missing persona_angle');
