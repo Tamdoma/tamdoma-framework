@@ -1228,7 +1228,7 @@ async function planSites(
       // file only gates its recorded-source maintenance, never its update.
       const listed = listedClientLinkSites(
         placementInputs(
-          config.sites.map((site) => ({ site_id: site.site_id, site_type: site.site_type })),
+          config.sites.map((site) => ({ site_id: site.site_id, site_type: site.site_type as Sitemap['site_type'] })),
           expectedSites
         ),
         config.anchor_distribution,
