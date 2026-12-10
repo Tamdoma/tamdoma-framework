@@ -76,7 +76,7 @@ import { fingerprintTask, setDataforseoRuntimeForTests } from '../../../integrat
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 import { validateSectionContract } from '../validation/validate-section-contract';
-import { readSettings } from '../../skills/arch-research-keywords/scripts/keyword-research';
+import { cutIdeas, readAnswers, readSettings, type Plan as KwPlan } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { sectionPatterns } from '../../skills/arch-create-wireframe/scripts/wireframe-scripts';
 import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
 import { joinRoute, readWireframes, sectionBriefs, WireframeError, type RouteView, type Wireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
@@ -1731,6 +1731,164 @@ describe('stage 2: phrases', () => {
     const committed = readYaml<Phrases>(recorded('buffalo', 'phrases.yaml'));
     expect(committed.main_keywords, 'regenerated with main_keywords').toBeDefined();
     expect((await replayCase('buffalo')).phrases).toEqual(committed);
+  });
+
+  test('keyword-order-and-names criterion 1: the cut breaks volume ties by place in the answer, counted against its seed count', () => {
+    const row = (keyword: string, search_volume: number | null): VolumeRow => ({
+      keyword,
+      location_code: 999,
+      search_volume,
+      monthly_searches: null,
+      cpc: null,
+      low_top_of_page_bid: null,
+      high_top_of_page_bid: null
+    });
+    const seedsA = Array.from({ length: 20 }, (_entry: string, index: number): string => `seed-a-${index + 1}`);
+    const seedsB = Array.from({ length: 5 }, (_entry: string, index: number): string => `seed-b-${index + 1}`);
+    const dir = tempDir('cut-order');
+    const writeAnswer = (name: string, keywords: readonly string[], rows: readonly VolumeRow[]): void => {
+      const body = { tasks: [{ data: { keywords: [...keywords], location_code: 999, language_code: 'en' }, result: [...rows] }] };
+      fs.writeFileSync(path.join(dir, name), JSON.stringify(body), 'utf8');
+    };
+    // Places (index / seed count): alpha tie 0/20, shared term 1/20 (better) and 2/5, norm winner 2/20,
+    // norm loser 1/5, chunk b top 0/5. A raw index or an A-to-Z tie-break keeps different terms at cap 5.
+    writeAnswer('keyword-ideas-a.json', seedsA, [
+      row('alpha tie', 0),
+      row('shared term', 0),
+      row('norm winner', 0),
+      ...Array.from({ length: 16 }, (_entry: string, index: number): VolumeRow => row(`filler-a-${index + 3}`, 0)),
+      row('volume king', 100)
+    ]);
+    writeAnswer('keyword-ideas-b.json', seedsB, [
+      row('chunk b top', 0),
+      row('norm loser', 0),
+      row('shared term', 0),
+      row('chunk-b-filler-3', 0),
+      row('chunk-b-filler-4', 0)
+    ]);
+    const handPlan: KwPlan = {
+      route: 'local',
+      area: { name: 'Hand,New York,United States', ads_location_code: 999, location_honored: true },
+      main_term: 'hand term',
+      offerings: [
+        { service: 'alpha', name: 'Alpha Tie', record_phrase: 'alpha tie', seeds: seedsA },
+        { service: 'chunk-b', name: 'Chunk B Top', record_phrase: 'chunk b top', seeds: seedsB }
+      ],
+      offices: [{ office: 'hand-ny', read_place: 'Hand,New York,United States', ads_location_code: 999, city_phrases: [] }],
+      regions: [],
+      geo_areas: [],
+      pins: []
+    };
+    const settings = { ...readSettings(), ideas_cap_per_area: { value: 5, source: 'hand-written cut case' } };
+    const cut = cutIdeas(handPlan, readAnswers(dir), settings);
+    expect(cut.candidates.terms).toEqual(['alpha tie', 'chunk b top', 'norm winner', 'shared term', 'volume king']);
+  });
+
+  test('keyword-order-and-names criterion 3: plan-keywords refuses every bad text at once, by record, before any write (local)', async () => {
+    const business = path.join(tempDir('refused'), 'business');
+    fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+    const edit = (rel: string, from: string, to: string): void => {
+      const file = path.join(business, rel);
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text.includes(from), `${rel} holds ${from}`).toBe(true);
+      fs.writeFileSync(file, text.replace(from, to), 'utf8');
+    };
+    edit('services/ants.md', '# Ant Control', '# Ant Control (Same Day)');
+    edit('services/bees.md', '# Bee Removal', '# Bee Removal Service For Homes And Businesses In Western New York Area');
+    edit('services/wasps.md', '# Wasp Removal', '# Professional Wasp Extermination Removal Treatment Services For Residential Homes Today');
+    fs.writeFileSync(path.join(business, 'facts', 'services.yaml'), dump({ aliases: { cockroaches: ['Roach (DIY) Control'] } }), 'utf8');
+    const profilesFile = path.join(business, 'facts', 'gbp-profiles.yaml');
+    const profiles = readYaml<GbpProfiles>(profilesFile);
+    fs.writeFileSync(
+      profilesFile,
+      dump({
+        ...profiles,
+        offices: profiles.offices.map((office: GbpOffice) =>
+          office.name === 'buffalo-ny' ? { ...office, secondary_categories: [...office.secondary_categories, 'Mouse Control (Guaranteed)'] } : office
+        )
+      }),
+      'utf8'
+    );
+    const marketFile = path.join(business, 'facts', 'market.yaml');
+    const market = readYaml<{ regions: string[] }>(marketFile);
+    fs.writeFileSync(marketFile, dump({ ...market, regions: ['Western New York And Northern Pennsylvania Border Lands Region'] }), 'utf8');
+
+    const planned = plan(business, 'local', await saveLists());
+    const stderr = planned.run.stderr;
+    expect(planned.run.status, stderr).toBe(1);
+    expect(planned.run.stdout.trim(), 'nothing on stdout').toBe('');
+    expect(stderr.trim().split('\n'), 'one message line').toHaveLength(1);
+    expect(stderr).toContain('plan-keywords: KEYWORD_REFUSED:');
+    // A heading with a refused character, a heading over 10 words, a heading over 80 characters.
+    expect(stderr).toContain('ant control (same day)');
+    expect(stderr).toMatch(/ants\.md:1/);
+    expect(stderr).toContain('bee removal service for homes and businesses in western new york area');
+    expect(stderr).toMatch(/bees\.md:1/);
+    expect(stderr).toContain('professional wasp extermination removal treatment services for residential homes today');
+    expect(stderr).toMatch(/wasps\.md:1/);
+    // An alias, from its facts/services.yaml key.
+    expect(stderr).toContain('roach (diy) control');
+    expect(stderr).toContain('services.yaml');
+    expect(stderr).toContain('cockroaches');
+    // A matched category, from its gbp-profiles.yaml office.
+    expect(stderr).toContain('mouse control (guaranteed)');
+    expect(stderr).toContain('gbp-profiles.yaml');
+    expect(stderr).toContain('buffalo-ny');
+    // A region phrase over 10 words only once the main term joins it: both records named.
+    expect(stderr).toContain('pest control western new york and northern pennsylvania border lands region');
+    expect(stderr).toContain('market.yaml');
+    // A part that fails by itself is not listed again inside each text built from it.
+    expect(stderr).not.toContain('(same day) buffalo');
+    expect(stderr).not.toContain('area buffalo');
+    expect(stderr).not.toContain('today buffalo');
+    expect(fs.existsSync(path.join(planned.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+    expect(fs.existsSync(path.join(planned.out, 'ideas-tasks.json')), 'no ideas tasks written').toBe(false);
+  });
+
+  test('keyword-order-and-names criterion 3: the refusal fires on the national and e-commerce routes too', async () => {
+    const lists = await saveLists();
+    const refuseRoute = (name: CaseName, route: Route, rel: string, from: string, to: string): { out: string; run: Run } => {
+      const business = path.join(tempDir('refused-route'), 'business');
+      fs.cpSync(CASES[name].business, business, { recursive: true });
+      const file = path.join(business, rel);
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text.includes(from), `${rel} holds ${from}`).toBe(true);
+      fs.writeFileSync(file, text.replace(from, to), 'utf8');
+      return plan(business, route, lists);
+    };
+    const national = refuseRoute('national', 'national', 'solutions/payroll-processing.md', '# Payroll Processing', '# Payroll Processing (Fast)');
+    expect(national.run.status, national.run.stderr).toBe(1);
+    expect(national.run.stderr).toContain('KEYWORD_REFUSED');
+    expect(national.run.stderr).toContain('payroll processing (fast)');
+    expect(national.run.stderr).not.toContain('(fast) for');
+    expect(fs.existsSync(path.join(national.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+    const ecommerce = refuseRoute('ecommerce', 'ecommerce', 'products/departments/black-tea.md', '# Black Tea', '# Black Tea (Organic)');
+    expect(ecommerce.run.status, ecommerce.run.stderr).toBe(1);
+    expect(ecommerce.run.stderr).toContain('KEYWORD_REFUSED');
+    expect(ecommerce.run.stderr).toContain('black tea (organic)');
+    expect(fs.existsSync(path.join(ecommerce.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+  });
+
+  test('keyword-order-and-names criterion 4: names DataForSEO accepts plan normally and reach the plan unchanged', async () => {
+    const business = path.join(tempDir('valid-names'), 'business');
+    fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+    const titles: readonly (readonly [string, string])[] = [
+      ['niagen-nad.md', 'Niagen / NAD+'],
+      ['mens-health.md', "Men's Health"],
+      ['heating-cooling.md', 'Heating & Cooling'],
+      ['glp1.md', 'GLP-1'],
+      ['st-john.md', 'St. John'],
+      ['puriri-moth.md', 'Pūriri Moth']
+    ];
+    for (const [file, title] of titles) fs.writeFileSync(path.join(business, 'services', file), `# ${title}\n`, 'utf8');
+    const planned = plan(business, 'local', await saveLists());
+    expect(planned.run.status, planned.run.stderr).toBe(0);
+    const built = readYaml<Plan>(path.join(planned.out, 'plan.yaml'));
+    const byName = new Map(built.offerings.map((offering: Offering) => [offering.name, offering]));
+    for (const [, title] of titles) {
+      expect(byName.get(title), `${title} reaches the plan unchanged`).toBeDefined();
+      expect(byName.get(title)!.seeds, `${title} seed`).toContain(title.toLowerCase());
+    }
   });
 });
 
