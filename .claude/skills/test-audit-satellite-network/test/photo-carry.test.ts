@@ -7,6 +7,7 @@ import { mergeReviewFindings, requirePhotoVerdicts } from "../scripts/verify-ren
 import {
   buildPhotoCarry,
   parseSiteReviewValue,
+  PHOTO_RELEVANCE_RULE_VERSION,
   siteReviewPath,
   writeSiteReview,
   type P1Result,
@@ -83,7 +84,7 @@ const verdict = async (root: string, index: number, overrides: Partial<CarriedVe
     entry_index: index,
     url_path: photo.urlPath,
     asset_href: assetHref(photo.page, photo.bytes),
-    rule_version: "1.3.0",
+    rule_version: "1.4.0",
     result: "pass",
     shows: "subject " + index,
     input_key: photoInputKey(root, "site-1", index),
@@ -501,6 +502,14 @@ test("photo-carry recording holds the carried verdict and passes the photo verdi
   expect(existsSync(recorded), "recorded site review at " + recorded).toBe(true);
   cpSync(recorded, siteReviewPath(siteRoot));
   const siteReview = parseSiteReviewValue(JSON.parse(readFileSync(siteReviewPath(siteRoot), "utf8")));
+  // The recording stays at the rule it was judged under; its mechanical
+  // fields rebind to the current rule at replay (model fields stay as
+  // recorded), as spine stage 3 rebinds hashes.
+  const { photoInputKey } = await records();
+  for (const photo of siteReview.photos ?? []) {
+    photo.rule_version = PHOTO_RELEVANCE_RULE_VERSION;
+    photo.input_key = photoInputKey(siteRoot, "site-1", photo.entry_index);
+  }
   const carry = JSON.parse(readFileSync(join(siteRoot, "08-review", "photo-carry.json"), "utf8")) as { carried: CarriedVerdict[]; judge: number[] };
   expect(carry.carried.map((entry) => entry.entry_index)).toEqual([0]);
   expect(carry.judge).toEqual([1, 2]);
