@@ -112,6 +112,22 @@ When `offer_slug` is bound and `src/data/analytics.public.json` already exists i
 
 ### 1. Create Analytics Component
 
+Set the one top value `gtmWaitsForConsent` in Analytics frontmatter from
+`analytics-config.yaml`: true only when `privacy.consent.mode` is
+`simple_banner`, `privacy.consent.default` is `denied`, and
+`privacy.consent.ad_signals` is not true (absent or false). Every other
+config sets it false. That value decides the immediate start and the
+noscript frame in the component below.
+
+At the consent placeholder inside the merged script, insert the
+`analytics/consent-lifecycle` output. That output sends every granted
+update from one grant place (fresh Accept and restore on load both go
+through it). On waiting sites, add `window.loadGtm();` inside that grant
+place, immediately after its granted `gtag('consent', 'update', ...)`
+call, and nowhere else. On sites that do not wait, add no such call: the
+merged script calls `window.loadGtm()` itself right after the inserted
+consent output when the value is false.
+
 Create `src/components/Analytics.astro`:
 
 ```astro
@@ -146,31 +162,45 @@ const { debug = false } = Astro.props;
 import analytics from '../data/analytics.public.json';
 
 const gtmId = analytics.gtm_container_id;
+const gtmSrc = `https://www.googletagmanager.com/gtm.js?id=${gtmId}`;
+// Set from analytics-config.yaml (see the step above this block).
+const gtmWaitsForConsent = false;
 ---
 
 <>
-    {/* Initialize dataLayer BEFORE GTM loads (best practice) */}
-    <script is:inline define:vars={{ debug }}>
+    {/* Initialize dataLayer BEFORE GTM loads (best practice). One merged
+        script: Astro wraps each define:vars script in a function, so the
+        start must be defined here, before the consent insertion and the
+        restore on load run. */}
+    <script is:inline define:vars={{ debug, gtmSrc, gtmWaitsForConsent }}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      window.gtag = gtag;
+
+      // GTM start, runs once: pushes the gtm.js message, then injects the
+      // script. The whole gtm.js?id= address rides in gtmSrc from
+      // frontmatter so the built page carries the literal address.
+      let gtmStarted = false;
+      window.loadGtm = function () {
+        if (gtmStarted) return;
+        gtmStarted = true;
+        window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+        var j = document.createElement('script');
+        j.async = true;
+        j.src = gtmSrc;
+        if (document.head) document.head.appendChild(j);
+        else document.documentElement.appendChild(j);
+        if (debug) {
+          console.log('[Analytics] GTM container loaded:', gtmSrc);
+        }
+      };
 
       // Insert analytics/consent-lifecycle output here before GTM loads.
 
+      if (!gtmWaitsForConsent) window.loadGtm();
+
       if (debug) {
         console.log('[Analytics] dataLayer initialized with configured consent');
-      }
-    </script>
-
-    {/* GTM Script - loads container asynchronously */}
-    <script is:inline define:vars={{ gtmId, debug }}>
-      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer', gtmId);
-
-      if (debug) {
-        console.log('[Analytics] GTM container loaded:', gtmId);
       }
     </script>
 
@@ -245,7 +275,10 @@ const gtmId = analytics.gtm_container_id;
     </script>
 </>
 
-{/* GTM noscript fallback - place at opening of <body> via slot */}
+{/* GTM noscript fallback - place at opening of <body> via slot.
+    Waiting sites carry no noscript frame: a visitor without JavaScript
+    cannot accept, so the iframe would contact Google for nobody. */}
+{!gtmWaitsForConsent ? (
 <slot name="noscript">
   <noscript>
     <iframe
@@ -256,6 +289,7 @@ const gtmId = analytics.gtm_container_id;
     ></iframe>
   </noscript>
 </slot>
+) : null}
 ```
 
 ### 2. Update Layouts
@@ -297,7 +331,9 @@ import Analytics from '../components/Analytics.astro';
 
 **Alternative: Explicit noscript placement**
 
-If you need the noscript iframe at a specific body position, extract it manually:
+If you need the noscript iframe at a specific body position, extract it manually.
+On waiting sites this manual frame is omitted entirely, exactly like the
+`noscript` slot in step 1: a visitor without JavaScript cannot accept.
 
 ```astro
 ---
@@ -328,11 +364,11 @@ const gtmId = analytics.gtm_container_id;
 ```
 
 **Placement Notes:**
-- Analytics component renders ONCE in `<head>` - dataLayer and consent initialize there, then the snippet requests `gtm.js` at parse time
+- Analytics component renders ONCE in `<head>` - dataLayer and consent initialize there. Sites that do not wait then request `gtm.js` at parse time. Waiting sites make no request at parse time: `window.loadGtm()` runs only from the single grant place, right after the granted update (fresh Accept, or restore on load for a returning accepted visitor in either stored form, scope-changed accept included). A second Accept adds no request, because the start runs once.
 - `<slot name="head" />` follows `<Analytics />`, so page head scripts (the `kit/status-lead.js` block) run after the snippet and before DOM Ready
-- The noscript iframe is for users without JavaScript (accessibility/SEO)
+- The noscript iframe is for users without JavaScript (accessibility/SEO) on sites that do not wait. Waiting sites carry no noscript frame in either placement (slot or manual above), because a visitor without JavaScript cannot accept.
 - Never render `<Analytics />` twice - this causes double GTM initialization
-- The `script-execution` verification gate proves the `gtm.js` loader request fires per page load; do not duplicate that check manually
+- The `script-execution` verification gate proves the `gtm.js` loader request fires per page load. On `simple_banner` sites it clicks Accept before it looks for the tag, so the waiting start passes it. Do not duplicate that check manually
 
 ### 3. Document Where the GTM Container Comes From
 
@@ -359,13 +395,14 @@ Files created/modified:
 - [ ] Analytics.astro exists at `src/components/Analytics.astro`
 - [ ] Component imports `src/data/analytics.public.json`
 - [ ] No hardcoded GTM IDs in component
-- [ ] dataLayer and consent initialized BEFORE the snippet's `gtm.js` message
+- [ ] dataLayer and consent initialized BEFORE the snippet's `gtm.js` message; on waiting sites the `gtm.js` message comes only after the granted update
+- [ ] `gtmWaitsForConsent` is set from the config, true only for `simple_banner` with default `denied` and `ad_signals` not true; on waiting sites the single grant place calls `window.loadGtm()` right after its granted update and nowhere else starts GTM
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
-- [ ] The classic async snippet requests `gtm.js` once at parse time; no timer, input listener or DOMContentLoaded start
+- [ ] Sites that do not wait request `gtm.js` once at parse time through `window.loadGtm`; no timer, input listener or DOMContentLoaded start on any site
 - [ ] When `analytics.spa_mode` is true, SPA page view handler uses `astro:page-load` with `{ once: false }`; when false, GTM trigger covers loads plus `pageshow`-persisted restore push
 - [ ] Custom event handlers use event delegation
 - [ ] Every layout that renders `<head>` imports and renders Analytics component in `<head>`, followed by `<slot name="head" />`
-- [ ] GTM noscript fallback at opening of `<body>`
+- [ ] GTM noscript fallback at opening of `<body>` on sites that do not wait; waiting sites carry no noscript frame in either placement
 
 ## HALT Conditions
 
@@ -388,8 +425,11 @@ This implementation uses GTM as the container. GA4 is configured inside GTM, not
 ### Consent Mode v2
 
 Required for EU compliance. `analytics/consent-lifecycle` owns the consent
-contract — defaults, offered scope, banner storage/restore rules, and CMP
-forwarding; this entry only embeds its output before the GTM snippet.
+contract — defaults, offered scope, banner storage/restore rules, CMP
+forwarding, and the single grant place every granted update goes through;
+this entry embeds its output inside the merged script after the
+`window.loadGtm` definition, and on waiting sites adds the start call in
+that grant place.
 
 ### Immediate start
 
@@ -400,6 +440,16 @@ removed, brought most pages to 1.5 to 1.7 s.
 Deferring the GTM start is not allowed: first-tap calls and fast ad bounces are
 lost before a deferred start fires. `lighthouse-floor` guards LCP, and LCP is
 fixed in the page (hero image, fonts), never by delaying GTM.
+
+One exception: waiting sites (`simple_banner`, default `denied`,
+`ad_signals` not true) start GTM only from the grant place, after the
+granted update. Nothing before Accept is reportable there (no ad signals
+are offered, and Google uses the anonymous pings only above 1,000 denied
+events a day), so no recorded call or ad bounce is lost, and a returning
+accepted visitor still loads GTM during page load. This is no timer or
+deferral: the start is tied to the grant itself. Sites with
+`ad_signals: true` or a `granted` default keep the immediate start,
+because calls and ad bounces before any choice are recorded on them.
 
 ### SPA Page View Tracking
 
@@ -418,7 +468,7 @@ GTM Setup: Create a Custom Event trigger for `page_view` and use it to fire your
 Pass `debug={true}` or `debug={import.meta.env.DEV}`:
 - Logs dataLayer pushes to console
 - Does not affect production tracking
-- Use GTM Preview Mode for full debugging
+- Use GTM Preview Mode for full debugging. GTM Preview shows nothing before Accept on a waiting site.
 
 ### Data Layer Best Practice
 

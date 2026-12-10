@@ -69,7 +69,9 @@ Built-in cookie consent banner for basic compliance.
 - Banner shows on first visit
 - User accepts or rejects
 - Choice persists across loads
-- GTM checks consent before firing
+- GTM checks consent before firing. On a site with default `denied` and
+  `ad_signals` not true, GTM does not load at all until consent is granted
+  (Accept or a stored accept), so nothing reaches Google before that.
 
 Storage key, choice shape, and restore rules are owned by
 `.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`.
@@ -102,11 +104,17 @@ owned by
   });
 </script>
 
-<!-- 2. Load GTM -->
+<!-- 2. Load GTM. Waiting sites (simple_banner, default denied,
+     ad_signals not true) do not load here: they load GTM only after
+     the granted update in step 3, from the grant place. -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXX"></script>
 
 <!-- 3. Consent UI updates consent state -->
 ```
+
+Pattern 1 is the immediate-start form. Waiting sites keep its deny-first
+default before any GTM load, but take their GTM load from step 3 (see
+Pattern 2), never from step 2.
 
 ### Pattern 2: Delayed Loading Until Consent
 
