@@ -20,6 +20,10 @@
  * - plan-keywords.ts and cut-ideas.ts rebuild the recorded plan and model candidates from the
  *   records, the saved lists and the recorded DataForSEO answers (a mismatch means the model
  *   recording is stale and must be re-recorded)
+ * - today's cut may be smaller than the recorded candidates: the recorded terms must cover
+ *   today's cut, and the saved candidates and groups stay the replay input to grouping
+ * - plan-keywords.ts refuses a text DataForSEO would reject (KEYWORD_REFUSED) before any write,
+ *   listing every refused text by its record; names it accepts plan normally and unchanged
  * - check-groups.ts and build-phrases.ts run real on the recorded model groups of one
  *   arch-research-keywords run per route (phrases/<case>/)
  * - hand-written edge inputs (several offices on one term, a targeted office merge) run the
@@ -600,9 +604,12 @@ async function replayCase(name: CaseName, answers: string = answersOf(name)): Pr
   expect(readYaml<Plan>(path.join(planned.out, 'plan.yaml')), 'recorded plan is current').toEqual(readYaml<Plan>(recorded(name, 'plan.yaml')));
   const cut = kw('cut-ideas.ts', ['--plan', path.join(planned.out, 'plan.yaml'), '--answers', answersOf(name), '--out', planned.out]);
   expect(cut.status, cut.stderr).toBe(0);
-  expect(readYaml<Candidates>(path.join(planned.out, 'candidates.yaml')), 'recorded model candidates are current').toEqual(
-    readYaml<Candidates>(recorded(name, 'candidates.yaml'))
-  );
+  const recordedCandidates = readYaml<Candidates>(recorded(name, 'candidates.yaml'));
+  const cutTerms = readYaml<Candidates>(path.join(planned.out, 'candidates.yaml')).terms;
+  expect(
+    cutTerms.filter((term: string) => !recordedCandidates.terms.includes(term)),
+    'recorded candidates cover today\'s cut'
+  ).toEqual([]);
   const checked = kw('check-groups.ts', ['--plan', path.join(planned.out, 'plan.yaml'), '--candidates', recorded(name, 'candidates.yaml'), '--groups', recorded(name, 'groups.yaml')]);
   expect(checked.status, checked.stderr).toBe(0);
   return buildPhrases(planned.out, recorded(name, 'candidates.yaml'), recorded(name, 'groups.yaml'), answers);
