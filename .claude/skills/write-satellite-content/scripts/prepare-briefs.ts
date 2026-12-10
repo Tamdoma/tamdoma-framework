@@ -51,6 +51,7 @@ import {
   networkPoolPaths,
   siteRegion,
   siteRegionNames,
+  slugify,
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 import {
@@ -111,10 +112,6 @@ function atomicWrite(file: string, content: string): void {
   const tmp = file + '.' + process.pid + '.tmp';
   writeFileSync(tmp, content);
   renameSync(tmp, file);
-}
-
-function slugify(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
 }
 
 // requirements_fingerprint canonical JSON: objects serialize with sorted keys
