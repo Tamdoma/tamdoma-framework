@@ -25,3 +25,13 @@ assigns no anchors.
 
 `anchor_summary` in each 0.2.0 link plan sums to 1: the single link the site
 received. An update run keeps the recorded summary with the recorded plan.
+
+## Anchor Words
+
+Assignment decides the type; the fit file decides the words. A fresh plan
+writes the judged `client_links` words from `dilutor-eligibility.json`
+verbatim for every off-rank `branded`/`partial_match` site and refuses
+(`MISSING_REQUIRED_INPUT` naming `client_anchor_text`) when they are absent.
+Rank sites keep the client's name, naked sites keep the bare host, and
+exact_match keeps the page title. An update run keeps each site's recorded
+words with its recorded link plan.
