@@ -719,12 +719,31 @@ const EXPR_SUMMARY_CENTER = `JSON.stringify((() => {
   return { x: Math.round(Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1)), y: Math.round(Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1)) };
 })())`;
 
+// header-in-view D7/D8: when the pinned header visibly holds a menu item
+// contained in it or a visible closed-menu summary contained in it, those
+// held elements decide pinned_visible (any part on screen counts); a pinned
+// header holding no menu falls back to its own box, as before. Items come
+// from JS_HEADER_LISTS (document-wide), so containment in the pinned header
+// is what excludes a nav outside it.
 const EXPR_SCROLLED_STATE = `JSON.stringify((() => {
   ${JS_PINNED_COVER}
+  ${JS_HEADER_LISTS}
   const pr = pinned ? pinned.getBoundingClientRect() : null;
+  const onScreen = (el) => {
+    if (!el.checkVisibility({ checkVisibilityCSS: true })) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+  };
+  const held = pinned ? [
+    ...listItems.map((e) => e.item).filter((el) => pinned.contains(el)),
+    ...[...document.querySelectorAll('details.site-menu > summary')].filter((el) => pinned.contains(el) && !el.closest('details.site-menu')?.open && el.checkVisibility({ checkVisibilityCSS: true })),
+  ] : [];
+  const pinnedVisible = held.length > 0
+    ? held.some(onScreen)
+    : !!pr && pr.bottom > 0 && pr.top < window.innerHeight && pr.width > 0;
   return {
     scroll_y: window.scrollY,
-    pinned_visible: !!pr && pr.bottom > 0 && pr.top < window.innerHeight && pr.width > 0,
+    pinned_visible: pinnedVisible,
   };
 })())`;
 
@@ -768,7 +787,10 @@ const EXPR_FIRST_VISIBLE_H2_ID = `JSON.stringify((() => {
 // measured control whose label takes >1 line (label-lines). overflow_px
 // compares link extents against both navBound and viewport edges, navBound
 // resolved ul.closest('nav.site-nav') ?? ul.closest('.container') ?? (pooled
-// ? ul : (headerRoot ?? ul)).
+// ? ul : (headerRoot ?? ul)), and also against the viewport top and bottom
+// with 1px of slack on those two edges only (header-in-view D5), so a menu
+// off the first screen counts; a visible menu summary contributes the same
+// vertical edges plus exact horizontal viewport edges (D6).
 const EXPR_HEADER_FIT = `JSON.stringify((() => {
   const headerRoot = ${JS_CHROME_ROOT};
   const pooled = headerRoot !== null && headerRoot.matches('.site-topbar, .site-header');
@@ -795,7 +817,11 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
     const r = a.getBoundingClientRect();
     const i = rowFor(r.top);
     rowCounts[i] = (rowCounts[i] ?? 0) + 1;
-    overflow = Math.max(overflow, boundLeft - r.left, r.right - boundRight);
+    overflow = Math.max(overflow, boundLeft - r.left, r.right - boundRight, -r.top - 1, r.bottom - window.innerHeight - 1);
+  }
+  if (summary !== null && toggleVisible) {
+    const sr = summary.getBoundingClientRect();
+    overflow = Math.max(overflow, -sr.left, sr.right - window.innerWidth, -sr.top - 1, sr.bottom - window.innerHeight - 1);
   }
   const rows = rowReps.length;
   const wrapped = rows > 1 && rowCounts.some((c) => c >= 2);

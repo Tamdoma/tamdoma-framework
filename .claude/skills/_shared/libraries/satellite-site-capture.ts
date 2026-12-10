@@ -209,16 +209,19 @@ export const readSitemap = async (
   });
 };
 
-// Longest page = most post-frontmatter markdown bytes among sitemap pages
-// (site-nav D7). Reads 04-content/pages like site-dist.collectSources; a
-// sitemap route without a page file cannot happen on a built site, so a
-// missing directory just means no longest page and the extra captures skip.
+// Markdown-byte ranking shared by the review's longest-page pick and the
+// save check's anchor walk (header-in-view D1): pages ranked by most
+// post-frontmatter markdown bytes, ties in sorted-filename order so the
+// first entry is the page longestSitemapPage has always picked. Reads
+// 04-content/pages like site-dist.collectSources; a sitemap route without a
+// page file cannot happen on a built site, so a missing directory ranks
+// nothing and the extra captures / anchor measure skip.
 const FM_SPLIT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 
-const longestSitemapPage = async (
+export const rankedSitemapPages = async (
   siteRoot: string,
   sitemap: SitemapPage[],
-): Promise<SitemapPage | null> => {
+): Promise<SitemapPage[]> => {
   let names: string[];
   try {
     names = (await readdir(path.join(siteRoot, "04-content", "pages"))).filter(
@@ -226,11 +229,10 @@ const longestSitemapPage = async (
     );
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return null;
+    return [];
   }
   const inSitemap = new Set(sitemap.map((page) => page.url_path));
-  let best: SitemapPage | null = null;
-  let bestBytes = -1;
+  const ranked: Array<{ page: SitemapPage; bytes: number; name: string }> = [];
   for (const name of names.sort()) {
     const match = (await readFile(
       path.join(siteRoot, "04-content", "pages", name),
@@ -241,18 +243,25 @@ const longestSitemapPage = async (
       match[1],
     )?.[1];
     if (urlPath === undefined || !inSitemap.has(urlPath)) continue;
-    const bytes = Buffer.byteLength(match[2]);
-    if (bytes > bestBytes) {
-      best = sitemap.find((page) => page.url_path === urlPath) ?? null;
-      bestBytes = bytes;
-    }
+    const page = sitemap.find((entry) => entry.url_path === urlPath);
+    if (page === undefined) continue;
+    ranked.push({ page, bytes: Buffer.byteLength(match[2]), name });
   }
-  return best;
+  ranked.sort(
+    (a, b) => b.bytes - a.bytes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+  );
+  return ranked.map((entry) => entry.page);
 };
+
+const longestSitemapPage = async (
+  siteRoot: string,
+  sitemap: SitemapPage[],
+): Promise<SitemapPage | null> =>
+  (await rankedSitemapPages(siteRoot, sitemap))[0] ?? null;
 
 // Anchor target = the page's first <h2 id="..."> in emitted dist HTML (U2
 // guarantees h2/h3 ids). No h2 id means no anchor capture for the site.
-const firstHeadingId = async (file: string): Promise<string | null> =>
+export const firstHeadingId = async (file: string): Promise<string | null> =>
   /<h2[^>]*\sid="([^"]+)"/.exec(await readFile(file, "utf8"))?.[1] ?? null;
 
 const stubMeasuredJson = (
