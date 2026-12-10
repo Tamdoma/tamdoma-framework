@@ -476,6 +476,1392 @@
       "route_key": "default",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-1",
+      "page_kind": "service",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-2",
+      "page_kind": "service",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-3",
+      "page_kind": "service",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-4",
+      "page_kind": "service",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-5",
+      "page_kind": "service",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-6",
+      "page_kind": "service",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "clinical-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-1",
+      "page_kind": "service",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-2",
+      "page_kind": "service",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-3",
+      "page_kind": "service",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-4",
+      "page_kind": "service",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-5",
+      "page_kind": "service",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-6",
+      "page_kind": "service",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "editorial-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "editorial",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-1",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-2",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-3",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-4",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-5",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-6",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "local-expert-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-1",
+      "page_kind": "service",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-2",
+      "page_kind": "service",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-3",
+      "page_kind": "service",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-4",
+      "page_kind": "service",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-5",
+      "page_kind": "service",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-6",
+      "page_kind": "service",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "luxury-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "luxury",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-1",
+      "page_kind": "service",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-2",
+      "page_kind": "service",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-3",
+      "page_kind": "service",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-4",
+      "page_kind": "service",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-5",
+      "page_kind": "service",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-6",
+      "page_kind": "service",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "eco-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "eco",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-1",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-2",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-3",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-4",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-5",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-6",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "pragmatic-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-1",
+      "page_kind": "service",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-2",
+      "page_kind": "service",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-3",
+      "page_kind": "service",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-4",
+      "page_kind": "service",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-5",
+      "page_kind": "service",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-6",
+      "page_kind": "service",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "disruptor-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "disruptor",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-1",
+      "page_kind": "service",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-2",
+      "page_kind": "service",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-3",
+      "page_kind": "service",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-4",
+      "page_kind": "service",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-5",
+      "page_kind": "service",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-6",
+      "page_kind": "service",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "master-practitioner-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "master_practitioner",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-1",
+      "page_kind": "service",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-2",
+      "page_kind": "service",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-3",
+      "page_kind": "service",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-4",
+      "page_kind": "service",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-5",
+      "page_kind": "service",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-6",
+      "page_kind": "service",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "patient-teacher-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "patient_teacher",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-1",
+      "page_kind": "service",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-2",
+      "page_kind": "service",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-3",
+      "page_kind": "service",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-4",
+      "page_kind": "service",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-5",
+      "page_kind": "service",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-6",
+      "page_kind": "service",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "field-veteran-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "field_veteran",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-1",
+      "page_kind": "service",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-2",
+      "page_kind": "service",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-3",
+      "page_kind": "service",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-4",
+      "page_kind": "service",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-5",
+      "page_kind": "service",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-6",
+      "page_kind": "service",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-city-1",
+      "page_kind": "service_city",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-city-2",
+      "page_kind": "service_city",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-city-3",
+      "page_kind": "service_city",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-city-4",
+      "page_kind": "service_city",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-city-5",
+      "page_kind": "service_city",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-service-city-6",
+      "page_kind": "service_city",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-blog-post-1",
+      "page_kind": "blog_post",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-blog-post-2",
+      "page_kind": "blog_post",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-blog-post-3",
+      "page_kind": "blog_post",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-blog-post-4",
+      "page_kind": "blog_post",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-blog-post-5",
+      "page_kind": "blog_post",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "methodical-diagnostician-blog-post-6",
+      "page_kind": "blog_post",
+      "route_key": "methodical_diagnostician",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
     }
   ],
   "qa_questions": [

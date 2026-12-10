@@ -1,5 +1,5 @@
 {
-  "_note": "Normalized sha256 of every file under the artifact root after one fitted network-plan run on fixture-network-2026-q1 (pilot-trials snapshot, real research pools, dilutor-eligibility.json + topic-facts.json seeded via writeAllEligible). Re-recorded on the renderer-package-cutover branch after the chrome-plan output was retired and upstream edits landed: 03-ia/chrome-plan.json left the file set and link-plan anchor draws shifted. The artifact/control root path is normalized to ROOT before hashing because persona-log.json embeds absolute paths; ledger.json is excluded because its output_hash digests the unnormalized root and its own test asserts the completed entry instead. Capture: stage snapshot, seed eligibility, runPlan, sha256 each artifact file. Re-recorded on the contact-form-profiles leaf after the draw keyed on field_profile: the catalog doubled to 16 profiles, so site-1/2/3 drawn contact_pairs moved (split_message:two-column, detailed:stacked, full:two-column); only the contact_pair fields drifted. Re-recorded on the working-title-name leaf: the pilot snapshot is a pre-plan ledger whose four working_titles pass the persona name rule, so each site now plans under its working_title; only the files carrying the business name moved. Re-recorded on the network-about-titles leaf: the stage seeds pools/about-titles.json from the committed pilot-trials research file before the plan, so that file joined the set; no other key moved. Re-recorded on the contact-forms-take-a-message leaf: the contact draw takes only profiles with a message field, so every site's contact_pair moved (site-1 standard:two-column, site-2 compact:stacked, site-3 split_message:two-column, site-4 phone_first:stacked); only the four 03-ia/sitemap.json files moved, and no other key. Re-recorded on the research-sourced-facts leaf after the pilot-trials snapshot re-record: the four sitemaps and personas are byte-identical; the moved keys are the research session's capture files, its re-frozen 00-network inputs (about-titles-research, fit/facts inputs and judgments, providers) and the absent contact slug pool the current build no longer writes. Re-recorded on identity-text-truth: only the four 01-persona/persona.json hashes changed to reflect the required editorial identity text rewrite; ids, draws and all other artifacts remain unchanged.",
+  "_note": "Normalized sha256 of every file under the artifact root after one fitted network-plan run on fixture-network-2026-q1 (pilot-trials snapshot, real research pools, dilutor-eligibility.json + topic-facts.json seeded via writeAllEligible). Re-recorded on the renderer-package-cutover branch after the chrome-plan output was retired and upstream edits landed: 03-ia/chrome-plan.json left the file set and link-plan anchor draws shifted. The artifact/control root path is normalized to ROOT before hashing because persona-log.json embeds absolute paths; ledger.json is excluded because its output_hash digests the unnormalized root and its own test asserts the completed entry instead. Capture: stage snapshot, seed eligibility, runPlan, sha256 each artifact file. Re-recorded on the contact-form-profiles leaf after the draw keyed on field_profile: the catalog doubled to 16 profiles, so site-1/2/3 drawn contact_pairs moved (split_message:two-column, detailed:stacked, full:two-column); only the contact_pair fields drifted. Re-recorded on the working-title-name leaf: the pilot snapshot is a pre-plan ledger whose four working_titles pass the persona name rule, so each site now plans under its working_title; only the files carrying the business name moved. Re-recorded on the network-about-titles leaf: the stage seeds pools/about-titles.json from the committed pilot-trials research file before the plan, so that file joined the set; no other key moved. Re-recorded on the contact-forms-take-a-message leaf: the contact draw takes only profiles with a message field, so every site's contact_pair moved (site-1 standard:two-column, site-2 compact:stacked, site-3 split_message:two-column, site-4 phone_first:stacked); only the four 03-ia/sitemap.json files moved, and no other key. Re-recorded on the research-sourced-facts leaf after the pilot-trials snapshot re-record: the four sitemaps and personas are byte-identical; the moved keys are the research session's capture files, its re-frozen 00-network inputs (about-titles-research, fit/facts inputs and judgments, providers) and the absent contact slug pool the current build no longer writes. Re-recorded on identity-text-truth: only the four 01-persona/persona.json hashes changed to reflect the required editorial identity text rewrite; ids, draws and all other artifacts remain unchanged. Re-recorded for client-link-texts: dilutor-eligibility.json gained client_links and the three listed sites' link plans carry the seeded words instead of script-chosen defaults. Re-recorded for the client-link-texts merge-exit F2 refresh: the staged snapshot fit-input.json and fit-judgments.json carry the chosen client_links.",
   "hashes": {
     "00-network/about-titles-research.json": "249a28d1961dc1213faa296407fdf58c2c576cf4733a78e82db2f4ecfb834541",
     "00-network/captures/021421db630577edef23c26f78284e13c4d6f7d6960076f8d7bc95051b0c1cff.json": "93da7c35e33e4789486803c4bcfcba189b9554fe87e10a18906848f81e743da3",
@@ -92,10 +92,10 @@
     "00-network/captures/f8166b0a956158a1ac1d97643c42ae5d04ecc0111c35303688ecff76172efaac.json": "aadcc9bd03f3bc98167d0d785a2ef458049c8cbc3c25f36b931d4a50692268b2",
     "00-network/captures/fcd1c784720b5584da03c8ecc98b2f16218fea52291ab315e071107c2338ad2d.json": "791fe8bd1cb5138be2095546265a9826c4f002de6f82c845184d82078b85abc4",
     "00-network/citations.json": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
-    "00-network/dilutor-eligibility.json": "8baddc0b9e3121c01eb95f8584bc77f83c7b4ce624e2cc85f1babd00d6dc2e8c",
+    "00-network/dilutor-eligibility.json": "dab3160bcd0d270dcf6efa8dad2390f470c49954b9e5bdd909621f6cb8c9063e",
     "00-network/facts-input.json": "c49d74e86eec6f3c1bcf7e23863275abce5fde3e6f650b2f861b7df731eefb47",
-    "00-network/fit-input.json": "6f1288ca7b4b937651d689fe79cc75f06584ce7d54b6cf062da8be588115fe64",
-    "00-network/fit-judgments.json": "ec260cdbed12ff9956706d8bf767e4d3eaf7f3ffc594d70777a4c86f056d69a4",
+    "00-network/fit-input.json": "04286e75fa12e45344c9a91e1f36c1ab56e0421ba02d304305d075e5234f4e4d",
+    "00-network/fit-judgments.json": "22d51de21d6dcc5c9e663f296fde61d90bcef5617e2982811a2885049559d4bf",
     "00-network/persona-seeds.json": "c97af6796be586c87c0d543ba617a22f5f180a809ce62cea85e73cfa5545fd4c",
     "00-network/pool-observations.json": "89c9eb568b09ab498733f0aeb599c8dbfec7d8f20f5520275d398e56ed4f93b1",
     "00-network/pools/about-titles.json": "249a28d1961dc1213faa296407fdf58c2c576cf4733a78e82db2f4ecfb834541",
@@ -206,7 +206,7 @@
     "site-1/02-schema/schema.json": "933fc2b7159a212ec3cba68e7d8442c9ed2a219e112c52b21b7cbabe5d4e7520",
     "site-1/03-ia/sitemap.json": "3eb6df9f5a1447c47a4dd607dae7d2b510cc9c991953723dc888850ff936e7cb",
     "site-1/04-content/dilutors.json": "ae984951f9fb6b93f2bbac3691772e111b3e96f4d6fb961345cf89cd8bbad899",
-    "site-1/04-content/link-plan.json": "c89407915f692228a0124876acd03e8b74397b6268c54bfa59f8f8699282f774",
+    "site-1/04-content/link-plan.json": "408a9f9eac952ab5acd51cdfcf0a3188e076169a5bf44537428301219bfc1193",
     "site-1/06-images/slot-plan.json": "0ecf019ab975d7c0ef85e9b9f9cba9224d4b25b8b2fae53d3a5e027715a96e7c",
     "site-2/01-persona/persona-log.json": "86a03ae1f81c94d93531bd2af064bc65da1d171173bf52fb1ba8a229704f5e74",
     "site-2/01-persona/persona.json": "addf63f678478e57c587ef8d54eb73b70e064e4cb064868d20a6909903e693d8",
@@ -220,14 +220,14 @@
     "site-3/02-schema/schema.json": "06accb16c0a5f823531cd9911dab9a37028d656aac917e57f796c172408cf10d",
     "site-3/03-ia/sitemap.json": "4900ff9eeaf257bbb2b6fd66865adff85344950899b9800a502d1dafc034598c",
     "site-3/04-content/dilutors.json": "e5b9d54c9cb11386724e460e2de7dae270b221178316612487a0f060e696f595",
-    "site-3/04-content/link-plan.json": "b8947a12b7440c6fb16516a82f9653df268115eddbf8eb334cd1b4f1e5e9d848",
+    "site-3/04-content/link-plan.json": "8bae4dc32614a5163caf1ccab19147678ac0be64a9a945b7a90fcb39533a9465",
     "site-3/06-images/slot-plan.json": "6b03ac2acabbe0c555879c463f1019e6dcb901619acf09378ef9707d20a1d39d",
     "site-4/01-persona/persona-log.json": "5dd744644e77ddca64a27aeeeaf9f38a87147ebcab4f7b983b39bbf3d31b1c4c",
     "site-4/01-persona/persona.json": "90ce8cf6ae29bd8c89e6e5babea540744eb68a02d3d9984b28ce7a133ecafc51",
     "site-4/02-schema/schema.json": "82e1e48899eb51987bd37a03dd59f4266aedcc5e3d114347cd5f76f2f97178ed",
     "site-4/03-ia/sitemap.json": "d1e7ca218cef583057fa0f7406eac504fc0e973491a653f5d21a48c07c0e75f6",
     "site-4/04-content/dilutors.json": "13390f1dec8cda69d0636564423f32ca7aeaedf9a85a8087c76f9f47c30dca43",
-    "site-4/04-content/link-plan.json": "8050c3d5440cc67a2af2602bf56677ae383a2056da413e7efa895c7c25385f44",
+    "site-4/04-content/link-plan.json": "6b2daff481d51166391b3ff00fd5e809765cf5efe338a741600784ecc2aa4bc9",
     "site-4/06-images/slot-plan.json": "fcf2371f3996205fac9561d6f6cde43601968a43003ff6faacf5071e77936fa9"
   }
 }

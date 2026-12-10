@@ -33,6 +33,12 @@
         "$ref": "#/$defs/page"
       }
     },
+    "client_links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/client_link"
+      }
+    },
     "recording": {
       "$ref": "#/$defs/recording"
     }
@@ -85,6 +91,29 @@
             "type": "string",
             "format": "uri"
           }
+        }
+      }
+    },
+    "client_link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "anchor_text",
+        "reason"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchor_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

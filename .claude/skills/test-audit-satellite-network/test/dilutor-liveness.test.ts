@@ -234,6 +234,7 @@ const allocateArgs = {
   dilutorRange: { min: 1, max: 1 },
   placement: 'home' as const,
   anchorType: 'branded' as const,
+  clientAnchorText: 'Client',
   homeSlug: 'home',
   now: NOW
 };

@@ -39,6 +39,9 @@ export interface AllocateSiteLinksArgs {
   dilutorRange: { min: number; max: number };
   placement: SitePlacement;
   anchorType: AnchorType;
+  // The fit-chosen words for a branded/partial_match site off rank; required
+  // there, ignored for rank (client name), naked (host) and exact_match.
+  clientAnchorText?: string;
   rankSlug?: string;
   homeSlug?: string;
   now?: string;
@@ -167,12 +170,21 @@ function titleize(host: string): string {
   return host.split('.')[0].split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
 }
 
-// Planned anchor text: branded is the client name, naked is the host, partial is
-// the site niche (the writer rephrases it into evidence), exact is the page title.
-function anchorText(type: AnchorType, page: SitemapPage, sitemap: Sitemap, clientUrl: string, clientName: string): string {
-  if (type === 'branded') return clientName;
+// Anchor text by type: rank branded is the client name, naked is the host,
+// exact is the page title; off-rank branded/partial_match take the planned
+// words the fit file carries (required there, refused in allocateSiteLinks).
+function anchorText(
+  type: AnchorType,
+  page: SitemapPage,
+  sitemap: Sitemap,
+  clientUrl: string,
+  clientName: string,
+  plannedText: string | undefined,
+  placement: SitePlacement
+): string {
+  if (type === 'branded') return placement === 'rank' ? clientName : plannedText as string;
   if (type === 'naked') return hostnameOf(clientUrl);
-  if (type === 'partial_match') return sitemap.niche;
+  if (type === 'partial_match') return plannedText ?? sitemap.niche;
   return page.display_title;
 }
 
@@ -326,6 +338,13 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
   if (args.anchorType === 'branded' && (args.clientName === undefined || args.clientName.length === 0)) {
     refuse('MISSING_REQUIRED_INPUT', { input: 'client_name' });
   }
+  if (
+    (args.anchorType === 'branded' || args.anchorType === 'partial_match')
+    && args.placement !== 'rank'
+    && (args.clientAnchorText === undefined || args.clientAnchorText.trim().length === 0)
+  ) {
+    refuse('MISSING_REQUIRED_INPUT', { input: 'client_anchor_text', site_id: args.siteId });
+  }
   const clientName = args.clientName ?? titleize(hostnameOf(args.clientUrl));
   if (args.placement === 'rank' && args.rankSlug === undefined) {
     refuse('MISSING_REQUIRED_INPUT', { input: 'rank_topn_slug' });
@@ -347,7 +366,7 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
     if (!linked) {
       return { slug: page.slug, page_kind: page.page_kind, cross_links: [] };
     }
-    const text = anchorText(args.anchorType, page, sitemap, args.clientUrl, clientName);
+    const text = anchorText(args.anchorType, page, sitemap, args.clientUrl, clientName, args.clientAnchorText, args.placement);
     const clientLink: ClientLink =
       args.placement === 'footer'
         ? { url: args.clientUrl, anchor_type: args.anchorType, anchor_text: text, position: 'footer' }
@@ -384,6 +403,175 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
     refuse('SCHEMA_INVALID', { artifact: 'link-plan', errors: JSON.stringify(validateLinkPlan.errors ?? []) });
   }
   return { linkPlan, dilutors };
+}
+
+export interface SitePlacementSpec {
+  site_id: string;
+  site_type: Sitemap['site_type'];
+  sitemap: Sitemap;
+  seed: string;
+}
+
+export interface SitePlacementResult {
+  placement: SitePlacement;
+  rankSlug?: string;
+  homeSlug?: string;
+}
+
+function placementHalt(code: string, detail: string): never {
+  throw new Error('HALT: ' + code + ': ' + detail);
+}
+
+// anchor-allocation.md placement: review sites rank; ceil(sites/5) of the
+// non-review ids (first entries of hashOrder by the picker seed) are footer
+// sites; the rest are home. A rank site links only its picked top-N page, a
+// home site only its homepage. Deterministic: a rerun picks the same set.
+export function planSitePlacements(
+  sites: SitePlacementSpec[],
+  pickSeed: string
+): Map<string, SitePlacementResult> {
+  const nonReview = sites.filter((site) => site.site_type !== 'review_or_comparison');
+  const footerCount = Math.ceil(sites.length / 5);
+  if (nonReview.length < footerCount) {
+    placementHalt('INSUFFICIENT_FOOTER_CANDIDATES', 'needed ' + String(footerCount) + ' non-review sites, available ' + String(nonReview.length));
+  }
+  const footerIds = new Set(hashOrder(nonReview.map((site) => site.site_id), '|footer-site', pickSeed).slice(0, footerCount));
+  const placements = new Map<string, SitePlacementResult>();
+  for (const site of sites) {
+    if (site.site_type === 'review_or_comparison') {
+      const topn = site.sitemap.pages.filter((page) => page.page_kind === 'topn_list').map((page) => page.slug);
+      if (topn.length === 0) placementHalt('RANK_TOPN_PAGE_MISSING', site.site_id);
+      placements.set(site.site_id, { placement: 'rank', rankSlug: hashOrder(topn, '|rank-topn', site.seed)[0] });
+      continue;
+    }
+    if (footerIds.has(site.site_id)) {
+      placements.set(site.site_id, { placement: 'footer' });
+      continue;
+    }
+    const home = site.sitemap.pages.find((page) => page.page_kind === 'home');
+    if (home === undefined) placementHalt('HOME_PAGE_MISSING', site.site_id);
+    placements.set(site.site_id, { placement: 'home', homeSlug: home.slug });
+  }
+  return placements;
+}
+
+// anchor-allocation.md anchor mix (fresh plans only): desired counts are
+// largest-remainder shares over the site total. Rank needs branded,
+// partial_match needs home, footer needs branded|naked, ties by hashOrder;
+// any home site beyond the deficit cycles the placeable order like the old
+// allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
+export function assignSiteAnchors(
+  placements: Map<string, SitePlacementResult>,
+  siteIds: string[],
+  distribution: AnchorDistribution,
+  plannedTotal: number,
+  seed: string
+): Map<string, AnchorType> {
+  const desired = largestRemainder(
+    { branded: distribution.branded * plannedTotal, partial_match: distribution.partial_match * plannedTotal, naked: distribution.naked * plannedTotal, exact_match: distribution.exact_match * plannedTotal },
+    plannedTotal
+  );
+  const affectedCapacity = { rank: 0, footer: 0, home: 0 };
+  for (const [siteId, entry] of placements) {
+    if (siteIds.includes(siteId)) affectedCapacity[entry.placement] += 1;
+  }
+  const deficit = (type: AnchorType): number => desired[type];
+  const need = ANCHOR_ORDER.map((type) => [type, deficit(type)] as const)
+    .filter((entry): entry is [AnchorType, number] => entry[1] > 0);
+  const unplaceable = (why: string): never =>
+    placementHalt('ANCHOR_MIX_UNPLACEABLE', JSON.stringify({ needed: Object.fromEntries(need), available: affectedCapacity, reason: why }));
+  if (desired.exact_match > 0) unplaceable('exact_match has no placement');
+  const assignments = new Map<string, AnchorType>();
+  const ranks = siteIds.filter((id) => placements.get(id)!.placement === 'rank');
+  const footers = siteIds.filter((id) => placements.get(id)!.placement === 'footer');
+  const homes = siteIds.filter((id) => placements.get(id)!.placement === 'home');
+  const poolDeficit = deficit('branded') + deficit('naked');
+  const poolLeft = poolDeficit;
+  const partialLeft = deficit('partial_match');
+  const brandedLeft = Math.min(poolLeft, deficit('branded'));
+  const nakedLeft = Math.min(poolLeft - brandedLeft, deficit('naked'));
+  const tokens: AnchorType[] = [
+    ...Array<AnchorType>(brandedLeft).fill('branded'),
+    ...Array<AnchorType>(nakedLeft).fill('naked'),
+    ...Array<AnchorType>(partialLeft).fill('partial_match')
+  ];
+  const brandedTokens = tokens.filter((type) => type === 'branded').length;
+  if (brandedTokens < ranks.length) unplaceable('rank sites need branded; change anchor_distribution');
+  for (const id of hashOrder(ranks, '|anchor-rank', seed)) assignments.set(id, 'branded');
+  const pool = tokens.filter((type) => type === 'branded' || type === 'naked').slice(ranks.length);
+  const partials = tokens.filter((type) => type === 'partial_match').length;
+  if (partials > 0 && homes.length === 0) unplaceable('partial_match needs a home site');
+  const homeQueue = hashOrder(homes, '|anchor-home', seed);
+  const restHomes = homeQueue.slice(partials);
+  for (const id of homeQueue.slice(0, partials)) assignments.set(id, 'partial_match');
+  if (pool.length < footers.length) unplaceable('footer sites need branded or naked; change anchor_distribution');
+  for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
+  const leftovers = pool.slice(footers.length);
+  // Leftover homes past the deficit cycle placeable types only: exact_match
+  // has no placement and must halt (above), never fill.
+  const placeableOrder = ANCHOR_ORDER.filter((type) => type !== 'exact_match');
+  for (const [index, id] of restHomes.entries()) {
+    assignments.set(id, index < leftovers.length ? leftovers[index] : placeableOrder[(index - leftovers.length) % placeableOrder.length]);
+  }
+  return assignments;
+}
+
+export interface PlacementConfigSite {
+  site_id: string;
+  site_type: Sitemap['site_type'];
+}
+
+export interface PlacementDraw {
+  site_id: string;
+  seed?: string;
+  sitemap?: Sitemap;
+}
+
+// The one placement-input builder: config order, site type from the config
+// site, sitemap and seed from its draw. The fit preview and the fresh
+// planner both feed their draws through it so the listed set and the plan
+// cannot drift apart. A site whose draw failed carries no sitemap or seed
+// and is skipped: its own draw failure halts every path that consumes the
+// preview, so the listed set only ever covers drawn sites.
+export function placementInputs(
+  configSites: readonly PlacementConfigSite[],
+  draws: readonly PlacementDraw[]
+): SitePlacementSpec[] {
+  const bySite = new Map(draws.map((draw) => [draw.site_id, draw]));
+  const specs: SitePlacementSpec[] = [];
+  for (const site of configSites) {
+    const draw = bySite.get(site.site_id);
+    if (draw?.sitemap === undefined || draw.seed === undefined) continue;
+    specs.push({ site_id: site.site_id, site_type: site.site_type, sitemap: draw.sitemap, seed: draw.seed });
+  }
+  return specs;
+}
+
+export interface ListedClientLinkSite {
+  site_id: string;
+  anchor_type: 'branded' | 'partial_match';
+  placement: 'footer' | 'home';
+}
+
+// The sites whose client-link words the fit step must choose: off-rank
+// branded/partial_match sites only. Rank keeps the client name and naked
+// keeps the bare host, so neither is listed.
+export function listedClientLinkSites(
+  sites: SitePlacementSpec[],
+  distribution: AnchorDistribution,
+  pickSeed: string
+): ListedClientLinkSite[] {
+  const placements = planSitePlacements(sites, pickSeed);
+  const anchors = assignSiteAnchors(placements, sites.map((site) => site.site_id), distribution, sites.length, pickSeed);
+  const listed: ListedClientLinkSite[] = [];
+  for (const site of sites) {
+    const placement = placements.get(site.site_id)!.placement;
+    const anchor = anchors.get(site.site_id)!;
+    if (placement === 'rank') continue;
+    if (anchor !== 'branded' && anchor !== 'partial_match') continue;
+    listed.push({ site_id: site.site_id, anchor_type: anchor, placement });
+  }
+  return listed;
 }
 
 export interface DilutorSwap {

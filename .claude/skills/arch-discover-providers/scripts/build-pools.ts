@@ -10,11 +10,14 @@ import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { aboutTitleScope, selectFitSites, drawSeedHash, isPlanRecorded, type DrawPreview, type FitPageSource } from '../../_shared/scripts/site-draws';
 import { ABOUT_TITLES_FILENAME, AboutTitlesStop, assertAboutTitlesValid, loadAboutTitles } from '../../../workspaces/seo/satellite-network/lib/about-titles';
 import {
+  clientLinkSitesForPreview,
   configHash,
   eligibleBySlug,
   loadDilutorEligibility,
+  missingClientLinkWords,
   pagesHash,
   staleAxis,
+  type ClientLinkSite,
   type EligibilityFile,
   type ExpectedFit,
   type FitAxis
@@ -902,10 +905,13 @@ type EvidenceVerdict =
   | { kind: 'bound'; file: EligibilityFile }
   | { kind: 'missing' }
   | { kind: 'invalid'; message: string }
-  | { kind: 'stale'; axis: FitAxis };
+  | { kind: 'stale'; axis: FitAxis }
+  | { kind: 'missing_words'; sites: string[] };
 
 // dilutor-fit --check's verdict vocabulary: bound, or why the artifact is not.
-function evidenceVerdict(path: string, expected: ExpectedFit): EvidenceVerdict {
+// Plan source also passes the listed client-link sites: a bound file missing
+// their words is missing_words, never bound.
+function evidenceVerdict(path: string, expected: ExpectedFit, listed?: readonly ClientLinkSite[]): EvidenceVerdict {
   if (!existsSync(path)) return { kind: 'missing' };
   let file: EligibilityFile;
   try {
@@ -915,7 +921,12 @@ function evidenceVerdict(path: string, expected: ExpectedFit): EvidenceVerdict {
     return { kind: 'invalid', message: error.message };
   }
   const axis = staleAxis(file, expected);
-  return axis === null ? { kind: 'bound', file } : { kind: 'stale', axis };
+  if (axis !== null) return { kind: 'stale', axis };
+  if (listed !== undefined) {
+    const sites = missingClientLinkWords(listed, file);
+    if (sites.length > 0) return { kind: 'missing_words', sites };
+  }
+  return { kind: 'bound', file };
 }
 
 type FactsVerdict =
@@ -1056,11 +1067,13 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
     configHash: configHashValue,
     pagesHash: pagesHash(preview.sites),
     citationsSha256: sha256(citationsBytes)
-  });
+  }, args.pages === 'plan' && args.mode === 'check' ? clientLinkSitesForPreview(args.configRaw, preview) : undefined);
   if (verdict.kind !== 'bound' && args.mode === 'check') {
     args.stdout(verdict.kind === 'missing'
       ? 'MISSING dilutor-eligibility.json\n'
-      : verdict.kind === 'invalid' ? `INVALID ${verdict.message}\n` : `STALE ${verdict.axis}\n`);
+      : verdict.kind === 'invalid' ? `INVALID ${verdict.message}\n`
+        : verdict.kind === 'missing_words' ? `MISSING_WORDS ${verdict.sites.join(' ')}\n`
+          : `STALE ${verdict.axis}\n`);
     return 4;
   }
   if (args.mode === 'check') {

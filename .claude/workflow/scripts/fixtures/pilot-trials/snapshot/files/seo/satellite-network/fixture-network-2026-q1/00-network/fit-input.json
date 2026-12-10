@@ -882,6 +882,27 @@
       "url": "https://www.env.nm.gov/septic/liquid-waste-permitting-process/"
     }
   ],
+  "client_link_sites": [
+    {
+      "about": "Family-operated plumbing contractor serving Tucson blocks",
+      "anchor_type": "partial_match",
+      "placement": "home",
+      "site_id": "site-1"
+    },
+    {
+      "about": "Maintenance guide for Albuquerque homeowners",
+      "anchor_type": "branded",
+      "placement": "footer",
+      "site_id": "site-3"
+    },
+    {
+      "about": "Single-expert plumbing question desk",
+      "anchor_type": "branded",
+      "placement": "home",
+      "site_id": "site-4"
+    }
+  ],
+  "client_name": "Cottonwood Plumbing & Drain",
   "pages": [
     {
       "count": 4,

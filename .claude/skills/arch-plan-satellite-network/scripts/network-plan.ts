@@ -64,6 +64,7 @@ import {
   eligibleBySlug,
   loadDilutorEligibility,
   maySiteTakeUrl,
+  missingClientLinkWords,
   pagesHash,
   projectedDilutorTally,
   staleAxis,
@@ -86,13 +87,15 @@ import {
   type Sitemap
 } from './schema-mapper';
 import {
-  ANCHOR_ORDER,
   allocateDilutors,
   allocateEligibleDilutors,
   allocateSiteLinks,
   applyDilutorSwaps,
+  assignSiteAnchors,
   hashOrder,
-  largestRemainder,
+  listedClientLinkSites,
+  placementInputs,
+  planSitePlacements,
   readRecordedDilutorFits,
   type AnchorDistribution,
   type AnchorType,
@@ -101,7 +104,8 @@ import {
   type FrozenCitation,
   type LinkPlanFile,
   type RecordedDilutorFit,
-  type SitePlacement
+  type SitePlacement,
+  type SitePlacementResult
 } from './link-allocator';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
@@ -461,113 +465,6 @@ interface PlanResult {
   // The eligibility binding axis that refuses the run; the preview reports
   // it as the waiting links instead of halting on it.
   fitStaleAxis: string | null;
-}
-
-export interface SitePlacementSpec {
-  site_id: string;
-  site_type: SiteType;
-  sitemap: Sitemap;
-  seed: string;
-}
-
-export interface SitePlacementResult {
-  placement: SitePlacement;
-  rankSlug?: string;
-  homeSlug?: string;
-}
-
-// anchor-allocation.md placement: review sites rank; ceil(sites/5) of the
-// non-review ids (first entries of hashOrder by the picker seed) are footer
-// sites; the rest are home. A rank site links only its picked top-N page, a
-// home site only its homepage. Deterministic: a rerun picks the same set.
-export function planSitePlacements(
-  sites: SitePlacementSpec[],
-  pickSeed: string
-): Map<string, SitePlacementResult> {
-  const nonReview = sites.filter((site) => site.site_type !== 'review_or_comparison');
-  const footerCount = Math.ceil(sites.length / 5);
-  if (nonReview.length < footerCount) {
-    halt('INSUFFICIENT_FOOTER_CANDIDATES', 'needed ' + String(footerCount) + ' non-review sites, available ' + String(nonReview.length));
-  }
-  const footerIds = new Set(hashOrder(nonReview.map((site) => site.site_id), '|footer-site', pickSeed).slice(0, footerCount));
-  const placements = new Map<string, SitePlacementResult>();
-  for (const site of sites) {
-    if (site.site_type === 'review_or_comparison') {
-      const topn = site.sitemap.pages.filter((page) => page.page_kind === 'topn_list').map((page) => page.slug);
-      if (topn.length === 0) halt('RANK_TOPN_PAGE_MISSING', site.site_id);
-      placements.set(site.site_id, { placement: 'rank', rankSlug: hashOrder(topn, '|rank-topn', site.seed)[0] });
-      continue;
-    }
-    if (footerIds.has(site.site_id)) {
-      placements.set(site.site_id, { placement: 'footer' });
-      continue;
-    }
-    const home = site.sitemap.pages.find((page) => page.page_kind === 'home');
-    if (home === undefined) halt('HOME_PAGE_MISSING', site.site_id);
-    placements.set(site.site_id, { placement: 'home', homeSlug: home.slug });
-  }
-  return placements;
-}
-
-// anchor-allocation.md anchor mix (fresh plans only): desired counts are
-// largest-remainder shares over the site total. Rank needs branded,
-// partial_match needs home, footer needs branded|naked, ties by hashOrder;
-// any home site beyond the deficit cycles the placeable order like the old
-// allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
-export function assignSiteAnchors(
-  placements: Map<string, SitePlacementResult>,
-  siteIds: string[],
-  distribution: AnchorDistribution,
-  plannedTotal: number,
-  seed: string
-): Map<string, AnchorType> {
-  const desired = largestRemainder(
-    { branded: distribution.branded * plannedTotal, partial_match: distribution.partial_match * plannedTotal, naked: distribution.naked * plannedTotal, exact_match: distribution.exact_match * plannedTotal },
-    plannedTotal
-  );
-  const affectedCapacity = { rank: 0, footer: 0, home: 0 };
-  for (const [siteId, entry] of placements) {
-    if (siteIds.includes(siteId)) affectedCapacity[entry.placement] += 1;
-  }
-  const deficit = (type: AnchorType): number => desired[type];
-  const need = ANCHOR_ORDER.map((type) => [type, deficit(type)] as const)
-    .filter((entry): entry is [AnchorType, number] => entry[1] > 0);
-  const unplaceable = (why: string): never =>
-    halt('ANCHOR_MIX_UNPLACEABLE', JSON.stringify({ needed: Object.fromEntries(need), available: affectedCapacity, reason: why }));
-  if (desired.exact_match > 0) unplaceable('exact_match has no placement');
-  const assignments = new Map<string, AnchorType>();
-  const ranks = siteIds.filter((id) => placements.get(id)!.placement === 'rank');
-  const footers = siteIds.filter((id) => placements.get(id)!.placement === 'footer');
-  const homes = siteIds.filter((id) => placements.get(id)!.placement === 'home');
-  const poolDeficit = deficit('branded') + deficit('naked');
-  const poolLeft = poolDeficit;
-  const partialLeft = deficit('partial_match');
-  const brandedLeft = Math.min(poolLeft, deficit('branded'));
-  const nakedLeft = Math.min(poolLeft - brandedLeft, deficit('naked'));
-  const tokens: AnchorType[] = [
-    ...Array<AnchorType>(brandedLeft).fill('branded'),
-    ...Array<AnchorType>(nakedLeft).fill('naked'),
-    ...Array<AnchorType>(partialLeft).fill('partial_match')
-  ];
-  const brandedTokens = tokens.filter((type) => type === 'branded').length;
-  if (brandedTokens < ranks.length) unplaceable('rank sites need branded; change anchor_distribution');
-  for (const id of hashOrder(ranks, '|anchor-rank', seed)) assignments.set(id, 'branded');
-  const pool = tokens.filter((type) => type === 'branded' || type === 'naked').slice(ranks.length);
-  const partials = tokens.filter((type) => type === 'partial_match').length;
-  if (partials > 0 && homes.length === 0) unplaceable('partial_match needs a home site');
-  const homeQueue = hashOrder(homes, '|anchor-home', seed);
-  const restHomes = homeQueue.slice(partials);
-  for (const id of homeQueue.slice(0, partials)) assignments.set(id, 'partial_match');
-  if (pool.length < footers.length) unplaceable('footer sites need branded or naked; change anchor_distribution');
-  for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
-  const leftovers = pool.slice(footers.length);
-  // Leftover homes past the deficit cycle placeable types only: exact_match
-  // has no placement and must halt (above), never fill.
-  const placeableOrder = ANCHOR_ORDER.filter((type) => type !== 'exact_match');
-  for (const [index, id] of restHomes.entries()) {
-    assignments.set(id, index < leftovers.length ? leftovers[index] : placeableOrder[(index - leftovers.length) % placeableOrder.length]);
-  }
-  return assignments;
 }
 
 export async function runPlan(cli: PlanCli): Promise<string> {
@@ -1288,6 +1185,7 @@ async function planSites(
   // drawn pages. An update run never reads it: its drawn pages keep the file.
   let fitStaleAxis: string | null = null;
   let eligibility: Map<string, Map<string, string[]>> = new Map();
+  let clientWords = new Map<string, string>();
   if (!updateRun) {
     const fitPath = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
     if (!existsSync(fitPath)) {
@@ -1321,7 +1219,27 @@ async function planSites(
     // A stale preview reports the known draw and defers link allocation
     // until the fit binds those pages.
     fitStaleAxis = axis;
-    if (axis === null) eligibility = eligibilityForSites(fitFile, affected);
+    if (axis === null) {
+      eligibility = eligibilityForSites(fitFile, affected);
+      // The fit file also carries the chosen client-link words for every
+      // off-rank branded/partial_match site; a fresh plan refuses before
+      // allocation when they are missing (redo the fit step to clear it).
+      // An update run never reaches here, so a live network's pre-words fit
+      // file only gates its recorded-source maintenance, never its update.
+      const listed = listedClientLinkSites(
+        placementInputs(
+          config.sites.map((site) => ({ site_id: site.site_id, site_type: site.site_type as Sitemap['site_type'] })),
+          expectedSites
+        ),
+        config.anchor_distribution,
+        config.picker_seed ?? networkId
+      );
+      const missingWords = missingClientLinkWords(listed, fitFile);
+      if (missingWords.length > 0) {
+        halt('PLAN_FIT_MISSING_WORDS', missingWords[0] + ': dilutor-eligibility.json has no client link words for this site; redo the fit step (finalize/dilutor-fit)');
+      }
+      clientWords = new Map((fitFile.client_links ?? []).map((entry) => [entry.site_id, entry.anchor_text]));
+    }
   }
 
   // Fed in config order like the persona blacklist so each site redraws under
@@ -1463,12 +1381,15 @@ async function planSites(
   let placements = new Map<string, SitePlacementResult>();
   let anchorTypes = new Map<string, AnchorType>();
   if (!updateRun) {
-    const placementInputs: SitePlacementSpec[] = affected.map((siteId) => {
-      const state = perSite.get(siteId)!;
-      return { site_id: siteId, site_type: state.site.site_type, sitemap: state.drawnSitemap, seed: state.seed };
-    });
-    placements = planSitePlacements(placementInputs, pickSeed);
-    anchorTypes = assignSiteAnchors(placements, affected, config.anchor_distribution, placementInputs.length, pickSeed);
+    const specs = placementInputs(
+      affected.map((siteId) => ({ site_id: siteId, site_type: perSite.get(siteId)!.site.site_type })),
+      affected.map((siteId) => {
+        const state = perSite.get(siteId)!;
+        return { site_id: siteId, seed: state.seed, sitemap: state.drawnSitemap };
+      })
+    );
+    placements = planSitePlacements(specs, pickSeed);
+    anchorTypes = assignSiteAnchors(placements, affected, config.anchor_distribution, specs.length, pickSeed);
   }
 
   // Pass 2, phase A: schema, links, slots; stage temps; drift-check. Phase B
@@ -1570,6 +1491,7 @@ async function planSites(
           dilutorRange: config.dilutor_count_range,
           placement: placement.placement,
           anchorType: anchorTypes.get(siteId)!,
+          clientAnchorText: clientWords.get(siteId),
           rankSlug: placement.rankSlug,
           homeSlug: placement.homeSlug,
           dilutors: siteDilutors,

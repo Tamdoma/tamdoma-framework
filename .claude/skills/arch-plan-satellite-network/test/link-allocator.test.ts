@@ -141,6 +141,7 @@ function argsFor(siteType: SiteType, overrides: Partial<AllocateSiteLinksArgs> =
     dilutorRange: { min: 2, max: 4 },
     placement: 'home',
     anchorType: 'partial_match',
+    clientAnchorText: 'Planned Tupelo words',
     homeSlug: 'home',
     now: NOW,
     ...overrides
@@ -206,16 +207,28 @@ describe('placement emission (0.2.0)', () => {
     expect(linked[0].client_link?.body_link_planning?.target_slug).toBe('home');
   });
 
-  test('anchor text: branded is client name, naked is host, partial is the niche (not the page title)', () => {
-    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'partial_match' }));
+  test('anchor text: off-rank branded/partial take planned words, naked is host, rank branded is client name', () => {
+    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'partial_match', clientAnchorText: 'Tucson drain pros at Cottonwood' }));
     const homeEntry = linkPlan.pages.find((entry) => entry.client_link !== undefined)!;
     const homePage = sitemaps.info_or_blog.pages.find((entry) => entry.slug === 'home')!;
     expect(homeEntry.client_link?.anchor_type).toBe('partial_match');
-    expect(homeEntry.client_link?.anchor_text.length).toBeGreaterThan(0);
+    expect(homeEntry.client_link?.anchor_text).toBe('Tucson drain pros at Cottonwood');
     expect(homeEntry.client_link?.anchor_text).not.toBe(homePage.display_title);
     expect(homeEntry.client_link?.anchor_text).not.toBe(CLIENT_NAME);
+    const brandedHome = allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'branded', placement: 'footer', homeSlug: undefined, clientAnchorText: 'Cottonwood in Tucson' }));
+    expect(brandedHome.linkPlan.pages[0].client_link?.anchor_text).toBe('Cottonwood in Tucson');
     const { linkPlan: naked } = allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'naked' }));
     expect(naked.pages.find((entry) => entry.client_link !== undefined)!.client_link?.anchor_text).toBe('cottonwood-plumbing.example');
+  });
+
+  test('missing planned words refuse MISSING_REQUIRED_INPUT for off-rank branded and partial_match', () => {
+    for (const anchorType of ['branded', 'partial_match'] as const) {
+      const error = errorOf(() => allocateSiteLinks(argsFor('info_or_blog', { anchorType, clientAnchorText: undefined })));
+      expect(error.code).toBe('MISSING_REQUIRED_INPUT');
+      expect(error.details).toEqual({ input: 'client_anchor_text', site_id: 'site-3' });
+    }
+    const blank = errorOf(() => allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'partial_match', clientAnchorText: '  ' })));
+    expect(blank.code).toBe('MISSING_REQUIRED_INPUT');
   });
 
   test('exact_match anchor text is the sourced home display_title, not a titleized slug', () => {
@@ -249,9 +262,10 @@ describe('placement emission (0.2.0)', () => {
     const aboutEntry = linkPlan.pages.find((entry) => entry.slug === 'about')!;
     expect(aboutEntry.client_link?.anchor_type).toBe('exact_match');
     expect(aboutEntry.client_link?.anchor_text).toBe(identityTitle);
-    // The other anchor kinds keep their existing text under the same sitemap.
-    const branded = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'branded', placement: 'footer', homeSlug: undefined })).linkPlan;
-    expect(branded.pages.find((entry) => entry.slug === 'about')!.client_link?.anchor_text).toBe(CLIENT_NAME);
+    // The other anchor kinds keep their existing text under the same sitemap:
+    // branded takes the planned words, naked the host.
+    const branded = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'branded', placement: 'footer', homeSlug: undefined, clientAnchorText: 'Cottonwood in Tucson' })).linkPlan;
+    expect(branded.pages.find((entry) => entry.slug === 'about')!.client_link?.anchor_text).toBe('Cottonwood in Tucson');
     const naked = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'naked', placement: 'footer', homeSlug: undefined })).linkPlan;
     expect(naked.pages.find((entry) => entry.slug === 'about')!.client_link?.anchor_text).toBe('cottonwood-plumbing.example');
   });

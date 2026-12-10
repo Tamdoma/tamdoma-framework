@@ -223,7 +223,16 @@ export const execDilutorFit = async (ctx: RunCtx, pages: 'plan' | 'recorded' = '
   const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'), pages);
   const eligible = bound.input.citations.map((citation: { url: string }) => citation.url);
   const file = buildEligibilityFile(
-    { pages: bound.input.pages.map((page: { site_id: string; slug: string }) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
+    {
+      pages: bound.input.pages.map((page: { site_id: string; slug: string }) => ({ site_id: page.site_id, slug: page.slug, eligible })),
+      ...(bound.input.client_link_sites === undefined ? {} : {
+        client_links: bound.input.client_link_sites.map((site: { site_id: string }) => ({
+          site_id: site.site_id,
+          anchor_text: 'Seeded words for ' + site.site_id,
+          reason: 'Seeded fixture client-link words.'
+        }))
+      })
+    },
     bound.input, FROZEN, bound.networkId
   );
   writeJsonFile(eligibilityPath, file);

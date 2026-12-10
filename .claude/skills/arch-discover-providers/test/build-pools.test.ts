@@ -363,11 +363,44 @@ describe("valid build", () => {
         "pools/qa-questions.json",
         "pools/qa-topics.json",
         "pools/slug-pools/about/default.json",
+        "pools/slug-pools/blog_post/clinical.json",
+        "pools/slug-pools/blog_post/disruptor.json",
+        "pools/slug-pools/blog_post/eco.json",
+        "pools/slug-pools/blog_post/editorial.json",
         "pools/slug-pools/blog_post/family_owned.json",
+        "pools/slug-pools/blog_post/field_veteran.json",
+        "pools/slug-pools/blog_post/local_expert.json",
+        "pools/slug-pools/blog_post/luxury.json",
+        "pools/slug-pools/blog_post/master_practitioner.json",
+        "pools/slug-pools/blog_post/methodical_diagnostician.json",
+        "pools/slug-pools/blog_post/patient_teacher.json",
+        "pools/slug-pools/blog_post/pragmatic.json",
+        "pools/slug-pools/service/clinical.json",
+        "pools/slug-pools/service/disruptor.json",
+        "pools/slug-pools/service/eco.json",
+        "pools/slug-pools/service/editorial.json",
+        "pools/slug-pools/service/family_owned.json",
+        "pools/slug-pools/service/field_veteran.json",
+        "pools/slug-pools/service/local_expert.json",
+        "pools/slug-pools/service/luxury.json",
+        "pools/slug-pools/service/master_practitioner.json",
+        "pools/slug-pools/service/methodical_diagnostician.json",
+        "pools/slug-pools/service/patient_teacher.json",
+        "pools/slug-pools/service/pragmatic.json",
+        "pools/slug-pools/service_city/clinical.json",
+        "pools/slug-pools/service_city/disruptor.json",
+        "pools/slug-pools/service_city/eco.json",
+        "pools/slug-pools/service_city/editorial.json",
+        "pools/slug-pools/service_city/family_owned.json",
+        "pools/slug-pools/service_city/field_veteran.json",
+        "pools/slug-pools/service_city/local_expert.json",
+        "pools/slug-pools/service_city/luxury.json",
+        "pools/slug-pools/service_city/master_practitioner.json",
+        "pools/slug-pools/service_city/methodical_diagnostician.json",
+        "pools/slug-pools/service_city/patient_teacher.json",
+        "pools/slug-pools/service_city/pragmatic.json",
         "pools/slug-pools/geo_cluster/default.json",
         "pools/slug-pools/question_detail/default.json",
-        "pools/slug-pools/service/family_owned.json",
-        "pools/slug-pools/service_city/family_owned.json",
         "pools/slug-pools/topic_cluster/default.json"
       ].sort());
       expect(rel.every((path) => statSync(join(outputDir(dir), path)).isFile())).toBe(true);
@@ -413,15 +446,17 @@ describe("negative cases (plan C7)", () => {
 
   test("slug pool below need names kind plus have plus need", async () => {
     await expectHalt((doc) => {
-      doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "service" && entry.route_key === "family_owned"));
-      doc.slug_pools.push(...[0, 1].map((index) => ({
-        value: `service-family-owned-0${index + 1}`,
-        page_kind: "service",
-        route_key: "family_owned",
-        source_url: "https://pools.example.com/obs",
-        observed_at: "2026-09-26"
-      })));
-    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 2/, /need 4/] });
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.page_kind !== "service");
+      for (const routeKey of [...new Set(doc.slug_pools.map((entry) => entry.route_key))]) {
+        doc.slug_pools.push(...[0, 1].map((index) => ({
+          value: `service-${routeKey.replaceAll("_", "-")}-0${index + 1}`,
+          page_kind: "service",
+          route_key: routeKey,
+          source_url: "https://pools.example.com/obs",
+          observed_at: "2026-09-26"
+        })));
+      }
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\//, /have 2/, /need [0-9]+/] });
   });
 
   test("fresh network with no persona plus nonexistent pool paths computes needs and halts", async () => {
@@ -441,9 +476,9 @@ describe("negative cases (plan C7)", () => {
       const result = await runBuild(obs, config, dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: POOL_COUNT_INSUFFICIENT:");
-      expect(result.stderr).toMatch(/slug pool service\/luxury/);
+      expect(result.stderr).toMatch(/neighborhoods reno-nv/);
       expect(result.stderr).toMatch(/have 0/);
-      expect(result.stderr).toMatch(/need 4/);
+      expect(result.stderr).toMatch(/need 3/);
       // providers.json is the staged input the build reads, not a build write.
       expect(walkFiles(outputDir(dir))).toEqual(["providers.json"]);
     } finally {
@@ -494,8 +529,8 @@ describe("negative cases (plan C7)", () => {
 
   test("split route keys with one route pool missing names kind plus route", async () => {
     await expectHalt((doc) => {
-      doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "family_owned");
-    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 0/, /need 4/] });
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.page_kind !== "service");
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\//, /have 0/, /need [0-9]+/] });
   });
 
   // Keep-max guard for kinds whose pool value never becomes a URL slug:

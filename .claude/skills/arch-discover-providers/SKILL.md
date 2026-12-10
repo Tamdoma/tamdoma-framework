@@ -162,7 +162,7 @@ Write the artifacts under `output_path`:
 - `citations.json`: frozen citations with per-item sources.
 - `about-titles-research.json` and `pools/about-titles.json`: one About title per fresh-drawing site written by `discovery/about-titles`, and the frozen titles, which carry over byte-identical.
 - `topic-ownership-judgments.json` and `pools/topic-ownership.json`: the per-site topic ownership judged by `discovery/topic-ownership` and its normalized frozen copy, bound to the config and the three topic stock files.
-- `dilutor-eligibility.json`: `schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`), one `pages` entry per planned page with its judged `eligible` URLs, and the optional `recording` block.
+- `dilutor-eligibility.json`: `schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`), one `pages` entry per planned page with its judged `eligible` URLs, the optional `client_links` entries (`site_id`, `anchor_text`, `reason`) the fit step chose for every listed off-rank branded/partial_match site (plan source only; absent on a file frozen before the words existed), and the optional `recording` block.
 - `captures/`: one `<sha256(url)>.json` record per fetched source, carrying the normalized text, its digest, status, chars and usable flag — usable means a 2xx status with non-empty text.
 - `topic-facts.json`: `_schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`, `captures_sha256`), one `pages` entry per drawn topic page with its judged `facts`, and the optional `recording` block.
 
@@ -187,7 +187,7 @@ Before completing, verify:
 - `slug_pools` entries carry `page_kind` plus `route_key` taken from build script error output, never from running plan code.
 - One WebSearch session covered providers plus pools plus citations — pools and citations only on the pools-only route; no file, path, or script imported an Anthropic SDK or API adapter.
 - After a build, `pools/` plus `citations.json` exist under `output_path`.
-- `dilutor-fit.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE` or `INVALID` verdict, from `dilutor-fit.ts --check` or from the `build-pools.ts --check` exit 4 that carries the same verdicts, resumed at `finalize/dilutor-fit` and never passed as fitted.
+- `dilutor-fit.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE`, `MISSING_WORDS` or `INVALID` verdict, from `dilutor-fit.ts --check` or from the `build-pools.ts --check` exit 4 that carries the same verdicts, resumed at `finalize/dilutor-fit` and never passed as fitted.
 - Every `dilutor-eligibility.json` page carries its judged eligible subset from `fit-input.json`; no judgment covered a page outside the preview or a URL outside `citations.json`.
 - `topic-facts.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE` or `INVALID` facts verdict, from `topic-facts.ts --check` or from the `build-pools.ts --check` exit 4 that carries it, resumed at `finalize/topic-facts` and never passed as covered.
 - Every `topic-facts.json` page is a drawn topic page carrying only verbatim excerpts from usable captures; no fact came from a source outside its capture record.

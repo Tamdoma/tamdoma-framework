@@ -66,11 +66,6 @@
       "minLength": 1,
       "x-script-stamped": true
     },
-    "client_anchor_text": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Replacement anchor text when rephrasing a partial_match client link."
-    },
     "refusals": {
       "type": "array",
       "items": { "$ref": "#/$defs/refusal" },

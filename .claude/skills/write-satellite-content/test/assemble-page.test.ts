@@ -2159,8 +2159,8 @@ describe('internal links must be sitemap routes exactly', () => {
 });
 
 // render-evidence-contract criterion 3: the committed hash command prints the
-// hash assembly accepts in both modes — draft (client link re-injected,
-// client_anchor_text honored) and swap repair (published body hashed as is).
+// hash assembly accepts in both modes — draft (client link re-injected with
+// its planned words) and swap repair (published body hashed as is).
 // Acceptance is the real assembly run: the draft written with the command's
 // printed hash passes the hash gate assemble() enforces.
 describe('hash-final-body command prints the hash assembly accepts', () => {
@@ -2190,23 +2190,36 @@ describe('hash-final-body command prints the hash assembly accepts', () => {
     });
   }
 
-  test('draft mode: a rephrased partial_match anchor honors client_anchor_text and assembly accepts', async () => {
+  test('draft mode: a partial_match page emits its planned anchor verbatim with no draft field', async () => {
     const fx = makeSite();
-    const PHRASED = 'this Tucson plumbing crew';
     const brief = baseBrief({ client_link: { ...CLIENT, anchor_type: 'partial_match', position: 'body' }, dilutors: [] });
     writeJson(fx.briefPath, brief);
     const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
     write(fx.bodyPath, body);
-    writeJson(fx.evidencePath, { client_anchor_text: PHRASED });
+    writeJson(fx.evidencePath, {});
     const printed = hashRun(fx);
-    expect(printed.final_body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
-    expect(printed.final_body).not.toContain(CLIENT.anchor_text);
-    draftWithHash(fx, printed.final_body, printed.hash, { client_anchor_text: PHRASED });
+    expect(printed.final_body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+    draftWithHash(fx, printed.final_body, printed.hash);
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + printed.hash);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
-    expect(page.body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
+    expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+  });
+
+  test('draft mode: a draft carrying client_anchor_text is refused EVIDENCE_SCHEMA_INVALID naming the field', async () => {
+    const fx = makeSite();
+    const brief = baseBrief({ client_link: { ...CLIENT, anchor_type: 'partial_match', position: 'body' }, dilutors: [] });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
+    write(fx.bodyPath, body);
+    writeJson(fx.evidencePath, { client_anchor_text: 'writer rewrite' });
+    const printed = hashRun(fx);
+    draftWithHash(fx, printed.final_body, printed.hash, { client_anchor_text: 'writer rewrite' });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout + res.stderr).toContain('EVIDENCE_SCHEMA_INVALID');
+    expect(res.stdout + res.stderr).toContain('client_anchor_text');
   });
 
   test('draft mode: a refusal recorded before hashing omits the body link', async () => {

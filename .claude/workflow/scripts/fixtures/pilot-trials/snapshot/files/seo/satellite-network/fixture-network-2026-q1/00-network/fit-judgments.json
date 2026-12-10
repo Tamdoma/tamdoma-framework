@@ -859,5 +859,22 @@
         "https://www.abcwua.org/your-drinking-water/"
       ]
     }
+  ],
+  "client_links": [
+    {
+      "site_id": "site-1",
+      "anchor_text": "family-run Tucson plumbers",
+      "reason": "Partial-match home link: mirrors the site's family-operated Tucson contractor angle, and avoids repeating the client name the branded sites carry."
+    },
+    {
+      "site_id": "site-3",
+      "anchor_text": "Cottonwood Plumbing & Drain (Tucson)",
+      "reason": "Branded footer link: carries the exact client name with its Tucson base for Albuquerque maintenance-guide readers."
+    },
+    {
+      "site_id": "site-4",
+      "anchor_text": "the Cottonwood Plumbing & Drain team",
+      "reason": "Branded home link: the exact client name in team phrasing fits the single-expert question-desk homepage body."
+    }
   ]
 }

@@ -22,7 +22,6 @@ const {
   DRIFT_HALT_CODES,
   loadProvidersDossier,
   detectDrift,
-  effectiveClientAnchor,
   extractPageSubjectEntities,
   injectClientLink,
   nextFailedContentDir,
@@ -159,14 +158,6 @@ test("client links use sentinel-or-refuse contract", () => {
   const refused = injectClientLink("Helpful paragraph without host.", page);
   assert.equal(refused.refusal.reason, "no_natural_host");
   assert.throws(() => injectClientLink(`${BODY_LINK_SENTINEL} and ${BODY_LINK_SENTINEL}`, page), /MULTIPLE_BODY_LINK_HOSTS_EMITTED/);
-});
-
-test("effectiveClientAnchor returns phrased draft text only for partial_match", () => {
-  const partial = { url: "https://client.example", anchor_type: "partial_match", anchor_text: "planned anchor", position: "body" as const };
-  const branded = { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" as const };
-  assert.equal(effectiveClientAnchor(partial, "phrased anchor text"), "phrased anchor text");
-  assert.equal(effectiveClientAnchor(partial), "planned anchor");
-  assert.equal(effectiveClientAnchor(branded, "phrased anchor text"), "Client");
 });
 
 test("dilutor ledger collision halts the dry run", () => {

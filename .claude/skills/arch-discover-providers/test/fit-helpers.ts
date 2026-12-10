@@ -14,6 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   buildEligibilityFile,
+  type ClientLinkWord,
   type FitInput,
   type FitJudgments
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
@@ -70,6 +71,18 @@ async function writeSeededFacts(configPath: string, outputDir: string, ledgerPat
   );
 }
 
+// Deterministic fixture words for every listed site (plan source only); a
+// recorded source lists none and seeds none.
+function seededClientLinks(input: FitInput): ClientLinkWord[] | undefined {
+  return input.client_link_sites === undefined
+    ? undefined
+    : input.client_link_sites.map((site) => ({
+        site_id: site.site_id,
+        anchor_text: 'Seeded words for ' + site.site_id,
+        reason: 'Seeded fixture client-link words.'
+      }));
+}
+
 // The four-argument form (no judgments) seeds every drawn page eligible for
 // the full citation pool; the five-argument form freezes the given judgments.
 // writeEligibilityOnly writes only dilutor-eligibility.json — the
@@ -84,9 +97,15 @@ export async function writeEligibilityOnly(
   pages: FitPageSource = 'plan'
 ): Promise<void> {
   const bound = await boundFitInput(configPath, outputDir, ledgerPath, pages);
+  const seeded = seededClientLinks(bound.input);
   const judgments: FitJudgments = typeof judgmentsOrNow === 'string'
-    ? { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: bound.input.citations.map((citation) => citation.url) })) }
-    : judgmentsOrNow;
+    ? {
+        pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: bound.input.citations.map((citation) => citation.url) })),
+        ...(seeded === undefined ? {} : { client_links: seeded })
+      }
+    : judgmentsOrNow.client_links === undefined && seeded !== undefined
+      ? { ...judgmentsOrNow, client_links: seeded }
+      : judgmentsOrNow;
   const now = typeof judgmentsOrNow === 'string' ? judgmentsOrNow : (nowArg ?? '');
   writeJsonFile(join(outputDir, ELIGIBILITY_FILENAME), buildEligibilityFile(judgments, bound.input, now, bound.networkId));
 }

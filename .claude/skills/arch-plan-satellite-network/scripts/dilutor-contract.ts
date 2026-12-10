@@ -14,8 +14,15 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { loadJsonArtifact, parseWithSchema } from '../../_shared/libraries/artifact-contract';
-import type { DrawPreview, SiteDrawResult } from '../../_shared/scripts/site-draws';
-import type { FrozenCitation, DilutorsFile } from './link-allocator';
+import type { DrawPreview, FitPageSource, SiteDrawResult } from '../../_shared/scripts/site-draws';
+import {
+  listedClientLinkSites,
+  placementInputs,
+  type AnchorDistribution,
+  type FrozenCitation,
+  type DilutorsFile,
+  type ListedClientLinkSite
+} from './link-allocator';
 import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 
 export interface FitBinding {
@@ -33,10 +40,27 @@ export interface FitPage {
   count: number;
 }
 
+export interface ClientLinkSite {
+  site_id: string;
+  about: string;
+  anchor_type: 'branded' | 'partial_match';
+  placement: 'footer' | 'home';
+}
+
+export interface ClientLinkWord {
+  site_id: string;
+  anchor_text: string;
+  reason: string;
+}
+
 export interface FitInput {
   binding: FitBinding;
   pages: FitPage[];
   citations: FrozenCitation[];
+  // Plan source only: the client name once, and every site whose link words
+  // the fit step must choose. A recorded preview carries neither.
+  client_name?: string;
+  client_link_sites?: ClientLinkSite[];
 }
 
 export interface EligibilityPage {
@@ -57,6 +81,9 @@ export interface EligibilityFile {
   generated_at: string;
   binding: FitBinding;
   pages: EligibilityPage[];
+  // Optional so a file frozen before client-link words existed still loads
+  // on the recorded/live paths; a fresh plan requires it (see planSites).
+  client_links?: ClientLinkWord[];
   recording?: FitRecording;
 }
 
@@ -64,6 +91,7 @@ export interface EligibilityFile {
 // previewed page, each listing the citation URLs judged eligible for it.
 export interface FitJudgments {
   pages: EligibilityPage[];
+  client_links?: ClientLinkWord[];
 }
 
 export interface ExpectedFit {
@@ -178,14 +206,79 @@ function dilutorCount(site: SiteDrawResult, slug: string): number {
   return count;
 }
 
+interface FitConfigSite {
+  site_id: string;
+  site_type: string;
+  persona_angle?: string;
+}
+
+interface FitConfigRaw {
+  network_id?: string;
+  picker_seed?: string;
+  client?: { name?: string };
+  anchor_distribution?: AnchorDistribution;
+  sites?: FitConfigSite[];
+}
+
+// The listed set for a plan-source preview, computed by the allocator's one
+// placement/anchor calculation over the drawn sites: off-rank
+// branded/partial_match sites, each with its config `persona_angle` as the
+// about line. The fresh planner recomputes the same set from its draws.
+export function clientLinkSitesForPreview(configRaw: unknown, preview: DrawPreview): ClientLinkSite[] {
+  const config = configRaw as FitConfigRaw;
+  if (config.anchor_distribution === undefined) {
+    throw new Error('HALT: DILUTOR_FIT_INVALID: missing anchor_distribution');
+  }
+  const configSites = config.sites ?? [];
+  const inputs = placementInputs(
+    configSites.map((site) => ({ site_id: site.site_id, site_type: site.site_type as never })),
+    preview.sites
+  );
+  const aboutBySite = new Map(configSites.map((site) => [site.site_id, site.persona_angle]));
+  let listedSites: ListedClientLinkSite[];
+  try {
+    listedSites = listedClientLinkSites(inputs, config.anchor_distribution, config.picker_seed ?? config.network_id ?? '');
+  } catch (error) {
+    // An unplaceable mix has no assignment to list from; the fresh planner's
+    // own placement step halts ANCHOR_MIX_UNPLACEABLE for it. The preview
+    // lists nothing rather than inventing a second halt here.
+    if ((error as Error).message.startsWith('HALT: ANCHOR_MIX_UNPLACEABLE')) return [];
+    throw error;
+  }
+  return listedSites.map((site) => {
+    const about = aboutBySite.get(site.site_id);
+    if (about === undefined || about.trim().length === 0) {
+      throw new Error('HALT: DILUTOR_FIT_INVALID: ' + site.site_id + ': missing persona_angle');
+    }
+    return { ...site, about };
+  });
+}
+
+// Listed sites whose frozen words are absent or blank (words or reason).
+export function missingClientLinkWords(
+  listed: readonly { site_id: string }[],
+  file: EligibilityFile
+): string[] {
+  const words = new Map((file.client_links ?? []).map((entry) => [entry.site_id, entry]));
+  return listed
+    .filter((site) => {
+      const entry = words.get(site.site_id);
+      return entry === undefined || entry.anchor_text.trim().length === 0 || entry.reason.trim().length === 0;
+    })
+    .map((site) => site.site_id);
+}
+
 // The binding plus every page the fit judges (drawn pages then appended pages,
-// per site in config order) and every frozen citation.
+// per site in config order) and every frozen citation. Plan source also lists
+// the client-link words to choose; recorded source carries no list.
 export function fitInput(
   configRaw: unknown,
   preview: DrawPreview,
   citations: FrozenCitation[],
-  citationsBytes: Buffer
+  citationsBytes: Buffer,
+  pages: FitPageSource = 'plan'
 ): FitInput {
+  const clientName = (configRaw as FitConfigRaw).client?.name;
   return {
     binding: {
       config_sha256: configHash(configRaw),
@@ -201,7 +294,13 @@ export function fitInput(
         ...(page.subject === undefined ? {} : { subject: page.subject }),
         count: dilutorCount(site, page.slug)
       }))),
-    citations: citations.map((citation) => ({ url: citation.url, title: citation.title }))
+    citations: citations.map((citation) => ({ url: citation.url, title: citation.title })),
+    ...(pages === 'plan'
+      ? {
+          ...(clientName === undefined ? {} : { client_name: clientName }),
+          client_link_sites: clientLinkSitesForPreview(configRaw, preview)
+        }
+      : {})
   };
 }
 
@@ -263,6 +362,36 @@ function assertJudgmentsUsable(judgments: FitJudgments, input: FitInput): void {
   }
 }
 
+// Plan source only (the input carries the listed set): every listed site
+// needs judged words and a reason, and no other site may carry words.
+// Whitespace-only counts as missing. The words themselves are the model's
+// choice; nothing here compares them with each other or the client name.
+function assertClientLinksUsable(judgments: FitJudgments, input: FitInput): void {
+  const listed = input.client_link_sites;
+  if (listed === undefined) return;
+  const listedIds = new Set(listed.map((site) => site.site_id));
+  const judged = new Set<string>();
+  for (const entry of judgments.client_links ?? []) {
+    if (!listedIds.has(entry.site_id)) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + entry.site_id + ' is not a listed client-link site');
+    }
+    if (judged.has(entry.site_id)) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + entry.site_id + ' has client-link words judged more than once');
+    }
+    if (entry.anchor_text.trim().length === 0) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + entry.site_id + ' has no client link words');
+    }
+    if (entry.reason.trim().length === 0) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + entry.site_id + ' has no reason for its client link words');
+    }
+    judged.add(entry.site_id);
+  }
+  const missing = listed.find((site) => !judged.has(site.site_id));
+  if (missing !== undefined) {
+    throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + missing.site_id + ' has no client link words');
+  }
+}
+
 // Exact page coverage and every eligible URL inside the frozen citations, then
 // the schema. A page may carry fewer eligible URLs than its drawn count: the
 // shortage is the allocator's halt, not the freeze's.
@@ -273,6 +402,7 @@ export function buildEligibilityFile(
   networkId: string
 ): EligibilityFile {
   assertJudgmentsUsable(judgments, input);
+  assertClientLinksUsable(judgments, input);
   const judged = new Map(judgments.pages.map((page) => [page.site_id + '/' + page.slug, page]));
   const file: EligibilityFile = {
     schema_version: '1.0.0',
@@ -287,6 +417,12 @@ export function buildEligibilityFile(
       return { site_id: page.site_id, slug: page.slug, eligible: entry.eligible };
     })
   };
+  if (judgments.client_links !== undefined) {
+    const words = new Map(judgments.client_links.map((entry) => [entry.site_id, entry]));
+    file.client_links = input.client_link_sites === undefined
+      ? judgments.client_links
+      : input.client_link_sites.map((site) => words.get(site.site_id) as ClientLinkWord);
+  }
   if (!validateEligibility(file)) {
     throw new Error('HALT: DILUTOR_FIT_INVALID: ' + ajv.errorsText(validateEligibility.errors));
   }
