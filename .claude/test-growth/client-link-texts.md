@@ -1,0 +1,5 @@
+# client-link-texts — test census reason
+
+Areas touched: `.claude/skills/arch-discover-providers`, `.claude/skills/arch-plan-satellite-network`, `.claude/skills/test-audit-satellite-network`, `.claude/skills/write-satellite-content`.
+
+The leaf adds kept criterion steps to existing suites, with no new test file: the dilutor-fit preview/freeze/check cases (listed set, words kept at freeze, freeze and fit-check refusals naming the site), the allocator planned-words and missing-words cases, the synthetic listed-set case beside the placement tests, and the fresh-plan seeded-words and word-less refusal cases in network-plan; the assemble-page override case is replaced by the planned-anchor and stale-field refusal cases. Fixture growth follows the re-seeded config draws (slug pools for every archetype, the recorded plan baseline re-recorded for the seeded words). Totals since the base: `.claude/skills/arch-discover-providers` +108 lines, `.claude/skills/arch-plan-satellite-network` +58 lines, `.claude/skills/test-audit-satellite-network` +1 line, `.claude/skills/write-satellite-content` +4 lines. Every added step runs under 10 seconds.
