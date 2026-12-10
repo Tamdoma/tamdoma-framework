@@ -216,6 +216,31 @@ Restore on load:
 
 The consent reopen control is a footer-rendered `<button type="button" data-consent-open>` (the footer `action` entry in `libraries/typed-nav-rendering.md`). `simple_banner` wiring reopens the banner on it; `external_cmp` wiring opens the CMP on it.
 
+#### Grant place and waiting rule
+
+Send every granted `gtag('consent', 'update', ...)` from one grant
+place in the emitted code. Fresh Accept and restore on load both go
+through it: stored JSON accept, legacy bare `'granted'`, and
+scope-changed accept (analytics-only granted update, banner shown
+again) included. Reject and denied restore send no granted update.
+
+One config waits: `simple_banner` with default `denied` and
+`ad_signals` not true (absent or false). On a GTM site with that config
+the provider loads nothing before the grant place runs and is granted:
+no request to Google and no cookieless pings, because nothing before
+Accept is reportable there (no ad signals are offered, and Google uses
+the anonymous pings only above 1,000 denied events a day). A returning
+accepted visitor still loads during page load, untouched. Every other
+config starts the provider at once: `ad_signals: true` (calls and ad
+bounces before a choice are recorded), a `granted` default, `none`, and
+`external_cmp`.
+
+This subroutine names no provider start and adds no start call. The
+gtm entry hooks its start into the grant place on waiting sites (and
+starts at once on every other site). `ga4-direct` is unchanged by the
+waiting rule: its config call queues before consent, so a late load
+would send the first page view as denied.
+
 ### 4. Provider Integration
 
 The provider route entries embed this contract in their `Analytics.astro` output:
@@ -227,6 +252,10 @@ The provider route entries embed this contract in their `Analytics.astro` output
   subroutine.
 - Banner updates grant exactly the offered scope; a `denied` default never
   grants ad signals.
+- Every granted update (fresh Accept, restore in either stored form,
+  scope-changed accept) goes through the one grant place; this
+  subroutine names no provider start, and the provider entry hooks its
+  own start into that place only where its rules say to wait.
 
 ### 5. Verifier detection shape
 
@@ -255,6 +284,11 @@ Consent lifecycle instructions for the provider entries to embed in
   accept grants the offered scope, reject denies all, and the choice persists
   under `analytics_consent` as `{"scope":[<offered>],"choice":...}`
 - [ ] `external_cmp` has a `consent_update` listener bridge
+- [ ] Every granted update goes through one grant place, fresh Accept and
+  restore (both stored forms, scope-changed included) alike
+- [ ] The only waiting config is `simple_banner` with default `denied` and
+  `ad_signals` not true; on a GTM site with that config no provider load
+  happens before the first grant, and every other GTM config loads at once
 - [ ] `mode: none, default: denied` is not emitted as a closed lifecycle
 
 ## HALT Conditions

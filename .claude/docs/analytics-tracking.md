@@ -570,8 +570,12 @@ Tamdoma configures GDPR-safe defaults automatically.
 │                                                                 │
 │  This means:                                                    │
 │  • No analytics/ad cookies are set until consent                │
-│  • Cookieless pings may still be sent (Consent Mode behavior)   │
-│  • If you need zero requests, delay loading tags until consent  │
+│  • On most sites cookieless pings may still be sent             │
+│    (Consent Mode behavior, because GTM loads at once)           │
+│  • Waiting sites (simple_banner, denied, no ad signals)         │
+│    load no GTM at all until consent is granted, so they         │
+│    send no Google request and no cookieless pings before        │
+│    Accept or a stored accept                                    │
 │                                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                 │
