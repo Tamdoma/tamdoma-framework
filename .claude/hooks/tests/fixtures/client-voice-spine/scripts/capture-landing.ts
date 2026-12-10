@@ -40,7 +40,7 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|execution-missing|wireframe|happy|stop|neutral|no-voc|no-voc-approved|verify>[+<case>...]
- *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (the grant marker)
+ *     [--evidence-root <dir>]   default: $AKROGON_EVIDENCE, else a fresh mkdtemp under os.tmpdir() (the grant marker)
  *
  * Cases joined with + run in order in one consumer. Each case reseeds the
  * business folder, the campaign brief and the workspace before it runs, so
@@ -75,6 +75,7 @@ import {
   record,
   recordSession,
   releaseSessionLease,
+  resolveEvidenceRoot,
   seedHookState,
   spawnBun,
   today,
@@ -575,7 +576,7 @@ async function main(): Promise<number> {
     return 2;
   }
   const caseNames = parts as CaseName[];
-  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'landing-writing-brief-')));
+  const evidenceRoot = resolveEvidenceRoot(argValue(args, '--evidence-root'), 'landing-writing-brief-').evidenceRoot;
   log('evidence root: ' + evidenceRoot);
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;

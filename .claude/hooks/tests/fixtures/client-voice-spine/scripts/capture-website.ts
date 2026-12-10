@@ -54,7 +54,7 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite|spec-sections|unique-pages|ecommerce>[+<case>...]
- *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (rewrite cases get their own prefix)
+ *     [--evidence-root <dir>]   default: $AKROGON_EVIDENCE, else a fresh mkdtemp under os.tmpdir() (rewrite cases get their own prefix)
  *     [--recording-dir <dir>]   write the recording under <dir>/<case> instead of the committed fixture tree
  *     [--max-budget-usd <n>]    pass --max-budget-usd <n> to every launched claude session
  *     [--prep-only]             end the run after prep (no batch-lane, no writer, no review);
@@ -78,7 +78,6 @@
  * and on failure, then runs the absence check.
  */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -99,6 +98,7 @@ import {
   readTranscript,
   record,
   recordSession,
+  resolveEvidenceRoot,
   restore,
   ROOT,
   runBun,
@@ -109,6 +109,7 @@ import {
   writeSpecRoots,
   writeText,
   writeWorkspaceState,
+  type EvidenceRootOption,
   type JsonObject,
   type ScriptStep,
   type SessionOutcome,
@@ -126,7 +127,7 @@ const metaMapping = requireJs('../../../../../../.claude/skills/_shared/librarie
   normalizeRouteKey: (route: string) => string;
 };
 
-// Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
+// Kept-evidence root: resolved in main via capture-shared's resolveEvidenceRoot.
 // Failure evidence lands inside it, so the root survives as the failure holder.
 export function failureDir(evidenceRoot: string, caseName: string): string {
   return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
@@ -1246,8 +1247,8 @@ async function main(): Promise<number> {
   const recordingDir: string | null = recordingDirArg === null ? null : path.resolve(recordingDirArg);
   const maxBudgetUsd: string | undefined = argValue(args, '--max-budget-usd') ?? undefined;
   const rewrite = caseNames[0] === 'rewrite';
-  const customRoot = argValue(args, '--evidence-root') !== null;
-  const evidenceRoot = path.resolve(argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), rewrite ? 'selected-page-rewrite-' : 'website-writing-brief-')));
+  const resolvedRoot: EvidenceRootOption = resolveEvidenceRoot(argValue(args, '--evidence-root'), rewrite ? 'selected-page-rewrite-' : 'website-writing-brief-');
+  const evidenceRoot = resolvedRoot.evidenceRoot;
   log('evidence root: ' + evidenceRoot);
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
@@ -1257,7 +1258,7 @@ async function main(): Promise<number> {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;
   } finally {
-    if (!cleanup(evidenceRoot, evidenceDir, rewrite && !customRoot)) status = 1;
+    if (!cleanup(evidenceRoot, evidenceDir, rewrite && !resolvedRoot.callerNamed)) status = 1;
   }
   return status;
 }

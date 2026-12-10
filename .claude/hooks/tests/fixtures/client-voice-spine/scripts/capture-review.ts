@@ -27,17 +27,17 @@
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record [--lanes <lane,...>]
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case cleanup --evidence-root <dir>
  *
- * record/pin-test use a fresh mkdtemp under os.tmpdir() as the evidence
- * root (printed at run start) unless --evidence-root names one.
+ * record/pin-test use --evidence-root when named, then $AKROGON_EVIDENCE,
+ * else a fresh mkdtemp under os.tmpdir() as the evidence root (printed at
+ * run start).
  *
  * Sessions run one at a time and are never retried. When the run ends its
- * consumer trees are removed; a caller-named --evidence-root keeps the
+ * consumer trees are removed; a caller-named root (flag or env) keeps the
  * record/pin-test and failures/ evidence, a default root is removed on
  * success and kept as the failure holder on failure. The worktree must be
  * clean and committed: the consumer archives HEAD.
  */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
@@ -88,6 +88,7 @@ import {
   readTree,
   record,
   recordSession,
+  resolveEvidenceRoot,
   restore,
   ROOT,
   runBun,
@@ -98,13 +99,14 @@ import {
   writeJson,
   writeSpecRoots,
   writeText,
+  type EvidenceRootOption,
   type JsonObject,
   type Pin,
   type SessionOutcome,
   type WorkspaceTarget,
 } from './capture-shared';
 
-// Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in main.
+// Kept-evidence root: resolved in main via capture-shared's resolveEvidenceRoot.
 let EVIDENCE_ROOT: string;
 // Consumer evidence dirs (pin-test-<pin>, record-<pin>) created this run.
 const CONSUMER_DIRS: string[] = [];
@@ -604,8 +606,9 @@ async function main(): Promise<number> {
     console.error(USAGE);
     return 2;
   }
-  const ownedRoot: boolean = evidenceFlag === null;
-  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'copy-review-step-')));
+  const resolvedRoot: EvidenceRootOption = resolveEvidenceRoot(evidenceFlag, 'copy-review-step-');
+  const ownedRoot: boolean = !resolvedRoot.callerNamed;
+  EVIDENCE_ROOT = resolvedRoot.evidenceRoot;
   log('evidence root: ' + EVIDENCE_ROOT);
   let status = 0;
   try {

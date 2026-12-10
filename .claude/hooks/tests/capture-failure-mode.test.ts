@@ -133,6 +133,9 @@ const prepareRoots = (variant: 'caller' | 'default', spec: CaptureSpec, pending?
     TMPDIR: scratch,
     PATH: join(scratch, 'bin') + delimiter + (process.env.PATH ?? ''),
   };
+  // Outside run-check, the default root is a mkdtemp: run-check's
+  // AKROGON_EVIDENCE would hijack these spawned drivers' default.
+  delete env.AKROGON_EVIDENCE;
   afterSetup?.();
   return { scratch, home, evidenceRoot, env };
 };

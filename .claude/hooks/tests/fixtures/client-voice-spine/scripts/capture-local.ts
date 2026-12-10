@@ -24,8 +24,9 @@
  *   S2    write-content prep create with local/sab-inputs/ (ia.md, page-plan.yaml, wireframes/)
  *
  * Usage: see USAGE below. The worktree must be clean and committed for a fresh
- * run: the consumer archives HEAD. The evidence root is a fresh mkdtemp
- * under os.tmpdir() (printed at run start); cleanup deletes it and its
+ * run: the consumer archives HEAD. The evidence root is --evidence-root
+ * when named, then $AKROGON_EVIDENCE, else a fresh mkdtemp under
+ * os.tmpdir() (printed at run start); cleanup deletes it and its
  * ~/.claude.json trust entries on success and on failure.
  */
 import * as fs from 'node:fs';
@@ -51,6 +52,7 @@ import {
   PARENT,
   record,
   recordSession,
+  resolveEvidenceRoot,
   ROOT,
   runSession,
   spawnBun,
@@ -141,7 +143,7 @@ const USAGE: string = [
   '',
   '--from S<n>  resume at step n (1-7 for local, 1-2 for sab) on the intact consumer and run state under',
   '             <evidence-root>/<case>-<pin>/ (evidence root printed at run start)',
-  '--evidence-root <dir>  name the evidence root (default: a fresh mkdtemp under os.tmpdir())',
+  '--evidence-root <dir>  name the evidence root (default: $AKROGON_EVIDENCE, else a fresh mkdtemp under os.tmpdir())',
 ].join('\n');
 
 /** A script run kept in scripts.json, with its exit status and both streams. */
@@ -756,7 +758,7 @@ async function main(): Promise<number> {
   }
   const evidenceFlag: string | null = argValue(args, '--evidence-root');
   // Kept-evidence root: failure evidence lands inside it, so the root survives as the failure holder.
-  const EVIDENCE_ROOT: string = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'local-area-facts-')));
+  const EVIDENCE_ROOT: string = resolveEvidenceRoot(evidenceFlag, 'local-area-facts-').evidenceRoot;
   log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir: string = path.join(EVIDENCE_ROOT, caseName + '-' + pinLabel(declaredPin(ROOT, RESEARCH_SKILL)));
   const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts ' + args.join(' ');

@@ -214,6 +214,29 @@ export function recordSession(consumer: string, caseDir: string, index: number, 
 // Cleanup and absence check
 // ---------------------------------------------------------------------------
 
+export interface EvidenceRootOption {
+  readonly evidenceRoot: string;
+  readonly callerNamed: boolean;
+}
+
+/**
+ * Evidence-root precedence for every capture driver: an explicit
+ * --evidence-root, then AKROGON_EVIDENCE, then a fresh mkdtemp under
+ * os.tmpdir() with the driver's prefix. Only an env-sourced root is
+ * created here: akrogon sets the variable and leaves the folder to the
+ * command. An env root counts as caller-named, so owned-root cleanup
+ * never removes it and failure evidence under it survives the run.
+ */
+export function resolveEvidenceRoot(explicit: string | null, mkdtempPrefix: string): EvidenceRootOption {
+  if (explicit !== null) return { evidenceRoot: path.resolve(explicit), callerNamed: true };
+  const envRoot: string | undefined = process.env.AKROGON_EVIDENCE;
+  if (envRoot) {
+    fs.mkdirSync(envRoot, { recursive: true });
+    return { evidenceRoot: path.resolve(envRoot), callerNamed: true };
+  }
+  return { evidenceRoot: fs.mkdtempSync(path.join(os.tmpdir(), mkdtempPrefix)), callerNamed: false };
+}
+
 function removeTrustEntries(prefix: string): void {
   const store = path.join(os.homedir(), '.claude.json');
   if (!fs.existsSync(store)) return;

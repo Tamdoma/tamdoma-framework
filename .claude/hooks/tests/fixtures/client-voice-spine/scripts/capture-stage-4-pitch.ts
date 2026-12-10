@@ -10,8 +10,9 @@
  * validates the handoff inside the consumer, runs one real 'claude -p' session
  * for write-draft-pitch-copy, verifies one dispatch at claude-sonnet-5-5/high,
  * and writes recordings/stage-4-pitch/<case>/. Every consumer is built before
- * the first session. The evidence root is --evidence-root or a fresh mkdtemp
- * under os.tmpdir() (printed at run start); the consumer trust entries are
+ * the first session. The evidence root is --evidence-root when named, then
+ * $AKROGON_EVIDENCE, else a fresh mkdtemp under os.tmpdir() (printed at run
+ * start); the consumer trust entries are
  * removed afterwards on success and on failure. On success the evidence dirs
  * and an owned root are removed; caller holders are preserved. On failure each case dir is reduced to its kept
  * set (failure.json naming the error, trap.log, the consumer's .spec state
@@ -29,6 +30,7 @@ import {
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { resolveEvidenceRoot, type EvidenceRootOption } from './capture-shared';
 
 type CaseName = 'accept' | 'missing-prospect-noun';
 
@@ -50,8 +52,8 @@ const SPINE_FIXTURES = path.join(REPO, '.claude', 'hooks', 'tests', 'fixtures', 
 const PITCH_FIXTURES = path.join(SPINE_FIXTURES, 'stage-4-pitch');
 const COMMITTED_INPUTS = path.join(PITCH_FIXTURES, 'inputs');
 const RECORDINGS = path.join(SPINE_FIXTURES, 'recordings', 'stage-4-pitch');
-// Kept-evidence root: fresh mkdtemp under os.tmpdir() assigned in the run
-// block; REPO_SPINE_TMP deletes the legacy checkout staging dir.
+// Kept-evidence root: resolved in parseArgs via capture-shared's
+// resolveEvidenceRoot; REPO_SPINE_TMP deletes the legacy checkout staging dir.
 let EVIDENCE_ROOT: string;
 const REPO_SPINE_TMP = path.join(REPO, '.temp', 'client-voice-spine');
 
@@ -283,7 +285,8 @@ export function parseArgs(argv: readonly string[]): { cases: readonly CaseName[]
   const caseArg = argv[argv.indexOf('--case') + 1];
   const cases = caseArg === 'all' ? CASES : CASES.filter((name) => name === caseArg);
   if (cases.length === 0) throw new Error(usage);
-  return { cases, evidenceRoot: path.resolve(rootArg ?? fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-writing-brief-'))), ownsRoot: rootIndex === -1 };
+  const resolvedRoot: EvidenceRootOption = resolveEvidenceRoot(rootArg ?? null, 'pitch-writing-brief-');
+  return { cases, evidenceRoot: resolvedRoot.evidenceRoot, ownsRoot: !resolvedRoot.callerNamed };
 }
 
 export function cleanupSuccessfulCapture(args: ReturnType<typeof parseArgs>, caseDirs: readonly string[]): void {

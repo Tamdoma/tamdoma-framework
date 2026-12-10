@@ -18,8 +18,8 @@
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-research.ts --case <build|reuse|refresh|empty>[+<case>...] [--evidence-root <dir>]
  *
- * The evidence root is a fresh mkdtemp under os.tmpdir(), printed at run
- * start, unless --evidence-root names one. Cases joined with + run in order in one consumer. build and empty reseed the
+ * The evidence root is --evidence-root when named, then $AKROGON_EVIDENCE,
+ * else a fresh mkdtemp under os.tmpdir(), printed at run start. Cases joined with + run in order in one consumer. build and empty reseed the
  * business folder; reuse and refresh continue from the live voc/research.md.
  * Every case clears the workspace (context, logs, handoffs) first, so each
  * recording holds only its own session. After each session the driver runs
@@ -50,9 +50,10 @@ import {
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
+import { resolveEvidenceRoot } from './capture-shared';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-// Kept-evidence root: a fresh mkdtemp under os.tmpdir() assigned in main.
+// Kept-evidence root: resolved in main via capture-shared's resolveEvidenceRoot.
 // Failure evidence lands inside it, so the root survives as the failure holder.
 let EVIDENCE_ROOT: string;
 export function failureDir(evidenceRoot: string, caseName: string): string {
@@ -601,7 +602,7 @@ async function main(): Promise<number> {
   }
   const caseNames = parts as CaseName[];
   const evidenceFlag: string | null = argValue(args, '--evidence-root');
-  EVIDENCE_ROOT = path.resolve(evidenceFlag ?? fs.mkdtempSync(path.join(os.tmpdir(), 'voc-research-step-')));
+  EVIDENCE_ROOT = resolveEvidenceRoot(evidenceFlag, 'voc-research-step-').evidenceRoot;
   log('evidence root: ' + EVIDENCE_ROOT);
   const evidenceDir = path.join(EVIDENCE_ROOT, caseNames.map((c) => c + '-' + CASE_PIN).join('+'));
   let status = 0;
