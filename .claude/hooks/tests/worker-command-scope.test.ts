@@ -158,21 +158,17 @@ test('criterion 1: an undeclared blepsis op is refused', () => {
   expectRefused(call('Bash', 'blepsis open_tab https://example.com'), 'undeclared blepsis op', 'open_tab');
 });
 
-test('criterion 1: blepsis navigate to file: URLs is refused in every spelling', () => {
+test('criterion 1: blepsis navigate is refused as an undeclared command in every spelling', () => {
   seedBoundDeclaring();
   const abs: string = '/etc/passwd';
-  expectRefused(call('Bash', 'blepsis navigate t file://' + abs), 'file:///', 'file://' + abs);
-  expectRefused(call('Bash', 'blepsis navigate t FILE://' + abs), 'FILE:///', 'FILE://' + abs);
-  expectRefused(call('Bash', 'blepsis navigate t file:' + abs), 'file:/abs', 'file:' + abs);
-  expectRefused(call('Bash', 'blepsis navigate t f\\ile://' + abs), 'backslash spelling', 'f\\ile');
-  expectRefused(call('Bash', 'blepsis navigate t f\'ile\'://' + abs), 'adjacent-quote spelling', 'ile');
-  expectRefused(call('Bash', 'blepsis navigate t "file://' + abs + '"'), 'double-quoted file url', 'file://' + abs);
+  expectRefused(call('Bash', 'blepsis navigate t file://' + abs), 'file:///', 'blepsis navigate');
+  expectRefused(call('Bash', 'blepsis navigate t FILE://' + abs), 'FILE:///', 'blepsis navigate');
+  expectRefused(call('Bash', 'blepsis navigate t file:' + abs), 'file:/abs', 'blepsis navigate');
 });
 
-test('criterion 1: brace expansion and tab-separated extra words are refused', () => {
+test('criterion 1: brace expansion in a declared bun command is refused', () => {
   seedBoundDeclaring();
-  expectRefused(call('Bash', 'blepsis navigate {t,file:///etc/passwd} https://ok.example'), 'brace expansion', '{t,file');
-  expectRefused(call('Bash', 'blepsis navigate t\tfile:///etc/passwd https://ok.example'), 'tab-separated url', 'file:///etc/passwd');
+  expectRefused(call('Bash', 'bun ' + SCRIPT + ' {t,x}'), 'brace expansion', '{t');
 });
 
 test('criterion 1: a backslash-escaped sibling path argument is refused', () => {
@@ -198,7 +194,7 @@ test('criterion 1: the same cat through Monitor is refused', () => {
 
 test('criterion 1: a dollar inside double quotes is refused', () => {
   seedBoundDeclaring();
-  expectRefused(call('Bash', 'blepsis eval t "document.querySelector(\'$x\')"'), 'dollar in double quotes', '$');
+  expectRefused(call('Bash', 'bun ' + SCRIPT + ' "a$b"'), 'dollar in double quotes', '$');
 });
 
 test('criterion 1: a raw newline smuggling a second command into trailing args is refused through Bash and Monitor', () => {
@@ -209,17 +205,17 @@ test('criterion 1: a raw newline smuggling a second command into trailing args i
   expectRefused(call('Monitor', command), 'newline second command (Monitor)', 'cat');
 });
 
-test('criterion 1: a trailing newline after a declared blepsis form is refused the same way', () => {
+test('criterion 1: a trailing newline after a declared bun form is refused the same way', () => {
   seedBoundDeclaring();
-  expectRefused(call('Bash', 'blepsis quit\n'), 'trailing newline', 'blepsis quit');
+  expectRefused(call('Bash', 'bun ' + SCRIPT + ' --network-config x\n'), 'trailing newline', '--network-config x');
 });
 
 test('criterion 1 carve-outs: backslash-newline continuations and quoted literal newlines still pass', () => {
   seedBoundDeclaring();
   const continuation: string = 'bun ' + SCRIPT + ' \\\n  --check --network-config x --output-dir y';
   expectAllowed(call('Bash', continuation), 'backslash-newline continuation');
-  expectAllowed(call('Bash', "blepsis click t 'sel\nector'"), 'single-quoted literal newline');
-  expectAllowed(call('Bash', 'blepsis click t "sel\nector"'), 'double-quoted literal newline');
+  expectAllowed(call('Bash', "bun " + SCRIPT + " --network-config 'x\ny'"), 'single-quoted literal newline');
+  expectAllowed(call('Bash', 'bun ' + SCRIPT + ' --network-config "x\ny"'), 'double-quoted literal newline');
 });
 
 // ---------- Criterion 3: declared forms pass for a bound declaring worker ----------
@@ -236,16 +232,20 @@ test('criterion 3: the documented script invocations pass the hook', () => {
     'bun .claude/skills/arch-discover-providers/scripts/dilutor-fit.ts --freeze --network-config x --output-dir y --judgments z --now w',
     'bun .claude/skills/arch-discover-providers/scripts/topic-facts.ts --capture --url https://w.example/x --output-dir y',
     'bun .claude/skills/arch-discover-providers/scripts/topic-facts.ts --check --network-config x --output-dir y',
-    'bun .claude/skills/arch-discover-providers/scripts/probe-source.ts --url https://w.example/x'
+    'bun .claude/skills/arch-discover-providers/scripts/probe-source.ts --url https://w.example/x',
+    'bun .claude/skills/arch-discover-providers/scripts/maps-search.ts --network-config x --output-dir y',
+    'bun .claude/skills/arch-discover-providers/scripts/maps-search.ts --network-config x --output-dir y --city c --name w',
+    'bun .claude/skills/arch-discover-providers/scripts/maps-search.ts --network-config x --output-dir y --city c --depth 100'
   ];
   for (const command of passing) {
     expectAllowed(call('Bash', command), 'script form: ' + command);
   }
 });
 
-test('criterion 3: the documented blepsis forms pass the hook, quoted urls included', () => {
+test('criterion 3: the formerly documented blepsis forms are refused, quoted urls included', () => {
   seedBoundDeclaring();
-  const passing: string[] = [
+  const refused: string[] = [
+    'blepsis launch --headed',
     'blepsis list_tabs',
     'blepsis navigate T https://www.google.com/maps/place/x',
     'blepsis navigate T \'https://www.google.com/maps/search/?api=1&query=acme\'',
@@ -255,8 +255,8 @@ test('criterion 3: the documented blepsis forms pass the hook, quoted urls inclu
     'blepsis stop T',
     'blepsis quit'
   ];
-  for (const command of passing) {
-    expectAllowed(call('Bash', command), 'blepsis form: ' + command);
+  for (const command of refused) {
+    expectRefused(call('Bash', command), 'blepsis form: ' + command, 'blepsis');
   }
 });
 

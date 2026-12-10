@@ -40,7 +40,8 @@ const ENDPOINTS: Record<string, string> = {
   'business-info': 'business_data/google/my_business_info/live',
   locations: 'serp/google/locations/us',
   'keyword-ideas': 'keywords_data/google_ads/keywords_for_keywords/live',
-  'search-volume': 'keywords_data/google_ads/search_volume/live'
+  'search-volume': 'keywords_data/google_ads/search_volume/live',
+  maps: 'serp/google/maps/live/advanced'
 };
 
 const SERP_TASK = {
@@ -182,7 +183,7 @@ function dataforseoConfig(): IntegrationConfig {
         env_file: '.env'
       }
     },
-    commands: ['doctor', 'serp', 'content-parsing', 'business-info', 'locations', 'keyword-ideas', 'search-volume']
+    commands: ['doctor', 'serp', 'content-parsing', 'business-info', 'locations', 'keyword-ideas', 'search-volume', 'maps']
   };
 }
 
@@ -252,7 +253,7 @@ function readManifest(dir: string): {
 }
 
 function answerFiles(dir: string): string[] {
-  return fs.readdirSync(dir).filter((name) => /^(serp|content-parsing|business-info|locations|keyword-ideas|search-volume)-[0-9a-f]{16}\.json$/.test(name));
+  return fs.readdirSync(dir).filter((name) => /^(serp|content-parsing|business-info|locations|keyword-ideas|search-volume|maps)-[0-9a-f]{16}\.json$/.test(name));
 }
 
 function dirSnapshot(dir: string): Map<string, string> {
@@ -286,6 +287,7 @@ describe('module and config declaration (criterion 10)', () => {
       'doctor',
       'keyword-ideas',
       'locations',
+      'maps',
       'search-volume',
       'serp'
     ]);
@@ -1105,4 +1107,61 @@ describe('keyword commands through the integration entry (brief criterion 4)', (
     expect(calls).toEqual([]);
   });
   }
+});
+
+describe('maps command (providers-from-maps-search criterion 1)', () => {
+  const MAPS_TASK = {
+    keyword: "Zingerman's Delicatessen, Ann Arbor, Michigan",
+    location_name: 'United States',
+    language_code: 'en',
+    depth: 20
+  };
+  const MAPS_OPTIONS = {
+    cwd: repoRoot,
+    ambientEnv: { DATAFORSEO_LOGIN: LOGIN, DATAFORSEO_PASSWORD: PASSWORD }
+  };
+
+  test('bun run integration dataforseo maps replays its recording, records cost and reuses at $0', async () => {
+    installRuntime(() => recordedResponse('maps-live.json'));
+    const out = makeOut();
+    const args = ['dataforseo', 'maps', '--input', writeInput([MAPS_TASK]), '--out', out, '--max-cost', '0.01'];
+    const result = await runIntegrationCli(args, MAPS_OPTIONS);
+    expect(result.ok).toBe(true);
+    expect(result.action).toBe('maps');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(`${API_HOST}/${API_VERSION}/${ENDPOINTS.maps}`);
+    expect(calls[0]!.body).toEqual([MAPS_TASK]);
+    const answers = answerFiles(out);
+    expect(answers).toHaveLength(1);
+    expect(answers[0]).toMatch(/^maps-[0-9a-f]{16}\.json$/);
+    expect(fs.readFileSync(path.join(out, answers[0]!), 'utf8')).toBe(fixtureText('maps-live.json'));
+    const manifest = readManifest(out);
+    expect(manifest.totals!.spent).toBeCloseTo(0.002, 8);
+    expect(manifest.tasks![0]!.endpoint).toBe(ENDPOINTS.maps);
+
+    calls.length = 0;
+    const reused = await runIntegrationCli(args, MAPS_OPTIONS);
+    expect(reused.ok).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  test('maps refuses a task with no location and an unknown field before any call', async () => {
+    guardRuntime();
+    const out = makeOut();
+    await expectThrow(
+      runIntegrationCli(
+        ['dataforseo', 'maps', '--input', writeInput([{ keyword: 'x', language_code: 'en', depth: 20 }]), '--out', out, '--max-cost', '0.01'],
+        MAPS_OPTIONS
+      ),
+      /location/
+    );
+    await expectThrow(
+      runIntegrationCli(
+        ['dataforseo', 'maps', '--input', writeInput([{ ...MAPS_TASK, keywords: ['x'] }]), '--out', out, '--max-cost', '0.01'],
+        MAPS_OPTIONS
+      ),
+      /field "keywords" is not allowed/
+    );
+    expect(calls).toEqual([]);
+  });
 });
