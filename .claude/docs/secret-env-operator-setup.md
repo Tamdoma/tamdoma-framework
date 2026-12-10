@@ -101,11 +101,9 @@ per hosting account in the `CF_<acct8>_API_TOKEN` convention, where
 `<acct8>` identifies the account. The early domain check and the purchase
 command read these names for the per-account Cloudflare Registrar tokens.
 
-The documented Bun launch lines load env files in this order:
-`<framework>/.env`, then `.env`, then `.env.local`. A name set in a later
-file wins over the same name in an earlier file, and a missing file is
-skipped, so a local `.env.local` overrides shared values without being
-committed.
+Scripts run from the project root read keys from the project's `.env`, then
+`.env.local`, the later one winning. A missing file is skipped, so a local
+`.env.local` overrides shared values in `.env` without being committed.
 
 The token needs a Registrar read against
 `/accounts/<id>/registrar/domain-check`. The purchase command's token

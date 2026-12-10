@@ -277,9 +277,8 @@ export function sameCheckpointGateEntry(left: CheckpointGateState, right: Checkp
  * The runnable approve command refused paths print: the owning skill's
  * resolve-gate script with the blueprint's bound values in declared order
  * (keys without a bound value are skipped, never placeholdered), or the
- * generic approve-checkpoint script. The command carries the env-file flags
- * every launch line carries; an owned gate adds a line for the quote-first
- * run and the spend-cap flags it takes.
+ * generic approve-checkpoint script. An owned gate adds a line for the
+ * quote-first run and the spend-cap flags it takes.
  */
 export function formatCheckpointApprovalCommand(gate: CheckpointGateState, bindings: Record<string, string>): string {
   if (gate.approval_skill !== undefined) {
@@ -287,12 +286,7 @@ export function formatCheckpointApprovalCommand(gate: CheckpointGateState, bindi
       .map((key) => bindings[key])
       .filter((value) => value !== undefined && value !== '');
     const args = values.length > 0 ? ' ' + values.join(' ') : '';
-    // The launch line's <framework>/.env resolves here: import.meta.dir walks
-    // through a consumer's .claude symlink to the framework checkout, so
-    // three levels up is the real root. It is quoted because a checkout under
-    // a path containing spaces must stay one shell argument.
-    const frameworkRoot = path.resolve(import.meta.dir, '..', '..', '..');
-    return `bun --env-file="${frameworkRoot}/.env" --env-file=.env --env-file=.env.local .claude/skills/${gate.approval_skill}/scripts/resolve-gate.ts${args}\n` +
+    return `bun .claude/skills/${gate.approval_skill}/scripts/resolve-gate.ts${args}\n` +
       'Run that command with no caps first to read quotes and totals; then pass --max-network-spend and --max-account-spend on it to approve.';
   }
   return `bun .claude/workflow/scripts/approve-checkpoint.ts --phase ${gate.phase}`;

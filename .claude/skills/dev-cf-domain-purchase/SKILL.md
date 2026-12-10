@@ -134,7 +134,6 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 
 - [ ] Handoff loaded before dispatch.
 - [ ] Explicit subroutine arrays executed exactly in order.
-- [ ] Token-reading script launch lines carry `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local`.
 - [ ] Browser Core dashboard automation routes through `connectors/browser-automation` or a framework browser recipe, not raw adapter calls.
 - [ ] Availability is re-checked immediately before every registration POST.
 - [ ] Only the recorded `standard` tier is purchasable; no other tier is auto-registered.

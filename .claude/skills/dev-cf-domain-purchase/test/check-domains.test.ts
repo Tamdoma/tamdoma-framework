@@ -147,9 +147,8 @@ interface RunOut {
   stderr: string;
 }
 
-function runCheck(net: CheckNet, options: { replies?: string; env?: Record<string, string | undefined>; envFiles?: string[] } = {}): RunOut {
+function runCheck(net: CheckNet, options: { replies?: string; env?: Record<string, string | undefined> } = {}): RunOut {
   const argv: string[] = [process.execPath];
-  for (const file of options.envFiles ?? []) argv.push('--env-file=' + file);
   if (options.replies !== undefined) argv.push('--preload', PRELOAD);
   argv.push(SCRIPT, net.handoffPath);
   const result = spawnSync(argv[0], argv.slice(1), {
@@ -245,7 +244,7 @@ test('site_id scopes the check to one pending site', () => {
   rmSync(net.root, { recursive: true, force: true });
 });
 
-test('the launch line loads .env.local: a token in the file is found, and absent from every file it is reported missing', () => {
+test('plain bun from the project root loads .env.local: a token in the file is found, and absent from every file it is reported missing', () => {
   const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'planned', domainStatus: 'planned' }]);
   const replies = writeReplies(net, {
     [siteDomain('site-1')]: replyFor(siteDomain('site-1'), 'domain-check-available.json')
@@ -254,54 +253,20 @@ test('the launch line loads .env.local: a token in the file is found, and absent
   writeFileSync(envLocal, TOKEN_A + '=token-from-env-local\n');
   const found = runCheck(net, {
     replies,
-    envFiles: [join(net.root, '.env'), envLocal],
-    env: { ...CLEAN_ENV }
+    env: { ...CLEAN_ENV, NODE_ENV: undefined }
   });
   expect(found.status === 0, 'a token in .env.local is found with the token unset in the shell, got: ' + found.status + ' ' + found.stdout + found.stderr).toBe(true);
 
   rmSync(envLocal);
   const missing = runCheck(net, {
     replies,
-    envFiles: [join(net.root, '.env'), envLocal],
-    env: { ...CLEAN_ENV }
+    env: { ...CLEAN_ENV, NODE_ENV: undefined }
   });
   expect(missing.status === 1, 'a token in no loaded file is reported missing, got: ' + missing.status).toBe(true);
   expect((missing.stdout + missing.stderr).includes(TOKEN_A), 'the missing report names the variable, got: ' + missing.stdout + missing.stderr).toBe(true);
   rmSync(net.root, { recursive: true, force: true });
 });
 
-
-test('a later env file wins over an earlier one, and a missing file is skipped', () => {
-  const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'planned', domainStatus: 'planned' }]);
-  const replies = writeReplies(net, {
-    [siteDomain('site-1')]: replyFor(siteDomain('site-1'), 'domain-check-available.json')
-  });
-  const frameworkEnv = join(net.root, 'framework.env');
-  writeFileSync(frameworkEnv, TOKEN_A + '=\n');
-  const localEnv = join(net.root, 'local.env');
-  writeFileSync(localEnv, TOKEN_A + '=token-from-local\n');
-  // The later file supplies the token the earlier file left empty; the
-  // absent middle file is skipped rather than failing the launch.
-  const run = runCheck(net, {
-    replies,
-    envFiles: [frameworkEnv, join(net.root, 'absent.env'), localEnv],
-    env: { ...CLEAN_ENV }
-  });
-  expect(run.status === 0, 'the later env file supplies the token the earlier file left empty, got: ' + run.status + ' ' + run.stdout + run.stderr).toBe(true);
-  rmSync(net.root, { recursive: true, force: true });
-});
-
-// C4: the launch line's env loading — a token in .env.local is found with the
-// token unset in the shell; a token in no loaded file is reported missing.
-
-// C4: every markdown launch line of the token-reading scripts carries the
-// one launch rule. Scanned across all of .claude/; shutdown.md is the design's
-// named out-of-scope entry (its run-per-site line is the teardown's spawn).
-// renewal-at-approval adds admin-satellite-approve/scripts/resolve-gate.ts:
-// the gate reads the account tokens for its pre-caps quote.
-
-// C5: the deleted surface is referenced nowhere under .claude/, the dry-run
-// route runs the script, and the operator doc names the token contract.
 
 // Library unit boundary: the check over values, no disk, no spawn.
 test('checkEarlyDomains lists every missing token and every rejected name in one result', async () => {

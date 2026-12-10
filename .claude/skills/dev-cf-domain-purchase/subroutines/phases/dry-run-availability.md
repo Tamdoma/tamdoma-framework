@@ -33,10 +33,10 @@ inputs:
 An early, non-billing check. Run the manual check entry over the handoff:
 
 ```bash
-bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/check-domains.ts <handoff.json>
+bun .claude/skills/dev-cf-domain-purchase/scripts/check-domains.ts <handoff.json>
 ```
 
-The env files supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens; a later file wins over an earlier one and a missing file is skipped.
+The project `.env` and `.env.local` supply the per-account `CF_<acct8>_API_TOKEN` Registrar tokens.
 
 The script reads `inputs.network_config_path`, `inputs.ledger_path`, `inputs.network_root`, and the optional `inputs.site_id` to scope one site; `outputs.log_path` is optional and writes log facts when present.
 

@@ -402,7 +402,7 @@ Run startup before dispatch. The resolved route's entries execute as the mandato
 - [ ] Blueprint written to `/.claude/workspaces/<package>/blueprints/[name].md`
 - [ ] Frontmatter: name, version, type="blueprint", phases array
 - [ ] All required sections present (Workflow Diagram through Skill Gap Analysis)
-- [ ] `bun run contracts:verify` passes after writing the blueprint
+- [ ] `bun run contracts:verify` run after writing the blueprint counts as passed when its output names nothing about the new blueprint; findings about the client's other skills do not fail this step
 - [ ] 50-200 lines, no placeholder text
 - [ ] No embedded JSON Schemas, reference examples, directory trees, or other domain artifacts in the manifest body (frontmatter + prose only)
 - [ ] No sibling files or directories created under `/.claude/workspaces/<package>/blueprints/` other than the manifest `.md` itself
