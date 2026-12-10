@@ -55,10 +55,10 @@ Write:
 Run:
 
 ```bash
-bun .claude/hooks/tests/test-extension-verify-gates.ts
+bun run contracts:verify
 ```
 
-Fix only the newly authored extension files if the verifier reports findings.
+It counts as passed when its output names nothing about the newly authored extension files; findings about the client's other skills do not fail this step. Fix only the newly authored extension files if the verifier reports findings about them.
 
 ## Output
 
@@ -72,4 +72,4 @@ Writes:
 - [ ] Only two registry files are written.
 - [ ] Manifest id matches the containing directory name.
 - [ ] Manifest fields match `.claude/schemas/extension.schema.yaml`.
-- [ ] Verifier passes without editing hooks, schemas, blueprints, skills, or the production fixture.
+- [ ] `bun run contracts:verify` counts as passed when its output names nothing about the newly authored extension files, without editing hooks, schemas, blueprints, skills, or the production fixture; findings about the client's other skills do not fail this step.

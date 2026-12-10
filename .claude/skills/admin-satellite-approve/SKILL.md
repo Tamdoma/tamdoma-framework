@@ -42,7 +42,7 @@ The command receives `network_id` as `$ARGUMENTS`, or `--from-recorded-intent` p
 ## Process
 
 1. Run
-   `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/admin-satellite-approve/scripts/resolve-gate.ts <network_id> [--max-network-spend <usd> --max-account-spend <usd>]`
+   `bun .claude/skills/admin-satellite-approve/scripts/resolve-gate.ts <network_id> [--max-network-spend <usd> --max-account-spend <usd>]`
    ; the gate must carry the operator prompt's stamp (the UserPromptSubmit hook writes it while the gate awaits), an unstamped gate refuses `SATELLITE_APPROVAL_UNSTAMPED`. When a pending site is `new`, run without caps first: the script prints each domain's registration and yearly renewal quote, the prior spend and the per-account totals, then halts `PURCHASE_CAPS_MISSING`; show the printed figures to the operator, ask for caps, run again with them.
 2. The script requires `overall_status: pass`.
 3. The script enforces `strategy.audit_evidence_ttl_days`.

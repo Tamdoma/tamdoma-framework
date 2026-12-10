@@ -1,5 +1,5 @@
-// Thin argv wrapper over the hosting ledger. Run from any checkout:
-// bun --env-file=<framework>/.env <framework>/.claude/skills/_shared/libraries/hosting-ledger/cli.ts <command>
+// Thin argv wrapper over the hosting ledger. Run from the project root:
+// bun .claude/skills/_shared/libraries/hosting-ledger/cli.ts <command>
 // Commands: import-sheet <csv> | release <network_key> <site_id> --ref <evidence> | list [--network <network_key>]
 // assign is intentionally not a command; foundation-init owns allocation.
 
