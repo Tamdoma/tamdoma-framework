@@ -1469,7 +1469,16 @@ async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
   const bound = await boundFitInput(paths.configPath, net00, path.join(paths.controlRoot, 'ledger.json'), 'plan');
   const eligible = bound.input.citations.map((citation) => citation.url);
   const file = buildEligibilityFile(
-    { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
+    {
+      pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })),
+      ...(bound.input.client_link_sites === undefined ? {} : {
+        client_links: bound.input.client_link_sites.map((site) => ({
+          site_id: site.site_id,
+          anchor_text: 'Seeded words for ' + site.site_id,
+          reason: 'Seeded fixture client-link words.'
+        }))
+      })
+    },
     bound.input, '2026-05-10T00:00:00.000Z', bound.networkId
   );
   writeJsonFile(eligibilityPath, file);

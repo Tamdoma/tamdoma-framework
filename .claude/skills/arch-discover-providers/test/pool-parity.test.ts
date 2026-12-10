@@ -819,6 +819,7 @@ describe('replan-fit-selection', () => {
     binding: { pages_sha256: string };
     pages: Array<{ site_id: string; slug: string; display_title: string; page_kind: string }>;
     citations: Array<{ url: string }>;
+    client_link_sites?: Array<{ site_id: string }>;
   }
 
   async function runFitPages(argv: string[]): Promise<CliResult> {
@@ -858,7 +859,14 @@ describe('replan-fit-selection', () => {
     const urls = input.citations.map((citation) => citation.url);
     const judgmentsPath = join(project.root, 'replan-fit-judgments.json');
     writeFileSync(judgmentsPath, JSON.stringify({
-      pages: input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: urls }))
+      pages: input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: urls })),
+      ...(input.client_link_sites === undefined ? {} : {
+        client_links: input.client_link_sites.map((site) => ({
+          site_id: site.site_id,
+          anchor_text: 'Seeded words for ' + site.site_id,
+          reason: 'Seeded fixture client-link words.'
+        }))
+      })
     }, null, 2) + '\n');
     return judgmentsPath;
   }

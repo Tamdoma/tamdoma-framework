@@ -29,7 +29,9 @@ import {
   configHash,
   fitInput,
   loadDilutorEligibility,
+  missingClientLinkWords,
   staleAxis,
+  type ClientLinkWord,
   type EligibilityFile,
   type FitInput,
   type FitJudgments
@@ -145,7 +147,7 @@ export async function boundFitInput(
   return {
     networkId: config.network_id,
     preview,
-    input: fitInput(configRaw, preview, citations, readFileSync(citationsPath))
+    input: fitInput(configRaw, preview, citations, readFileSync(citationsPath), pages)
   };
 }
 
@@ -180,7 +182,24 @@ function readJudgments(path: string): FitJudgments {
   if (!Array.isArray(pages)) {
     throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + path + ': expected an object with a pages array');
   }
+  const rawLinks = value !== null && typeof value === 'object' ? (value as { client_links?: unknown }).client_links : undefined;
+  let clientLinks: ClientLinkWord[] | undefined;
+  if (rawLinks !== undefined) {
+    if (!Array.isArray(rawLinks)) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + path + ': client_links must be an array');
+    }
+    clientLinks = rawLinks.map((entry, index) => {
+      const record = entry as { site_id?: unknown; anchor_text?: unknown; reason?: unknown } | null;
+      const text = (field: unknown): string => (typeof field === 'string' ? field : '');
+      const siteId = record !== null && typeof record === 'object' ? text(record.site_id) : '';
+      if (siteId.length === 0) {
+        throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: client_links[' + index + '] needs site_id, anchor_text and reason');
+      }
+      return { site_id: siteId, anchor_text: text(record?.anchor_text), reason: text(record?.reason) };
+    });
+  }
   return {
+    ...(clientLinks === undefined ? {} : { client_links: clientLinks }),
     pages: pages.map((entry, index) => {
       const record = entry as { site_id?: unknown; slug?: unknown; eligible?: unknown } | null;
       const siteId = record !== null && typeof record === 'object' && typeof record.site_id === 'string' ? record.site_id : '';
@@ -227,6 +246,15 @@ async function runCheck(args: CliArgs, stdout: (chunk: string) => void): Promise
   if (axis !== null) {
     stdout('STALE ' + axis + '\n');
     return 1;
+  }
+  // A plan-source check also requires the chosen link words; redoing the fit
+  // step (preview, judge, freeze) clears this.
+  if (args.pages === 'plan') {
+    const missingWords = missingClientLinkWords(bound.input.client_link_sites ?? [], file);
+    if (missingWords.length > 0) {
+      stdout('MISSING_WORDS ' + missingWords.join(' ') + '\n');
+      return 1;
+    }
   }
   stdout('OK ' + file.pages.length + ' pages\n');
   return 0;

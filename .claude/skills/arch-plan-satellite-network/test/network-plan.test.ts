@@ -36,9 +36,9 @@ import { assignPersonaCell, generatePersona, selectEditorialIdentity, type Black
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { runInit, siteSeed, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
-import { hashOrder } from '../scripts/link-allocator';
-import { assignSiteAnchors, planSitePlacements, runPlan } from '../scripts/network-plan';
-import type { SitePlacementSpec } from '../scripts/network-plan';
+import { assignSiteAnchors, hashOrder, listedClientLinkSites, planSitePlacements } from '../scripts/link-allocator';
+import { runPlan } from '../scripts/network-plan';
+import type { SitePlacementSpec } from '../scripts/link-allocator';
 import { renderSiteSchema, type Sitemap } from '../scripts/schema-mapper';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
@@ -2534,6 +2534,50 @@ test('anchor mix halts ANCHOR_MIX_UNPLACEABLE when a desired type cannot be plac
     partialMessage = (error as Error).message;
   }
   expect(partialMessage.includes('ANCHOR_MIX_UNPLACEABLE') && partialMessage.includes('partial_match') && partialMessage.includes('"home":0'), 'partial with no home site should halt naming counts, got: ' + partialMessage).toBe(true);
+});
+
+test('listed client-link sites: a naked footer site and a rank site are absent, chosen-words sites are listed', () => {
+  const sites = [review('site-r'), ...Array.from({ length: 9 }, (_v, i) => nonReview('site-' + String(i + 1)))];
+  const distribution = { branded: 0.2, partial_match: 0.3, naked: 0.5, exact_match: 0 };
+  const placements = planSitePlacements(sites, 'pick-seed');
+  const anchors = assignSiteAnchors(placements, sites.map((site) => site.site_id), distribution, sites.length, 'pick-seed');
+  const nakedFooter = sites.find((site) => placements.get(site.site_id)?.placement === 'footer' && anchors.get(site.site_id) === 'naked');
+  expect(nakedFooter, 'the synthetic mix should seat a naked footer site').toBeDefined();
+  const listed = listedClientLinkSites(sites, distribution, 'pick-seed');
+  const listedIds = listed.map((entry) => entry.site_id);
+  expect(placements.get('site-r')?.placement).toBe('rank');
+  expect(listedIds.includes('site-r'), 'a rank site keeps the client name and is not listed').toBe(false);
+  expect(listedIds.includes(nakedFooter!.site_id), 'a naked footer site keeps the bare host and is not listed').toBe(false);
+  for (const entry of listed) {
+    expect(['branded', 'partial_match'].includes(entry.anchor_type)).toBe(true);
+    expect(['footer', 'home'].includes(entry.placement)).toBe(true);
+  }
+  expect(listed.length).toBeGreaterThan(0);
+});
+
+test('criterion 3: a fresh plan writes the seeded fit words into a listed site link plan', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  const seeded = JSON.parse(readFileSync(join(artifactRoot, '00-network/dilutor-eligibility.json'), 'utf8')) as { client_links?: Array<{ site_id: string; anchor_text: string }> };
+  expect(seeded.client_links?.length, 'the seeded fit file carries client-link words').toBeGreaterThan(0);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const listed = seeded.client_links![0];
+  const plan = JSON.parse(readFileSync(join(artifactRoot, listed.site_id, '04-content/link-plan.json'), 'utf8')) as { pages: Array<{ client_link?: { anchor_text: string } }> };
+  const texts = plan.pages.flatMap((page) => page.client_link === undefined ? [] : [page.client_link.anchor_text]);
+  expect(texts.includes(listed.anchor_text), listed.site_id + ' link plan should carry the seeded words verbatim, got: ' + texts.join(', ')).toBe(true);
+});
+
+test('criterion 4: a fresh plan on a word-less fit file refuses naming the site and writes no link plan', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  const fitPath = join(artifactRoot, '00-network/dilutor-eligibility.json');
+  const fit = JSON.parse(readFileSync(fitPath, 'utf8')) as { client_links?: Array<{ site_id: string }> };
+  const listedSite = fit.client_links![0].site_id;
+  delete fit.client_links;
+  writeJson(fitPath, fit as never);
+  await expect(runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW }))
+    .rejects.toThrow('PLAN_FIT_MISSING_WORDS');
+  await expect(runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW }))
+    .rejects.toThrow(listedSite);
+  expect(existsSync(join(artifactRoot, listedSite, '04-content/link-plan.json')), 'no link plan should be written').toBe(false);
 });
 
 // deployed-persona-keep T1 (criterion 1): the snapshot tree holds a persona a

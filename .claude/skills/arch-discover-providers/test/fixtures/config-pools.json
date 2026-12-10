@@ -9,21 +9,25 @@
     "region": "AZ",
     "country": "US"
   },
+  "anchor_distribution": { "branded": 0.5, "partial_match": 0.25, "naked": 0.25, "exact_match": 0 },
   "sites": [
     {
       "site_id": "site-1",
       "site_type": "partner_business",
-      "target_city": "Tucson"
+      "target_city": "Tucson",
+      "persona_angle": "Family-operated plumbing contractor serving Tucson blocks"
     },
     {
       "site_id": "site-2",
       "site_type": "info_or_blog",
-      "target_city": "Phoenix"
+      "target_city": "Phoenix",
+      "persona_angle": "Maintenance guide for Phoenix homeowners"
     },
     {
       "site_id": "site-3",
       "site_type": "local_qa",
-      "target_city": "Phoenix"
+      "target_city": "Phoenix",
+      "persona_angle": "Single-expert plumbing question desk"
     }
   ]
 }
