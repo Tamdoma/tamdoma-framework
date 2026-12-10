@@ -439,7 +439,7 @@ test('criterion 5: draft stays direct on a current-or-later slot match; no-match
       built_dist_path: '/website/dist/index.html',
       deployment_evidence_path: '/.temp/walk-gates/lens-evidence.md'
     },
-    outputs: {}
+    outputs: { deliverable_dir: '/.temp/walk-gates/lens-site/' }
   }));
   const lens = run(['bun', RESOLVER, 'draft', 'dev-lens-connector', '--mode', 'direct', '--overlay', lensOverlay]);
   expect(lens.code, 'site-review draft at analytics-apply-preflight exits 0: ' + lens.stderr).toBe(0);
