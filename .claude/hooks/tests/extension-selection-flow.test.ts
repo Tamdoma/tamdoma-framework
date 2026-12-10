@@ -201,7 +201,13 @@ test('emdash-add-offer splices after deployment-bringup in advertising-landing-p
   const manifestBringup = ext.manifest.phases.find((p) => p.name === 'emdash-add-offer-bringup');
   expect(manifestBringup !== undefined && manifestBringup.inputs?.join_stage === 'draft', 'emdash-add-offer-bringup must bind join_stage draft so draft offer routes answer 404').toBe(true);
   const splicedBringup = result.phases.find((p) => p.name === 'emdash-add-offer-bringup');
-  expect(splicedBringup !== undefined && splicedBringup.inputs?.join_stage === 'draft', 'spliced emdash-add-offer-bringup must carry join_stage draft into its handoff inputs').toBe(true);
+  expect(splicedBringup !== undefined && splicedBringup.inputs?.join_stage === 'draft', 'emdash-add-offer-bringup must carry join_stage draft into its handoff inputs').toBe(true);
+  // drafts-not-refused criterion 4 (3c): the add-offer prep phase gives
+  // zone_id null so a prep draft carries the key with no zone yet.
+  const manifestPrep = ext.manifest.phases.find((p) => p.name === 'emdash-add-offer-prep');
+  expect(manifestPrep !== undefined && manifestPrep.inputs?.zone_id === null, 'emdash-add-offer-prep must bind zone_id null so its draft carries the key').toBe(true);
+  const splicedPrep = result.phases.find((p) => p.name === 'emdash-add-offer-prep');
+  expect(splicedPrep !== undefined && splicedPrep.inputs?.zone_id === null, 'spliced emdash-add-offer-prep must carry zone_id null into its handoff inputs').toBe(true);
   const skill = getSkillByName('dev-build-emdash');
   expect(skill !== null && skill.routes !== null, 'dev-build-emdash routes must exist').toBe(true);
   if (skill === null || skill.routes === null) return;

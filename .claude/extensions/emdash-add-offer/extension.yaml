@@ -20,6 +20,8 @@ phases:
     skill: dev-cf-workers-deploy
     checkpoint: true
     scope: prep
+    inputs:
+      zone_id: null
     route: prep
   - name: emdash-add-offer-bringup
     skill: dev-cf-workers-deploy

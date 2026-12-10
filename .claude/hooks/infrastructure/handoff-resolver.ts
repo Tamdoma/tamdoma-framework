@@ -10,7 +10,7 @@ import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validatePathSecurity } from './path-security';
 import { formatInvalidSelection, phaseAdmitsSkill, phaseRouteForSkill, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { sameBlueprintIdentity } from './blueprint-resolution';
-import { resolveWalkRepairsPhaseMatch, walkSlotRefusal } from './handoff-route';
+import { resolveWalkRepairsPhaseMatch } from './handoff-route';
 import { getSkillByName, skillLogPath } from './skill-registry';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
@@ -979,10 +979,23 @@ function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionCon
     return true;
   }
   const draftValue = context.draftHandoff.inputs?.[entry.key];
-  if (!hasValue(draftValue)) {
-    return false;
-  }
   const source: ResolverSource = context.phaseInputKeys.has(entry.key) ? 'blueprint_phase' : 'existing_handoff';
+  if (!hasValue(draftValue)) {
+    // drafts-not-refused 2a: sources keep their order by filled values above;
+    // when no source is filled, a given empty list counts as given.
+    const emptySource: ResolverSource | undefined =
+      Array.isArray(existingValue) && existingValue.length === 0 ? 'existing_handoff' :
+      Array.isArray(overlayValue) && overlayValue.length === 0 ? 'user_overlay' :
+      Array.isArray(boundValue) && boundValue.length === 0 ? 'blueprint_binding' :
+      Array.isArray(draftValue) && draftValue.length === 0 ? source :
+      undefined;
+    if (emptySource === undefined) {
+      return false;
+    }
+    context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: [] };
+    context.resolvedFields.push(makeField(entry.key, 'RESOLVED', emptySource, verificationRequired, { value: [] }));
+    return true;
+  }
   context.resolvedFields.push(makeField(entry.key, 'RESOLVED', source, verificationRequired, { value: draftValue }));
   if (verificationRequired && typeof draftValue === 'string') {
     addVerification(context.verificationActions, entry.key, draftValue, 'existing handoff path-backed input must be verified before spawn');
@@ -1139,16 +1152,13 @@ function resolverReport(context: DraftResolutionContext): ResolverReport {
 // carries that phase's identity. phaseInputs {} is truthy, so
 // effectivePhaseInputs merges nothing: walk handoffs keep their drafted inputs
 // (development-render-verify's page_mockups_path never enters one). A
-// current-or-later match is refused; no match leaves the draft direct.
+// current-or-later match leaves the draft direct; no match does the same.
 function deriveWalkRepairsIdentity(input: ResolverInput): ResolverInput {
   const read = readEffectivePhaseSnapshot();
   const match = resolveWalkRepairsPhaseMatch({
     skill: input.skillName,
     route: input.userOverlay?.route ?? input.existingHandoff?.route
   }, read);
-  if (match.status === 'current-or-later') {
-    throw new Error(walkSlotRefusal(match.phase));
-  }
   if (match.status === 'none' || read.kind === 'missing-state') {
     return input;
   }

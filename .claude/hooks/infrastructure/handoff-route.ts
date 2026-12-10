@@ -111,11 +111,11 @@ export function resolveHandoffPhase(handoff: HandoffRouteCarrier): ParsedPhase |
 // Walk-gate carry (#816): a walk phase whose (skill, route) matches the unique
 // repairs_with blueprint phase before the current slot runs as that phase, so
 // its findings become routed repair units. Shared by handoff-resolver draft
-// (which derives the identity) and gate-repairs runDir (which refuses a direct
-// handoff that should have carried it).
+// (which derives the identity) and gate-repairs runDir (which names the phase
+// a direct handoff must carry). A match at the current slot or later is no
+// carry: the draft stays direct.
 export type WalkRepairsPhaseMatch =
   | { status: 'earlier'; phase: ParsedPhase }
-  | { status: 'current-or-later'; phase: ParsedPhase }
   | { status: 'none' };
 
 export function resolveWalkRepairsPhaseMatch(
@@ -141,13 +141,7 @@ export function resolveWalkRepairsPhaseMatch(
   const { currentPhaseIndex } = read.snapshot;
   const currentSlot = currentPhaseIndex === null ? null : getSlotForPhaseIndex(slots, currentPhaseIndex);
   const earlier = currentSlot === null || (matchSlot?.index ?? -1) < currentSlot.index;
-  return earlier ? { status: 'earlier', phase: match } : { status: 'current-or-later', phase: match };
-}
-
-// The one refusal text both callers print: a walk handoff whose (skill, route)
-// match sits at the current slot or later may not be carried as that phase.
-export function walkSlotRefusal(phase: ParsedPhase): string {
-  return `walk handoff matches repairs phase "${phase.name}" at the current slot or later; only a phase earlier than the current slot may be carried`;
+  return earlier ? { status: 'earlier', phase: match } : { status: 'none' };
 }
 
 export function resolveHandoffRouteEntries(
