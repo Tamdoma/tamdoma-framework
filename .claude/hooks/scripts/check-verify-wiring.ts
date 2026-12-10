@@ -8,8 +8,10 @@
 //      to no executing lane;
 //   3. any lane or verify-closure script breaks a shape rule: a root without
 //      a ./ prefix, --pass-with-no-tests anywhere, a parallel lane missing
-//      the **\/*.spec.* ignore, a computed (non-./ ) root, or a core member
-//      carrying --sequential.
+//      the **\/*.spec.* ignore, a computed (non-./ ) root, a core member
+//      carrying --sequential, or a core script that is not one
+//      `bun run --parallel` list (the stage runner only expands that
+//      shape, so the lane limit would silently not reach core).
 // It runs no tests. Exit 0 means the tree is wired.
 
 import * as fs from 'fs';
@@ -22,6 +24,7 @@ import {
   readOnDemandList,
   worktreeTree,
   directTokens,
+  parseLaneList,
   isCompositionAlias,
   bunTestInvocations,
   type PackageManifest,
@@ -40,6 +43,10 @@ for (const [name, body] of Object.entries(manifest.scripts)) {
   if (body.includes('--pass-with-no-tests')) {
     violations.push(`${name}: carries --pass-with-no-tests`);
   }
+}
+
+if (parseLaneList(manifest.scripts['framework:verify:core'] ?? '')?.mode !== 'parallel') {
+  violations.push('framework:verify:core: not one bun run --parallel list');
 }
 
 const coreTokens = directTokens(manifest.scripts['framework:verify:core'] ?? '');

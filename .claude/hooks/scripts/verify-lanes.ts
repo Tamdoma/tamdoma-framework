@@ -119,6 +119,26 @@ export function laneRoots(body: string): { roots: string[]; ignorePatterns: stri
   return { roots: roots.map(normalizeTestArg), ignorePatterns: invocation.ignorePatterns, timeoutMs: invocation.timeoutMs };
 }
 
+export interface LaneListPlan {
+  mode: 'parallel' | 'sequential';
+  continueOnError: boolean;
+  lanes: string[];
+}
+
+// One `bun run --parallel|--sequential [--no-exit-on-error...] <lanes...>`
+// list and nothing else. The stage runner expands it to per-lane children
+// and the wiring check refuses a core script that is not one parallel list,
+// so both read this one pattern.
+export function parseLaneList(body: string): LaneListPlan | null {
+  const match = body.match(/^bun run[ \t]+--(parallel|sequential)((?:[ \t]+--no-exit-on-error)*)[ \t]+([^&|;<>()\r\n]+)$/);
+  if (!match) return null;
+  return {
+    mode: match[1] as 'parallel' | 'sequential',
+    continueOnError: match[2].includes('--no-exit-on-error'),
+    lanes: match[3].trim().split(/\s+/).filter((token) => token !== ''),
+  };
+}
+
 export function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
   const body = scripts[name];
   if (typeof body !== 'string') return [];

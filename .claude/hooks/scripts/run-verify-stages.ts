@@ -4,6 +4,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { spawn, type ChildProcess } from 'child_process';
+import { availableParallelism } from 'os';
+import { parseLaneList } from './verify-lanes';
 import { computeGateDecision, parseLaneUnits, scanGateAttribution, type GateDecision } from './verify-scope-gate';
 
 interface Stage {
@@ -41,29 +43,23 @@ function parseStages(rawArgs: string[]): Stage[] {
     });
 }
 
-function parseLaneLimit(value: string | undefined): number | null {
-  if (value === undefined || value === '') return null;
+function parseLaneLimit(value: string | undefined): number {
+  if (value === undefined || value === '') return Math.max(1, Math.floor(availableParallelism() / 2));
   if (!/^\d+$/.test(value) || Number(value) < 1) {
     throw new TypeError(`TAMDOMA_VERIFY_JOBS must be a positive integer, got ${JSON.stringify(value)}`);
   }
   return Number(value);
 }
 
-// A stage whose argv is `bun run <script>` and whose script body is a bun
-// lane runner expands to per-lane children when a limit is set. Anything
-// else stays a single child.
+// A stage whose argv is `bun run <script>` and whose script body is one
+// lane list expands to per-lane children. Anything else stays a single
+// child.
 function lanePlanFor(stage: Stage): LanePlan | null {
   if (stage.argv[0] !== 'bun' || stage.argv[1] !== 'run' || stage.argv.length !== 3) return null;
   const scripts = readManifestScripts(process.cwd());
   const body = scripts[stage.argv[2]];
   if (typeof body !== 'string') return null;
-  const match = body.match(/^bun run\s+--(parallel|sequential)((?:\s+--no-exit-on-error)*)\s+(.+)$/);
-  if (!match) return null;
-  return {
-    mode: match[1] as 'parallel' | 'sequential',
-    continueOnError: match[2].includes('--no-exit-on-error'),
-    lanes: match[3].trim().split(/\s+/).filter((token) => token !== ''),
-  };
+  return parseLaneList(body);
 }
 
 function readManifestScripts(cwd: string): Record<string, string> {
@@ -124,55 +120,10 @@ function runStage(argv: string[]): { child: ChildProcess; outcome: Promise<Stage
   return { child, outcome };
 }
 
-// The scope gate reads lane exits and failing titles out of core's output,
-// so the core stage runs piped and is tee'd through to this process's
-// streams unchanged. Bun's `--parallel` attribution lines (`<lane> |
-// Exited with code N`, `(fail)` titles) live on the child's stderr; only
-// lines the gate scans are tapped, never the full output.
+// The scope gate reads lane exits and failing titles out of core's expanded
+// lane output, so only lines matching this pattern are tapped, never the
+// full output.
 const GATE_TAP = /\| Exited with code \d+\s*$|\| Signaled: \w+\s*$|\(fail\) |error: script "[^"]+" exited with code/;
-
-function teeStream(
-  stream: NodeJS.ReadableStream | null,
-  sink: NodeJS.WritableStream,
-  tap?: (line: string) => void,
-): void {
-  if (stream === null) return;
-  let pending = '';
-  stream.on('data', (chunk: Buffer) => {
-    sink.write(chunk);
-    if (tap === undefined) return;
-    pending += chunk.toString();
-    const lines = pending.split('\n');
-    pending = lines.pop() ?? '';
-    for (const line of lines) {
-      if (GATE_TAP.test(line)) tap(line);
-    }
-  });
-  stream.on('end', () => {
-    if (pending !== '' && tap !== undefined && GATE_TAP.test(pending)) tap(pending);
-    pending = '';
-  });
-}
-
-function runStageTapped(argv: string[], tap: (line: string) => void): { child: ChildProcess; outcome: Promise<StageOutcome> } {
-  const child = spawn(argv[0], argv.slice(1), { stdio: ['inherit', 'pipe', 'pipe'] });
-  teeStream(child.stdout, process.stdout);
-  teeStream(child.stderr, process.stderr, tap);
-  const outcome = new Promise<StageOutcome>((resolve) => {
-    let settled = false;
-    child.on('error', (error: Error) => {
-      if (settled) return;
-      settled = true;
-      resolve({ status: null, signal: null, error });
-    });
-    child.on('exit', (status: number | null, signal: NodeJS.Signals | null) => {
-      if (settled) return;
-      settled = true;
-      resolve({ status, signal, error: null });
-    });
-  });
-  return { child, outcome };
-}
 
 function stageResultToken(outcome: StageOutcome, trappedSignal: NodeJS.Signals | null): string {
   if (trappedSignal) return `signal=${trappedSignal}`;
@@ -257,7 +208,7 @@ async function runStageLanes(plan: LanePlan, tap?: (line: string) => void): Prom
       }
     }
   } else {
-    const cap = Math.min(laneLimit ?? plan.lanes.length, plan.lanes.length);
+    const cap = Math.min(laneLimit, plan.lanes.length);
     while (pending.length > 0 || (!trappedSignal && cursor < plan.lanes.length)) {
       while (!trappedSignal && cursor < plan.lanes.length && pending.length < cap && (plan.continueOnError || firstFailedOutcome === null)) {
         launch();
@@ -375,7 +326,7 @@ async function runStages(): Promise<number> {
     }
     const stage = stages[index];
     const started = performance.now();
-    const plan = laneLimit === null ? null : lanePlanFor(stage);
+    const plan = lanePlanFor(stage);
     const isCore = gateActive && stage.name === 'framework:verify:core';
     if (isCore && gateDecision === null) {
       gateDecision = computeDecisionGuarded();
@@ -385,7 +336,7 @@ async function runStages(): Promise<number> {
     const tap = isCore ? (line: string): void => { tappedLines.push(line); } : undefined;
     let outcome: StageOutcome;
     if (plan === null) {
-      const run = tap === undefined ? runStage(stage.argv) : runStageTapped(stage.argv, tap);
+      const run = runStage(stage.argv);
       runningChildren.add(run.child);
       outcome = await run.outcome;
       runningChildren.delete(run.child);
