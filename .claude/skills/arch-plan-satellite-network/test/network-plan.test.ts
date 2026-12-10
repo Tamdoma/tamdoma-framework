@@ -1254,6 +1254,175 @@ test('sites omitting client_target_url fall back to primary_site and identity st
   assertAuthorIdentity('site-2', primary);
 });
 
+// client-link-target: a live retarget keeps the deployed link plan with only
+// client_url and every client_link.url replaced, on every placement.
+interface RawLinkPlan {
+  client_url: string;
+  site_placement?: string;
+  anchor_summary?: Record<string, number>;
+  total_pages?: number;
+  pages: Array<{
+    slug: string;
+    client_link?: { url?: string; anchor_type: string; anchor_text: string; position: string };
+    [key: string]: unknown;
+  }>;
+}
+
+function readRawLinkPlan(siteId: string): RawLinkPlan {
+  return JSON.parse(readFileSync(join(artifactRoot, siteId, '04-content/link-plan.json'), 'utf8')) as RawLinkPlan;
+}
+
+function retargetSites(configPath: string, targets: ReadonlyMap<string, string>): void {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+  for (const site of config.sites) {
+    const target = targets.get(site.site_id);
+    if (target !== undefined) site.client_target_url = target;
+  }
+  writeJson(configPath, config);
+}
+
+function withoutLinkUrls(plan: RawLinkPlan): unknown {
+  const clone = JSON.parse(JSON.stringify(plan)) as RawLinkPlan;
+  delete (clone as { client_url?: unknown }).client_url;
+  for (const page of clone.pages) {
+    if (page.client_link !== undefined) delete page.client_link.url;
+  }
+  return clone;
+}
+
+test('client-link-target: live retarget keeps deployed plan except urls on footer home and rank sites', async () => {
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'info_or_blog', 'Evanston'),
+    testSite('site-3', 'partner_business', 'Naperville'),
+    testSite('site-4', 'info_or_blog', 'Aurora'),
+    testSite('site-5', 'review_or_comparison', 'Springfield')
+  ]);
+  const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deployed = new Map(siteIds.map((siteId) => [siteId, readRawLinkPlan(siteId)]));
+  const placements = new Set([...deployed.values()].map((plan) => plan.site_placement));
+  expect(placements.has('footer') && placements.has('home') && placements.has('rank'), 'fixture should cover footer, home and rank, got ' + [...placements].join(','));
+  await publishAll(config, 'rev-1');
+  await pushCycle('cycle-1', siteIds.map((site_id) => ({ site_id, state: 'open' as const, ideas: [] })));
+  const targets = new Map(siteIds.map((siteId, index) => [siteId, LOCATION_URLS[index % LOCATION_URLS.length]]));
+  retargetSites(configPath, targets);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the retargeted update should complete, got ' + JSON.stringify(lastPlanEntry()));
+  for (const siteId of siteIds) {
+    const before = deployed.get(siteId)!;
+    const after = readRawLinkPlan(siteId);
+    const target = targets.get(siteId)!;
+    expect(after.site_placement === before.site_placement, siteId + ' placement should stay ' + String(before.site_placement));
+    expect(after.client_url, siteId + ' client_url should be the new target').toBe(target);
+    expect(stableJsonForHash(withoutLinkUrls(after) as never), siteId + ' plan should equal deployed except link urls').toBe(stableJsonForHash(withoutLinkUrls(before) as never));
+    for (const page of after.pages) {
+      if (page.client_link !== undefined) expect(page.client_link.url, siteId + '/' + page.slug + ' client link should use the new target').toBe(target);
+    }
+  }
+});
+
+test('client-link-target: deployed link words stay on retarget with no PLAN_DRIFT', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  const revision = 'rev-1-site-1';
+  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-1');
+  const snapshotLinkPlanPath = join(snapshotRoot, 'revisions', revision, 'tree', '04-content', 'link-plan.json');
+  const plan = JSON.parse(readFileSync(snapshotLinkPlanPath, 'utf8')) as RawLinkPlan;
+  const linked = plan.pages.find((page) => page.client_link !== undefined)!;
+  const linkedSlug = linked.slug;
+  linked.client_link!.anchor_type = 'exact_match';
+  linked.client_link!.anchor_text = 'recorded drifted anchor';
+  const planning = (linked.client_link as unknown as { body_link_planning?: { suggested_anchor: string; suggested_anchor_type: string } }).body_link_planning;
+  if (planning !== undefined) {
+    planning.suggested_anchor = 'recorded drifted anchor';
+    planning.suggested_anchor_type = 'exact_match';
+  }
+  plan.anchor_summary = { branded: 0, partial_match: 0, naked: 0, exact_match: 1 };
+  writeJson(snapshotLinkPlanPath, plan);
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
+  });
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const target = LOCATION_URLS[0];
+  retargetSites(configPath, new Map([['site-1', target]]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the retargeted update should complete without PLAN_DRIFT, got ' + JSON.stringify(lastPlanEntry()));
+  const after = readRawLinkPlan('site-1');
+  expect(after.client_url, 'client_url should be the new target').toBe(target);
+  const afterLinked = after.pages.find((page) => page.slug === linkedSlug)!;
+  expect(afterLinked.client_link?.anchor_type, 'deployed anchor type should stay').toBe('exact_match');
+  expect(afterLinked.client_link?.anchor_text, 'deployed anchor text should stay').toBe('recorded drifted anchor');
+  expect(afterLinked.client_link?.url, 'client link should use the new target').toBe(target);
+});
+
+test('client-link-target: moving a deployed site link to another origin refuses before writes naming the site', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const pristine = artifactBytes();
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+  config.client.primary_site = 'https://www.otherclient.example';
+  config.sites.find((site) => site.site_id === 'site-1')!.client_target_url = 'https://www.otherclient.example/locations/chicago/';
+  writeJson(configPath, config);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('PLAN_UPDATE_INPUT_REFUSED') && error.message.includes('site-1'), 'another-origin move should refuse naming site-1, got: ' + error.message).toBe(true);
+  const after = artifactBytes();
+  expect(after.size, 'a refused run writes no artifacts').toBe(pristine.size);
+  for (const [path, bytes] of pristine) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
+  }
+});
+
+test('client-link-target: page added by earlier update listed once after retarget', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const drawn1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; group?: string }> };
+  const hub = drawn1.pages.find((page) => page.page_kind === 'topic_hub' && page.group !== undefined)!;
+  const plannedSlug = 'fixture-article-about-furnaces';
+  const pendingIdea = {
+    kind: 'new_article' as const,
+    idea_id: 'idea-1',
+    subject: 'furnace upkeep',
+    title: 'Fixture Article About Furnaces',
+    slug: plannedSlug,
+    page_kind: 'article' as const,
+    group: hub.group as string,
+    rationale: 'r'
+  };
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  await publishAll(twoCityConfig, 'rev-2');
+  await updateNetworkLedger(ledgerPath, (ledger) => setIdeaOutcome(ledger, 'cycle-1', 'site-1', 'idea-1', { status: 'applied', slugs: [plannedSlug], dilutor_url: null }));
+  await updateNetworkLedger(ledgerPath, (ledger) => closeCycleSite(ledger, 'cycle-1', 'site-1', 'deployed'));
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'cycle-2',
+    opened_at: NOW_RERUN,
+    sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [{ idea: pendingIdea, outcome: { status: 'pending' }, planned_slug: null }], state: 'open' }],
+    gate_intent: null
+  }));
+  const target = LOCATION_URLS[2];
+  retargetSites(configPath, new Map([['site-1', target]]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const after = readRawLinkPlan('site-1');
+  expect(after.client_url, 'client_url should be the new target').toBe(target);
+  expect(after.pages.filter((page) => page.slug === plannedSlug).length, 'the earlier appended page should be listed once').toBe(1);
+  const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+  expect(sitemap.pages.filter((page) => page.slug === plannedSlug).length, 'sitemap should list the page once').toBe(1);
+});
+
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
   const config = testConfig([
     testSite('site-1', 'info_or_blog', 'Chicago'),

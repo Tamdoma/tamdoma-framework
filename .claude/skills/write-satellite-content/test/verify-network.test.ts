@@ -4081,6 +4081,83 @@ describe('verify-network', () => {
     expect((home.items as string[]).some((item) => item.startsWith('client_link_missing:'))).toBe(true);
   });
 
+  test('client-link-target: verify reports the planned page still linking the old address', async () => {
+    const repo = makeRepo();
+    const sites = ['site-1', 'site-2', 'site-3', 'site-4'];
+    writeConfig(repo, sites);
+    writeLedger(repo, sites, null);
+    writeProviders(repo);
+    const newUrl = 'https://client.example/locations/tucson/';
+    const retargetPlan = (siteId: string): void => {
+      const file = path.join(contentDir(repo, siteId), 'link-plan.json');
+      const plan = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+        client_url: string;
+        pages: { client_link?: { url: string } }[];
+      };
+      plan.client_url = newUrl;
+      for (const page of plan.pages) {
+        if (page.client_link !== undefined) page.client_link.url = newUrl;
+      }
+      writeJson(file, plan);
+    };
+    const oldLinkedBody = (siteId: string, slug: string): string =>
+      siteBody(siteId, slug) + '\nSee ' + CLIENT_LINK_MD + ' on ' + siteId + ' ' + slug + '.\n';
+    const newLinkedBody = (siteId: string, slug: string): string =>
+      siteBody(siteId, slug) + '\nSee [Client Home](' + newUrl + ') on ' + siteId + ' ' + slug + '.\n';
+    // Home site: homepage still links the old address, brief and manifest agree with the old address.
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
+    retargetPlan('site-1');
+    writePage(repo, 'site-1', 'index', 'home', oldLinkedBody('site-1', 'index'));
+    writePage(repo, 'site-1', 'about-us', 'article', siteBody('site-1', 'about-us'));
+    writeBrief(repo, 'site-1', 'index', 'home', CLIENT);
+    // Rank site: ranked page still links the old address.
+    writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
+    retargetPlan('site-2');
+    writePage(repo, 'site-2', 'top-5', 'article', oldLinkedBody('site-2', 'top-5'));
+    writePage(repo, 'site-2', 'runner-up', 'article', siteBody('site-2', 'runner-up'));
+    writeBrief(repo, 'site-2', 'top-5', 'article', CLIENT);
+    // Home site already linking the new address gets no repair.
+    writeLinkPlan(repo, 'site-3', 'home', [{ slug: 'index', page_kind: 'home' }], 'index');
+    retargetPlan('site-3');
+    writePage(repo, 'site-3', 'index', 'home', newLinkedBody('site-3', 'index'));
+    writeBrief(repo, 'site-3', 'index', 'home', CLIENT);
+    // Footer site gets none.
+    writeLinkPlan(repo, 'site-4', 'footer', [{ slug: 'page-01' }]);
+    retargetPlan('site-4');
+    writePage(repo, 'site-4', 'page-01', 'article', siteBody('site-4', 'page-01'));
+    for (const entry of [
+      ['site-1', 'index'], ['site-1', 'about-us'],
+      ['site-2', 'top-5'], ['site-2', 'runner-up'],
+      ['site-3', 'index'], ['site-4', 'page-01']
+    ] as const) {
+      writeEvidence(repo, entry[0], entry[1]);
+    }
+    const oldClientLink = [{ kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' }];
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'index', kind: 'home', links: oldClientLink },
+      { slug: 'about-us', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'top-5', kind: 'article', links: oldClientLink },
+      { slug: 'runner-up', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-3', [{ slug: 'index', kind: 'home' }]);
+    writeWeaveManifest(repo, 'site-4', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    for (const unit of ['site-1/index', 'site-2/top-5']) {
+      const matching = repairs.filter((repair) => repair.unit_id === unit);
+      expect(matching.length, unit + ' should emit exactly one repair').toBe(1);
+      expect(matching[0].kind, unit + ' repair kind').toBe('links');
+      expect((matching[0].items as string[]).some((item) => item.startsWith('client_link_missing:')), unit + ' items: ' + JSON.stringify(matching[0].items)).toBe(true);
+    }
+    expect(repairs.some((repair) => repair.unit_id === 'site-3/index'), 'already retargeted page should get no repair').toBe(false);
+    expect(repairs.some((repair) => repair.unit_id === 'site-4/page-01'), 'footer site should get no repair').toBe(false);
+  });
+
   test('chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
