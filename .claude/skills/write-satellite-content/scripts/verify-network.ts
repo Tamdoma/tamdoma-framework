@@ -93,7 +93,7 @@ import type { UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/
 import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-satellite/scripts/render-sites';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { siteRegionNames, slugify } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { copyReviewDue } from '../../../workspaces/seo/satellite-network/lib/copy-review';
 import {
   affectedSites,
@@ -139,7 +139,7 @@ import {
   type SuppliedFacts,
   type TopicBinding,
 } from './content-weaver-contract';
-import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
+import { ideaSlug, resolveDilutorEntry } from './update-units';
 import { loadDirection, type DirectionDoc } from './editorial-direction';
 import {
   dilutorChoiceFields,

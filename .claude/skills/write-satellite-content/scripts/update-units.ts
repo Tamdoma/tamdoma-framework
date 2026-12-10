@@ -118,10 +118,6 @@ export function resolveDilutorEntry(
   return { choice, swap, applied };
 }
 
-export function slugify(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
-}
-
 // The slug a page idea resolves to; new articles plan or author theirs, the rest carry it.
 export function ideaSlug(entry: CycleIdea): string {
   return entry.idea.kind === 'new_article'
