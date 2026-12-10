@@ -27,15 +27,11 @@ import type { WorkerRuleCandidate } from '../infrastructure/worker-scope';
 
 type EntrySlot =
   | { kind: 'fixed'; word: string }
-  | { kind: 'text' }
-  | { kind: 'url' }
   | { kind: 'args' };
 
 function parseCommandEntry(entry: string): EntrySlot[] {
   return entry.split(/\s+/).filter((token) => token !== '').map((token): EntrySlot => {
     if (token === '<args>') return { kind: 'args' };
-    if (token === '<text>') return { kind: 'text' };
-    if (token === '<url>') return { kind: 'url' };
     return { kind: 'fixed', word: token };
   });
 }
@@ -87,16 +83,8 @@ function lexWorkerCommand(command: string): LexResult {
   return { ok: true, words };
 }
 
-function urlSchemeOk(word: string): boolean {
-  const match: RegExpExecArray | null = /^[A-Za-z][A-Za-z0-9+.-]*:/.exec(word);
-  if (match === null) return false;
-  const scheme: string = match[0].slice(0, -1).toLowerCase();
-  return scheme === 'http' || scheme === 'https';
-}
-
 // The words must match one declared entry slot for slot: a fixed word is
-// byte-equal, <text> takes any one word, <url> takes one word whose scheme is
-// http or https in any case, and <args> takes the rest (possibly empty).
+// byte-equal, and <args> takes the rest (possibly empty).
 function entryMatchesWords(slots: EntrySlot[], words: string[]): boolean {
   let wi: number = 0;
   for (const slot of slots) {
@@ -104,7 +92,6 @@ function entryMatchesWords(slots: EntrySlot[], words: string[]): boolean {
     if (wi >= words.length) return false;
     const word: string = words[wi];
     if (slot.kind === 'fixed' && word !== slot.word) return false;
-    if (slot.kind === 'url' && !urlSchemeOk(word)) return false;
     wi++;
   }
   return wi === words.length;
