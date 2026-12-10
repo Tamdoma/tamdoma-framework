@@ -14,6 +14,7 @@ import { BuildRecordHalt } from './build-record';
 import { stagePersonasFor } from './frozen-bundle-inputs';
 import { measuredStateFailures } from './measured-state-failures';
 import {
+  captureAnchor,
   closeBrowser,
   closeCaseBrowser,
   launchIsolatedBrowser,
@@ -23,7 +24,12 @@ import {
   openCaseBrowser,
 } from './page-measure.mjs';
 import { serveStatic } from './static-http.mjs';
-import { HEADER_MEASURE_WIDTHS, type SitemapPage } from './satellite-site-capture';
+import {
+  firstHeadingId,
+  HEADER_MEASURE_WIDTHS,
+  rankedSitemapPages,
+  type SitemapPage,
+} from './satellite-site-capture';
 import { SitePackageViolation, type ThemeMode } from './site-design';
 
 // link-states-stay-readable D3: the first renderer without the
@@ -139,7 +145,7 @@ export const pinnedRendererViolations = async (
       await runFrozenPrepare(version, siteId, copy);
       if (opts?.measureHeaderFit === true) {
         if (process.env.SATELLITE_REVIEW_CAPTURE_STUB === '1') {
-          process.stderr.write('check-site-design: header fit and state contrast not measured (SATELLITE_REVIEW_CAPTURE_STUB=1)\n');
+          process.stderr.write('check-site-design: header fit, state contrast and anchor cover not measured (SATELLITE_REVIEW_CAPTURE_STUB=1)\n');
         } else {
           const sitemap = JSON.parse(readFileSync(join(copy, '03-ia', 'sitemap.json'), 'utf8')) as { pages?: SitemapPage[] };
           const home = (sitemap.pages ?? []).find((page) => page.url_path === '/')
@@ -162,6 +168,38 @@ export const pinnedRendererViolations = async (
                     : await measureHeaderFit(caseBrowser, url, width, 800, null);
                   for (const failure of measuredStateFailures('header', { ...measured }, width)) {
                     pinViolations.push(new SitePackageViolation('SITE_PACKAGE_HEADER_FIT', width + ': ' + failure));
+                  }
+                }
+                // header-in-view D1-D4: the anchor cover measure runs in this
+                // same measure block on the highest-ranked preview page
+                // carrying an h2 id, at 390 and 1440 wide. No such page, or
+                // an invisible target, reads not measured and never refuses.
+                const ranked = await rankedSitemapPages(copy, sitemap.pages ?? []);
+                let anchorPage: { slug: string; headingId: string } | null = null;
+                for (const page of ranked) {
+                  const pageSlug = page.slug ?? page.url_path.replaceAll('/', '');
+                  const file = join(previewDir, pageSlug + '.html');
+                  if (!existsSync(file)) continue;
+                  const headingId = await firstHeadingId(file);
+                  if (headingId !== null) {
+                    anchorPage = { slug: pageSlug, headingId };
+                    break;
+                  }
+                }
+                if (anchorPage === null) {
+                  process.stderr.write('check-site-design: anchor cover not measured (no preview page carries an h2 id)\n');
+                } else {
+                  const anchorUrl = server.origin + '/' + anchorPage.slug + '.html';
+                  for (const width of [390, 1440] as const) {
+                    const anchor = await captureAnchor(caseBrowser, anchorUrl, anchorPage.headingId, width, 800, null);
+                    if (!anchor.target_visible) {
+                      process.stderr.write('check-site-design: anchor cover not measured at ' + width + ' (target not visible)\n');
+                    } else if (anchor.covered_by_pinned) {
+                      pinViolations.push(new SitePackageViolation(
+                        'SITE_PACKAGE_HEADER_FIT',
+                        width + ': anchor target #' + anchorPage.headingId + ' on ' + anchorPage.slug + ' covered by pinned header',
+                      ));
+                    }
                   }
                 }
                 // link-states-stay-readable D10: hovered and focused text in
