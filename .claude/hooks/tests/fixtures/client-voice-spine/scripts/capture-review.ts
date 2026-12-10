@@ -49,7 +49,6 @@ import {
   placeSeed,
 } from '../../../../../workflow/scripts/record-satellite-write-stage';
 import {
-  effectiveClientAnchor,
   injectClientLink,
   sha256,
   type ClientLink,
@@ -235,7 +234,6 @@ export function stage4Files(lane: ReviewLane): Record<string, string> {
 
 interface SatelliteBrief { slug: string; page_kind: string; client_link?: ClientLink }
 interface SatelliteDraft {
-  client_anchor_text?: string;
   refusals?: { planned_target_url: string }[];
   anchor_judgments_body_sha256: string;
   generation: { body_sha256: string };
@@ -247,7 +245,7 @@ export function satelliteFinalBodyHash(body: string, brief: SatelliteBrief, draf
   const refused: boolean = clientLink !== undefined && (draft.refusals ?? []).some((refusal) => refusal.planned_target_url === clientLink.url);
   const link: ClientLink | undefined =
     clientLink !== undefined && clientLink.position === 'body' && !refused
-      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
+      ? clientLink
       : undefined;
   const page: LinkPlanPage = { slug: brief.slug, page_kind: brief.page_kind, ...(link === undefined ? {} : { client_link: link }), cross_links: [] };
   return sha256('\n' + injectClientLink(body, page).body.trimStart());

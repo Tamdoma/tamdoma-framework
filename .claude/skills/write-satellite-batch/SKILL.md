@@ -77,7 +77,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
   Write the working body to `<site>/04-content/bodies/<slug>.body.md`, using the brief's `slug` and its `04-content` ancestor. Use that file as `body_path` for both commands below, not the published page at `path`.
 
-  Write or update the draft at the unit's `evidence_path` per the injected `## Evidence draft fields` section. Include any revised `client_anchor_text` or refusal before hashing. The draft can omit the judgments and their hash until the command returns.
+  Write or update the draft at the unit's `evidence_path` per the injected `## Evidence draft fields` section. Include any refusal before hashing. The draft can omit the judgments and their hash until the command returns.
 
   A repair unit whose brief carries `topic_facts` and `topic_bindings` re-judges each fact the body states against its `topic_facts` excerpt record and writes the evidence draft's `topic_bindings` so it matches the repaired body.
 

@@ -42,7 +42,6 @@ import {
   bodyLinks,
   buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
-  effectiveClientAnchor,
   injectClientLink,
   isReviewPageKind,
   parseMarkdownDocument,
@@ -151,7 +150,6 @@ interface EvidenceDraft {
   applied_ideas: { cycle_id: string; idea_id: string }[];
   session_id?: string;
   tool_use_id?: string;
-  client_anchor_text?: string;
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
   disclaimer_body_sha256?: string;
@@ -281,15 +279,16 @@ function readBriefForBody(briefPath: string, bodyPath: string): Brief {
 
 function prepareBodyLink(
   clientLink: ClientLink | undefined,
-  draft: Pick<EvidenceDraft, 'client_anchor_text' | 'refusals'>,
+  draft: Pick<EvidenceDraft, 'refusals'>,
 ): { effectiveLink: ClientLink | undefined; draftRefusals: Refusal[] } {
   const draftRefusals: Refusal[] = Array.isArray(draft.refusals) ? draft.refusals : [];
   const clientLinkRefused: boolean = clientLink !== undefined && draftRefusals.some(
     (refusal) => refusal.planned_target_url === clientLink.url
   );
+  // The planned words ride the link itself; no draft field may replace them.
   const effectiveLink: ClientLink | undefined =
     clientLink !== undefined && clientLink.position === 'body' && !clientLinkRefused
-      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
+      ? clientLink
       : undefined;
   return { effectiveLink, draftRefusals };
 }
@@ -297,7 +296,7 @@ function prepareBodyLink(
 function printFinalBodyHash(briefPath: string, bodyPath: string, evidencePath: string): number {
   const brief: Brief = readBriefForBody(briefPath, bodyPath);
   const sessionBody: string = readFileSync(bodyPath, 'utf8');
-  const draft = readJson(evidencePath, 'evidence draft') as Pick<EvidenceDraft, 'client_anchor_text' | 'refusals'>;
+  const draft = readJson(evidencePath, 'evidence draft') as Pick<EvidenceDraft, 'refusals'>;
   const { effectiveLink } = prepareBodyLink(brief.client_link, draft);
   const swapRepair: boolean = swapContexts(brief.update, brief.slug).length > 0;
   const { final_body, refusal } = finalBodyFor(planPageFor(brief, effectiveLink), sessionBody, swapRepair);

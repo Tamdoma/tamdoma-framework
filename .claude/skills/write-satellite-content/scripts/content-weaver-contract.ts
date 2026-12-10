@@ -151,15 +151,6 @@ function clientLinkSource(link: ClientLink): string {
   return `[${link.anchor_text}](${link.url})`;
 }
 
-// The writer emits a client link only when the plan page carries a body link;
-// a phrased partial anchor comes through link.anchor_text already resolved by
-// effectiveClientAnchor.
-export function effectiveClientAnchor(link: ClientLink, draftText?: string): string {
-  return link.anchor_type === "partial_match" && typeof draftText === "string" && draftText.length > 0
-    ? draftText
-    : link.anchor_text;
-}
-
 // Writer-facing projection: a plan page's client_link carries planner-only
 // fields (body_link_planning); briefs receive only the four-field body link
 // or none. Fresh object each call — callers must never see the plan row.
@@ -240,33 +231,6 @@ export function assertNoSilentlyDroppedClientLinks(
     .map((page) => page.slug);
   if (dropped.length > 0) {
     throw new Error(`CLIENT_LINK_SILENTLY_DROPPED: ${dropped.join(",")}`);
-  }
-}
-
-export function assertClientLinkSourceParity(
-  linkPlanPages: LinkPlanPage[],
-  emittedSourceBySlug: Record<string, string>,
-  refusals: Refusal[],
-  draftTextBySlug: Record<string, string> = {}
-): void {
-  const planned = linkPlanPages.filter((page) => plannedBodyLink(page) !== null);
-  const sentinelSlugs = planned
-    .filter((page) => emittedSourceBySlug[page.slug]?.includes(BODY_LINK_SENTINEL))
-    .map((page) => page.slug);
-  if (sentinelSlugs.length > 0) {
-    throw new Error(`BODY_LINK_SENTINEL_NOT_REPLACED: ${sentinelSlugs.join(",")}`);
-  }
-
-  const refusedSlugs = new Set(refusals.map((refusal) => refusal.page_slug));
-  const mismatches = planned
-    .filter((page) => {
-      const link = plannedBodyLink(page) as ClientLink;
-      const emitted = clientLinkSource({ ...link, anchor_text: effectiveClientAnchor(link, draftTextBySlug[page.slug]) });
-      return !refusedSlugs.has(page.slug) && !emittedSourceBySlug[page.slug]?.includes(emitted);
-    })
-    .map((page) => page.slug);
-  if (mismatches.length > 0) {
-    throw new Error(`CLIENT_LINK_SOURCE_MISMATCH: ${mismatches.join(",")}`);
   }
 }
 
