@@ -95,7 +95,6 @@ import {
   largestRemainder,
   readRecordedDilutorFits,
   type AnchorDistribution,
-  type AnchorSummary,
   type AnchorType,
   type DilutorSwap,
   type DilutorsFile,
@@ -230,15 +229,6 @@ function effectiveSite(config: PlanConfigFull, ledger: NetworkLedger, siteId: st
   };
 }
 
-function addSummary(left: AnchorSummary, right: AnchorSummary): AnchorSummary {
-  return {
-    branded: left.branded + right.branded,
-    partial_match: left.partial_match + right.partial_match,
-    naked: left.naked + right.naked,
-    exact_match: left.exact_match + right.exact_match
-  };
-}
-
 // applied dilutor_refresh outcomes become in-memory swaps over the freshly built files.
 function collectSwaps(ideas: CycleIdea[]): DilutorSwap[] {
   const swaps: DilutorSwap[] = [];
@@ -256,7 +246,6 @@ function collectSwaps(ideas: CycleIdea[]): DilutorSwap[] {
 
 interface PeerPlanState {
   sitemap: Sitemap;
-  drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
   identityId: string | null;
 }
@@ -292,16 +281,12 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const root = siteRoot(artifactRoot, siteId);
   const personaPath = join(root, '01-persona', 'persona.json');
   const sitemapPath = join(root, '03-ia', 'sitemap.json');
-  const linkPlanPath = join(root, '04-content', 'link-plan.json');
-  const missing = [personaPath, sitemapPath, linkPlanPath].filter((path) => !existsSync(path));
+  const missing = [personaPath, sitemapPath].filter((path) => !existsSync(path));
   if (missing.length > 0) halt('PLAN_PEER_INPUT_MISSING', siteId + ': ' + missing.join(', '));
   const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
   const sitemap: Sitemap = loadSitemap(sitemapPath);
-  const linkPlan = loadLinkPlan(linkPlanPath);
-  // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
   return {
     sitemap,
-    drawnAnchors: linkPlan.anchor_summary,
     personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
     identityId: persona.editorial_identity?.identity_id ?? null
   };
@@ -377,8 +362,9 @@ function checkDrift(
       });
       continue;
     }
-    if (file.relPath === '02-schema/schema.json' || file.relPath === '04-content/link-plan.json' || file.relPath === '06-images/slot-plan.json') {
-      const snapshot = file.relPath === '04-content/link-plan.json' ? parseLinkPlan(previous, join(treeRoot, file.relPath)) : previous;
+    if (file.relPath === '04-content/link-plan.json') continue;
+    if (file.relPath === '02-schema/schema.json' || file.relPath === '06-images/slot-plan.json') {
+      const snapshot = previous;
       const snapPages = (snapshot as { pages: Record<string, unknown> | Array<{ slug: string }> }).pages;
       const newPages = current.pages as Record<string, unknown> | Array<{ slug: string }>;
       const snapEntries: Array<[string, unknown]> = Array.isArray(snapPages)
@@ -445,6 +431,13 @@ function preservedDilutors(root: string, siteId: string): DilutorsFile {
     if (!(error instanceof ArtifactLoadStop)) throw error;
     halt(error.code, siteId + ': ' + error.message);
   }
+}
+
+// The recorded link plan an update run keeps: the deployed snapshot's copy
+// when the snapshot tree holds one, else the site root's saved file.
+function keptLinkPlanPath(root: string, snapshotTreeRoot: string | null): string {
+  const snapshotPath = snapshotTreeRoot === null ? null : join(snapshotTreeRoot, '04-content', 'link-plan.json');
+  return snapshotPath !== null && existsSync(snapshotPath) ? snapshotPath : join(root, '04-content', 'link-plan.json');
 }
 
 async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): Promise<void> {
@@ -516,10 +509,8 @@ export function planSitePlacements(
   return placements;
 }
 
-// anchor-allocation.md anchor mix: desired counts are largest-remainder shares
-// over the site total; peers' recorded anchor_summary already spent part of the
-// deficit through usedSoFar, which is the only peer charge — placements are
-// not charged again. Affected sites take what is left: rank needs branded,
+// anchor-allocation.md anchor mix (fresh plans only): desired counts are
+// largest-remainder shares over the site total. Rank needs branded,
 // partial_match needs home, footer needs branded|naked, ties by hashOrder;
 // any home site beyond the deficit cycles the placeable order like the old
 // allocator. Unplaceable mixes halt ANCHOR_MIX_UNPLACEABLE.
@@ -528,7 +519,6 @@ export function assignSiteAnchors(
   siteIds: string[],
   distribution: AnchorDistribution,
   plannedTotal: number,
-  usedSoFar: AnchorSummary,
   seed: string
 ): Map<string, AnchorType> {
   const desired = largestRemainder(
@@ -536,11 +526,10 @@ export function assignSiteAnchors(
     plannedTotal
   );
   const affectedCapacity = { rank: 0, footer: 0, home: 0 };
-  const peerCapacity = { rank: 0, footer: 0, home: 0 };
   for (const [siteId, entry] of placements) {
-    (siteIds.includes(siteId) ? affectedCapacity : peerCapacity)[entry.placement] += 1;
+    if (siteIds.includes(siteId)) affectedCapacity[entry.placement] += 1;
   }
-  const deficit = (type: AnchorType): number => Math.max(0, desired[type] - usedSoFar[type]);
+  const deficit = (type: AnchorType): number => desired[type];
   const need = ANCHOR_ORDER.map((type) => [type, deficit(type)] as const)
     .filter((entry): entry is [AnchorType, number] => entry[1] > 0);
   const unplaceable = (why: string): never =>
@@ -561,15 +550,15 @@ export function assignSiteAnchors(
     ...Array<AnchorType>(partialLeft).fill('partial_match')
   ];
   const brandedTokens = tokens.filter((type) => type === 'branded').length;
-  if (brandedTokens < ranks.length) unplaceable('rank sites need branded; change anchor_distribution or the affected set');
+  if (brandedTokens < ranks.length) unplaceable('rank sites need branded; change anchor_distribution');
   for (const id of hashOrder(ranks, '|anchor-rank', seed)) assignments.set(id, 'branded');
   const pool = tokens.filter((type) => type === 'branded' || type === 'naked').slice(ranks.length);
   const partials = tokens.filter((type) => type === 'partial_match').length;
-  if (partials > 0 && homes.length === 0 && peerCapacity.home === 0) unplaceable('partial_match needs a home site');
+  if (partials > 0 && homes.length === 0) unplaceable('partial_match needs a home site');
   const homeQueue = hashOrder(homes, '|anchor-home', seed);
   const restHomes = homeQueue.slice(partials);
   for (const id of homeQueue.slice(0, partials)) assignments.set(id, 'partial_match');
-  if (pool.length < footers.length) unplaceable('footer sites need branded or naked; change anchor_distribution or the affected set');
+  if (pool.length < footers.length) unplaceable('footer sites need branded or naked; change anchor_distribution');
   for (const [index, id] of hashOrder(footers, '|anchor-footer', seed).entries()) assignments.set(id, pool[index]);
   const leftovers = pool.slice(footers.length);
   // Leftover homes past the deficit cycle placeable types only: exact_match
@@ -1228,10 +1217,11 @@ async function planSites(
   // update-cycle-seed: with the whole-config drift halt gone, an update run
   // refuses the edits that would move a deployed identity before the first
   // mutation. Across every affected site it re-derives the recorded identity
-  // binding, the used persona and the served domain (canonical hostnames);
-  // any drift halts naming the site and its class (binding, persona or
-  // domain). A recorded input a site lacks (no persona file, no schema
-  // binding) is a mismatch, never a pass.
+  // binding, the used persona, the served domain (canonical hostnames) and
+  // the recorded client link's origin; any drift halts naming the site and
+  // its class (binding, persona, domain or client_link origin). A recorded
+  // input a site lacks (no persona file, no schema binding) is a mismatch,
+  // never a pass.
   if (updateRun) {
     function refuse(siteId: string, detail: string): never {
       const error = new Error('HALT: PLAN_UPDATE_INPUT_REFUSED: ' + siteId + ': ' + detail) as Error & { planSiteId?: string };
@@ -1269,6 +1259,21 @@ async function planSites(
           const preferred = effectiveSiteDomain(config, siteId).preferred_name;
           if (canonicalHostname(preferred) !== canonicalHostname(ledgerDomain)) {
             refuse(siteId, 'domain: ' + preferred + ' != ' + ledgerDomain);
+          }
+        }
+        const recordedLinkPlanPath = keptLinkPlanPath(siteRoot(cli.artifactRoot, siteId), snapshot?.tree_root ?? null);
+        if (existsSync(recordedLinkPlanPath)) {
+          let recordedClientUrl: string;
+          try {
+            recordedClientUrl = loadLinkPlan(recordedLinkPlanPath).client_url;
+          } catch (error) {
+            if (!(error instanceof ArtifactLoadStop)) throw error;
+            halt(error.code, siteId + ': ' + error.message);
+          }
+          const rawSite = config.sites.find((entry) => entry.site_id === siteId)!;
+          const target = (rawSite as { client_target_url?: string }).client_target_url ?? config.client.primary_site;
+          if (new URL(target).origin !== new URL(recordedClientUrl).origin) {
+            refuse(siteId, 'client_link origin: ' + target + ' != ' + recordedClientUrl);
           }
         }
       } catch (error) {
@@ -1451,22 +1456,20 @@ async function planSites(
     }
   }
 
-  // anchor-allocation.md: one client link per site, so the planned total is
-  // the site count (affected + peers). Peers contribute their recorded 0.2.0
-  // anchor_summary to the used-so-far tally; appended pages never enter the mix.
+  // anchor-allocation.md: fresh plans only. A fresh plan covers every site,
+  // so placements assign over the affected set alone; an update run keeps
+  // each site's recorded link plan in pass 2 and assigns nothing.
   const pickSeed = config.picker_seed ?? networkId;
-  const placementInputs: SitePlacementSpec[] = config.sites.map((configSite) => {
-    const siteId = configSite.site_id;
-    if (affectedSet.has(siteId)) {
+  let placements = new Map<string, SitePlacementResult>();
+  let anchorTypes = new Map<string, AnchorType>();
+  if (!updateRun) {
+    const placementInputs: SitePlacementSpec[] = affected.map((siteId) => {
       const state = perSite.get(siteId)!;
       return { site_id: siteId, site_type: state.site.site_type, sitemap: state.drawnSitemap, seed: state.seed };
-    }
-    return { site_id: siteId, site_type: effectiveSite(config, ledger, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(seedHash, siteId) };
-  });
-  const placements = planSitePlacements(placementInputs, pickSeed);
-  const plannedTotal = placementInputs.length;
-  const usedByPeers = [...peers.values()].reduce((sum, peer) => addSummary(sum, peer.drawnAnchors), { branded: 0, partial_match: 0, naked: 0, exact_match: 0 });
-  const anchorTypes = assignSiteAnchors(placements, affected, config.anchor_distribution, plannedTotal, usedByPeers, pickSeed);
+    });
+    placements = planSitePlacements(placementInputs, pickSeed);
+    anchorTypes = assignSiteAnchors(placements, affected, config.anchor_distribution, placementInputs.length, pickSeed);
+  }
 
   // Pass 2, phase A: schema, links, slots; stage temps; drift-check. Phase B
   // renames only after every affected site is staged and clean, so a drift
@@ -1523,9 +1526,9 @@ async function planSites(
         continue;
       }
 
-      const placement = placements.get(siteId)!;
       // Fresh: each drawn page draws from its judged eligible set. Update: the
-      // live dilutors file is the only source, kept verbatim. A recorded-plan
+      // recorded link plan is kept with only its URLs retargeted, and the
+      // live dilutors file is kept verbatim. A recorded-plan
       // cycle-free rerun re-derives the pair through the same fresh allocation
       // calls (never seeded from the recorded pair), then compares canonical
       // documents with generated_at and every verified_at masked: equal keeps
@@ -1535,6 +1538,7 @@ async function planSites(
       let linkPlan: LinkPlanFile;
       let dilutors: DilutorsFile;
       const derived = (): { linkPlan: LinkPlanFile; dilutors: DilutorsFile } => {
+        const placement = placements.get(siteId)!;
         const fitted = eligibility.get(siteId);
         // predeploy-replan-route: a withdrawn URL is removed from every
         // slug's eligible set before allocation, so the fresh pick can
@@ -1576,7 +1580,25 @@ async function planSites(
       // in the stage, so a non-canonical on-disk serialization also survives.
       let stagedLinkPlanBytes: Buffer | null = null;
       let stagedDilutorsBytes: Buffer | null = null;
-      if (!updateRun && isPlanRecorded(ledger)) {
+      if (updateRun) {
+        const keptPath = keptLinkPlanPath(root, state.snapshot?.tree_root ?? null);
+        let keptPlan: LinkPlanFile;
+        try {
+          keptPlan = loadLinkPlan(keptPath);
+        } catch (error) {
+          if (!(error instanceof ArtifactLoadStop)) throw error;
+          halt(error.code, siteId + ': ' + error.message);
+        }
+        const target = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
+        linkPlan = {
+          ...keptPlan,
+          client_url: target,
+          pages: keptPlan.pages.map((page) => page.client_link === undefined
+            ? page
+            : { ...page, client_link: { ...page.client_link, url: target } })
+        };
+        dilutors = preservedDilutors(root, siteId);
+      } else if (isPlanRecorded(ledger)) {
         const derivedPair = derived();
         const linkPlanPath = join(root, '04-content', 'link-plan.json');
         const dilutorsPath = join(root, '04-content', 'dilutors.json');
@@ -1643,7 +1665,7 @@ async function planSites(
         linkPlan = {
           ...linkPlan,
           total_pages: state.sitemap.pages.length,
-          pages: [...linkPlan.pages, ...emittedPages.map((page) => ({ slug: page.slug, page_kind: page.page_kind, cross_links: [] as never[] }))]
+          pages: [...linkPlan.pages, ...emittedPages.filter((page) => !linkPlan.pages.some((entry) => entry.slug === page.slug)).map((page) => ({ slug: page.slug, page_kind: page.page_kind, cross_links: [] as never[] }))]
         };
         dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors] };
       }

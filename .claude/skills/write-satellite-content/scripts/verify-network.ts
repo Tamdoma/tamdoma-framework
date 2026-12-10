@@ -750,10 +750,8 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   // hash still covers the body (D12): a stale body hash fails first.
   if (!evidenceGenStale && !manifestGenStale) {
     const dilutorUrls = entry.links.filter((link) => link.kind === 'dilutor').map((link) => link.target_url);
-    const briefLink = briefsOf(site).get(slug)?.client_link;
-    const clientUrl =
-      entry.links.find((link) => link.kind === 'client')?.target_url
-      ?? (typeof briefLink === 'object' && briefLink !== null && typeof (briefLink as JsonRecord).url === 'string' ? (briefLink as JsonRecord).url as string : null)
+    const clientUrl = site.linkPlan.pages.find((page) => page.slug === slug)?.client_link?.url
+      ?? site.linkPlan.client_url
       ?? inputs.dossier.client.website;
     const bindings: ClaimBinding[] = Array.isArray(evidence?.claim_bindings) ? (evidence.claim_bindings as ClaimBinding[]) : [];
     // The planned top-N slug rides the prep/repair brief when present; absent
@@ -842,19 +840,19 @@ function isClientDomain(url: string, clientHost: string): boolean {
   return host !== null && (host === clientHost || host.endsWith('.' + clientHost));
 }
 
-// Authored client-link occurrences on one page: Markdown and footer-block
+// Authored client-link URLs on one page: Markdown and footer-block
 // links via bodyLinks, plus bare client-domain URLs (citations count), with
 // footer blocks masked so an authored <footer> link is counted once.
-function authoredClientLinkCount(doc: MarkdownDocument | null, clientHost: string): number {
-  if (doc === null) return 0;
+function authoredClientLinkUrls(doc: MarkdownDocument | null, clientHost: string): string[] {
+  if (doc === null) return [];
   const body = doc.body;
-  const linked = bodyLinks(body).filter((link) => isClientDomain(link.target_url, clientHost)).length;
+  const linked = bodyLinks(body).filter((link) => isClientDomain(link.target_url, clientHost)).map((link) => link.target_url);
   const noFooters = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
   const noMarkdownLinks = noFooters.replace(/\[[^\]]*\]\([^)]*\)/g, ' ');
   const bare = [...noMarkdownLinks.matchAll(/https?:\/\/\S+/g)]
-    .filter((match) => isClientDomain(match[0].replace(/[.,;:!?)\]'"]+$/g, ''), clientHost))
-    .length;
-  return linked + bare;
+    .map((match) => match[0].replace(/[.,;:!?)\]'"]+$/g, ''))
+    .filter((url) => isClientDomain(url, clientHost));
+  return [...linked, ...bare];
 }
 
 // Pre-build authored checks per plan placement (D10): the client link is
@@ -862,7 +860,9 @@ function authoredClientLinkCount(doc: MarkdownDocument | null, clientHost: strin
 // home site, the ranked top-N page of a rank site — and never authored on a
 // footer site, where the renderer owns it. Repeats and citations count, so a
 // refused rank link and a second or stray authored link are both findings.
-function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx, clientHost: string): void {
+// On the planned page the link must be the planned URL itself: an old
+// address on the client host counts as extra, never as the planned link.
+function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx, clientHost: string, fallbackClientUrl: string): void {
   const plan = site.linkPlan;
   const bodyLinkPage = plan.pages.find((page) => page.client_link?.position === 'body');
   let expectedSlug: string | null;
@@ -881,13 +881,19 @@ function authoredClientLinkFindings(buckets: Map<string, Bucket>, site: SiteCtx,
   const slugs = site.manifest.pages.map((page) => page.slug);
   if (expectedSlug !== null && !slugs.includes(expectedSlug)) slugs.push(expectedSlug);
   for (const slug of slugs) {
-    const count = authoredClientLinkCount(siteBody(site, slug), clientHost);
-    const expected = slug === expectedSlug ? 1 : 0;
-    if (count === expected) continue;
-    if (count === 0 && expected === 1) {
-      add(buckets, site, slug, 'client_link_missing', site.siteId + '/' + slug + ' carries 0 client-domain links to ' + clientHost + ', expected 1');
-    } else {
-      add(buckets, site, slug, 'client_link_extra', site.siteId + '/' + slug + ' carries ' + count + ' client-domain links to ' + clientHost + ', expected ' + expected);
+    const urls = authoredClientLinkUrls(siteBody(site, slug), clientHost);
+    if (slug === expectedSlug) {
+      const plannedUrl = plan.pages.find((page) => page.slug === slug)?.client_link?.url ?? plan.client_url ?? fallbackClientUrl;
+      const plannedCount = urls.filter((url) => url === plannedUrl).length;
+      const otherCount = urls.length - plannedCount;
+      if (plannedCount === 0) {
+        add(buckets, site, slug, 'client_link_missing', site.siteId + '/' + slug + ' carries no link to the planned client URL ' + plannedUrl + ', expected 1');
+      }
+      if (otherCount > 0 || plannedCount > 1) {
+        add(buckets, site, slug, 'client_link_extra', site.siteId + '/' + slug + ' carries ' + urls.length + ' client-domain links to ' + clientHost + ', expected 1 planned link to ' + plannedUrl);
+      }
+    } else if (urls.length > 0) {
+      add(buckets, site, slug, 'client_link_extra', site.siteId + '/' + slug + ' carries ' + urls.length + ' client-domain links to ' + clientHost + ', expected 0');
     }
   }
 }
@@ -2635,7 +2641,7 @@ export async function main(args: string[]): Promise<number> {
       }
       const clientHost = urlHost(inputs.dossier.client.website);
       if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);
-      authoredClientLinkFindings(buckets, site, clientHost);
+      authoredClientLinkFindings(buckets, site, clientHost, inputs.dossier.client.website);
       checkChrome(buckets, site);
       checkHomeDisplay(buckets, site, inputs);
       if (cycle !== null) {
