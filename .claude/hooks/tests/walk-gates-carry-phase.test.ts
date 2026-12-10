@@ -395,8 +395,10 @@ test('a completed marker with an in-range saved index still uses the slot and re
     workItems: null, deltaItemsInScope: null, pageToWrite: null, skippedPhases: null
   }));
 
-  expect({ draftExit: draft.code, admitted: sequence.allowed }).toEqual({ draftExit: 1, admitted: false });
-  expect(draft.stderr).toContain(GATE_PHASE);
+  expect({ draftExit: draft.code, admitted: sequence.allowed }).toEqual({ draftExit: 0, admitted: false });
+  const report = JSON.parse(draft.stdout) as Record<string, any>;
+  expect(report.draft_handoff.mode, 'a current-slot match drafts direct under drafts-not-refused 1a').toBe('direct');
+  expect(report.draft_handoff.phase, 'no phase lands on a current-slot match').toBeUndefined();
   expect(sequence.message).toContain('.claude/workflow/scripts/reconcile-phase.ts');
 });
 
