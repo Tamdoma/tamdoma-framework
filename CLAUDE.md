@@ -4,7 +4,7 @@
 
 ## Startup
 
-On session start:
+On session start and after the conversation is compacted:
 1. Read orchestrator: `/.claude/workflow/orchestrator.md`
 
 ## Conventions
