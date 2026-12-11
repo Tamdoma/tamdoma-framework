@@ -64,6 +64,16 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 6. Communicate with the user at checkpoints.
 7. Version deliverables before overwrites.
 
+## Framework Problems
+
+When a run hits a problem that comes from the framework itself (its code, skills, hooks or blueprints), not from this project's files or the operator's input, or the operator catches a defect a framework check missed, decide as the main agent whether it is systemic:
+
+- What in the framework causes it, and will that cause act again?
+- What does it feed over time, such as more retries, more workarounds or a check people stop trusting?
+- What in the framework already catches or corrects it? A retry, a workaround or the operator noticing does not count.
+
+It is systemic when the cause will act again, what it feeds does real harm, and nothing in the framework reliably corrects it. After any repair rounds for the step, say in your next message to the operator what happened, why it will come back and what it costs if left, and ask whether to report it. Do not stop the run for this, and offer each problem once. Run `/seed-issue` only on their yes. No answer is no. Other problems get no `/seed-issue` offer.
+
 ## Browser Access
 
 All agent-driven web access uses the framework browser path, including inline phase research, live-URL deliverable verification, and operator ad-hoc inquiries executed by the orchestrator.
