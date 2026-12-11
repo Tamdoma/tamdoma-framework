@@ -321,7 +321,7 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
     return 0;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    stderr(message.startsWith('HALT: ') ? message + '\n' : `HALT: PROVIDER_MAPS_READ_FAILED: ${message}\n`);
+    stderr(error instanceof MapsHalt ? message + '\n' : `HALT: PROVIDER_MAPS_READ_FAILED: ${message}\n`);
     return 1;
   }
 }
