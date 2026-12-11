@@ -36,9 +36,10 @@ One contract, two engines, routed internally. Every operation is invoked through
 
 | Operation    | Arguments                        | Result |
 |--------------|----------------------------------|--------|
-| `launch`     | `[--headed]`                     | Launches a Chrome-family browser with loopback-only CDP on an ephemeral port and a dedicated profile, then writes the runtime port file. Headless by default; `--headed` shows a window. Refuses `browser_already_running` when a dedicated-profile browser is already up. |
+| `launch`     | `[--headed]`                     | Launches a Chrome-family browser with loopback-only CDP on an ephemeral port and a dedicated profile, then writes the runtime port file. Headless by default; `--headed` shows a window. Refuses `browser_already_running` when a dedicated-profile browser is already up. A visible (headed) `launch` is the operator's; agents attach to the running browser and open their own tab instead. |
 | `list_tabs`  |                                  | Table of open tabs with unique targetId prefixes. |
-| `open_tab`   | `[url]`                          | Creates a new tab (default `about:blank`); prints the new targetId. |
+| `open_tab`   | `[url]`                          | Creates a new tab (default `about:blank`); prints the new targetId. An agent opens its own tab this way and closes it with `close_tab`; it never drives a tab another session opened. |
+| `close_tab`  | `<target>`                       | Closes the tab the calling agent opened and stops its per-tab daemon. |
 | `navigate`   | `<target> <url>`                 | Navigates the tab and waits for load. |
 | `click`      | `<target> <selector>`            | Clicks the first element matching a CSS selector. |
 | `click_xy`   | `<target> <x> <y>`               | Clicks at CSS pixel coordinates. |
@@ -65,6 +66,7 @@ One contract, two engines, routed internally. Every operation is invoked through
 | `upload_file` | `<target> <selector> <path>`    | Sets a file input from a workspace-relative path; absolute and escape paths are rejected. |
 | `back`       | `<target> [steps]`               | Navigates backward in history and waits for load. |
 | `reload`     | `<target> [--ignore-cache]`      | Reloads the current page and waits for load. |
+| `quit`       |                                  | Quits the dedicated-profile browser. The operator's step: an agent never quits a shared browser another session may be using. |
 
 `<target>` is a `targetId` (or an unambiguous prefix) returned by `list_tabs`. Prefixes are case-insensitive.
 
@@ -90,25 +92,26 @@ Source forms for render ops:
 ### Typical flow
 
 ```bash
-# 0. Headed work needs the windowed browser launched first; any control
-#    command would otherwise start the dedicated browser headless.
-blepsis launch --headed
+# 0. Open the calling agent's own tab on the running dedicated browser.
+#    Never pick a tab from `list_tabs` that another session opened, and
+#    never launch a visible window: a headed `launch` and `quit` are the
+#    operator's. If no browser is running, a control command starts the
+#    dedicated browser headless.
+blepsis open_tab https://example.com/docs
 
-# 1. Discover tabs and pick one by its prefix.
-blepsis list_tabs
+# Example output (the new tab's targetId):
+#   806E3381
 
-# Example output:
-#   806E3381   active   Example — Docs            https://example.com/docs
-#   BE552364            New Tab                   chrome://newtab/
-
-# 2. Drive that tab.
+# 1. Drive that tab.
 blepsis navigate 806E3381 https://example.com/docs
 blepsis snapshot 806E3381
 blepsis click    806E3381 'button[data-test="submit"]'
 blepsis type     806E3381 'hello world'
 blepsis eval     806E3381 'document.title'
 blepsis screenshot 806E3381 shot.png
-blepsis stop     806E3381
+
+# 2. Close the tab this agent opened.
+blepsis close_tab 806E3381
 ```
 
 To pin control ops to a specific dedicated-profile CDP port:
@@ -148,7 +151,7 @@ Always inspect the `code`, not the human message. Known codes:
 
 | Code                         | Meaning                                                                 | Retryable |
 |------------------------------|-------------------------------------------------------------------------|-----------|
-| `browser_already_running`    | `launch` found a live dedicated-profile browser and refused to replace it. Inspect `context.mode`, `context.pages`, `context.port`; wait for the owning step or have the operator close the idle browser, then rerun. | false     |
+| `browser_already_running`    | `launch` found a live dedicated-profile browser and refused to replace it. Inspect `context.mode`, `context.pages`, `context.port`; wait for the owning step or have the operator close the idle browser, then rerun. `quit` is the operator's step. | false     |
 | `incompatible_override`      | `CDP_PORT_FILE`/`CDP_HOST`/`--port` conflicts with the dedicated runtime (port file outside the runtime, non-loopback host, or a port that does not match the dedicated profile's `DevToolsActivePort`). | false     |
 | `port_unreachable`           | The pinned CDP endpoint or a `--port` target failed the `/json/version` fetch. Inspect `context.reason`. | true      |
 | `invalid_version_response`   | `/json/version` answered without a usable `webSocketDebuggerUrl`. Inspect `context.reason`. | false     |
@@ -183,7 +186,7 @@ Always inspect the `code`, not the human message. Known codes:
 
 ## Interaction posture
 
-Default: CSS-selector-first. Selectors stay stable across small page updates and don't require a prior snapshot round-trip. Use `snapshot` when you need to reason about page structure as an ARIA tree. Use `eval` when you need a custom query, a bulk action, or to read structured data from the page.
+Default: CSS-selector-first. Selectors stay stable across small page updates and don't require a prior snapshot round-trip. Use `snapshot` when you need to reason about page structure as an ARIA tree. Use `eval` when you need a custom query, a bulk action, or to read structured data from the page. Open your own tab with `open_tab` and close it with `close_tab` when done; a visible `launch` and `quit` are the operator's, never an agent's.
 
 Render ops are internal and synthetic: they launch a fresh isolated headless Chrome via CDP, render HTML at a specified viewport, and close. They do not touch the operator's live tabs.
 
@@ -193,14 +196,10 @@ Render ops are internal and synthetic: they launch a fresh isolated headless Chr
 ### Step N: Drive a live tab
 
 Invoke subroutine: connectors/browser-automation
-- operation: launch --headed
+- operation: open_tab
+- url: https://example.com
 
-(launches headed so the read below is visible; skip when a control command's implicit headless launch is enough — `list_tabs`, `open_tab` and every target command start the dedicated browser headless when none is running)
-
-Invoke subroutine: connectors/browser-automation
-- operation: list_tabs
-
-(pick the target prefix from the table)
+(opens the agent's own tab and returns its targetId; a visible headed `launch` and `quit` are the operator's, so no agent launches a window or drives another session's tab)
 
 Invoke subroutine: connectors/browser-automation
 - operation: navigate
@@ -215,6 +214,12 @@ Invoke subroutine: connectors/browser-automation
 - operation: click
 - target: 806E3381
 - selector: button[data-test="submit"]
+
+Invoke subroutine: connectors/browser-automation
+- operation: close_tab
+- target: 806E3381
+
+(close the tab this agent opened)
 
 ### Step N+1: Capture a pixel-exact creative
 
@@ -231,5 +236,5 @@ Invoke subroutine: connectors/browser-automation
 
 - The CLI is identical across Claude Code and Codex; both spawn `blepsis` from PATH.
 - Per-tab daemons auto-exit after 20 minutes of idleness or when the tab closes.
-- Any control command that connects to the dedicated browser (`list_tabs`, `open_tab`, every target command) starts it headless when none is running; `quit`, `stop`, `version`, `--self-check` and the isolated render commands start none. A caller that needs headed runs `blepsis launch --headed` first, and a second `launch` refuses `browser_already_running`. `blepsis --self-check` probes both paths and reports readiness.
+- Any control command that connects to the dedicated browser (`list_tabs`, `open_tab`, every target command) starts it headless when none is running; `quit`, `stop`, `version`, `--self-check` and the isolated render commands start none. A visible window is the operator's: a headed `launch` and `quit` are the operator's steps, and an agent works in its own tab instead, opened with `open_tab` and closed with `close_tab`. A second `launch` refuses `browser_already_running`. `blepsis --self-check` probes both paths and reports readiness.
 - Downstream issues should refer to canonical operation names in this file, not to engine specifics. Engine choice is an internal decision of blepsis.

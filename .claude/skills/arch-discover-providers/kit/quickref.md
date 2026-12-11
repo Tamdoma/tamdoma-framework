@@ -30,13 +30,13 @@ Run the provider preflight before provider search. Use `bun .claude/skills/arch-
 
 ## Search
 
-Query template per distinct `review_or_comparison` `target_city`:
+One Maps question per distinct `review_or_comparison` `target_city`, run through `bun .claude/skills/arch-discover-providers/scripts/maps-search.ts --network-config <network_config_path> --output-dir <output_path>` before any WebSearch:
 
 ```text
-<client.industry> in <target_city>
+<client.industry> in <target_city>, <region>
 ```
 
-Gather at least `min_providers` providers per city including exactly one client record named `client.name`. Every field is `{value, source_url, observed_at}`; unsourced facts are dropped; unavailable rating or review count is `null`, never invented.
+Choose the providers from its printed results; a business the city answer does not hold (the client first of all) gets one by-name question, `bun .claude/skills/arch-discover-providers/scripts/maps-search.ts --network-config <network_config_path> --output-dir <output_path> --city <target_city> --name <business>`. WebSearch finds facts only, plus a website a printed result lacks — never a rating, review count or profile link. Gather at least `min_providers` providers per city including exactly one client record named `client.name`. Every field is `{value, source_url, observed_at}`; unsourced facts are dropped; unavailable rating or review count is `null`, never invented.
 
 Pools and citations templates, one pass per kind in the same session:
 
@@ -50,7 +50,7 @@ Pools and citations templates, one pass per kind in the same session:
 | `qa_geo_scopes` | `<city> metro areas` per distinct site geography |
 | `citations` | `authoritative <industry> sources` plus `<industry> local guide <city>` |
 
-Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. Each citation candidate is probed through Bash with `bun .claude/skills/arch-discover-providers/scripts/probe-source.ts --url <url>` and the printed `{http_status, final_url, fetched_title, probed_at}` is recorded as its `probe`. The three Google fields come only from the sequential headed-blepsis Maps read, one per provider (client included): `maps_read` records `{url, observed_at, outcome}` — `profile` binds `google_business_profile` to the read `/maps/place/` or `query_place_id` URL plus non-null count and rating (rating null only at count 0), `no_listing` leaves all three null — and a failed read halts `PROVIDER_MAPS_READ_FAILED`. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
+Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. Each citation candidate is probed through Bash with `bun .claude/skills/arch-discover-providers/scripts/probe-source.ts --url <url>` and the printed `{http_status, final_url, fetched_title, probed_at}` is recorded as its `probe`. The three Google fields come only from `maps-search.ts`: `maps_read` records `{url, observed_at, outcome}` — `profile` binds `google_business_profile` to the printed profile link (non-null count, rating null only at count 0), `no_listing` (the by-name question ran and matched no result) leaves all three null — and a missing key, an integration or answer failure, or an ambiguous identity halts `PROVIDER_MAPS_READ_FAILED`. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
 
 ## Inactive path
 
@@ -62,7 +62,7 @@ All build halts print `HALT: <CODE>: <detail>` on stderr from the script; the Ma
 
 | Code | Cause |
 |---|---|
-| `PROVIDER_MAPS_READ_FAILED` | The headed Maps read could not complete — launch or page failure, ambiguous identity, consent/captcha/timeout/blocked view; detail names provider, city, URL, operation, and repair |
+| `PROVIDER_MAPS_READ_FAILED` | The Maps read could not complete — missing `DATAFORSEO_LOGIN`/`DATAFORSEO_PASSWORD` (named by var), integration or answer failure, ambiguous identity; detail names what failed |
 | `CLIENT_NOT_RANKABLE` | Client missing or has no value under the ranking criterion (or missing from override evidence); a comparison table prints on stdout |
 | `PROVIDER_SEARCH_INSUFFICIENT` | A review city has fewer than `min_providers` observations; only fires when `--min-providers` was passed |
 | `EXCLUDED_PROVIDER_IS_CLIENT` | An `excluded-providers.json` entry matches the network's own client; detail names the entry |
