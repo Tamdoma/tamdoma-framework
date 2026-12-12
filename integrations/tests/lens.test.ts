@@ -46,7 +46,7 @@ import {
   validateMockupFiles,
   writeLensArtifacts
 } from '../lens/shared';
-import type { LensMockupFile, LensMockupViolation } from '../lens/shared';
+import type { LensAnnotationResponse, LensMockupFile, LensMockupViolation } from '../lens/shared';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../lens/mockup-types';
 
 const originalFetch = globalThis.fetch;
@@ -564,7 +564,7 @@ describe('lens pull', () => {
     const imgA = { url: 'https://cdn.example.com/alpha.webp', format: 'webp', width: 1600, height: 900 };
     const imgB = { url: 'https://cdn.example.com/beta.webp', format: 'webp', width: 800, height: 600 };
     const imgC = { url: 'https://cdn.example.com/gamma.webp', format: 'webp', width: 1200, height: 800 };
-    const rawNone = {
+    const rawNone: LensAnnotationResponse = {
       id: 'ann_none',
       page_url: 'https://example.com/c',
       page_title: 'Page C',
@@ -576,14 +576,14 @@ describe('lens pull', () => {
       updated_at: 1700000000400,
       resolved_at: null
     };
-    const stubPull = (annotations: unknown[]): void => {
+    const stubPull = (annotations: LensAnnotationResponse[]): void => {
       globalThis.fetch = mock((input: string | URL | Request) => {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         if (url.endsWith('/v1/projects/proj_123')) {
           return Promise.resolve(new Response(JSON.stringify({ project: projectFixture }), { status: 200 }));
         }
         if (url.includes('/v1/projects/proj_123/annotations?')) {
-          return Promise.resolve(new Response(JSON.stringify({ annotations }), { status: 200 }));
+          return Promise.resolve(new Response(JSON.stringify({ annotations: annotations.filter((annotation) => annotation.status === new URL(url).searchParams.get('status')) }), { status: 200 }));
         }
         throw new Error(`Unexpected request: ${url}`);
       }) as typeof fetch;
@@ -630,8 +630,8 @@ describe('lens pull', () => {
     };
     expect(snapshot.annotations.map((annotation) => annotation.target)).toEqual([
       { selector: '#hero', replacement_images: [imgA, imgB] },
-      { selector: '#promo', replacement_image: imgC },
-      { selector: '#plain' }
+      { selector: '#plain' },
+      { selector: '#promo', replacement_image: imgC }
     ]);
 
     const markdownLines = fs.readFileSync(output.markdown, 'utf8').split('\n');
