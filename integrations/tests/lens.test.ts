@@ -869,7 +869,7 @@ describe('lens mint-key', () => {
       'refresh-mockup-host'
     ]);
     expect(lens.artifactScopedCommands).toEqual(['pull', 'verify-closures']);
-    expect(Object.keys(lens.preSessionCommandPreparers ?? {})).toEqual(['upload']);
+    expect(Object.keys(lens.preSessionCommandPreparers ?? {})).toEqual(['pull', 'upload']);
   });
 
   test('fresh mint reveals once on stdout and returns a plaintext-free result', async () => {
