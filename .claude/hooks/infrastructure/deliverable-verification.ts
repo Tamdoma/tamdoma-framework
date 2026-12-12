@@ -229,9 +229,6 @@ function findPlaceholderPattern(content: string): string | null {
   if (content.includes('[PLACEHOLDER]')) {
     return '[PLACEHOLDER]';
   }
-  if (/lorem ipsum/i.test(content)) {
-    return 'Lorem ipsum';
-  }
   // A template slot like [Your Company] that was never substituted; a real
   // markdown link whose text starts with "Your" is followed by ( and passes.
   const yourSlot = content.match(/\[Your [^\]\n]{1,60}\](?!\()/);
