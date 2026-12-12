@@ -62,7 +62,7 @@ Prohibition-level rules for this contract:
 - **Layout identity**: the refined page keeps the same section inventory in the same order as its base. Refine never redesigns layout.
 - **One-shared-string parity**: every string an applied content edit changes is one replacement pair. Refine writes each pair's accepted string into the HTML and records the pair in the round block. The paired writer's `apply-change` route writes that same string into the paired writer deliverable. Refine never writes the writer deliverable.
 - **Never re-apply on changed fingerprint**: a known annotation id whose fingerprint changed routes to `needs_operator`; it is never re-applied.
-- **Never silently drop an annotation**: every annotation in the snapshot receives a recorded disposition.
+- **Never silently drop an annotation**: every open annotation in the snapshot receives a recorded disposition.
 
 ## Bundled Phase Order
 
@@ -122,7 +122,7 @@ Then validate input content:
 
 ### Step 2: Normalize Annotations And Load Prior Rounds
 
-Load the snapshot from `annotations_path`. Annotations arrive in one of two target shapes: the framework snapshot union (`targetType` of `element` / `text` / `page` with a free-form `target` object) or the live `kind`-discriminated product shape (text targets with `exact` / `prefix` / `suffix`, element targets with `css_selector` / `xpath` / `attrs` / `old_content`). Normalize both shapes ONCE into one internal record per annotation:
+Load the snapshot from `annotations_path`. Select the annotations with `status: open` before any disposition; resolved annotations stay in the snapshot record and receive no disposition in this round. Annotations arrive in one of two target shapes: the framework snapshot union (`targetType` of `element` / `text` / `page` with a free-form `target` object) or the live `kind`-discriminated product shape (text targets with `exact` / `prefix` / `suffix`, element targets with `css_selector` / `xpath` / `attrs` / `old_content`). Normalize both shapes ONCE into one internal record per annotation:
 
 - `id`
 - `pageUrl`
@@ -225,7 +225,7 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
 
 An `applied_content` entry whose strings are approved literals (Step 7) also records `"approved": true`. Derived content edits and the other dispositions omit the key. The writer deliverable path in `edit_evidence.paths` and `touched_files` is the file the writer sync changes. Lens resolve checks the evidence after that sync.
 
-Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
+Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every open annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
 
 **`edit_evidence` is required for both applied dispositions and is machine-checked, not trusted.** Write the literals in the raw form they take in the source you edited; never escape them per surface. The checker matches every literal against both the raw and the entity-decoded view of every listed file, so one raw literal covers `&` in the writer deliverable and `&amp;` in `final.html`.
 
