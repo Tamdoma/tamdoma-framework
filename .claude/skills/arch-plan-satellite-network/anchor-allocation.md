@@ -33,5 +33,10 @@ writes the judged `client_links` words from `dilutor-eligibility.json`
 verbatim for every off-rank `branded`/`partial_match` site and refuses
 (`MISSING_REQUIRED_INPUT` naming `client_anchor_text`) when they are absent.
 Rank sites keep the client's name, naked sites keep the bare host, and
-exact_match keeps the page title. An update run keeps each site's recorded
-words with its recorded link plan.
+exact_match keeps the page title. An update run carries each body-placed
+page's published words into its recorded link plan: the words the deployed
+snapshot's page (`04-content/pages/<slug>.md`) links the client host with
+become that page's `anchor_text` and `body_link_planning.suggested_anchor`,
+beside the retargeted URL. A snapshot page with no client-host link keeps
+the plan words, more than one refuses naming the site and page, and footer
+links keep the plan words because they render from the plan.

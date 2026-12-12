@@ -36,6 +36,7 @@ import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/d
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import { loadTopicOwnership, TOPIC_OWNERSHIP_FILENAME } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
 import { forecastContent } from '../../write-satellite-content/scripts/forecast-content';
+import { bodyLinks, isClientDomain, parseMarkdownDocument, urlHost } from '../../write-satellite-content/scripts/content-weaver-contract';
 import { canonicalHostname, effectiveSiteDomain, siteAddress } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   assertIdentityPoolFits,
@@ -437,6 +438,41 @@ function preservedDilutors(root: string, siteId: string): DilutorsFile {
   }
 }
 
+// The top-level keys the evidence schema lists, resolved from the skills
+// tree at runtime so the cleanup cannot drift from the schema it satisfies.
+function evidenceSchemaKeys(): Set<string> {
+  const schemaPath = join(
+    dirname(fileURLToPath(import.meta.url)),
+    '..', '..', 'write-satellite-content', 'data', 'page-evidence.schema.json'
+  );
+  const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as { properties?: Record<string, unknown> };
+  return new Set(Object.keys(schema.properties ?? {}));
+}
+
+// An update run's retained-evidence cleanup, staged in memory: every
+// existing evidence file in the site root loses the top-level keys the
+// schema does not list. A file that does not parse as a JSON object is
+// left untouched for finalize to refuse as today.
+function stagedEvidenceCleanups(root: string, keys: Set<string>): Array<{ absPath: string; bytes: Buffer }> {
+  const dir = join(root, '04-content', 'evidence');
+  if (!existsSync(dir)) return [];
+  const cleanups: Array<{ absPath: string; bytes: Buffer }> = [];
+  for (const name of readdirSync(dir).filter((entry) => entry.endsWith('.json')).sort()) {
+    const absPath = join(dir, name);
+    let doc: unknown;
+    try {
+      doc = JSON.parse(readFileSync(absPath, 'utf8')) as unknown;
+    } catch {
+      continue;
+    }
+    if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) continue;
+    const cleaned = Object.fromEntries(Object.entries(doc as Record<string, unknown>).filter(([key]) => keys.has(key)));
+    if (Object.keys(cleaned).length === Object.keys(doc as Record<string, unknown>).length) continue;
+    cleanups.push({ absPath, bytes: Buffer.from(JSON.stringify(cleaned, null, 2) + '\n', 'utf8') });
+  }
+  return cleanups;
+}
+
 // The recorded link plan an update run keeps: the deployed snapshot's copy
 // when the snapshot tree holds one, else the site root's saved file.
 function keptLinkPlanPath(root: string, snapshotTreeRoot: string | null): string {
@@ -459,6 +495,9 @@ async function appendPlanEntries(ledgerPath: string, entries: PhaseLogEntry[]): 
 interface PlanResult {
   // The calculated plan staged as byte lists; nothing renamed yet.
   stagedBySite: Array<{ siteId: string; staged: StagedFile[] }>;
+  // Retained-evidence cleanups staged with the plan; the caller writes them
+  // in the commit phase after the staged renames, update runs only.
+  evidenceCleanups: Array<{ absPath: string; bytes: Buffer }>; 
   outputHash: string;
   // Sites whose refused working_title drew a name on a cycle-free ledger.
   nameDraws: Array<{ site_id: string; reason: string; name: string }>;
@@ -619,6 +658,15 @@ export async function runPlan(cli: PlanCli): Promise<string> {
         (error as { planSiteId?: string }).planSiteId = siteId;
         throw error;
       }
+    }
+
+    // Commit boundary 2b: the staged retained-evidence cleanups land after
+    // the renames. Preview and refused runs never reach here, so they
+    // leave every evidence file byte-identical.
+    for (const cleanup of result.evidenceCleanups) {
+      const tmpPath = cleanup.absPath + TMP_SUFFIX;
+      await writeFile(tmpPath, cleanup.bytes);
+      await rename(tmpPath, cleanup.absPath);
     }
 
     // Commit boundary 3: the replan drops every planned site's recorded
@@ -1397,6 +1445,8 @@ async function planSites(
   // halt on a later site leaves earlier sites' final files untouched.
   const outputBySite: Record<string, Record<string, string>> = {};
   const stagedBySite: Array<{ siteId: string; staged: StagedFile[] }> = [];
+  const evidenceCleanups: Array<{ absPath: string; bytes: Buffer }> = [];
+  const evidenceKeys = updateRun ? evidenceSchemaKeys() : null;
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
     if (!affectedSet.has(siteId)) continue;
@@ -1448,7 +1498,8 @@ async function planSites(
       }
 
       // Fresh: each drawn page draws from its judged eligible set. Update: the
-      // recorded link plan is kept with only its URLs retargeted, and the
+      // recorded link plan is kept with its URLs retargeted and its body
+      // words carried from the deployed snapshot pages, and the
       // live dilutors file is kept verbatim. A recorded-plan
       // cycle-free rerun re-derives the pair through the same fresh allocation
       // calls (never seeded from the recorded pair), then compares canonical
@@ -1512,14 +1563,50 @@ async function planSites(
           halt(error.code, siteId + ': ' + error.message);
         }
         const target = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
+        // Each body-placed page takes the words the deployed snapshot's
+        // page publishes for the client host (the kept plan's URL host or
+        // the target's), so a retarget never puts the recorded plan words
+        // back on a live page. No snapshot link keeps the plan words; more
+        // than one refuses before any write. Footer links render from the
+        // plan and keep its words.
+        const clientHosts = [...new Set([keptPlan.client_url, target].map(urlHost).filter((host): host is string => host !== null))];
+        const snapshotWords = new Map<string, string>();
+        if (state.snapshot !== null) {
+          for (const page of keptPlan.pages) {
+            if (page.client_link?.position !== 'body') continue;
+            const snapshotPage = join(state.snapshot.tree_root, '04-content', 'pages', page.slug + '.md');
+            if (!existsSync(snapshotPage)) continue;
+            const links = bodyLinks(parseMarkdownDocument(readFileSync(snapshotPage, 'utf8')).body)
+              .filter((link) => clientHosts.some((host) => isClientDomain(link.target_url, host)));
+            if (links.length > 1) {
+              halt('PLAN_UPDATE_INPUT_REFUSED', siteId + ': ' + page.slug + ': snapshot page carries ' + String(links.length) + ' client-host links');
+            }
+            if (links.length === 1) snapshotWords.set(page.slug, links[0]!.anchor_text);
+          }
+        }
         linkPlan = {
           ...keptPlan,
           client_url: target,
-          pages: keptPlan.pages.map((page) => page.client_link === undefined
-            ? page
-            : { ...page, client_link: { ...page.client_link, url: target } })
+          pages: keptPlan.pages.map((page) => {
+            if (page.client_link === undefined) return page;
+            const words = page.client_link.position === 'body' ? snapshotWords.get(page.slug) : undefined;
+            return {
+              ...page,
+              client_link: {
+                ...page.client_link,
+                url: target,
+                ...(words === undefined ? {} : {
+                  anchor_text: words,
+                  ...(page.client_link.body_link_planning === undefined ? {} : {
+                    body_link_planning: { ...page.client_link.body_link_planning, suggested_anchor: words }
+                  })
+                })
+              }
+            };
+          })
         };
         dilutors = preservedDilutors(root, siteId);
+        evidenceCleanups.push(...stagedEvidenceCleanups(root, evidenceKeys!));
       } else if (isPlanRecorded(ledger)) {
         const derivedPair = derived();
         const linkPlanPath = join(root, '04-content', 'link-plan.json');
@@ -1628,6 +1715,7 @@ async function planSites(
 
   return {
     stagedBySite,
+    evidenceCleanups,
     outputHash: sha256(stableJsonForHash(outputBySite as never)),
     nameDraws: preview.sites.flatMap((draw) => draw.name_reason === undefined
       ? []

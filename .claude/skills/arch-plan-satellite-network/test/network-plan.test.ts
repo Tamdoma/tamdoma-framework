@@ -13,8 +13,10 @@ import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/sat
 import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { addOpenCycleSite, appendCycleIdeas, closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { runMain } from '../../write-satellite-content/test/run-in-process';
+import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
 import { main as swapMain } from '../../write-satellite-content/scripts/predeploy-dilutor-swap';
 import { main as finalizeMain } from '../../write-satellite-content/scripts/finalize-network';
+import { main as verifyMain } from '../../write-satellite-content/scripts/verify-network';
 import { main as prepareBriefsMain } from '../../write-satellite-content/scripts/prepare-briefs';
 import { forecastContent } from '../../write-satellite-content/scripts/forecast-content';
 import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
@@ -1381,6 +1383,182 @@ test('client-link-target: moving a deployed site link to another origin refuses 
   }
 });
 
+test('update-keeps-live-anchors: snapshot words carry on retarget, retired evidence keys cleaned, two-link page refuses, verify brief carries snapshot words', async () => {
+  const failures: string[] = [];
+  const check = (label: string, cond: boolean): void => {
+    if (!cond) failures.push(label);
+  };
+  const config = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'info_or_blog', 'Evanston'),
+    testSite('site-3', 'partner_business', 'Naperville'),
+    testSite('site-4', 'info_or_blog', 'Aurora'),
+    testSite('site-5', 'review_or_comparison', 'Springfield')
+  ]);
+  config.client.primary_site = 'https://lakefrontcomfort.example';
+  const siteIds = ['site-1', 'site-2', 'site-3', 'site-4', 'site-5'];
+  const bareHost = 'lakefrontcomfort.example';
+  const oldUrl = 'https://' + bareHost + '/old/';
+  const wwwOldUrl = 'https://www.' + bareHost + '/old/';
+  const targets = new Map(siteIds.map((siteId) => [siteId, 'https://' + bareHost + '/locations/' + siteId + '/']));
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deployed = new Map(siteIds.map((siteId) => [siteId, readRawLinkPlan(siteId)]));
+  const bodySlug = (siteId: string): string => deployed.get(siteId)!.pages.find((page) => page.client_link?.position === 'body')!.slug;
+  const homeSites = siteIds.filter((siteId) => deployed.get(siteId)!.site_placement === 'home');
+  const rankSites = siteIds.filter((siteId) => deployed.get(siteId)!.site_placement === 'rank');
+  const footerSites = siteIds.filter((siteId) => deployed.get(siteId)!.site_placement === 'footer');
+  check('placements cover footer, rank and two home sites', footerSites.length > 0 && rankSites.length > 0 && homeSites.length >= 2);
+  const matchedHome = homeSites[0]!;
+  const noLinkHome = homeSites[1]!;
+  const rankSite = rankSites[0]!;
+  const footerSite = footerSites[0]!;
+  const wordsBefore = new Map(siteIds.map((siteId) => [siteId, deployed.get(siteId)!.pages.find((page) => page.client_link !== undefined)!.client_link!.anchor_text]));
+  const writePage = (siteId: string, slug: string, body: string): Buffer => {
+    const page = loadSitemap(join(artifactRoot, siteId, '03-ia', 'sitemap.json')).pages.find((entry) => entry.slug === slug)!;
+    const bytes = serializeMarkdownDocument({
+      slug: page.slug,
+      kind: page.page_kind,
+      _schema_version: '2.0.0',
+      title: page.display_title,
+      meta_description: 'Description for ' + page.slug,
+      schema_payload_path: '02-schema/schema.json',
+      url_path: page.url_path,
+      _weaver_seed: 'seed',
+      _weaver_skill_version: '0.1.0',
+      _weave_run_id: 'run-1'
+    }, body);
+    const path = join(artifactRoot, siteId, '04-content', 'pages', slug + '.md');
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, bytes);
+    return Buffer.from(bytes, 'utf8');
+  };
+  const matchedBody = 'Intro.\n\nSee [Live Home Words](' + oldUrl + ') here.\n';
+  const matchedPagePath = join(artifactRoot, matchedHome, '04-content', 'pages', bodySlug(matchedHome) + '.md');
+  const matchedPageBytes = writePage(matchedHome, bodySlug(matchedHome), matchedBody);
+  writePage(rankSite, bodySlug(rankSite), 'Intro.\n\nSee [Live Rank Words](' + wwwOldUrl + ') here.\n');
+  writePage(noLinkHome, bodySlug(noLinkHome), 'Intro with no client link.\n');
+  writePage(footerSite, deployed.get(footerSite)!.pages[0]!.slug, 'Intro.\n\nSee [Footer Snapshot Words](' + oldUrl + ') here.\n');
+  for (const siteId of siteIds) {
+    for (const page of deployed.get(siteId)!.pages) {
+      const pagePath = join(artifactRoot, siteId, '04-content', 'pages', page.slug + '.md');
+      if (!existsSync(pagePath)) writePage(siteId, page.slug, 'Intro.\n');
+    }
+  }
+  const evidenceSlug = bodySlug(matchedHome);
+  const bodySha = sha256(parseMarkdownDocument(readFileSync(matchedPagePath, 'utf8')).body);
+  const evidencePath = join(artifactRoot, matchedHome, '04-content', 'evidence', evidenceSlug + '.json');
+  writeJson(evidencePath, {
+    _schema_version: '1.0.0',
+    slug: evidenceSlug,
+    meta_description: 'Description for ' + evidenceSlug,
+    anchor_judgments_body_sha256: bodySha,
+    anchor_judgments: bodyLinks(matchedBody).map((link, index) => ({
+      anchor_text: link.anchor_text,
+      target_url: link.target_url,
+      verdict: 'YES',
+      rationale: 'Anchor ' + String(index) + ' fits the sentence.',
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    })),
+    claim_bindings: [],
+    applied_ideas: [],
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1',
+    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodySha },
+    client_anchor_text: 'Retired Words'
+  });
+  const plantedBytes = readFileSync(evidencePath);
+  await publishAll(config, 'rev-1');
+  await pushCycle('cycle-1', siteIds.map((site_id) => ({ site_id, state: 'open' as const, ideas: [] })));
+  retargetSites(configPath, targets);
+  const specRoot = join(project.root, '.spec');
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN, preview: true });
+  check('preview leaves evidence byte-identical', readFileSync(evidencePath).equals(plantedBytes));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  check('update completes', lastPlanEntry().status === 'completed');
+  const afterHome = readRawLinkPlan(matchedHome).pages.find((page) => page.slug === evidenceSlug)!;
+  check('matched home carries snapshot words in anchor_text', afterHome.client_link?.anchor_text === 'Live Home Words');
+  const homePlanning = (afterHome.client_link as { body_link_planning?: { suggested_anchor: string } } | undefined)?.body_link_planning;
+  check('matched home carries snapshot words in suggested_anchor', homePlanning?.suggested_anchor === 'Live Home Words');
+  check('matched home carries new url', afterHome.client_link?.url === targets.get(matchedHome));
+  const rankSlug = bodySlug(rankSite);
+  const afterRank = readRawLinkPlan(rankSite).pages.find((page) => page.slug === rankSlug)!;
+  check('www rank carries snapshot words and new url', afterRank.client_link?.anchor_text === 'Live Rank Words' && afterRank.client_link?.url === targets.get(rankSite));
+  const afterNoLink = readRawLinkPlan(noLinkHome).pages.find((page) => page.slug === bodySlug(noLinkHome))!;
+  check('body page with no snapshot client link keeps plan words', afterNoLink.client_link?.anchor_text === wordsBefore.get(noLinkHome));
+  const afterFooter = readRawLinkPlan(footerSite).pages.find((page) => page.client_link !== undefined)!;
+  check('footer site keeps plan words', afterFooter.client_link!.anchor_text === wordsBefore.get(footerSite));
+  const cleaned = JSON.parse(readFileSync(evidencePath, 'utf8')) as Record<string, unknown>;
+  check('retired evidence key removed', !('client_anchor_text' in cleaned));
+  check('evidence body hash unchanged', cleaned.anchor_judgments_body_sha256 === bodySha);
+  check('page bytes unchanged by update', readFileSync(matchedPagePath).equals(matchedPageBytes));
+  writeFileSync(join(artifactRoot, '_content-manifest.yaml'), [
+    'blueprint: satellite-network-v2',
+    'output_dir: /seo/satellite-network/' + networkId,
+    'units_per_batch: 8',
+    'updated: \'2000-01-01T00:00:00Z\'',
+    'units: []',
+    ''
+  ].join('\n'));
+  const fin = await runMain(finalizeMain, [networkId], { repoRoot: project.root, specRoot });
+  check('finalize does not halt EVIDENCE_UNSTAMPED', !fin.stderr.includes('EVIDENCE_UNSTAMPED'));
+  for (const siteId of siteIds) {
+    const plan = readRawLinkPlan(siteId);
+    writeJson(join(artifactRoot, siteId, '04-content', 'weave-manifest.json'), {
+      _schema_version: '1.0.0',
+      site_id: siteId,
+      placed_dilutor_urls: [],
+      pages: plan.pages.map((page) => {
+        const bodySha = sha256(parseMarkdownDocument(readFileSync(join(artifactRoot, siteId, '04-content', 'pages', page.slug + '.md'), 'utf8')).body);
+        return {
+          slug: page.slug,
+          kind: page.page_kind,
+          generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodySha },
+          links: [],
+          anchor_judgments_body_sha256: bodySha,
+          anchor_judgments: []
+        };
+      })
+    });
+    writeJson(join(artifactRoot, siteId, '04-content', 'chrome.json'), {});
+  }
+  mkdirSync(join(specRoot, 'orchestrator'), { recursive: true });
+  writeFileSync(join(specRoot, 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n');
+  mkdirSync(join(specRoot, 'workspaces', 'seo', 'orchestrator'), { recursive: true });
+  writeFileSync(join(specRoot, 'workspaces', 'seo', 'orchestrator', 'state.md'), '---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: content-verify\ncurrent_phase_index: 7\nphase_entered_at: 1000\nblueprint_bindings: {"network_id":"' + networkId + '"}\nselected_extension_ids: []\n---\n\n# state\n');
+  resetWorkspaceCache();
+  for (const siteId of siteIds) writeDirectionForSite(artifactRoot, siteId);
+  const handoffPath = join(controlRoot, 'verify', 'handoff.json');
+  writeJson(handoffPath, {
+    $schema: 'handoff-v1',
+    id: 'gate-1',
+    phase: 'content-verify',
+    blueprint: 'satellite-network-v2',
+    outputs: { log_path: '/.spec/workspaces/seo/satellite-network/' + networkId + '/verify/verify.log' }
+  });
+  await runMain(verifyMain, [networkId, handoffPath], { repoRoot: project.root, specRoot });
+  const briefPath = join(artifactRoot, matchedHome, '04-content', 'briefs', 'repairs', evidenceSlug + '.json');
+  const brief = existsSync(briefPath) ? JSON.parse(readFileSync(briefPath, 'utf8')) as { client_link?: { anchor_text: string; url: string } } : null;
+  check('verify repair brief carries snapshot words and new url', brief !== null && brief.client_link?.anchor_text === 'Live Home Words' && brief.client_link?.url === targets.get(matchedHome));
+  writeFileSync(evidencePath, plantedBytes);
+  const snapshotRoot = deployedSnapshotRoot(networkId, matchedHome);
+  const revision = 'rev-1-' + matchedHome;
+  const treeRoot = join(snapshotRoot, 'revisions', revision, 'tree');
+  writePage(matchedHome, evidenceSlug, 'Intro.\n\nSee [Live Home Words](' + oldUrl + ') and [Second Words](https://www.' + bareHost + '/other/) here.\n');
+  copyFileSync(matchedPagePath, join(treeRoot, '04-content', 'pages', evidenceSlug + '.md'));
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(treeRoot)
+  });
+  const refusal = await planError(configPath, NOW_RERUN);
+  check('two client-host links refuse naming site and page', refusal.message.includes(matchedHome) && refusal.message.includes(evidenceSlug));
+  check('refused run leaves evidence byte-identical', readFileSync(evidencePath).equals(plantedBytes));
+  expect(failures, failures.join('; ')).toEqual([]);
+});
 test('client-link-target: page added by earlier update listed once after retarget', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
