@@ -506,6 +506,42 @@ export class LensHttpError extends Error {
   }
 }
 
+// Lens list cap: workers/api/src/handlers/annotations.ts `LIMIT 500` (Lens 8b8b402).
+export const LENS_ANNOTATIONS_PAGE_CAP = 500;
+
+export type LensPullErrorCode =
+  | 'LENS_PULL_INVALID_STATUS'
+  | 'LENS_PULL_STAMP_MISMATCH'
+  | 'LENS_PULL_PAGE_CAP';
+
+export class LensPullError extends Error {
+  readonly code: LensPullErrorCode;
+  readonly invalidStatus: string | null;
+  readonly listStatus: AnnotationStatus | null;
+  readonly cap: number | null;
+  readonly annotationsUpdatedAtFirst: number | null;
+  readonly annotationsUpdatedAtSecond: number | null;
+
+  constructor(params: {
+    code: LensPullErrorCode;
+    message: string;
+    invalidStatus?: string | null;
+    listStatus?: AnnotationStatus | null;
+    cap?: number | null;
+    annotationsUpdatedAtFirst?: number | null;
+    annotationsUpdatedAtSecond?: number | null;
+  }) {
+    super(`${params.code}: ${params.message}`);
+    this.name = 'LensPullError';
+    this.code = params.code;
+    this.invalidStatus = params.invalidStatus ?? null;
+    this.listStatus = params.listStatus ?? null;
+    this.cap = params.cap ?? null;
+    this.annotationsUpdatedAtFirst = params.annotationsUpdatedAtFirst ?? null;
+    this.annotationsUpdatedAtSecond = params.annotationsUpdatedAtSecond ?? null;
+  }
+}
+
 async function readLensErrorEnvelope(response: Response): Promise<{ code: string | null; message: string }> {
   const fallback = `${response.status} ${response.statusText}`.trim();
   let payload: unknown = null;
