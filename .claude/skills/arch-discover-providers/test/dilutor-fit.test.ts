@@ -233,6 +233,70 @@ test('boundFitInput seeds the update preview from the ledger config_hash', async
   }
 });
 
+// update-skips-link-word-fit: on a live network with update-cycle history
+// the plan preview lists no client-link sites, so no words are judged that
+// network-plan never reads on an update run; stray judgments still refuse.
+test('update cycle preview lists no client-link sites and refuses judged words', async () => {
+  cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), join(net00, 'citations.json'));
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as { network_id: string; sites: Array<{ site_id: string }> };
+  const staleHash = sha256(stableJsonForHash({ ...config, update_cycle_seed_marker: 'drifted' } as never));
+  const ledgerPath = join(controlRoot, 'ledger.json');
+  writeFileSync(ledgerPath, stableJsonForHash({
+    _schema_version: '0.4.0',
+    network_id: config.network_id,
+    config_hash: staleHash,
+    current_state: 'building',
+    sites: config.sites.map((site) => ({ site_id: site.site_id, current_state: 'building' })),
+    phase_log: config.sites.map((site) => ({ phase: '09-deploy', site_id: site.site_id, status: 'completed' })),
+    update_cycles: [{
+      cycle_id: 'cycle-1',
+      opened_at: NOW,
+      sites: config.sites.map((site) => ({
+        site_id: site.site_id,
+        suggestions_sha256: 'a'.repeat(64),
+        baseline_revision: 'b'.repeat(64),
+        baseline_dist_tree_hash: 'c'.repeat(64),
+        ideas: [],
+        state: 'open'
+      })),
+      gate_intent: null
+    }]
+  } as never), 'utf8');
+  try {
+    const preview = await runCliAsync(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', fitInputPath]);
+    expect(preview.code, '--preview on the update cycle failed: ' + preview.stderr).toBe(0);
+    const input = JSON.parse(readFileSync(fitInputPath, 'utf8')) as FitInput;
+    expect(input.client_link_sites, 'update preview should list no client-link sites').toEqual([]);
+
+    const pages = input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: input.citations.map((citation) => citation.url) }));
+    writeFileSync(judgmentsPath, JSON.stringify({
+      pages,
+      client_links: [{ site_id: config.sites[0].site_id, anchor_text: 'Stray words', reason: 'Stray reason' }]
+    }, null, 2) + '\n');
+    const stray = await runCliAsync(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(stray.code, '--freeze should refuse judged words on an update cycle').not.toBe(0);
+    expect(stray.stderr).toContain(config.sites[0].site_id + ' is not a listed client-link site');
+
+    writeFileSync(judgmentsPath, JSON.stringify({ pages }, null, 2) + '\n');
+    const freeze = await runCliAsync(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(freeze.code, '--freeze with no client words failed: ' + freeze.stderr).toBe(0);
+    const artifact = JSON.parse(readFileSync(artifactPath, 'utf8')) as { client_links?: unknown };
+    expect(artifact.client_links, 'update freeze should write no client_links key').toBeUndefined();
+
+    writeFileSync(judgmentsPath, JSON.stringify({ pages, client_links: [] }, null, 2) + '\n');
+    const emptyFreeze = await runCliAsync(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+    expect(emptyFreeze.code, '--freeze with an empty client_links list failed: ' + emptyFreeze.stderr).toBe(0);
+    const emptyArtifact = JSON.parse(readFileSync(artifactPath, 'utf8')) as { client_links?: unknown };
+    expect(emptyArtifact.client_links, 'an empty judgments list freezes to an empty client_links').toEqual([]);
+
+    const check = await runCliAsync(['--check', '--network-config', configPath, '--output-dir', net00]);
+    expect(check.code, '--check on the word-less update artifact should pass: ' + check.stdout + check.stderr).toBe(0);
+    expect(check.stdout).toMatch(/OK/);
+  } finally {
+    rmSync(ledgerPath, { force: true });
+  }
+});
+
 afterAll(() => {
   project.cleanup();
   resetRepoRootCache();
