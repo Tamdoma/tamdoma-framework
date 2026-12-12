@@ -640,7 +640,7 @@ export const CLAIM_BINDING_FAIL_CODES: readonly string[] = [
 ];
 const CLAIM_BINDING_CODE_SET = new Set<string>(CLAIM_BINDING_FAIL_CODES);
 
-function urlHost(url: string): string | null {
+function bindingUrlHost(url: string): string | null {
   const match = url.match(/^https?:\/\/([^/]+)/);
   return match === null ? null : match[1].toLowerCase().replace(/^www\./, "");
 }
@@ -952,7 +952,7 @@ export function assertClaimBindings(
       const gbp = entry.provider.google_business_profile as Sourced<string>;
       return anchors.some((link) => link.target === gbp.value && link.proseStart >= sentence.start && link.proseStart < sentence.end);
     }
-    const host = urlHost(entry.binding.source_url);
+    const host = bindingUrlHost(entry.binding.source_url);
     return host !== null && namesHost(sentence.text, host);
   };
   // covered(): a heading sentence credits nothing; its figure is credited
@@ -1586,6 +1586,18 @@ export function bodyLinks(body: string): BodyLink[] {
   return pageLinkSpans(body)
     .filter((span) => !span.image)
     .map((span) => ({ anchor_text: span.anchor, target_url: span.target }));
+}
+
+export function urlHost(url: string): string | null {
+  const match = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#\s]+)/.exec(url);
+  return match === null ? null : match[1].toLowerCase();
+}
+
+// A link targets the client domain when its host equals the client host
+// or is a subdomain of it.
+export function isClientDomain(url: string, clientHost: string): boolean {
+  const host = urlHost(url);
+  return host !== null && (host === clientHost || host.endsWith('.' + clientHost));
 }
 
 // Internal link membership: a target without a URL scheme resolves against

@@ -117,6 +117,7 @@ import {
   bodyLinks,
   buildPageProperNounAllowlist,
   buildSiteProperNounAllowlist,
+  isClientDomain,
   isReviewPageKind,
   linkRouteFindings,
   loadProvidersDossier,
@@ -126,6 +127,7 @@ import {
   runReviewPageChecks,
   sha256,
   unknownProperNoun,
+  urlHost,
   validateAnchorJudgments,
   type AnchorJudgment,
   type ClaimBinding,
@@ -827,18 +829,6 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
 }
 
 // ---------- authored client-link checks ----------
-
-function urlHost(url: string): string | null {
-  const match = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#\s]+)/.exec(url);
-  return match === null ? null : match[1].toLowerCase();
-}
-
-// I5: a link targets the client domain when its host equals the client host
-// or is a subdomain of it.
-function isClientDomain(url: string, clientHost: string): boolean {
-  const host = urlHost(url);
-  return host !== null && (host === clientHost || host.endsWith('.' + clientHost));
-}
 
 // Authored client-link URLs on one page: Markdown and footer-block
 // links via bodyLinks, plus bare client-domain URLs (citations count), with
