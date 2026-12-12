@@ -27,3 +27,5 @@ design section dates/topics against plan coverage; a plan predating an approved
 design boundary is a reliable place to look for missing work.
 
 Report: https://github.com/Tamdoma/akrogon/issues/183
+
+Transferred 2026-12-12 to /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/check-issue/SKILL.md § check.review "Start from `brief.md`, `design.md` and the `base..HEAD` diff." at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras
