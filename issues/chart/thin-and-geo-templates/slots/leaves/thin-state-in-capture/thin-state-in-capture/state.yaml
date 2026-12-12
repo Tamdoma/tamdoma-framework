@@ -1,7 +1,0 @@
-slug: thin-state-in-capture
-phase: plan.synthesis
-created: '2026-11-22'
-repo: framework
-blocked-by:
-  - review-capture-by-unit
-sources: []

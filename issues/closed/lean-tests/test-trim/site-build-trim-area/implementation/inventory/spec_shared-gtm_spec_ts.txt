@@ -1,2 +1,0 @@
-generated status pages render through the project layout
-one generate_lead per form per session

@@ -1,8 +1,0 @@
-# Rebuttal B: framework-update-recovery
-
-- **F1 — Concede.** A's evidence is decisive: `package.json` declares bun only, nothing outside the connector and its fixtures reads `package-lock.json`, and it entered with no rationale — dropping it removes the failure class entirely rather than guarding it. Preserve-and-warn protects a consumer that does not exist.
-- **F2 — Hold.** The connector's halt exists to surface evidence mid-transaction; silently restoring the tree makes a degraded regeneration indistinguishable from a clean abort path and adds rollback logic to the transaction core. The doc fix is smaller and honest: name `git reset --hard <pre_merge_sha>` (or merge-abort plus checkout of written files) for the post-write halt.
-- **F5 — Concede.** The `authorized_handoffs` ledger I proposed as the probe's disposition source is the spawn ledger teardown deletes, so re-scoping to it has no surface after skill-lane-rebuild lands. Dropping the signal is correct: `active_agent` and `workflow_state` already cover work in flight, and a never-pruned directory listing was never a liveness signal.
-- **F3 — Hold.** `blocked` should stay live: it names a workspace with unresolved in-flight work, which is exactly what the mutation guard protects. The report challenges the parked state, root selection, and the handoff probe — narrowing further trades one over-broad predicate for another against the report's own constraint.
-
-No dropped or misattributed findings. The ledger-deletion correction is accurately attributed (A, after reading B), and my fixture-runner ownership note (P5) is carried.

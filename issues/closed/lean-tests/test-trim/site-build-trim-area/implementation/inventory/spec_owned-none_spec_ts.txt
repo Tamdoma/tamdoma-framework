@@ -1,2 +1,0 @@
-authored thank-you page is served without any lead event
-generated info-thanks page pushes nothing without a sink

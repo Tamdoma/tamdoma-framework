@@ -1,1 +1,0 @@
-browser route receives the emitted flat HTML bytes

@@ -1,9 +1,0 @@
-slug: repeats-move-to-verify
-phase: plan.synthesis
-created: '2026-11-19'
-repo: framework
-blocked-by: 
-  - repeat-evidence-list
-  - reviewed-pages-stay-complete
-sources: 
-  - "Tamdoma/tamdoma-framework#729"

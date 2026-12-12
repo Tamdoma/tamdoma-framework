@@ -1,6 +1,0 @@
-slug: url-rule
-phase: plan.synthesis
-created: '2026-11-14'
-repo: framework
-blocked-by: [build-routes]
-sources: [Tamdoma/tamdoma-framework#620]

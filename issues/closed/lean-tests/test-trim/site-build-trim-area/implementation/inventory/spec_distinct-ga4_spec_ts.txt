@@ -1,2 +1,0 @@
-french generated pages render localized copy through StatusPanel
-each form attributes its own generate_lead event

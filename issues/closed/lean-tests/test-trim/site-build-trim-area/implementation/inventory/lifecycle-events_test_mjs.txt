@@ -1,1 +1,0 @@
-lifecycle-events: document->window rewrite selected, applied, idempotent

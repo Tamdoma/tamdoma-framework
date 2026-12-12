@@ -1,1 +1,0 @@
-nav-closure resolves relative links from the served URL and rejects pathname variants

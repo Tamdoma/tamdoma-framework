@@ -1,9 +1,0 @@
-{
-  "brand_clipped": true,
-  "brand_text": "Call now A much longer brand name",
-  "clip_ancestors": [
-    "span.brand"
-  ],
-  "overflow_x_px": 0,
-  "toggle_visible": true
-}

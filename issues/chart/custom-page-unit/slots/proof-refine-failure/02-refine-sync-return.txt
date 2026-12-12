@@ -1,2 +1,0 @@
-DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-20-hollow-brook-refine-sync.md

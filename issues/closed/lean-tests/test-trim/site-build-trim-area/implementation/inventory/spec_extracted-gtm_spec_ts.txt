@@ -1,3 +1,0 @@
-gtm.js is requested once at parse time
-thank-you ?form= has the lead in dataLayer before DOM Ready
-direct thank-you visit without form requests gtm.js and lands no lead

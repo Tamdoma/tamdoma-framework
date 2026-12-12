@@ -1,3 +1,0 @@
-layer-imported sheet and its nested import pass
-sheet also reached by an unlayered import fails naming the file
-unlayered global rule in the entry stylesheet still fails

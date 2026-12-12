@@ -1,4 +1,0 @@
-(fail) discard-update refusals > a missing snapshot refuses UPDATE_BASELINE_MISSING [41.19ms]
-(fail) discard-update refusals > a missing snapshot refuses UPDATE_BASELINE_MISSING [41.19ms]
- 54 pass
- 1 fail
