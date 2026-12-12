@@ -44,7 +44,7 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
       start_line: pendingLines[0].line,
       end_line: pendingLines[pendingLines.length - 1].line,
       text,
-      sentences: sentencesFor(text, LIST_MARKER_PATTERN.test(text))
+      sentences: sentencesFor(text)
     });
     pendingLines = [];
   };
@@ -80,7 +80,14 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
         start_line: tableBlock.lines[0].line,
         end_line: tableBlock.lines[tableBlock.lines.length - 1].line,
         text,
-        sentences: [text],
+        sentences: tableBlock.lines
+          .filter((line) => !isMarkdownTableSeparatorLine(line.text))
+          .flatMap((line) =>
+            line.text.trim().replace(/^\|/, '').replace(/\|$/, '').split('|')
+              .map((cell) => cell.trim())
+              .filter((cell) => cell.length > 0)
+              .flatMap((cell) => sentencesFor(cell))
+          ),
         kind: 'table'
       });
       index = tableBlock.endIndex;
@@ -93,7 +100,7 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
         start_line: lineNumber,
         end_line: lineNumber,
         text,
-        sentences: [text]
+        sentences: sentencesFor(text)
       });
       continue;
     }
@@ -122,10 +129,33 @@ function isMarkdownTableSeparatorLine(line: string): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
-function sentencesFor(text: string, forceSingle: boolean): string[] {
-  if (forceSingle) return [text];
-  return split(text)
+const TITLE_END_PATTERN = /(?<![A-Za-z])(?:Dr|Prof|Mr|Ms|Mrs)\.$/;
+
+function endsWithTitle(sentence: string): boolean {
+  return TITLE_END_PATTERN.test(sentence.replace(/["'\u201D)\]}]+$/, ''));
+}
+
+function stripEmphasis(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/(?<![\w*])\*([^\n*]+)\*(?![\w*])/g, '$1')
+    .replace(/(?<![\w_])_([^\n_]+)_(?![\w_])/g, '$1');
+}
+
+function sentencesFor(text: string): string[] {
+  const raw: string[] = split(stripEmphasis(text))
     .filter((node): node is TxtSentenceNode => node.type === SentenceSplitterSyntax.Sentence)
     .map((sentence) => sentence.raw.trim())
     .filter((sentence) => sentence.length > 0);
+  const joined: string[] = [];
+  for (const sentence of raw) {
+    const last: string | undefined = joined[joined.length - 1];
+    if (last !== undefined && endsWithTitle(last)) {
+      joined[joined.length - 1] = `${last} ${sentence}`;
+    } else {
+      joined.push(sentence);
+    }
+  }
+  return joined;
 }

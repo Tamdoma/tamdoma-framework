@@ -194,6 +194,12 @@ describe('proper-noun-source', () => {
     expect(checkWritingPages(fx.input)).toEqual([]);
   });
 
+  test('a titled name at the end of a list-item sentence does not join the next sentence', () => {
+    const fx: Fixture = fixture('lbw');
+    editFile(fx.pageFile, (page) => page.replace('Dr. Maya Stone, DDS checks every patient after the hygienist finishes.', '1. **Checkup.** You meet with Dr. Maya Stone. She checks every patient.'));
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
   test('a first-person possessive own-business affiliation is not an unsourced candidate', () => {
     const fx: Fixture = fixture('lbw');
     // '## Book at Our Summit Clinic' headings are self-reference; the affiliation
