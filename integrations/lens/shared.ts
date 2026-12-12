@@ -82,6 +82,33 @@ function parseAnnotationTarget(annotationId: string, targetJson: string): Record
   return parsed as Record<string, unknown>;
 }
 
+export interface LensClientImages {
+  id: string;
+  pageUrl: string;
+  status: AnnotationStatus;
+  urls: string[];
+}
+
+function replacementImageUrl(value: unknown): string | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+  const url = (value as Record<string, unknown>).url;
+  return typeof url === 'string' ? url : null;
+}
+
+export function lensClientImages(annotation: LensAnnotation): LensClientImages | null {
+  const plural = Array.isArray(annotation.target.replacement_images)
+    ? annotation.target.replacement_images.flatMap((entry: unknown): string[] => {
+        const url = replacementImageUrl(entry);
+        return url === null ? [] : [url];
+      })
+    : [];
+  const singular = replacementImageUrl(annotation.target.replacement_image);
+  const urls = singular === null ? plural : [...plural, singular];
+  return urls.length === 0 ? null : { id: annotation.id, pageUrl: annotation.pageUrl, status: annotation.status, urls };
+}
+
 export function parseLensAnnotation(raw: LensAnnotationResponse): LensAnnotation {
   return {
     id: raw.id,
@@ -949,6 +976,13 @@ export function buildLensMarkdown(params: {
       lines.push(`### ${annotation.id}`);
       lines.push(`- Status: ${annotation.status}`);
       lines.push(`- Target: ${formatTargetSummary(annotation.targetType, annotation.target)}`);
+      const clientImages = lensClientImages(annotation);
+      if (clientImages !== null) {
+        lines.push(`- Client images (${clientImages.urls.length}):`);
+        for (const url of clientImages.urls) {
+          lines.push(`  - ${url}`);
+        }
+      }
       lines.push('- Target payload:');
       lines.push(...JSON.stringify(annotation.target, null, 2).split('\n').map((line) => `    ${line}`));
       lines.push(`- Comment: ${annotation.comment}`);

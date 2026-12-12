@@ -46,7 +46,7 @@ import {
   validateMockupFiles,
   writeLensArtifacts
 } from '../lens/shared';
-import type { LensAnnotation, LensMockupFile, LensMockupViolation } from '../lens/shared';
+import type { LensMockupFile, LensMockupViolation } from '../lens/shared';
 import { LENS_MOCKUP_CONTENT_TYPES } from '../lens/mockup-types';
 
 const originalFetch = globalThis.fetch;
@@ -419,49 +419,6 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
   };
 }
 
-function replacementImageAnnotations(): LensAnnotation[] {
-  return [{
-    id: 'ann_image',
-    pageUrl: 'https://example.com/',
-    pageTitle: 'Home',
-    targetType: 'element',
-    target: {
-      selector: '#hero',
-      replacement_image: {
-        url: 'https://cdn.example.com/hero.webp',
-        format: 'webp',
-        width: 1600,
-        height: 900,
-        size_bytes: 245760,
-        uploaded_at: '2026-07-01T10:00:00.000Z'
-      }
-    },
-    comment: 'Use this image',
-    status: 'open',
-    createdAt: 1700000000000,
-    updatedAt: 1700000000100,
-    resolvedAt: null
-  }];
-}
-
-function expectedSnapshotBytes(annotations: LensAnnotation[]): string {
-  return `${JSON.stringify({
-    pulledAtMs: 1700000000200,
-    pulledAtIso: new Date(1700000000200).toISOString(),
-    profile: 'prod',
-    source: { apiBaseUrl: 'https://lens.example.com' },
-    project: {
-      id: 'proj_123',
-      name: 'Demo Project',
-      primaryHost: 'example.com',
-      openCount: 1,
-      annotationsUpdatedAt: 1700000000100
-    },
-    filters: { status: 'open', url: null },
-    annotations
-  }, null, 2)}\n`;
-}
-
 beforeEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -599,6 +556,101 @@ describe('lens pull', () => {
     expect(markdownLines).toContain('- Target: .cta-button');
     expect(markdownLines).toContain('- Target: Whole page');
     expect(markdownLines).toContain('- Target: No target summary available');
+  });
+
+  test('lists client images in the result and markdown', async () => {
+    const imgA = { url: 'https://cdn.example.com/alpha.webp', format: 'webp', width: 1600, height: 900 };
+    const imgB = { url: 'https://cdn.example.com/beta.webp', format: 'webp', width: 800, height: 600 };
+    const imgC = { url: 'https://cdn.example.com/gamma.webp', format: 'webp', width: 1200, height: 800 };
+    const rawNone = {
+      id: 'ann_none',
+      page_url: 'https://example.com/c',
+      page_title: 'Page C',
+      target_type: 'element',
+      target_json: JSON.stringify({ selector: '#plain' }),
+      comment: 'Tighten spacing',
+      status: 'open',
+      created_at: 1700000000400,
+      updated_at: 1700000000400,
+      resolved_at: null
+    };
+    const stubPull = (annotations: unknown[]): void => {
+      globalThis.fetch = mock((input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.endsWith('/v1/projects/proj_123')) {
+          return Promise.resolve(new Response(JSON.stringify({ project: projectFixture }), { status: 200 }));
+        }
+        if (url.includes('/v1/projects/proj_123/annotations?')) {
+          return Promise.resolve(new Response(JSON.stringify({ annotations }), { status: 200 }));
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }) as typeof fetch;
+    };
+
+    stubPull([
+      {
+        id: 'ann_img2',
+        page_url: 'https://example.com/a',
+        page_title: 'Page A',
+        target_type: 'element',
+        target_json: JSON.stringify({ selector: '#hero', replacement_images: [imgA, imgB] }),
+        comment: 'Add our photos',
+        status: 'open',
+        created_at: 1700000000000,
+        updated_at: 1700000000000,
+        resolved_at: null
+      },
+      {
+        id: 'ann_img1',
+        page_url: 'https://example.com/b',
+        page_title: 'Page B',
+        target_type: 'element',
+        target_json: JSON.stringify({ selector: '#promo', replacement_image: imgC }),
+        comment: 'Use this photo',
+        status: 'resolved',
+        created_at: 1700000000100,
+        updated_at: 1700000000200,
+        resolved_at: 1700000000300
+      },
+      rawNone
+    ]);
+
+    const result = await pull(createContext());
+    const output = result.output as { json: string; markdown: string };
+
+    expect(result.clientImages).toEqual([
+      { id: 'ann_img2', pageUrl: 'https://example.com/a', status: 'open', urls: [imgA.url, imgB.url] },
+      { id: 'ann_img1', pageUrl: 'https://example.com/b', status: 'resolved', urls: [imgC.url] }
+    ]);
+
+    const snapshot = JSON.parse(fs.readFileSync(output.json, 'utf8')) as {
+      annotations: Array<Record<string, unknown>>;
+    };
+    expect(snapshot.annotations.map((annotation) => annotation.target)).toEqual([
+      { selector: '#hero', replacement_images: [imgA, imgB] },
+      { selector: '#promo', replacement_image: imgC },
+      { selector: '#plain' }
+    ]);
+
+    const markdownLines = fs.readFileSync(output.markdown, 'utf8').split('\n');
+    expect(markdownLines.filter((line) => line.startsWith('- Client images'))).toEqual([
+      '- Client images (2):',
+      '- Client images (1):'
+    ]);
+    expect(markdownLines).toContain('- Client images (2):');
+    expect(markdownLines).toContain('- Client images (1):');
+    expect(markdownLines).toContain(`  - ${imgA.url}`);
+    expect(markdownLines).toContain(`  - ${imgB.url}`);
+    expect(markdownLines).toContain(`  - ${imgC.url}`);
+    expect(markdownLines.indexOf('- Client images (2):')).toBeGreaterThan(markdownLines.indexOf('- Target: #hero'));
+    expect(markdownLines.indexOf(`  - ${imgA.url}`)).toBeGreaterThan(markdownLines.indexOf('- Client images (2):'));
+    expect(markdownLines.indexOf(`  - ${imgB.url}`)).toBeGreaterThan(markdownLines.indexOf(`  - ${imgA.url}`));
+    expect(markdownLines.indexOf('- Client images (1):')).toBeGreaterThan(markdownLines.indexOf('- Target: #promo'));
+    expect(markdownLines.indexOf(`  - ${imgC.url}`)).toBeGreaterThan(markdownLines.indexOf('- Client images (1):'));
+
+    stubPull([rawNone]);
+    const emptyResult = await pull(createContext());
+    expect(emptyResult.clientImages).toEqual([]);
   });
 
   test('fails loudly on invalid target_json instead of writing artifacts', async () => {
