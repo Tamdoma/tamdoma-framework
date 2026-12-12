@@ -15,3 +15,5 @@ See `issues/open/lean-tests/test-trim/deploy-trim-area/review-B.md` F8 and third
 A folder root changes which operations a proof command reaches. Inspect the reached tests and compare their operations with the current leaf’s plan and grants before replacing an explicit lane. A legacy grant label in a test is not standing authorization for a different leaf. Keep the tested command’s status before shortening its log for display.
 
 This is judgment guidance for proof-scope and operation selection, not a proposed classifier or new runtime gate. It requests no permanent test or seed issue. Left uncommitted in the registered checkout for the operator.
+
+2026-12-12: rewritten against /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/lifecycle-rules.md § Grant reuse and paid sessions at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras: the installed step covers the lesson only in part (the grant comparison exists but does not say a folder root can reach unnamed live tests)

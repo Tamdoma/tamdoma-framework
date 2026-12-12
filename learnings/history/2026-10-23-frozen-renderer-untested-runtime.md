@@ -11,3 +11,5 @@ The failure was deterministic on the repaired head (`check-fix-e2e`, `check-fix-
 ## Learning
 
 Frozen renderers gate production renders on `runtimes.json` naming the *running* `Bun.version`. A host Bun upgrade between the freeze and a later proof run flips every pinned-to-older-renderer production-path test red with no diff cause: check `Bun.version` against the pinned renderer's `runtimes.json` before classifying `RENDERER_RUNTIME_UNTESTED` as a leaf defect or a known-red. Reproduce under a pinned Bun installed to a scratch dir and passed through PATH when the proof requires it.
+
+2026-12-12: rewritten against /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/lifecycle-rules.md § Red check with no cause in the leaf's diff at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras: the installed step covers the lesson only in part (the known-red cover never stands in for a done-criterion proof, so the pinned-Bun rerun stays the lesson)

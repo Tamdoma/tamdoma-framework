@@ -11,3 +11,5 @@ deploy-trim-area repair commit `7be24fe431` (rebased): six files rebuilt from ba
 ## Learning
 
 Never trim `test.each` arrays with span-cutting tools that don't parse the invocation shape. An array-level trim must edit the array literal rows in place or remove the entire invocation including `test.each([` through `])(`, and every bulk trim of any kind must end with a structural scan (orphaned parenthesized string invocations, duplicated describe blocks) plus a per-file test-count comparison against the expected removal count, because green runs cannot see dead code.
+
+Report: https://github.com/Tamdoma/tamdoma-framework/issues/1062

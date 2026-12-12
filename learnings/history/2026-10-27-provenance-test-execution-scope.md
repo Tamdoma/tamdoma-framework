@@ -10,3 +10,5 @@ Evidence: `issues/open/progression-evidence/verify-fail-blocks/implementation/ch
 Learning: judge a provenance test's history requirements against the checkouts that actually execute that test. A diagnostic failure in a different environment establishes a limitation, but needs a supported invocation before it blocks delivery. Replay portability and repository-test portability are separate contracts that require tracing their callers.
 
 This is a judgment lesson, not a banned Git pattern. No new issue or test is requested for this case outside the leaf's criteria.
+
+Transferred 2026-12-12 to /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/check-issue/SKILL.md § check.review "a realistic source is a real build, a" at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras

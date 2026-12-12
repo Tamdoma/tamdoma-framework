@@ -13,3 +13,5 @@ Read-back log: `/home/ivan/Work/infra/tamdoma/framework/issues/open/walk-resume/
 ## Learning
 
 Judge completion against the operation's permitted outcomes. A plan's proposed observable can be wrong without the binding behavior changing. When a step commit has no eligible files, prove its synchronous completion and the actual durable outputs rather than requiring a new SHA or inventing committable artifacts. This is a judgment lesson, not a fixed pattern suitable for a mechanical check.
+
+Transferred 2026-12-12 to /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/check-issue/SKILL.md § check.review "B judges each entry under `plan.md` `## Gap" at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras
