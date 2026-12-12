@@ -21,7 +21,7 @@ bun .claude/skills/arch-discover-providers/scripts/dilutor-fit.ts --preview \
   --out <output_path>/fit-input.json
 ```
 
-Exit code 0 writes `fit-input.json` with `binding`, one `pages` entry per planned page (`site_id`, `slug`, `display_title`, `page_kind`, `subject`, `count`) and every citation as `{url, title}`. A plan-source preview also carries `client_name` once at the top level and `client_link_sites`: every site whose client-link words must be chosen, each with `site_id`, `about` (the config site's `persona_angle`), `anchor_type` (`branded` or `partial_match`) and `placement` (`footer` or `home`). Rank sites (the link is the client's name) and naked sites (the bare domain) are never listed, and a recorded preview carries no list. Exit code 1 is `HALT: DILUTOR_FIT_PREVIEW_FAILED` naming the uncertified input or the site whose draw failed; fix the pools or providers, never the fit itself. A refusal whose remedy is a corrected pool or provider record returns to the step of this skill that wrote that record under the repair rule at `common-boilerplate.md#halt-protocol`, then the preview reruns; after the bound is spent it still surfaces verbatim.
+Exit code 0 writes `fit-input.json` with `binding`, one `pages` entry per planned page (`site_id`, `slug`, `display_title`, `page_kind`, `subject`, `count`) and every citation as `{url, title}`. A plan-source preview also carries `client_name` once at the top level and `client_link_sites`: every site whose client-link words must be chosen, each with `site_id`, `about` (the config site's `persona_angle`), `anchor_type` (`branded` or `partial_match`) and `placement` (`footer` or `home`). Rank sites (the link is the client's name) and naked sites (the bare domain) are never listed, and a recorded preview carries no list. An update-cycle preview instead carries `client_link_sites: []`, so step 2 judges no words for it. Exit code 1 is `HALT: DILUTOR_FIT_PREVIEW_FAILED` naming the uncertified input or the site whose draw failed; fix the pools or providers, never the fit itself. A refusal whose remedy is a corrected pool or provider record returns to the step of this skill that wrote that record under the repair rule at `common-boilerplate.md#halt-protocol`, then the preview reruns; after the bound is spent it still surfaces verbatim.
 
 2. Judge every page in `fit-input.json` against every citation in it, applying the fit rule above, and write `<output_path>/fit-judgments.json`:
 
@@ -53,7 +53,7 @@ bun .claude/skills/arch-discover-providers/scripts/dilutor-fit.ts --check \
   --output-dir <output_path>
 ```
 
-`OK <n> pages` (exit 0) completes the step. `MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>`, `MISSING_WORDS <site_id>...` and `INVALID <detail>` exit 1 and mean the artifact is absent, bound to inputs that have since changed, missing the chosen words for the named listed sites (plan source only; redoing this fit step clears it), or schema-invalid; rerun from step 1 wherever the named axis moved.
+`OK <n> pages` (exit 0) completes the step. `MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>`, `MISSING_WORDS <site_id>...` and `INVALID <detail>` exit 1 and mean the artifact is absent, bound to inputs that have since changed, missing the chosen words for the named listed sites (plan source only; redoing this fit step clears it), or schema-invalid; rerun from step 1 wherever the named axis moved. On an update cycle no sites are listed, so a word-less bound file checks `OK` there.
 
 ## Output
 

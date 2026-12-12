@@ -140,6 +140,7 @@ export interface DrawPreview {
   missing_inputs: string[];
   run_failures: PreviewFailure[];
   sites: SiteDrawResult[];
+  update_mode?: boolean;
 }
 
 export interface PreviewArgs {
@@ -229,7 +230,8 @@ export function recordedFitPreview(args: PreviewArgs): DrawPreview {
     status: 'certified',
     missing_inputs: [],
     run_failures: [],
-    sites: recordedFitSites(args.config, args.artifact_root)
+    sites: recordedFitSites(args.config, args.artifact_root),
+    update_mode: false
   };
 }
 
@@ -771,13 +773,13 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       }
     }
     if (missing_inputs.length > 0) {
-      return { status: 'uncertified', missing_inputs, run_failures, sites };
+      return { status: 'uncertified', missing_inputs, run_failures, sites, update_mode: updateMode };
     }
     for (const siteId of affected) {
       const siteEntry = (simLedger as NetworkLedger).sites.find((site) => site.site_id === siteId);
       if (siteEntry?.current_state === 'handed_off') {
         runFailure(new Error('UPDATE_SITE_HANDED_OFF'), 'UPDATE_SITE_HANDED_OFF', siteId + ': site is handed_off');
-        return { status: 'certified', missing_inputs, run_failures, sites };
+        return { status: 'certified', missing_inputs, run_failures, sites, update_mode: updateMode };
       }
     }
 
@@ -1435,5 +1437,5 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     };
   }
 
-  return { status: 'certified', missing_inputs, run_failures, sites };
+  return { status: 'certified', missing_inputs, run_failures, sites, update_mode: updateMode };
 }

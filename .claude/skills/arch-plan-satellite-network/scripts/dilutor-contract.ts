@@ -225,6 +225,7 @@ interface FitConfigRaw {
 // branded/partial_match sites, each with its config `persona_angle` as the
 // about line. The fresh planner recomputes the same set from its draws.
 export function clientLinkSitesForPreview(configRaw: unknown, preview: DrawPreview): ClientLinkSite[] {
+  if (preview.update_mode === true) return [];
   const config = configRaw as FitConfigRaw;
   if (config.anchor_distribution === undefined) {
     throw new Error('HALT: DILUTOR_FIT_INVALID: missing anchor_distribution');
