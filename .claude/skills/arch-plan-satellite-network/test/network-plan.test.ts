@@ -13,6 +13,7 @@ import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/sat
 import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { addOpenCycleSite, appendCycleIdeas, closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { runMain } from '../../write-satellite-content/test/run-in-process';
+import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
 import { main as swapMain } from '../../write-satellite-content/scripts/predeploy-dilutor-swap';
 import { main as finalizeMain } from '../../write-satellite-content/scripts/finalize-network';
 import { main as verifyMain } from '../../write-satellite-content/scripts/verify-network';
@@ -1438,6 +1439,12 @@ test('update-keeps-live-anchors: snapshot words carry on retarget, retired evide
   writePage(rankSite, bodySlug(rankSite), 'Intro.\n\nSee [Live Rank Words](' + wwwOldUrl + ') here.\n');
   writePage(noLinkHome, bodySlug(noLinkHome), 'Intro with no client link.\n');
   writePage(footerSite, deployed.get(footerSite)!.pages[0]!.slug, 'Intro.\n\nSee [Footer Snapshot Words](' + oldUrl + ') here.\n');
+  for (const siteId of siteIds) {
+    for (const page of deployed.get(siteId)!.pages) {
+      const pagePath = join(artifactRoot, siteId, '04-content', 'pages', page.slug + '.md');
+      if (!existsSync(pagePath)) writePage(siteId, page.slug, 'Intro.\n');
+    }
+  }
   const evidenceSlug = bodySlug(matchedHome);
   const bodySha = sha256(parseMarkdownDocument(readFileSync(matchedPagePath, 'utf8')).body);
   const evidencePath = join(artifactRoot, matchedHome, '04-content', 'evidence', evidenceSlug + '.json');
@@ -1496,6 +1503,31 @@ test('update-keeps-live-anchors: snapshot words carry on retarget, retired evide
   ].join('\n'));
   const fin = await runMain(finalizeMain, [networkId], { repoRoot: project.root, specRoot });
   check('finalize does not halt EVIDENCE_UNSTAMPED', !fin.stderr.includes('EVIDENCE_UNSTAMPED'));
+  for (const siteId of siteIds) {
+    const plan = readRawLinkPlan(siteId);
+    writeJson(join(artifactRoot, siteId, '04-content', 'weave-manifest.json'), {
+      _schema_version: '1.0.0',
+      site_id: siteId,
+      placed_dilutor_urls: [],
+      pages: plan.pages.map((page) => {
+        const bodySha = sha256(parseMarkdownDocument(readFileSync(join(artifactRoot, siteId, '04-content', 'pages', page.slug + '.md'), 'utf8')).body);
+        return {
+          slug: page.slug,
+          kind: page.page_kind,
+          generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodySha },
+          links: [],
+          anchor_judgments_body_sha256: bodySha,
+          anchor_judgments: []
+        };
+      })
+    });
+    writeJson(join(artifactRoot, siteId, '04-content', 'chrome.json'), {});
+  }
+  mkdirSync(join(specRoot, 'orchestrator'), { recursive: true });
+  writeFileSync(join(specRoot, 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n');
+  mkdirSync(join(specRoot, 'workspaces', 'seo', 'orchestrator'), { recursive: true });
+  writeFileSync(join(specRoot, 'workspaces', 'seo', 'orchestrator', 'state.md'), '---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: content-verify\ncurrent_phase_index: 7\nphase_entered_at: 1000\nblueprint_bindings: {"network_id":"' + networkId + '"}\nselected_extension_ids: []\n---\n\n# state\n');
+  resetWorkspaceCache();
   for (const siteId of siteIds) writeDirectionForSite(artifactRoot, siteId);
   const handoffPath = join(controlRoot, 'verify', 'handoff.json');
   writeJson(handoffPath, {
