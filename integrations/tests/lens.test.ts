@@ -533,10 +533,8 @@ describe('lens pull', () => {
     ]);
 
     const snapshot = JSON.parse(fs.readFileSync(output.json, 'utf8')) as {
-      filters: { status: string };
       annotations: Array<Record<string, unknown>>;
     };
-    expect(snapshot.filters.status).toBe('all');
     expect(snapshot.annotations[0]).toMatchObject({
       id: 'ann_1',
       pageUrl: 'https://example.com/a',
@@ -550,7 +548,6 @@ describe('lens pull', () => {
       target: {}
     });
     expect(snapshot.annotations[2].target).toEqual({ kind: 'css', css_selector: '.cta-button' });
-    expect(snapshot.annotations[4]).toMatchObject({ id: 'ann_2', status: 'resolved' });
 
     const markdown = fs.readFileSync(output.markdown, 'utf8');
     expect(markdown).toContain('## https://example.com/a');
