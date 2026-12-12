@@ -8,7 +8,7 @@ import ensureSiteDomain from './commands/ensure-site-domain';
 import mintKey from './commands/mint-key';
 import partner from './commands/partner';
 import project from './commands/project';
-import pull from './commands/pull';
+import pull, { preparePull } from './commands/pull';
 import refreshMockupHost from './commands/refresh-mockup-host';
 import resolve from './commands/resolve';
 import rotateKey from './commands/rotate-key';
@@ -38,7 +38,7 @@ const lens: IntegrationModule = {
   },
   writeCommands: [...LENS_WRITE_COMMANDS],
   artifactScopedCommands: ['pull', 'verify-closures'],
-  preSessionCommandPreparers: { upload: prepareUpload },
+  preSessionCommandPreparers: { pull: preparePull, upload: prepareUpload },
   credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'ensure-site-domain', 'partner', 'refresh-mockup-host'],
   buildExchangePayload: buildLensExchangePayload,
   resolveArtifactId: resolveLensArtifactId

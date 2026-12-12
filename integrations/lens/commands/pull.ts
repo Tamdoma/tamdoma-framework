@@ -1,4 +1,4 @@
-import type { IntegrationCommand } from '../../_internal/types';
+import type { IntegrationCommand, IntegrationCommandPreparer, IntegrationCommandResult, IntegrationContext } from '../../_internal/types';
 import {
   LENS_ANNOTATIONS_PAGE_CAP,
   LensPullError,
@@ -14,15 +14,7 @@ import type { LensAnnotation, LensAnnotationResponse, LensProject, LensProjectRe
 
 type ListStatus = 'open' | 'resolved';
 
-const pull: IntegrationCommand = async (ctx) => {
-  const requestedStatus = typeof ctx.args.status === 'string' ? ctx.args.status : null;
-  if (requestedStatus !== null && requestedStatus !== 'open' && requestedStatus !== 'resolved') {
-    throw new LensPullError({
-      code: 'LENS_PULL_INVALID_STATUS',
-      message: `Invalid --status "${requestedStatus}": expected "open", "resolved", or no --status`,
-      invalidStatus: requestedStatus
-    });
-  }
+async function executePull(ctx: IntegrationContext, requestedStatus: ListStatus | undefined): Promise<IntegrationCommandResult> {
   const url = typeof ctx.args.url === 'string' ? ctx.args.url : null;
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
 
@@ -59,7 +51,7 @@ const pull: IntegrationCommand = async (ctx) => {
 
   let annotations: LensAnnotation[];
   let filtersStatus: string;
-  if (requestedStatus === null) {
+  if (requestedStatus === undefined) {
     const open = await fetchAnnotations('open');
     const resolved = await fetchAnnotations('resolved');
     const secondProject = await fetchProject();
@@ -111,6 +103,21 @@ const pull: IntegrationCommand = async (ctx) => {
       markdown: artifact.markdownPath
     }
   };
+}
+
+export const preparePull: IntegrationCommandPreparer = async (ctx) => {
+  const requestedStatus = ctx.args.status;
+  if (requestedStatus !== undefined && requestedStatus !== 'open' && requestedStatus !== 'resolved') {
+    const invalidStatus: string = String(requestedStatus);
+    throw new LensPullError({
+      code: 'LENS_PULL_INVALID_STATUS',
+      message: `Invalid --status "${invalidStatus}": expected "open", "resolved", or no --status`,
+      invalidStatus
+    });
+  }
+  return (sessionCtx) => executePull(sessionCtx, requestedStatus);
 };
+
+const pull: IntegrationCommand = async (ctx) => (await preparePull(ctx))(ctx);
 
 export default pull;
