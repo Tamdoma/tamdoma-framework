@@ -1,0 +1,54 @@
+slug: lens-round-keeps-all-comments
+phase: merged
+created: 2026-12-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1061"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8d38845af0c01e4f37c06789420b78
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t623
+  B:
+    session: infra
+    address: t628
+prompted:
+  B:
+    turn: 3
+    address: t628
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T02:11:04.508Z
+broadcast:
+  kind: issue
+  name: lens-client-images
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lens-client-images
+  pushed: a1d6cf1953581de658d16bf266668040cbca5b43
+  sources:
+    - "Tamdoma/tamdoma-framework#1061"
+frozen: {}
+frozen_cited: []

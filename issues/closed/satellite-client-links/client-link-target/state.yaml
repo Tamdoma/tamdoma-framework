@@ -1,0 +1,46 @@
+slug: client-link-target
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1018"
+  - "Tamdoma/tamdoma-framework#1048"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9bb1008106745dbb983735d3aa007f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t60d
+  B:
+    session: infra
+    address: t60m
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T19:57:25.265Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 46bacd6c544e432a38a102f3736b31de1c60e9de
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: a4b8ad769cf641b7a8fa569f7b1a808f3f8c93d2
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 4f0c3989b59629acdf07435364039a97a2c46d25
+frozen_cited: []

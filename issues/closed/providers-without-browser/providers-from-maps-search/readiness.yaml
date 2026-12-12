@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: DataForSEO Maps search answers in the form the instructions use
+    command: "akrogon run-check --name deli -- bun direct/probe/maps-probe.ts direct/probe/deli.json direct/probe/deli 0.10 (runPaidBatch from integrations/dataforseo/shared.ts with endpoint serp/google/maps/live/advanced)"
+    identity: framework repo DataForSEO login
+    target: DataForSEO serp/google/maps/live/advanced
+    version: v3
+    date: '2026-12-10'
+    result: "20000, $0.002 each, location_name 'United States', depth 20; the city question returns 20 businesses with title, domain, address, rating, count and place_id, the name question returns the one business"
+    cleanup: none needed
+    limits: United States and English only; a question with no results at all was not seen
+    record: issues/chart/blepsis-browser-owner/forks/maps-values.md
+  - operation: an answer with no rating means a business with no reviews
+    command: "the Maps search on 'podiatrist in Southfield, MI', then blepsis open_tab on Arbor Foot Clinic's Maps page, read and close_tab"
+    identity: framework repo DataForSEO login; dedicated blepsis profile, no Google account
+    target: DataForSEO serp/google/maps/live/advanced and google.com/maps
+    version: v3, Chrome 158
+    date: '2026-12-10'
+    result: "rating null in the answer, no rating and no reviews on the page; every saved listing has rating null or both value and count"
+    cleanup: tab closed, the browser the door started quit
+    limits: one page looked at
+    record: issues/chart/blepsis-browser-owner/forks/maps-values.md

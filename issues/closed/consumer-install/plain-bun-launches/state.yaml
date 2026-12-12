@@ -1,0 +1,54 @@
+slug: plain-bun-launches
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1038"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd59ea58ca7a4e6befc251521f98b82
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t618
+  B:
+    session: infra
+    address: t619
+prompted:
+  B:
+    turn: 1
+    address: t619
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T20:48:19.577Z
+broadcast:
+  kind: issue
+  name: consumer-install
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/consumer-install
+  pushed: 0fabbbd257799077db55cc93d19709e21f49b99b
+  sources:
+    - "Tamdoma/tamdoma-framework#1038"
+frozen:
+  .claude/hooks/tests/resolve-gate.test.ts: 73ab789cc1d9eea275c7c3c8c968467ff7f1313a
+  .claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts: feb5b4f8f1cdf31090b237a59bc97184d386e393
+frozen_cited: []

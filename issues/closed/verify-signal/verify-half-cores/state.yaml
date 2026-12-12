@@ -1,0 +1,60 @@
+slug: verify-half-cores
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1029"
+  - "Tamdoma/tamdoma-framework#1032"
+  - "Tamdoma/tamdoma-framework#1039"
+  - "Tamdoma/tamdoma-framework#1046"
+  - "Tamdoma/tamdoma-framework#1047"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak735d5b93987f4fdf3b11f261b8ec5f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5zj
+  B:
+    session: infra
+    address: t5zm
+prompted:
+  B:
+    turn: 2
+    address: t5zm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T18:37:51.688Z
+broadcast:
+  kind: issue
+  name: verify-signal
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-signal
+  pushed: 8e582250a540c336253273186290714da0cc1a01
+  sources:
+    - "Tamdoma/tamdoma-framework#1029"
+    - "Tamdoma/tamdoma-framework#1032"
+    - "Tamdoma/tamdoma-framework#1039"
+    - "Tamdoma/tamdoma-framework#1046"
+    - "Tamdoma/tamdoma-framework#1047"
+frozen: {}
+frozen_cited: []

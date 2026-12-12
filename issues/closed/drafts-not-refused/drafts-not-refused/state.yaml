@@ -1,0 +1,56 @@
+slug: drafts-not-refused
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1041"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb43f26c512e6846ed5db4fc43cd33f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t60z
+  B:
+    session: infra
+    address: t613
+prompted:
+  B:
+    turn: 1
+    address: t613
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T20:29:37.515Z
+broadcast:
+  kind: issue
+  name: drafts-not-refused
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/drafts-not-refused
+  pushed: 6cb68672d05453104555dbbef45a53431bef98ff
+  sources:
+    - "Tamdoma/tamdoma-framework#1041"
+frozen:
+  .claude/hooks/tests/extension-selection-flow.test.ts: 63562c393357f2caecef4506f35126a4417f6d8b
+  .claude/hooks/tests/handoff-resolver.test.ts: bc872892f68e4b006f85bed8c10c8ffa0e23cf81
+  .claude/hooks/tests/walk-gates-carry-phase.test.ts: f663cbb575d94b3aca9e3b38986249ea3a3df9a9
+  .claude/test-growth/drafts-not-refused.md: 3542b014a1001338650e26eb18050b883c831606
+frozen_cited: []

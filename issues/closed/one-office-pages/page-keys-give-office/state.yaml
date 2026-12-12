@@ -1,0 +1,54 @@
+slug: page-keys-give-office
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1056"
+  - "Tamdoma/tamdoma-framework#1057"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akbf0f17f702b745823f45396f799ef6
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5zq
+  B:
+    session: infra
+    address: t5zv
+prompted:
+  B:
+    turn: 2
+    address: t5zv
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T18:51:17.329Z
+broadcast:
+  kind: issue
+  name: one-office-pages
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/one-office-pages
+  pushed: 30dbbc127517534b82cbb40514ecdb61dd33d6fe
+  sources:
+    - "Tamdoma/tamdoma-framework#1056"
+    - "Tamdoma/tamdoma-framework#1057"
+frozen: {}
+frozen_cited: []

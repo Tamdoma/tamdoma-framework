@@ -1,0 +1,52 @@
+slug: gtm-waits-for-consent
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1016"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak859416e757cb51b9cb69962136181b
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t610
+  B:
+    session: infra
+    address: t614
+prompted:
+  B:
+    turn: 1
+    address: t614
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T20:30:16.259Z
+broadcast:
+  kind: issue
+  name: gtm-consent-load
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/gtm-consent-load
+  pushed: 20396d3268c0f401df2a5dc9e7d02cd4274e2e05
+  sources:
+    - "Tamdoma/tamdoma-framework#1016"
+frozen: {}
+frozen_cited: []

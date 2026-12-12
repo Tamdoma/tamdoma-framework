@@ -1,0 +1,55 @@
+slug: keyword-order-and-names
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1054"
+  - "Tamdoma/tamdoma-framework#1055"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akbe262dfd02f5230029e1d2967e21ae
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5zr
+  B:
+    session: infra
+    address: t5zw
+prompted:
+  B:
+    turn: 1
+    address: t5zw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T18:51:49.439Z
+broadcast:
+  kind: issue
+  name: small-town-keywords
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/small-town-keywords
+  pushed: dbd03702d529f3695fe52ff8f50af380232a2d02
+  sources:
+    - "Tamdoma/tamdoma-framework#1054"
+    - "Tamdoma/tamdoma-framework#1055"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 89ffb2151b6dafaab3d85fb3ea7603019a4db52f
+frozen_cited: []

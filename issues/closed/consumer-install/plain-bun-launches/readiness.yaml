@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Bun loads a project's .env and .env.local by itself
+    command: bun p.ts
+    identity: none
+    target: scratch folder with dummy key files
+    version: Bun 1.4.5
+    date: '2026-12-10'
+    result: both values read, .env.local winning, the same as with the three flags
+    cleanup: scratch folder, left to the session
+    limits: dummy names, not a client repository; NODE_ENV=test skips .env.local
+    record: issues/chart/consumer-install/forks/consumer-install.md

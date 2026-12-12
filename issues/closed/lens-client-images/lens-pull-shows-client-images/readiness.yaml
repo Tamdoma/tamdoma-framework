@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET /v1/projects/{projectId}/annotations with status open, resolved, or another value; GET /v1/projects/{projectId} annotations_updated_at
+    command: akrogon run-check --name lens-status-all / lens-status-resolved -- sh -c "cd /home/ivan/Work/personal/Stopsol && bun run integration lens pull --status all|resolved"
+    identity: Stopsol's own Lens project key (LENS_PROJECT_API_KEY_PROD, LENS_PROJECT_ID_PROD), read by the runner, never printed
+    target: Lens production API, project 85714b0a-22c4-4c27-b8aa-8a83d51244b3
+    version: Lens source 8b8b402 (2026-11-21); Stopsol integration from framework 7887c2c78
+    date: '2026-12-12'
+    result: both calls exit 0 with 137 resolved comments; 4 carry 6 images in target.replacement_images with keys url, format, width, height, source_mime, source_size, final_size, uploaded_at; project read returns annotationsUpdatedAt
+    cleanup: Stopsol annotations.latest.json and .md restored from backup, sha256 matched
+    limits: free, read only; no open rows existed, so status=open is shown by the earlier default snapshot only; behavior past 500 rows and the stamp under a concurrent edit are shown by Lens source only
+    record: issues/chart/lens-client-images/forks/round-record.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a page that loads gtm.js only on granted consent, in a real headless browser
+    command: node probe-gated.mjs
+    identity: local user, no login
+    target: scratch Astro build, googletagmanager.com intercepted
+    version: Astro 7.3.3, node v26.13.1
+    date: '2026-12-10'
+    result: first visit 0 requests, Accept 1, second grant 0 more, return after Accept loads, after Reject 0, JavaScript off 0
+    cleanup: none needed, session scratch folder
+    limits: hand-written component, no real container, bare granted value and ad site not tried
+    record: issues/chart/gtm-consent-load/forks/gated-load.md
+  - operation: verify-consent-lifecycle.js and verify-analytics-id.js on a page with no noscript frame
+    command: node .claude/skills/dev-build-astro/scripts/<gate>.js <site> --dist-root <site>/dist --analytics-config-path <site>/analytics-config.yaml
+    identity: local user, no login
+    target: the same scratch build
+    version: repo at aeea01d502
+    date: '2026-12-10'
+    result: both exit 0, unedited
+    cleanup: none needed
+    limits: one page, build record copied from a fixture
+    record: issues/chart/gtm-consent-load/forks/gated-load.md

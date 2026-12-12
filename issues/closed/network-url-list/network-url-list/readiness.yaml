@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a built site's sitemap.xml lists exactly its indexable pages
+    command: "bun -e: for each site of .claude/workspaces/seo/satellite-network/test/fixture-network, count the <loc> lines of 07-build/dist/sitemap.xml and the .html files without noindex; then grep every renderer's render.js for the noindex filter"
+    identity: local files, none
+    target: the four recorded fixture sites and all renderer versions on main
+    version: dbd03702d5
+    date: '2026-12-10'
+    result: "site-1 10 of 10, site-2 17 of 17, site-3 15 of 15, site-4 29 of 29; every renderer from 1.3.0 to 1.19.0 filters noindex pages out of the sitemap"
+    cleanup: none needed
+    limits: counts compared, not each address; renderers 1.0.0 to 1.2.0 have no noindex pages to filter
+    record: issues/chart/url-indexing/forks/seed-1052.md

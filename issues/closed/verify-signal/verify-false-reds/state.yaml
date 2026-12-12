@@ -1,0 +1,46 @@
+slug: verify-false-reds
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1029"
+  - "Tamdoma/tamdoma-framework#1032"
+  - "Tamdoma/tamdoma-framework#1039"
+  - "Tamdoma/tamdoma-framework#1046"
+  - "Tamdoma/tamdoma-framework#1047"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akab27af26a016c7702127d9372f0bbd
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5zk
+  B:
+    session: infra
+    address: t5zn
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T18:34:05.876Z
+frozen: {}
+frozen_cited: []

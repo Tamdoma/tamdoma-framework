@@ -1,0 +1,52 @@
+slug: satellite-slug-cut
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1049"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak06cd4c5f974329d4d256db037946a9
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t60f
+  B:
+    session: infra
+    address: t60g
+prompted:
+  B:
+    turn: 1
+    address: t60g
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T19:44:42.551Z
+broadcast:
+  kind: issue
+  name: satellite-slug-cut
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-slug-cut
+  pushed: cd2ae6b0abb26f05eb4670632c2843b747d59506
+  sources:
+    - "Tamdoma/tamdoma-framework#1049"
+frozen: {}
+frozen_cited: []

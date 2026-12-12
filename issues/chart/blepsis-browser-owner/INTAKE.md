@@ -7,6 +7,7 @@ Destination Tamdoma/blepsis: a browser_already_running refusal tells a dead or i
 ## Provenance
 
 - GitHub: Tamdoma/tamdoma-framework#959
+- GitHub: Tamdoma/tamdoma-framework#1020
 - Operator: 2026-12-02 door session message 2 (verbatim in issue-loops/INTAKE.md and below)
 
 ## Source: operator 2026-12-02 message 2
@@ -98,3 +99,60 @@ Shared opening map: issues/chart/issue-loops/slots/map-merged.md and the slot re
 ## Source: operator, door message 2026-12-05 (semi-autopilot)
 
 "when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"
+
+## Source: Tamdoma/tamdoma-framework#1020
+
+# arch-discover-providers Maps read halts PROVIDER_MAPS_READ_FAILED on every provider: snapshot omits the place panel and eval is no longer a declared worker command (suspected after 081ef1b30)
+
+Source: Tamdoma/tamdoma-framework#1020
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/1020
+
+Origin repo: MDConsultingNY/michigan-foot-ankle-center
+
+Unverified intake.
+
+## Observation
+
+On release `2621e58ce` (main `a68771f02`), `network-research` for satellite network `michigan-foot-ankle-southfield-mi-2026-12` halted `PROVIDER_MAPS_READ_FAILED` on the first provider Maps read (the client) in runs r3 and r5.
+
+- `blepsis launch --headed` succeeded and the Chrome window was on screen (r5).
+- The batch tab navigated to `https://www.google.com/maps/search/?api=1&query=Michigan%20Foot%20%26%20Ankle%20Center%2C%20Southfield%2C%20MI` and the page title resolved to the place ("Michigan Foot and Ankle Center - Southfield | Beyond Podiatry - Google Maps").
+- `blepsis snapshot` returned only the search header (menu, combobox, Search, Close, Collapse side panel). The place panel was absent after three snapshots, a fresh navigate and a Search click. `blepsis click <tab> h1` returned `Element not found: h1`.
+- `blepsis html` returned a ~336 KB script-heavy dump. The worker could not search it: grep, output redirection and subagents were refused by the worker-command hooks.
+- Rating, review count and place URL could not be read, so no provider could be recorded.
+
+The worker also noted the blepsis profile serves Google with `gl=hr`.
+
+## Location
+
+`arch-discover-providers`, route `default`, step `discovery/search-providers` (Maps read). Blueprint `satellite-network-v2`, phase `network-research`.
+
+## Reproduction
+
+1. Consumer repo on release `2621e58ce`.
+2. Dispatch `arch-discover-providers` on a network with at least one `review_or_comparison` site, so the provider preflight routes to `discovery/search-providers`.
+3. The first Maps read halts as above.
+
+Seen in 2 of 2 runs that reached the read (r3, r5).
+
+## Expected behavior
+
+The Maps read records `google_rating`, `google_review_count` and `google_business_profile` per provider, as it did on 2026-12-02 for network `good-gene-chester-nj-2026-12` on a release without `worker_contract` (every provider read with outcome `profile`).
+
+## Urgency
+
+Blocks `network-research`, and so every later phase, for any satellite network with review sites on this release. Workaround: not known within the declared commands. A local edit re-adding a read command to `worker_contract` would unblock but becomes a local edit for the next update.
+
+## Suspected cause
+
+Suspected, agent view: commit `081ef1b30` ("fix(research-worker-commands): remove eval without its Chrome proof") removed one line from the `worker_contract.commands` list in `.claude/skills/arch-discover-providers/SKILL.md`. Together with `dca3cc764` (hook enforcement for declared worker commands), the remaining declared blepsis commands (`launch --headed`, `list_tabs`, `navigate`, `snapshot`, `html`, `click`, `stop`, `quit`) give no way to read the Maps place panel: `snapshot` does not expose it on this page, and `html` output cannot be searched with the declared commands. The `discovery/search-providers.md` Maps read step ("Read only the selected business's values and confirm the panel's name and city match") needs one of those to work.
+
+Not proven: whether `snapshot` misses the panel for every Maps place, or only under some locale/viewport (the profile served `gl=hr`). The pre-contract Good Gene run's exact read command was not inspected.
+
+Files read: `.claude/skills/arch-discover-providers/SKILL.md` (worker_contract), `.claude/skills/arch-discover-providers/subroutines/discovery/search-providers.md`, `git show --stat 081ef1b30`, consumer logs `.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-12-04-network-research-r3.md` and `-r5.md`. Installed consumer copy, not the framework source.
+
+Related reports: Tamdoma/tamdoma-framework#959 (shared blepsis browser left open, `browser_already_running`, also hit in this network's r1 and r4; different failure). Searched `--author @me` since 2026-12-02, "maps read eval", "PROVIDER_MAPS_READ_FAILED", "worker_contract blepsis", state all.
+
+## Source: operator door message 2026-12-10 (switch-on)
+
+I just pulled another set of issues. You need to look at them, consolidate them, categorize them, and then you need to chart them out. When you're done, use Akrogon OOntext to start the pipeline. The watcher agent is in the w-framework tab. Use AGY Neon High as a slot B consultant, and also use Fable 5.2 Medium Effort as a slot C consultant. Full autopilot mode. Elegance, simplicity, and clarity. Be a systems thinker. Think about all the issues from the systems perspective. Can we use less code than needed, and can we actually remove redundant code that is causing these problems? Think about that first before cramming new code on. Look at all of the reinforcing and balancing loops, their targets, and all the signals. Look at how we can improve all of that.

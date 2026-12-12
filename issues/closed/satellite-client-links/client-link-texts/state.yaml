@@ -1,0 +1,55 @@
+slug: client-link-texts
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by:
+  - client-link-target
+sources:
+  - "Tamdoma/tamdoma-framework#1018"
+  - "Tamdoma/tamdoma-framework#1048"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd6e2a0aaafe40d60dbbdf134731ed9
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t60n
+  B:
+    session: infra
+    address: t60x
+prompted:
+  B:
+    turn: 4
+    address: t60x
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T20:28:38.751Z
+broadcast:
+  kind: issue
+  name: satellite-client-links
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-client-links
+  pushed: 6e7e41f6e9f1cbe5d6d574daa5f4a2c8d8773c2e
+  sources:
+    - "Tamdoma/tamdoma-framework#1018"
+    - "Tamdoma/tamdoma-framework#1048"
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,53 @@
+slug: photo-sides
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1017"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aked7b84722e916fb57634312fc6475e
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t60q
+  B:
+    session: infra
+    address: t60s
+prompted:
+  B:
+    turn: 1
+    address: t60s
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T20:10:13.937Z
+broadcast:
+  kind: issue
+  name: photo-sides
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/photo-sides
+  pushed: 8fabc92794d4fc326f12b61665b5244b72b6af24
+  sources:
+    - "Tamdoma/tamdoma-framework#1017"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/photo-carry.test.ts: f84182f0c1270e2abfd27d7ce0fd8da58d319ae7
+frozen_cited: []

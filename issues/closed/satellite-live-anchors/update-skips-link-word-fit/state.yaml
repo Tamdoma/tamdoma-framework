@@ -1,0 +1,45 @@
+slug: update-skips-link-word-fit
+phase: merged
+created: 2026-12-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1059"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak04ed9fdfe3a02b88e2c82356133020
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t61w
+  B:
+    session: infra
+    address: t620
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T01:47:35.151Z
+frozen:
+  .claude/skills/arch-discover-providers/test/dilutor-fit.test.ts: b310773c7b166011b52eb450df5ab46039408cc0
+frozen_cited: []

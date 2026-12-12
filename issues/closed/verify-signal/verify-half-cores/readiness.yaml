@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the verify runner holds lanes to a set limit
+    command: "TAMDOMA_VERIFY_JOBS=16 bun .claude/hooks/scripts/run-verify-stages.ts -- bun run <the parallel part of framework:verify:core>"
+    identity: local shell, no account
+    target: scratch clone, deleted
+    version: framework 73294f72b9, Bun 1.4.5
+    date: '2026-12-10'
+    result: "86 s, the same as unlimited; slowest test 4.6 s against 7.4 s"
+    cleanup: none needed
+    limits: one run on one 32-core host; the default when unset is not built yet
+    record: issues/chart/verify-signal/forks/verify-load.md
+  - operation: akrogon names a failing test from a limited run
+    command: "bun -e <failureNames from akrogon src/flaky.ts over the kept log of a 16-lane run>"
+    identity: local shell, no account
+    target: akrogon fdd4bc4d
+    version: framework 73294f72b9, Bun 1.4.5
+    date: '2026-12-10'
+    result: "the one failing test title, as from an unlimited run"
+    cleanup: none needed
+    limits: a lane that fails with no test title was not observed
+    record: issues/chart/verify-signal/forks/verify-load.md

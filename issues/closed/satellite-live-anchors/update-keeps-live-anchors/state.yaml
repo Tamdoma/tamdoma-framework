@@ -1,0 +1,55 @@
+slug: update-keeps-live-anchors
+phase: merged
+created: 2026-12-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1059"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7f3de2708407c3e7c6f86bc03a38f0
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t61v
+  B:
+    session: infra
+    address: t621
+prompted:
+  B:
+    turn: 1
+    address: t621
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T01:54:32.545Z
+broadcast:
+  kind: issue
+  name: satellite-live-anchors
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-live-anchors
+  pushed: eae14ea96b4218c30d67a46c9cc6e248cd9ef53c
+  sources:
+    - "Tamdoma/tamdoma-framework#1059"
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 3c93887f328f41a3af3ed8489d22953678a23228
+frozen_cited: []

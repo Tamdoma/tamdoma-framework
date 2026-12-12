@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: slugify leaves a trailing dash today
+    command: "bun -e: slugify('Dr Jane Exampler Smiths, Foot and Ankle Specialist of Springfield') from .claude/workspaces/seo/satellite-network/lib/pool-paths.ts"
+    identity: local files, none
+    target: lib/pool-paths.ts
+    version: dbd03702d5
+    date: '2026-12-10'
+    result: "dr-jane-exampler-smiths-foot-and-ankle-specialist-"
+    cleanup: none needed
+    limits: the two copies read, not run
+    record: issues/chart/satellite-client-links/forks/client-links.md

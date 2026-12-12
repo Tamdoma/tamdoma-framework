@@ -1,0 +1,54 @@
+slug: header-in-view
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1019"
+  - "Tamdoma/tamdoma-framework#1050"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak979b21b5b2ebc610f04f4bd29ca227
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t60p
+  B:
+    session: infra
+    address: t60w
+prompted:
+  B:
+    turn: 1
+    address: t60w
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T20:12:46.558Z
+broadcast:
+  kind: issue
+  name: header-in-view
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/header-in-view
+  pushed: 833d2601beb00e6300dc78424845ac9603e28348
+  sources:
+    - "Tamdoma/tamdoma-framework#1019"
+    - "Tamdoma/tamdoma-framework#1050"
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: DataForSEO search-volume accepts / + and &
+    command: "akrogon run-check --name dfs-ok -- bun run integration dataforseo search-volume --input ok.json --out out-ok --max-cost 0.20"
+    identity: framework repo DataForSEO login
+    target: DataForSEO keywords_data/google_ads/search_volume/live
+    version: v3
+    date: '2026-12-10'
+    result: "status 20000, $0.09, rows for 'niagen / nad+' and 'vitamin b12 & iron'"
+    cleanup: none needed
+    limits: proves these three characters only
+    record: issues/chart/one-office-local/forks/one-office-path.md
+  - operation: DataForSEO search-volume refuses ( ) and *
+    command: "the same command on parens.json and star.json"
+    identity: framework repo DataForSEO login
+    target: DataForSEO keywords_data/google_ads/search_volume/live
+    version: v3
+    date: '2026-12-10'
+    result: "task 40501, Keyword text has invalid characters or symbols, $0"
+    cleanup: none needed
+    limits: the other refused characters rest on the provider's published list
+    record: issues/chart/one-office-local/forks/one-office-path.md
+  - operation: the new cut leaves the recorded keyword runs valid
+    command: "cut-ideas.ts, check-groups.ts and build-phrases.ts on the three recorded cases, with the new order"
+    identity: local shell, no account
+    target: scratch clone
+    version: framework 73294f72b9
+    date: '2026-12-10'
+    result: "Buffalo 432 terms, none outside the recorded 606; national and e-commerce unchanged; no head term changed"
+    cleanup: scratch clone, removed at session end
+    limits: run on the scripts, not through the test suite
+    record: issues/chart/one-office-local/forks/one-office-path.md

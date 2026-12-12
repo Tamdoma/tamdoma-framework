@@ -1,0 +1,65 @@
+opened: '2026-12-12T01:20:38Z'
+seats:
+  - seat: A
+    address: t4vv
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/e6558fbe-6ff4-4907-a781-b426f0dc235b.jsonl
+  - seat: A
+    address: t4vv
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/7cdf84cd-30c4-4f0b-817c-82545c04c338.jsonl
+  - seat: B
+    address: t625
+    name: fw-slot-b-t4vv
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: high
+    session: /home/ivan/.gemini/antigravity-cli/conversations/f69966ff-7116-44ed-b6a4-62f1d25833fa.db
+  - seat: C
+    address: t626
+    name: fw-slot-c-t4vv
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/ae21851e-a597-4f97-9cd8-4f0b00eee16f.jsonl
+  - seat: B
+    address: t62c
+    name: fw-slot-b-t4vv
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: high
+    session: /home/ivan/.gemini/antigravity-cli/conversations/88c4d730-8c6a-45e4-b808-f58d11b6c35f.db
+  - seat: C
+    address: t62d
+    name: fw-slot-c-t4vv
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/452e2bb4-6b53-4af4-8772-a31dc74beb32.jsonl
+  - seat: B
+    address: t62f
+    name: fw-slot-b-t4vv
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: high
+    session: /home/ivan/.gemini/antigravity-cli/conversations/f30cf94d-1726-4d92-bf6f-5a8b5e011881.db
+  - seat: C
+    address: t62g
+    name: fw-slot-c-t4vv
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/90fdd42b-b9af-4c42-a05f-b09fb0fda92c.jsonl
+spans:
+  - from: '2026-12-12T01:58:34Z'
+    to: '2026-12-12T02:30:19Z'

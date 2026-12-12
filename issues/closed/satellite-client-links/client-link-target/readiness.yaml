@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the planner's test helpers reach a live network with open update entries, and a changed client_target_url halts it today
+    command: "env -u CLAUDECODE bun test --timeout=30000 ./.claude/skills/arch-plan-satellite-network/test/network-plan.test.ts -t 'PROBE retarget' (probe test appended in a scratch clone)"
+    identity: local files, none
+    target: three-site test network, published snapshots, one open cycle
+    version: dbd03702d5
+    date: '2026-12-10'
+    result: "HALT: PLAN_DRIFT: site-1: 04-content/link-plan.json: home: page entry changed or missing"
+    cleanup: scratch clone deleted after handoff
+    limits: nothing after the planner; footer, home and rank sites not told apart
+    record: issues/chart/satellite-client-links/forks/client-links.md

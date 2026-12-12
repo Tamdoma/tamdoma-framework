@@ -1,0 +1,52 @@
+slug: network-url-list
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1052"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak3ff00657383faf426b02f0784c71d0
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t606
+  B:
+    session: infra
+    address: t608
+prompted:
+  B:
+    turn: 1
+    address: t608
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T19:26:41.136Z
+broadcast:
+  kind: issue
+  name: network-url-list
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/network-url-list
+  pushed: b78b98b7f90bf144537b7281d243db36fe5f5b68
+  sources:
+    - "Tamdoma/tamdoma-framework#1052"
+frozen: {}
+frozen_cited: []

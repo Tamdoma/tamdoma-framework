@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the existing anchor measure tells a covered target from an uncovered one at 390 and 1440
+    command: "bun probe.mjs: captureAnchor from page-measure.mjs on a scratch page with a 140 px sticky header, with and without scroll-padding-top"
+    identity: local files, none
+    target: .claude/skills/_shared/libraries/page-measure.mjs
+    version: b78b98b7f9
+    date: '2026-12-10'
+    result: "covered_by_pinned true without room, false with it, at both widths"
+    cleanup: browser runtime folder removed by the run
+    limits: scratch pages, not a prepared site preview
+    record: issues/chart/satellite-visual-misses/forks/visual-misses.md
+  - operation: the header and scrolled measures miss a menu at the bottom of a side header today
+    command: "bun probe.mjs: measureHeaderFit at 1024 and 1440 and captureScrolled at 1440 on a scratch page with a growing brand in a sticky column header"
+    identity: local files, none
+    target: .claude/skills/_shared/libraries/page-measure.mjs
+    version: b78b98b7f9
+    date: '2026-12-10'
+    result: "overflow_px 0 at both widths; pinned_visible true at scroll 1200"
+    cleanup: browser runtime folder removed by the run
+    limits: scratch pages, not a prepared site preview
+    record: issues/chart/satellite-visual-misses/forks/visual-misses.md

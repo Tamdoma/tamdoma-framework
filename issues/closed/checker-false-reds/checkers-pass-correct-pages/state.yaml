@@ -1,0 +1,58 @@
+slug: checkers-pass-correct-pages
+phase: merged
+created: 2026-12-12
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1058"
+  - "Tamdoma/tamdoma-framework#1060"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aked7984a55a8f07b16a1e060cb74a23
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t62h
+  B:
+    session: infra
+    address: t62j
+prompted:
+  B:
+    turn: 1
+    address: t62j
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T02:35:33.990Z
+broadcast:
+  kind: issue
+  name: checker-false-reds
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/checker-false-reds
+  pushed: 99da30fe34a2cc465e0423fafea9d79976b0185b
+  sources:
+    - "Tamdoma/tamdoma-framework#1058"
+    - "Tamdoma/tamdoma-framework#1060"
+frozen:
+  .claude/hooks/tests/check-writing-pages.test.ts: 271dd56e6954bc5f4bc5035b26f64fb835d23f8b
+  .claude/test-growth/checkers-pass-correct-pages.md: 5303314cf24594720c81583814a52ec3d8f3efd9
+frozen_cited: []

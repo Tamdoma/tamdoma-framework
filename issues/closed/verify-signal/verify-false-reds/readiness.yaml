@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the isolation tests fail only under CLAUDECODE
+    command: "bun test --timeout=10000 --isolate <the two test-run-isolation files>, with CLAUDECODE=1 and then unset"
+    identity: local shell, no account
+    target: scratch clone, deleted
+    version: framework 73294f72b9, Bun 1.4.5
+    date: '2026-12-10'
+    result: "8 pass 3 fail, then 11 pass 0 fail"
+    cleanup: none needed
+    limits: shows the cause, not the repair
+    record: issues/chart/verify-signal/forks/verify-load.md
+  - operation: akrogon gives a checked command an evidence path outside its temp folder
+    command: "akrogon run-check --holder <chart>/direct -- sh -c <test of AKROGON_EVIDENCE against TMPDIR>"
+    identity: local shell, no account
+    target: akrogon run-check
+    version: framework 73294f72b9, Bun 1.4.5
+    date: '2026-12-10'
+    result: "set, outside TMPDIR; the folder is not created for the command"
+    cleanup: none needed
+    limits: a --holder run, not a leaf run; akrogon fdd4bc4d
+    record: issues/chart/verify-signal/forks/verify-load.md

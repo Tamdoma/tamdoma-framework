@@ -1,0 +1,54 @@
+slug: systemic-problem-offer
+phase: merged
+created: 2026-12-11
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1051"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akdb5cc6d06f5dc46071d6f0a437280b
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t61m
+  B:
+    session: infra
+    address: t61n
+prompted:
+  B:
+    turn: 1
+    address: t61n
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-11T16:37:06.163Z
+broadcast:
+  kind: issue
+  name: framework-problem-reports
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/framework-problem-reports
+  pushed: 94b651808c6f2c849c41c331e5a9a0d02872064b
+  sources:
+    - "Tamdoma/tamdoma-framework#1051"
+frozen: {}
+frozen_cited: []

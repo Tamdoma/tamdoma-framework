@@ -1,0 +1,60 @@
+slug: providers-from-maps-search
+phase: merged
+created: 2026-12-10
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#959"
+  - "Tamdoma/tamdoma-framework#1020"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0f082479c42215415d3e28f291dc6f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t600
+  B:
+    session: infra
+    address: t61b
+prompted:
+  B:
+    turn: 3
+    address: t61b
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-11T07:41:42.625Z
+broadcast:
+  kind: issue
+  name: providers-without-browser
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/providers-without-browser
+  pushed: 417f5e86017b984ca177cccfbcf949271a524a5a
+  sources:
+    - "Tamdoma/tamdoma-framework#959"
+    - "Tamdoma/tamdoma-framework#1020"
+frozen:
+  .claude/hooks/tests/worker-command-scope.test.ts: 94ac91e4e17bbad067aec61388b7c86d61323da9
+  integrations/tests/dataforseo.test.ts: ee1c4a2b96eebbf8efbc544ea2bdf9ab36cb24d3
+  integrations/tests/fixtures/dataforseo/maps-live.json: 02edf98a5df9eb45bf09b75c1a951d6c44306a21
+frozen_cited:
+  - integrations/tests/dataforseo.test.ts brief criterion 1 maps declaration lists and CLI-entry replay/refusal step; no searched kept test reaches the maps boundary and a later endpoint or location-guard change would pass other-command cases green
+  - integrations/tests/fixtures/dataforseo/maps-live.json recorded Zingermans client answer copied as replay input for brief criterion 1
+  - .claude/hooks/tests/worker-command-scope.test.ts brief criterion 4 maps-search allowed and blepsis refused; deleted file-spelling and tab cases survive in the trimmed navigate case and refused list
