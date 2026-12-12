@@ -1,6 +1,7 @@
 import type { IntegrationCommand } from '../../_internal/types';
 import {
   getLensProjectId,
+  lensClientImages,
   lensProjectRoute,
   lensRequestJson,
   parseLensAnnotation,
@@ -30,6 +31,10 @@ const pull: IntegrationCommand = async (ctx) => {
     lensProjectRoute(projectId, `/annotations?${params.toString()}`)
   );
   const annotations = annotationsPayload.annotations.map(parseLensAnnotation);
+  const clientImages = annotations.flatMap((annotation) => {
+    const entry = lensClientImages(annotation);
+    return entry === null ? [] : [entry];
+  });
 
   const pulledAtMs = Date.now();
   const artifact = await writeLensArtifacts({
@@ -52,6 +57,7 @@ const pull: IntegrationCommand = async (ctx) => {
     action: 'pull',
     project,
     count: annotations.length,
+    clientImages,
     pulledAt: artifact.pulledAtIso,
     output: {
       json: artifact.jsonPath,
