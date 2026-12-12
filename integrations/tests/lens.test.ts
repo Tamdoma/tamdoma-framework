@@ -510,7 +510,7 @@ describe('lens pull', () => {
                   updated_at: 1700000000600,
                   resolved_at: null
                 }
-              ]
+              ].filter((annotation) => annotation.status === (url.includes('status=resolved') ? 'resolved' : 'open'))
             }),
             { status: 200 }
           )
@@ -527,12 +527,16 @@ describe('lens pull', () => {
     expect(result.count).toBe(5);
     expect(requests).toEqual([
       'https://lens.example.com/v1/projects/proj_123',
-      'https://lens.example.com/v1/projects/proj_123/annotations?status=open'
+      'https://lens.example.com/v1/projects/proj_123/annotations?status=open',
+      'https://lens.example.com/v1/projects/proj_123/annotations?status=resolved',
+      'https://lens.example.com/v1/projects/proj_123'
     ]);
 
     const snapshot = JSON.parse(fs.readFileSync(output.json, 'utf8')) as {
+      filters: { status: string };
       annotations: Array<Record<string, unknown>>;
     };
+    expect(snapshot.filters.status).toBe('all');
     expect(snapshot.annotations[0]).toMatchObject({
       id: 'ann_1',
       pageUrl: 'https://example.com/a',
@@ -540,12 +544,13 @@ describe('lens pull', () => {
       target: { quote: 'First note' },
       createdAt: 1700000000000
     });
-    expect(snapshot.annotations[2]).toMatchObject({
+    expect(snapshot.annotations[1]).toMatchObject({
       id: 'ann_3',
       targetType: 'page',
       target: {}
     });
-    expect(snapshot.annotations[3].target).toEqual({ kind: 'css', css_selector: '.cta-button' });
+    expect(snapshot.annotations[2].target).toEqual({ kind: 'css', css_selector: '.cta-button' });
+    expect(snapshot.annotations[4]).toMatchObject({ id: 'ann_2', status: 'resolved' });
 
     const markdown = fs.readFileSync(output.markdown, 'utf8');
     expect(markdown).toContain('## https://example.com/a');
