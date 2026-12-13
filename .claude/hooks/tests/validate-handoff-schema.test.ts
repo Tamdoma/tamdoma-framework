@@ -6456,10 +6456,15 @@ last_updated: null`);
     writeRepoFile('.spec/orchestrator/checkpoints.md', '# Checkpoints\n');
     writeRepoFile('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json', '{}\n');
 
+    const prPhases = parseBlueprintPhases('seo/data-led-pr-campaign');
+    expect(prPhases, 'data-led PR blueprint must parse for phase context').not.toBeNull();
+    const prContext = createHandoffValidationContext(() =>
+      resolvedEffectivePhases('seo/data-led-pr-campaign', prPhases!)
+    );
     const result = validateHandoffSchema({
       $schema: 'handoff-v1',
       id: 'seo-pr-research-build',
-      skill: 'blepsis',
+      skill: 'dev-create-public-relations-campaign',
       mode: 'blueprint',
       blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
       phase: 'pr-research-build',
@@ -6485,7 +6490,7 @@ last_updated: null`);
       user_confirmation: {
         proceed: true
       }
-    }, 'blepsis');
+    }, 'dev-create-public-relations-campaign', prContext);
 
     expect(result.valid, `angle-review handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
   });
@@ -6508,9 +6513,14 @@ last_updated: null`);
       checkpoint_approval_log_path: '.spec/orchestrator/checkpoints.md',
       ideation_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
     };
+    const prPhases = parseBlueprintPhases('seo/data-led-pr-campaign');
+    expect(prPhases, 'data-led PR blueprint must parse for phase context').not.toBeNull();
+    const prContext = createHandoffValidationContext(() =>
+      resolvedEffectivePhases('seo/data-led-pr-campaign', prPhases!)
+    );
     const baseHandoff: Record<string, unknown> = {
       $schema: 'handoff-v1',
-      skill: 'blepsis',
+      skill: 'dev-create-public-relations-campaign',
       mode: 'blueprint',
       blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
       phase: 'pr-research-build',
@@ -6524,14 +6534,14 @@ last_updated: null`);
       }
     };
 
-    for (const missingInput of ['selected_angle_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']) {
+    for (const missingInput of ['angle_options_path', 'selected_angle_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']) {
       const inputs = { ...requiredInputs };
       delete inputs[missingInput];
       const result = validateHandoffSchema({
         ...baseHandoff,
         inputs,
         verified_inputs: Object.keys(inputs)
-      }, 'blepsis');
+      }, 'dev-create-public-relations-campaign', prContext);
 
       expect(result.valid, `${missingInput} omission should fail validation`).toBe(false);
       expect(result.errors.some((error: string) => error.includes(`Missing required PCC-DLPR-003 input: ${missingInput}`)), `${missingInput} omission should report PCC-DLPR-003 missing input, got: ${result.errors.join('; ')}`).toBe(true);
