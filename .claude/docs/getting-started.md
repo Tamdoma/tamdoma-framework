@@ -75,14 +75,15 @@ Real artifact code still lives in the workspace folder itself, for example `webs
 Main verification path:
 
 ```bash
-bun run framework:verify
+bun run contracts:verify
+bun run hooks:typecheck
 ```
 
 Browser readiness is checked via `blepsis --self-check` (see
 [connectors/browser-automation](../skills/_shared/subroutines/connectors/browser-automation.md)
 for the invocation).
 
-`framework:verify` does not cover live browser automation readiness.
+These checks do not cover live browser automation readiness.
 
 ## Updating The Framework
 

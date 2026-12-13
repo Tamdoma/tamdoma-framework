@@ -535,7 +535,7 @@ In the full flow, phase-to-skill execution moves through the canonical Skill lan
 
 ## Verification
 
-Scripts wired into `bun run framework:verify` must not source canonical live issue data from `issues/open/`: live `issues/open/<slug>/state.yaml`, live issue folders, `SERIES.md` rows, and root seeds are mutable lifecycle surfaces, not fixtures. The registered Root Artifact `issues/config.yaml` may be read as durable lifecycle configuration.
+Scripts wired into the framework repository's full verify run must not source canonical live issue data from `issues/open/`: live `issues/open/<slug>/state.yaml`, live issue folders, `SERIES.md` rows, and root seeds are mutable lifecycle surfaces, not fixtures. The registered Root Artifact `issues/config.yaml` may be read as durable lifecycle configuration.
 
 Hook tests wired through `hooks:selftest` and `hooks:parity` run under the root `bunfig.toml` `[test] preload`, which redirects the framework-owned `.spec/` fixture root to a fresh temporary directory. Tests seed state through the shared fixture helpers or inject an effective-phase resolver; production hook processes still default to the consumer's live `.spec/`. Verification must not read from or write to the consumer's live `.spec/` tree.
 

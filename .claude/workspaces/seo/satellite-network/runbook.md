@@ -118,18 +118,6 @@ Run the fixture suite with:
 bun run test:satellite-network-blueprint
 ```
 
-## Update-Loop Replay
-
-The update-loop proof builds a fixture network in a disposable consumer, runs two quarterly cadence cycles, a reject and a re-entered approve, then redeploys. Run it with:
-
-```bash
-bun run replay:satellite-update
-```
-
-Evidence lands under `.temp/satellite-update-replay/<revision>/` (consumer tree, checkpoints, receipt, e2e traces).
-
-One optional live step publishes and redeploys a single site on a real, already-owned hostname and saves a Playwright trace of the changed page. It takes `--hosting-config <path>` and `--hosting-label <label>` naming an existing `cf_hosting_pool[]` entry, and `--hostname <zone>` for an active zone in that account with delegated name servers. The credentials resolve through that entry's `account_id_env` and `api_token_env` names; the values live in the consumer's gitignored `.env` and the hostname itself is not a secret.
-
 ## Satellite Network v2 Route
 
 `.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `content-review`, `network-photo-gate`, `network-homepage-design`, `network-build` or `review-prep` for an existing network.
@@ -139,13 +127,3 @@ Networks already live on a recorded 0.3.0 ledger are frozen: they take only the 
 In the v2 route, after `content-verify` and before `network-build`, the `network-photo-gate` phase (skill `dev-render-satellite`, route `photo-gate`) collects operator photos. For every affected site it creates one drop folder per sitemap slug at `<site-root>/06-images/pages/<slug>/` (no folders for `thank_you`, `not_found`, or `/404`, and none on read-only sites outside the affected set). The gate sends one message listing every folder with a warning that layouts look better and more varied when photos are supplied. Drop JPEG or WebP photos into the folders, then reply `done` while the phase waits; reply `skip` instead to proceed without photos, or `keep` to re-validate existing placements and re-record `_content_hashes` from current page bodies for non-inline placements, refusing a changed or unrecorded inline-placed body with `PHOTO_BODY_CHANGED` and routing the operator to `--reply done --placements`. Skipping, or leaving folders empty, is a valid answer: the build proceeds with no placeholder imagery and no failure.
 
 In the v2 route the pre-gate STATUS (written by `network-review-verify`) shows each site's planned domain name and its assigned account. The operator approves those names and accounts together with the purchase spend caps at the human gate: `/satellite-approve` takes `--max-network-spend` and `--max-account-spend`, and the approval prints the sites and caps before recording them. `per-site-domain-purchase` buys exactly the approved names or halts, and nothing is rebuilt after the gate. Final STATUS is written by `network-deploy`.
-
-Live replay of this route (fixture network, halt at pending `network-human-gate`):
-
-```bash
-bun .claude/workflow/scripts/run-satellite-live-replay.ts
-```
-
-`--fixture-root <dir>` seeds a different case network (a fixture tree with `control/satellite-network-config.json` and `00-network/`); without it the plumbing fixture seeds as before.
-
-Evidence lands under `.temp/satellite-live-replay/<revision>/` (consumer tree, receipt.json, trap.log, sites.json, e2e traces). The run's E2E leg invokes `test:e2e:satellite-live-replay`, which serves each site dist plus STATUS.html headless and retains Playwright traces under `<evidence>/e2e`.

@@ -275,7 +275,6 @@ Execute subroutine scanning per `subroutines/detection/subroutine-scanning.md`.
 
 For each phase with an existing skill (not `manual`), the scanner returns validated, scope-filtered identifiers in user-declared spec order. Preserve that order for any hard-pinned phase targets; do not sort selected targets by catalog order.
 
-Cross-check any recorded subroutine identifier against `.claude/hooks/tests/context-loading-coverage.md` when the skill appears there as `conditional`; do not emit a phase target that lacks scanner coverage.
 
 ### 4. Generate Blueprint Content
 
@@ -305,7 +304,6 @@ See `subroutines/detection/subroutine-scanning.md` for canonical rules.
 Quick reference:
 - Set `route` only when the phase hard-pins exact targets; the value must be a key in the skill's `routes:` map.
 - Omit `route` when the phase delegates to SKILL.md local planning or is `manual`; the skill's `default` route applies.
-- Conditional context loading: subroutines reachable through the selected route must also appear in the scanner coverage matrix for that skill
 
 ### 4.1. Document Per-Phase Dispatch Behavior
 
@@ -427,7 +425,6 @@ Run startup before dispatch. The resolved route's entries execute as the mandato
 ### Subroutine Population
 - [ ] Skills with subroutines have `## Subroutines` table parsed
 - [ ] Subroutine file existence validated for each identifier
-- [ ] Conditional skills' referenced subroutines appear in context-loading coverage
 - [ ] Scope filtering applied correctly (`planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all)
 - [ ] Hard-pinned frontmatter phases carry a `route:` key naming an entry in the skill's `routes:` map
 - [ ] Delegated phases omit `route:` (the skill's `default` route applies)

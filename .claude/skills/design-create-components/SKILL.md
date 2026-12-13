@@ -201,7 +201,7 @@ execution_log_entry:
 
 ## Final Verification
 
-Before completing, run visual validation for `_component-library.html`, confirm `_component-map.json` covers every `comp-*` ID, confirm `_component-notes.md` exists, confirm `_variant-code/manifest.json` matches `variant-code-v1` and `_motion-record.json` matches `motion-record-v1`, and record `DONE` plus `Log: [handoff.outputs.log_path]`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+Before completing, run visual validation for `_component-library.html`, confirm `_component-map.json` covers every `comp-*` ID, confirm `_component-notes.md` exists, confirm `_variant-code/manifest.json` matches `variant-code-v1` and `_motion-record.json` matches `motion-record-v1`, and record `DONE` plus `Log: [handoff.outputs.log_path]`. The framework migration also requires `bun run skills:scan --json` and `bun run hooks:typecheck` from the framework repository.
 
 ## Sources
 

@@ -2,10 +2,8 @@
 
 ## Commands
 
-- `bun run hooks:typecheck` typechecks hooks including `tests/` under `tsconfig.hooks.json`.
-- `bun run hooks:parity` runs the enforcement parity test.
-- `bun run hooks:selftest` runs hook tests via `bun test --timeout=10000 --isolate --parallel=<n> --timings=.claude/hooks/selftest-timings.json` (files run on parallel workers, slowest first).
-- `bun run hooks:verify` runs typecheck, selftest, parity, library scans, and `test:image-prop-wiring` under the root state guard. The static verify wiring is the cheap `check:verify-wiring` script. `run-verify-stages.ts` prints the log-only scope gate's would-skip lanes after cheap and its per-land record after core (`scripts/verify-scope-gate.ts`), skipping nothing.
+- `bun run hooks:typecheck` typechecks hooks under `tsconfig.hooks.json`.
+- The framework repository's own hook test lanes run only in a framework checkout; a release ships no hook tests. See the README in the hooks test folder there.
 
 ## Key files
 
@@ -22,7 +20,6 @@
 - `.claude/hooks/pretool/pretool-agent.ts` refuses an `Agent` launch from a running fork skill whose declared tools (`tools:` / `allowed-tools:`) omit `Agent`; an unbound caller is matched to the session's open fork dispatch with no agent id yet. `.claude/hooks/pretool/pretool-handback.ts` denies a bound worker's `SubagentHandback` while its declared log is absent or stale or one of its own background shells is open, capped at two refusals per dispatch and otherwise falling open. The same missing-log obligation blocks the worker's SubagentStop exit with a `decision: block` refusal, at most twice per dispatch across both exits, through the shared rule in `infrastructure/exit-refusal.ts`.
 - `.claude/hooks/validation/` holds validators invoked by pretool and posttool adapters.
 - `.claude/hooks/infrastructure/worker-scope.ts` holds the scope helpers the read, Bash and write hooks share; `skill-registry.ts` `getSkillWorkerContract` parses a fork skill's `worker_contract` frontmatter (commands, write keys). `pretool-bash-lease.ts` (matcher `Bash|Monitor`) holds a declaring worker's commands to the declared entries from the repo root, and `validate-orchestrator-work.ts` holds its writes to the declared write keys, the dispatch log_path and its session folders.
-- `.claude/hooks/tests/harness/spec-sandbox-preload.ts` sandboxes `.spec/` for every test and, after every case, restores `CLAUDE_PROJECT_DIR` and `TAMDOMA_TEST_SPEC_ROOT` and resets the workspace cache.
 
 ## Non-obvious patterns
 

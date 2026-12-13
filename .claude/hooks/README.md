@@ -42,16 +42,13 @@ hooks/
 ├── scripts/                 # Utility scripts
 │   ├── validate-wireframe-contract.ts
 │   └── ...
-└── tests/                   # Test scripts
-    └── hook-syntax.test.ts
+└── (framework-repository test folder, not shipped in a release)
 ```
 
 ## Running Tests
 
-```bash
-# Test all hooks for syntax and module loading
-bun test ./.claude/hooks/tests/hook-syntax.test.ts
-```
+In a framework checkout, run the hook tests from the repo root; see the
+README in the hooks test folder there.
 
 ## Skill Shape Scan
 
@@ -138,8 +135,7 @@ bun -e "await Bun.build({ entrypoints: ['.claude/hooks/validation/validate-orche
 # Test 2: Module loading (catches reference errors)
 bun -e "require('./.claude/hooks/validation/validate-orchestrator-work.ts')"
 
-# Or use the comprehensive test:
-bun test ./.claude/hooks/tests/hook-syntax.test.ts
+# Or run the comprehensive hook-syntax test in a framework checkout
 ```
 
 ### Real Incident
@@ -190,6 +186,6 @@ Hooks are registered in `.claude/settings.json`:
 
 1. Create hook file in appropriate directory
 2. Export main function or use CLI entry point
-3. Add to `CRITICAL_HOOKS` in `tests/hook-syntax.test.ts`
+3. Add to `CRITICAL_HOOKS` in the hook-syntax test in a framework checkout
 4. Add to `settings.json` with appropriate matcher
 5. Run test suite to verify

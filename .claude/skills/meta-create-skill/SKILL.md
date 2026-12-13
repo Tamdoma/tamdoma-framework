@@ -151,7 +151,7 @@ DONE
 Log: [handoff.outputs.log_path]
 ```
 
-For this migration, also run the two-trial self-test, then `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+For this migration, also run the two-trial self-test, then `bun run skills:scan --json` and `bun run hooks:typecheck` from the framework repository.
 
 ## Sources
 

@@ -514,7 +514,7 @@ Every `eval` call in a verified pack should carry a one-line rationale in
 5. Author `pack.md` - a prose description of the pack's purpose,
    inputs, outputs, and example invocation (the prose doc is for
    operators; it is not a manifest duplicate).
-6. Run `bun run framework:verify`. The pack-schema check validates
+6. Run `bun run contracts:verify`. The pack-schema check validates
    the manifest; the blueprint pack-reference resolution check
    confirms the id is reachable from any blueprint that opts in.
 
@@ -652,8 +652,7 @@ issue. It is not invokable yet. `<owning-skill>` is a placeholder; replace it wi
 
 ## Local smoke testing
 
-Framework tests use fixture paths under `.claude/hooks/tests/` - do not
-commit throwaway packs to the real registry. The pack-schema test
+Do not commit throwaway packs to the real registry. The pack-schema test
 exercises `validateManifest()` against synthetic inputs so the contract
 shape is locked without polluting the registry.
 

@@ -36,6 +36,7 @@ export const RELEASE_DROPS: readonly string[] = [
   ".claude/workflow/scripts/record-topic-ownership.ts",
   ".claude/workflow/scripts/test",
   ".claude/workspaces/seo/satellite-network/test",
+  "fix-A-report.md",
   ".claude/skills/_shared/libraries/ahrefs-client/test",
   ".claude/skills/admin-emdash-fleet/test",
   ".claude/skills/admin-factory-update/test",

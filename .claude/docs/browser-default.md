@@ -111,16 +111,9 @@ quietly become a second standard.
 - return path: when blepsis/connector exposes a lighthouse op or Chrome-path flag the gate migrates and the exception retires.
 - review date: next blepsis connector release or 2027-10-23, whichever is first.
 
-#### Chain evidence capture font gate
-
-- surface: `.claude/workflow/scripts/capture-chain-evidence.ts`, only its capture-time font evidence reads in the browser launched and navigated by blepsis.
-- reason: the connector has no operation for Chrome's `CSS.getPlatformFontsForNode` glyph-use evidence. Font loading readiness and computed fallback stacks do not identify which face drew visible text, which the capture's font-refusal contract requires.
-- return path: move these reads through the connector when blepsis exposes rendered-font evidence. Browser launch and navigation remain through blepsis.
-- review date: next blepsis connector release or 2027-10-28, whichever is first.
-
 ## Verifier Overview
 
-`bun run framework:verify` enforces the default path statically:
+The framework repository's full verify run enforces the default path statically:
 
 - `default-browser-policy` scans skills, hooks, workflow files, skill scripts,
   workspace blueprints and scripts, `.claude/scripts/`, browser-pack `pack.yaml`
@@ -156,7 +149,6 @@ Blocked Skill and Agent invocations emit `browser-path-policy` with
 
 The verifier intentionally skips:
 
-- `.claude/hooks/tests/fixtures/**`
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md`
 - `.claude/skills/_shared/subroutines/invoke/browser-pack.md`
 - `.claude/skills/dev-build-astro/libraries/testing-setup.md`
