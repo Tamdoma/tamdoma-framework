@@ -1,0 +1,11 @@
+id: shopify-launch
+version: "1.0.0"
+description: Records Shopify store operating facts after info-gathering, then requires the launch matrix and handover checks before cutover.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+  - name: shopify-store-facts
+    skill: manual
+    checkpoint: true
+    actor: user
+contributions: []
