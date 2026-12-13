@@ -1000,6 +1000,8 @@ function validateOperatorInvariantPropagation(input: OperatorInvariantPropagatio
 }
 
 const DATA_LED_PR_CAMPAIGN_BLUEPRINT = '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md';
+const DATA_LED_PR_CAMPAIGN_SKILL = 'dev-create-public-relations-campaign';
+const DATA_LED_PR_RESEARCH_BUILD_ENTRY = 'research/research-build';
 const DATA_LED_PR_RESEARCH_BUILD_REQUIRED_INPUTS: Array<{ key: string; description: string }> = [
   { key: 'angle_options_path', description: 'angle options reviewed at the checkpoint' },
   { key: 'selected_angle_path', description: 'operator-approved selected angle artifact' },
@@ -1007,13 +1009,20 @@ const DATA_LED_PR_RESEARCH_BUILD_REQUIRED_INPUTS: Array<{ key: string; descripti
   { key: 'ideation_evidence_path', description: 'ChatGPT ideation browser evidence' }
 ];
 
-function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[]): void {
-  if (
-    h.mode !== 'blueprint' ||
-    h.blueprint !== DATA_LED_PR_CAMPAIGN_BLUEPRINT ||
-    h.phase !== 'pr-research-build' ||
-    h.skill !== 'blepsis'
-  ) {
+function validateDataLedPrResearchBuildHandoff(
+  h: HandoffObject,
+  errors: string[],
+  resolvedPhase: ParsedPhase | null,
+  route: string | null
+): void {
+  if (h.mode !== 'blueprint' || h.skill !== DATA_LED_PR_CAMPAIGN_SKILL || !h.blueprint) {
+    return;
+  }
+  if (!sameBlueprintIdentity(h.blueprint, DATA_LED_PR_CAMPAIGN_BLUEPRINT)) {
+    return;
+  }
+  const entries = resolveRouteEntries(h.skill, resolvedPhase, route ?? undefined).entries;
+  if (resolvedPhase?.name !== 'pr-research-build' && !entries.includes(DATA_LED_PR_RESEARCH_BUILD_ENTRY)) {
     return;
   }
 
@@ -1651,7 +1660,7 @@ function validateHandoffSchema(
 
   validateDelta(h, errors);
   validateOutputPaths(h, errors, warnings);
-  validateDataLedPrResearchBuildHandoff(h, errors);
+  validateDataLedPrResearchBuildHandoff(h, errors, resolvedPhase, route);
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
   try {
     validateManifestInputs(h, resolveReceivingManifest(h.skill ?? '', route), route, { errors, warnings });

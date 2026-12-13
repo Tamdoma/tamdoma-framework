@@ -8,11 +8,13 @@ artifact_root: seo/
 planning_root: .spec/workspaces/seo/
 phases:
   - name: pr-campaign-preflight
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: preflight
     checkpoint: true
     scope: setup
   - name: pr-prompt-intake
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: prompt-intake
     checkpoint: false
     scope: prompt-intake
   - name: pr-angle-review
@@ -21,27 +23,33 @@ phases:
     actor: user
     scope: review
   - name: pr-research-build
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: research-build
     checkpoint: false
     scope: research-build
   - name: pr-research-qa
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: research-qa
     checkpoint: true
     scope: research-qa
   - name: pr-press-release
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: press-release
     checkpoint: true
     scope: press-release
   - name: pr-research-article
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: research-article
     checkpoint: true
     scope: research-article
   - name: pr-journalist-pitch
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: journalist-pitch
     checkpoint: true
     scope: journalist-pitch
   - name: pr-blepsis-recording
-    skill: blepsis
+    skill: dev-create-public-relations-campaign
+    route: recording
     checkpoint: false
     scope: recording
   - name: pr-final-review
@@ -78,7 +86,7 @@ CAMPAIGN INPUT
 | pr-campaign-preflight | Establish campaign runtime state under `.spec/workspaces/seo/`, confirm inputs, and checkpoint setup. |
 | pr-prompt-intake | Reference the source prompt as future umbrella input without embedding it, then normalize the campaign brief. |
 | pr-angle-review | User checkpoint for angle approval; maps leaf `05s-pr-angle-checkpoint` to the live campaign phase. |
-| pr-research-build | Build research evidence for the approved angle while delegating exact PR-domain procedure to later skill contracts. |
+| pr-research-build | Build research evidence for the approved angle through the owner skill's `research-build` route, which reads the recorded selection before any submission. |
 | pr-research-qa | Check research readiness before final copy, with semantic gate details kept in `## Constraints`. |
 | pr-press-release | Produce the press release deliverable under `seo/deliverables/pr/`. |
 | pr-research-article | Produce the research article deliverable under `seo/deliverables/pr/`. |
@@ -98,7 +106,8 @@ CAMPAIGN INPUT
 
 ### Angle Review -> Research Build
 - User approval or revision direction is recorded.
-- The selected angle is explicit enough for research work.
+- The orchestrator saves the user's actual pick to `selected-angle.md` in the runtime root, from `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/selected-angle.md`, naming the chosen option of this run's `angle-options.md`, the client, and the run.
+- The selected angle is explicit enough for research work, and the research-build procedure reads `selected-angle.md` before any browser submission.
 
 ### Research Build -> Research QA
 - Research evidence is gathered under `.spec/workspaces/seo/`.
@@ -304,17 +313,17 @@ Generation was not interrupted. No Stop-generating control, Escape key, navigati
 
 | Phase | Referenced Skill | Status | Confidence | Required Inputs | Gap Type |
 |---|---|---|---|---|---|
-| pr-campaign-preflight | blepsis | Exists as installed CLI | Medium | campaign prompt reference, output roots | PR-domain skill missing |
-| pr-prompt-intake | blepsis | Exists as installed CLI | Medium | source prompt reference | PR-domain skill missing |
+| pr-campaign-preflight | dev-create-public-relations-campaign (`preflight` route) | Exists | High | campaign prompt reference, output roots | None |
+| pr-prompt-intake | dev-create-public-relations-campaign (`prompt-intake` route) | Exists | High | source prompt reference, business context | None |
 | pr-angle-review | manual | Exists | High | candidate angles | None |
-| pr-research-build | blepsis | Exists as installed CLI | Medium | approved angle, source constraints | PR-domain skill missing |
-| pr-research-qa | blepsis | Exists as installed CLI | Medium | research evidence | PR-domain skill missing |
-| pr-press-release | blepsis | Exists as installed CLI | Medium | QA-approved research | PR-domain skill missing |
-| pr-research-article | blepsis | Exists as installed CLI | Medium | QA-approved research | PR-domain skill missing |
-| pr-journalist-pitch | blepsis | Exists as installed CLI | Medium | QA-approved research, final copy context | PR-domain skill missing |
-| pr-blepsis-recording | blepsis | Exists as installed CLI | High | stable PR workflow outputs | None |
+| pr-research-build | dev-create-public-relations-campaign (`research-build` route) | Exists | High | approved angle, source constraints | None |
+| pr-research-qa | dev-create-public-relations-campaign (`research-qa` route) | Exists | High | research evidence | None |
+| pr-press-release | dev-create-public-relations-campaign (`press-release` route) | Exists | High | QA-approved research | None |
+| pr-research-article | dev-create-public-relations-campaign (`research-article` route) | Exists | High | QA-approved research | None |
+| pr-journalist-pitch | dev-create-public-relations-campaign (`journalist-pitch` route) | Exists | High | QA-approved research, final copy context | None |
+| pr-blepsis-recording | dev-create-public-relations-campaign (`recording` route) | Exists | High | stable PR workflow outputs | None |
 | pr-final-review | manual | Exists | High | deliverable references, recording evidence | None |
 
 ### Gap Analysis Details
 
-`manual` and the `blepsis` CLI are sufficient for the manifest spine, checkpoint ownership, and evidence-capture lane. Exact PR-domain skills, prompt templates, artifact contracts, and status-field gates remain owned by `02p-pr-artifact-contracts`, `03p-pr-skill-contracts`, and later sibling leaves.
+`manual` owns the two review phases. The eight work phases are owned by the registered skill `dev-create-public-relations-campaign`, one route per work phase plus `default`; each route drives ChatGPT through the `blepsis` CLI via `connectors/browser-automation` and reuses the scripts, templates, and schemas in `.claude/workspaces/seo/data-led-pr-campaign/`. The skill submits each prompt once, extracts only the completed reply, and saves or renders. It drafts no copy.
