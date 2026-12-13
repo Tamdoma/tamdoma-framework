@@ -514,9 +514,10 @@ Every `eval` call in a verified pack should carry a one-line rationale in
 5. Author `pack.md` - a prose description of the pack's purpose,
    inputs, outputs, and example invocation (the prose doc is for
    operators; it is not a manifest duplicate).
-6. Run `bun run contracts:verify`. The pack-schema check validates
-   the manifest; the blueprint pack-reference resolution check
-   confirms the id is reachable from any blueprint that opts in.
+6. Run `bun .claude/hooks/infrastructure/pack-registry.ts validate <id>`
+   to check the manifest and its directory. The framework repository's
+   hook tests separately check that blueprint references resolve to
+   registered packs.
 
 ## Worked example
 
