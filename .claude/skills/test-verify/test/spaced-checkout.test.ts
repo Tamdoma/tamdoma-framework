@@ -7,7 +7,8 @@
 // (fixture-harness.ts): loading it resolves RUNNER_PATH,
 // GENESIS_RUNNER_PATH and WORKTREE_ROOT at module scope and throws unless
 // the two runner files exist beside the copy. Its import chain is
-// fixture-harness.ts -> release-publisher.ts -> scripts/release-build.ts,
+// fixture-harness.ts -> release-publisher.ts -> scripts/release-build.ts
+// -> workflow/scripts/lib/consumer-exclusions.ts,
 // plus scripts/root-files.ts (harness import), test/run-with-genesis.ts and
 // scripts/run-factory-update.ts (module-scope existence checks). Every
 // other reader the old spaced copy reached carries its special-path sites
@@ -32,6 +33,7 @@ const CHAIN = [
   ".claude/skills/admin-factory-update/test/release-publisher.ts",
   ".claude/skills/admin-factory-update/test/run-with-genesis.ts",
   ".claude/skills/admin-factory-update/scripts/release-build.ts",
+  ".claude/workflow/scripts/lib/consumer-exclusions.ts",
   ".claude/skills/admin-factory-update/scripts/root-files.ts",
   ".claude/skills/admin-factory-update/scripts/run-factory-update.ts",
 ];
