@@ -62,6 +62,7 @@
 | dev-cf-workers-deploy | no_libraries | 0 | 0 | - |
 | dev-cf-workers-setup | no_libraries | 0 | 0 | - |
 | dev-create-pitch | no_libraries | 0 | 0 | - |
+| dev-create-public-relations-campaign | no_libraries | 0 | 0 | - |
 | dev-extract-batch | no_libraries | 0 | 0 | - |
 | dev-index-urls | no_libraries | 0 | 0 | - |
 | dev-lens-connector | no_libraries | 0 | 0 | - |
