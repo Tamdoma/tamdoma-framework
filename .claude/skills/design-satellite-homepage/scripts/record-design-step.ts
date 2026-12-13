@@ -23,7 +23,30 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { normalizeRepoRelative, specPath } from '../../../hooks/infrastructure/paths';
 import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { assistantUsage } from '../../../workflow/scripts/lib/satellite-trial';
+type Json = Record<string, unknown>;
+type TokenUsage = Record<string, { inputTokens: number; outputTokens: number }>;
+
+const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+// Per-model token sums of assistant messages, one count per message id
+// (stream-json and transcripts repeat a message once per content block).
+// Copied from workflow/scripts/lib/satellite-trial.ts, which the release
+// does not ship; this step ships, so its helper lives here.
+function assistantUsage(lines: Json[]): TokenUsage {
+	const byId = new Map<string, { model: string; input: number; output: number }>();
+	lines.forEach((line: Json, i: number) => {
+		const message = line.message;
+		if (line.type !== 'assistant' || !isRecord(message) || !isRecord(message.usage) || typeof message.model !== 'string') return;
+		const id = typeof message.id === 'string' ? message.id : 'line-' + i;
+		const input = typeof message.usage.input_tokens === 'number' ? message.usage.input_tokens : 0;
+		const output = typeof message.usage.output_tokens === 'number' ? message.usage.output_tokens : 0;
+		byId.set(id, { model: message.model, input, output });
+	});
+	return [...byId.values()].reduce((acc: TokenUsage, m) => {
+		const prev = acc[m.model] ?? { inputTokens: 0, outputTokens: 0 };
+		return { ...acc, [m.model]: { inputTokens: prev.inputTokens + m.input, outputTokens: prev.outputTokens + m.output } };
+	}, {});
+}
 
 // $/M-token rates; models outside the table contribute 0 and warn on stderr
 // rather than recording a wrong price.

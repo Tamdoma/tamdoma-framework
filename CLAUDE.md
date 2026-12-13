@@ -26,6 +26,5 @@ Source is TypeScript under `/.claude/hooks/` and `/.claude/workflow/scripts/`. B
 
 - Always edit `.ts` files, never `.js`
 - `bun run hooks:typecheck` - Type-check without emitting
-- `bun run hooks:verify` - Full hook verification
 
 <!-- /TAMDOMA-FRAMEWORK -->
