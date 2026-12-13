@@ -101,7 +101,7 @@ export type BuildReleaseOpts = { repoDir: string; ref: string; previousRef: stri
 
 const git = (repoDir: string, args: readonly string[], env: NodeJS.ProcessEnv, input?: string): string => {
   try {
-    return execFileSync("git", ["-C", repoDir].concat(args), { encoding: "utf8", env, input, stdio: ["pipe", "pipe", "pipe"] }).trim();
+    return execFileSync("git", ["-C", repoDir].concat(args), { encoding: "utf8", env, input, maxBuffer: 64 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] }).trim();
   } catch (error) {
     const stderr: string = String((error as { stderr?: string | Buffer | null }).stderr ?? "").trim();
     throw new Error("git " + args.join(" ") + " failed: " + stderr);
