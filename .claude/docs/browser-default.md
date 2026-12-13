@@ -111,6 +111,13 @@ quietly become a second standard.
 - return path: when blepsis/connector exposes a lighthouse op or Chrome-path flag the gate migrates and the exception retires.
 - review date: next blepsis connector release or 2027-10-23, whichever is first.
 
+#### Chain evidence capture font gate
+
+- **Surface.** The framework's chain evidence capture reads rendered font data in a browser that blepsis launches and navigates.
+- **Reason.** Chrome's `CSS.getPlatformFontsForNode` identifies which font drew visible glyphs. The connector exposes neither that evidence nor an equivalent check. Font readiness and computed fallback lists cannot establish which face drew the text.
+- **Return path.** Move these reads to the connector when blepsis exposes rendered font evidence.
+- **Review date.** Review at the next blepsis connector release or on 2027-10-28, whichever comes first.
+
 ## Verifier Overview
 
 The framework repository's full verify run enforces the default path statically:
