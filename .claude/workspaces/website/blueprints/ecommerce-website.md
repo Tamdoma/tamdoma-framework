@@ -301,6 +301,9 @@ phases:
     checkpoint: true
     route: index-from-sitemap
 extension_points:
+  - after_phase: info-gathering
+    extension_ids:
+      - shopify-launch
   - after_phase: info-gathering-research
     extension_ids:
       - journey-strategy-buildout
@@ -629,6 +632,8 @@ content-writing (no checkpoint)
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
 **Extension point.** `emdash-cms` may attach after `analytics-apply-execute`. When the operator selects it, the six launch phases run between `analytics-apply-execute` and `deployment-go-live`. The on-demand `go-live-checks` route runs right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` runs after the client gets access. When it is not selected, the sequence above is unchanged.
+
+**Extension point.** `shopify-launch` may attach after `info-gathering`. When the operator selects it, the manual checkpoint phase `shopify-store-facts` runs between `info-gathering` and `info-gathering-research`, recording the store's operating facts once (see `.claude/extensions/shopify-launch/extension.md` `## Store facts`). When it is not selected, the sequence above is unchanged.
 
 ## Architecture
 
@@ -1278,6 +1283,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
 
 When `emdash-cms` is selected, run the on-demand `go-live-checks` route right after `deployment-go-live` and before `seo-audit-offer`, and `client-acceptance` after the client gets access.
+
+When `shopify-launch` is selected, run the `## Launch matrix` and `## Handover checks` from `.claude/extensions/shopify-launch/extension.md` before Action 2, show their results immediately before the operator is asked to confirm cutover intent, and do not ask for that confirmation while the matrix is not ready. Ask only when the current matrix is ready and every pre-cutover handover check passes; the checks that need the client domain or the final owner run after Action 3, and sales stay closed until they pass.
 
 ---
 
