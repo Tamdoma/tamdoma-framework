@@ -170,12 +170,12 @@ const writeIndexBlob = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: strin
 
 const INTERPRETER_PATH_RE: RegExp = /(?:\bbun|\bnode|\bpython3)\s+(?:--?[A-Za-z-]+(?:=\S+)?\s+)*(\.?\.?\/[^\s'"`;&|()]+|[A-Za-z0-9_.-]+\/[^\s'"`;&|()]+)/g;
 
-const givesAbsentInterpreterPath = (value: string, releasePaths: ReadonlySet<string>): boolean => {
+const givesDroppedInterpreterPath = (value: string, literals: readonly string[], globs: readonly RegExp[]): boolean => {
   INTERPRETER_PATH_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = INTERPRETER_PATH_RE.exec(value)) !== null) {
     const tok: string = (m[1] as string).replace(/^\.\//, "").replace(/[.,:]+$/, "");
-    if (tok.length > 0 && !releasePaths.has(tok)) {
+    if (tok.length > 0 && isDroppedPath(tok, literals, globs)) {
       return true;
     }
   }
@@ -184,10 +184,10 @@ const givesAbsentInterpreterPath = (value: string, releasePaths: ReadonlySet<str
 
 // The release package.json loses the framework's own check scripts: the
 // forbidden keys, every test:/check:/replay: key, keys running `bun test`,
-// and keys giving an interpreter a path absent from the release tree; then,
+// and keys giving an interpreter a dropped file; then,
 // to a fixpoint, keys whose value tokens name a dropped key. Works on the
 // temp index; an absent scripts map is a no-op.
-const rewriteReleasePackage = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string, releasePaths: ReadonlySet<string>): void => {
+const rewriteReleasePackage = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string, literals: readonly string[], globs: readonly RegExp[]): void => {
   const blob: IndexBlob | null = readIndexBlob(repoDir, env, "package.json");
   if (blob === null) {
     return;
@@ -210,7 +210,7 @@ const rewriteReleasePackage = (repoDir: string, env: NodeJS.ProcessEnv, indexDir
       || key.startsWith("check:")
       || key.startsWith("replay:")
       || /\bbun\s+test\b/.test(value)
-      || givesAbsentInterpreterPath(value, releasePaths)
+      || givesDroppedInterpreterPath(value, literals, globs)
     ) {
       dropped.add(key);
     }
@@ -297,9 +297,7 @@ export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
       git(opts.repoDir, ["rm", "-rq", "--cached", "--ignore-unmatch", "--"].concat(pathspecs), env);
     }
     if (rewrite) {
-      const treePaths: string[] = git(opts.repoDir, ["ls-tree", "-r", "--name-only", opts.ref], process.env).split(NL).filter((s: string): boolean => s.length > 0);
-      const releasePaths: Set<string> = new Set<string>(treePaths.filter((p: string): boolean => !isDroppedPath(p, literals, globRegexps)));
-      rewriteReleasePackage(opts.repoDir, env, indexDir, releasePaths);
+      rewriteReleasePackage(opts.repoDir, env, indexDir, literals, globRegexps);
       rewriteReleaseBunfig(opts.repoDir, env, indexDir);
     }
     const tree: string = git(opts.repoDir, ["write-tree"], env);
