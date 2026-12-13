@@ -27,9 +27,9 @@ Run `pr-prompt-intake`: turn the referenced source prompt and business context i
 4. Read the master at `prompt_snapshot.source_path`. Stop if its digest or size differs. For submission only, apply the filled variables and steering to its ideation instructions. Include the generation, scoring and kill rules from `templates/runtime-pack/angle-options.md` and request options with evidence needs and source plans. Stop the request at angle review. Keep the master unchanged and its body out of `filled-prompt.md`. Focus the composer, insert the assembled prompt with `blepsis type`, then submit once with `click` on Send or `press_key` Enter.
 5. Wait for generation to end with `wait_for_selector`, `snapshot`, `html`, or `eval` polling only. Never click Stop-generating, press Escape, navigate/reload/close, submit a canceling message, or run `blepsis stop` on the tab until generation completes.
 6. Extract only the completed reply to that turn. Save it as `angle-options.md` from `templates/runtime-pack/angle-options.md` in the runtime root, placeholder-free. A revision request or blocked output is not saved as angles; report it instead.
-7. Record the ideation browser evidence (run manifest reference) in the runtime root. This is the `ideation_evidence_path` the research-build approval check requires.
+7. Save the ideation observations in `outputs.log_path` under the shared browser rules. Reference this log in the handoff notes of `angle-options.md` for research build.
 8. Close your own tab with `close_tab`.
 
 ## Output
 
-`filled-prompt.md`, `angle-options.md`, and the ideation evidence reference in the runtime root, ready for the manual `pr-angle-review` checkpoint.
+`filled-prompt.md` and `angle-options.md` in the runtime root, with the ideation log ready for manual angle review.

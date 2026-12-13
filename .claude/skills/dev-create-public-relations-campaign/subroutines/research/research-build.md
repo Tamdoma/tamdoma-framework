@@ -33,6 +33,7 @@ Run `pr-research-build` (also the `default` route) to collect ChatGPT's research
 1. Read `selected_angle_path` before any browser submission or write. It must name a chosen option of the current run's `angle_options_path`.
 2. Stop with `ANGLE_NOT_APPROVED` when `selected-angle.md` names no option of this run's `angle-options.md`, or records a revision or skip instead of an approval. A revision goes back to the angle-review checkpoint; it never enters research build.
 3. Confirm `checkpoint_approval_log_path` records the `pr-angle-review` approval for this run's selected angle. The four approval inputs are presence- and path-checked by the handoff validator (PCC-DLPR-003) before this skill starts; paths are not consent, so the recorded approval is read here as well.
+4. Read `ideation_evidence_path`. Stop if it does not document the completed ideation turn that produced this run's angle options.
 
 ## Procedure
 

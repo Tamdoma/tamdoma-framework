@@ -79,6 +79,7 @@ Write the execution log to `outputs.log_path` using the injected Log facts contr
 - A ChatGPT-driving procedure confirms the intended conversation and composer, submits once, waits for generation to end, and extracts only the completed reply to that turn. `blepsis type` only inserts text at the focused element; a `prompt_sent` status from the draft scripts is never read as submitted.
 - While a response is generating, never interrupt it: no Stop-generating click, no Escape in the compose box, no navigate/reload/close, no new message that cancels it, and no `blepsis stop` on the watched tab until the run completes. Observe with `wait_for_selector`, `snapshot`, `html`, or `eval` polling only.
 - A revision request or blocked ChatGPT output is not success. Report it instead of saving the reply as a deliverable.
+- Before closing any ChatGPT tab, save the observations in the body of this phase's execution log, including on a halt. Identify the client, run, phase, target, model and conversation URL when available. Record start and end times, operations in order (`op` and `with`), completion and extraction evidence, any interruption and recovery, and materialized paths. Use references for prompt and response provenance. Omit private text, transcripts and account data.
 - `default` never runs through a checkpoint stop. The manual phases (`pr-angle-review`, `pr-final-review`) are not owned by this skill.
 
 ## Structured errors

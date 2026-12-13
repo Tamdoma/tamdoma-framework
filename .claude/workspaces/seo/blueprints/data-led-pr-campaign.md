@@ -108,6 +108,7 @@ Set `outputs.deliverable_dir` to this run's `.spec/workspaces/seo/data-led-pr-ca
 
 ### Angle Review -> Research Build
 - User approval or revision direction is recorded.
+- Pass the prompt-intake execution log referenced by `angle-options.md` as `ideation_evidence_path`.
 - The orchestrator saves the user's actual pick to `selected-angle.md` in the runtime root, from `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/selected-angle.md`, naming the chosen option of this run's `angle-options.md`, the client, and the run.
 - The selected angle is explicit enough for research work, and the research-build procedure reads `selected-angle.md` before any browser submission.
 
@@ -128,6 +129,7 @@ Set `outputs.deliverable_dir` to this run's `.spec/workspaces/seo/data-led-pr-ca
 - Pitch-specific facts and story hooks are ready.
 
 ### Journalist Pitch -> Browser Core Recording
+- Pass this run's execution logs for prompt intake, research build, QA, press release, article and pitch in chronological order as `inputs.browser_log_paths`. Include interrupted attempts and their recovery.
 - Pitch output is available for evidence capture.
 - Final press release, research article, and journalist pitch artifacts under `seo/deliverables/pr/` are stable enough to record.
 

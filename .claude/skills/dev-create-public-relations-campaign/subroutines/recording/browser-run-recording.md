@@ -17,6 +17,10 @@ inputs:
     - key: checkpoint_approval_log_path
       type: path
       description: "Manual checkpoint approval log covering the completed phases."
+    - key: browser_log_paths
+      type: array
+      items_type: path
+      description: "Execution logs of this run's ChatGPT phases in chronological order."
 ---
 
 # Browser Run Recording
@@ -26,6 +30,8 @@ inputs:
 Run `pr-blepsis-recording`: record the evidence of the completed ChatGPT workflow. This phase makes no new ChatGPT submission; it writes the run manifest and log the final review verifies.
 
 ## Procedure
+
+Read `browser_log_paths` and match the client and run to the runtime drafts. Verify coverage of intake, research, QA and all three drafts, including any interrupted attempts. If evidence is missing or inconsistent, stop and identify the gap. Build the manifest and no-stop attestation from those observations. Use the first start and last end as `started_at` and `ended_at`, preserve operation order and cite the source logs.
 
 1. Confirm the press release, research article, and journalist pitch artifacts under `seo/deliverables/pr/` are stable, and the checkpoint approvals are recorded for the completed phases.
 2. Write `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json` against `.claude/schemas/browser-run-manifest.schema.yaml`: `workspace: "seo"`, `phase: "data-led-pr-campaign:pr-blepsis-recording"`, `pack_id: null`, `recipe_id: null`, inputs with `chatgpt_target`, `model_selection`, `prompt_source`, and client or campaign references, canonical `ops[]` entries (`op` and `with` only), and outputs with `status`, `materialized_files`, `quality_check`, `notes`, and `conversation_url` when available. Every `outputs.materialized_files[]` entry points to a durable `seo/deliverables/pr/` path, never `.temp/`.
