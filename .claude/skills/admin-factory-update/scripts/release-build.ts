@@ -172,9 +172,7 @@ const writeIndexBlob = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: strin
 const INTERPRETER_PATH_RE: RegExp = /(?:\bbun|\bnode|\bpython3)\s+(?:--?[A-Za-z-]+(?:=\S+)?\s+)*(\.?\.?\/[^\s'"`;&|()]+|[A-Za-z0-9_.-]+\/[^\s'"`;&|()]+)/g;
 
 const givesDroppedInterpreterPath = (value: string, literals: readonly string[], globs: readonly RegExp[]): boolean => {
-  INTERPRETER_PATH_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = INTERPRETER_PATH_RE.exec(value)) !== null) {
+  for (const m of value.matchAll(INTERPRETER_PATH_RE)) {
     const tok: string = (m[1] as string).replace(/^\.\//, "").replace(/[.,:]+$/, "");
     if (tok.length > 0 && isDroppedPath(tok, literals, globs)) {
       return true;
