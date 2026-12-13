@@ -24,6 +24,7 @@ const ENUMERATED_BLUEPRINTS = [
   'website/ecommerce-website',
   'landing-pages/advertising-landing-page',
   'seo/satellite-network-v2',
+  'seo/data-led-pr-campaign',
   'global/_template'
 ];
 
