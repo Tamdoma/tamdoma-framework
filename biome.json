@@ -7,7 +7,10 @@
     "enabled": true,
     "rules": {
       "recommended": true,
-      "a11y": "off"
+      "a11y": "off",
+      "suspicious": {
+        "noUnusedExpressions": "error"
+      }
     }
   },
   "files": {
@@ -20,6 +23,7 @@
       ".claude/scripts/**/*.ts",
       "integrations/**/*.ts",
       "shared/**/*.ts",
+      ".claude/**/*.test.mjs",
       "!**/node_modules"
     ]
   }
