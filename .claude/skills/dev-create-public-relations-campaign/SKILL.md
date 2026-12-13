@@ -39,6 +39,17 @@ routes:
     - recording/browser-run-recording
 ---
 
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 1`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 2`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 3`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 4`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 5`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 6`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 7`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 8`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 9`
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-public-relations-campaign "$ARGUMENTS" --page 10`
+
 # Create Public Relations Campaign
 
 ## Subroutines
@@ -56,7 +67,9 @@ routes:
 
 ## Dispatch
 
-Read the handoff JSON from `$ARGUMENTS` before any other operation. The resolved route names exactly one subroutine above; execute it in its own file. A resolved route with no entries delegates to `default`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify its required inputs or output paths.
+Read the injected handoff first. Execute only the injected procedure for the resolved route. Halt with `NEEDS_CLARIFICATION` if the procedure, required inputs or output paths are missing.
+
+Write the execution log to `outputs.log_path` using the injected Log facts contract. Record the route, procedure, evidence and actual outputs. Report incomplete work or a halt with its reason. Return the result and `Log: <outputs.log_path>`. Use `DONE` only after verifying the phase outputs.
 
 ## Shared rules
 
