@@ -729,14 +729,6 @@ const scheduledCheck = async (ctx: RunContext, credentials: AccessCredentials): 
   return { collections, due: due.length };
 };
 
-const newestDeployment = (deployments: Array<{ id: string; created_on: string }>): string | null => {
-  let newest: { id: string; created_on: string } | null = null;
-  for (const deployment of deployments) {
-    if (newest === null || deployment.created_on > newest.created_on) newest = deployment;
-  }
-  return newest?.id ?? null;
-};
-
 const recoveryPoint = async (ctx: RunContext, collections: string[]): Promise<JsonObject> => {
   const dbName = ctx.config.worker.emdash?.d1_database_name;
   if (typeof dbName !== "string" || dbName === "") {
@@ -750,8 +742,7 @@ const recoveryPoint = async (ctx: RunContext, collections: string[]): Promise<Js
   const exportKey = `sites/${ctx.config.worker.name}/upgrade-${ts}/d1.sql`;
   await boundUpload(ctx)(exportKey, exportPath);
   await rm(dir, { recursive: true, force: true });
-  const deployments = await getClient(ctx).listDeployments(ctx.config.worker.name);
-  return { bookmark, export_key: exportKey, active_worker_version: newestDeployment(deployments), collections };
+  return { bookmark, export_key: exportKey, collections };
 };
 
 const loadPackageJson = async (projectRoot: string, deps: UpgradeDeps): Promise<UpgradePackageJson> => {

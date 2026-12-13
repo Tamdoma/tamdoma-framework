@@ -190,7 +190,7 @@ const gateClient = (calls: RunCalls, overrides: Partial<CfRestClient> = {}): CfR
     connectRepository: unexpectedCall("connectRepository"),
     listBuildTokens: unexpectedCall("listBuildTokens"),
     listWorkerScripts: async () => [{ id: "fixture-upgrade-site", tag: "tag-fixture" }],
-    listDeployments: async () => [{ id: "deploy-1", created_on: "2026-09-30T00:00:00.000Z" }],
+    listDeployments: unexpectedCall("listDeployments"),
     listWorkerDomains: unexpectedCall("listWorkerDomains"),
     createBuildTrigger: unexpectedCall("createBuildTrigger"),
     setTriggerBuildVariables: async () => ({}),
