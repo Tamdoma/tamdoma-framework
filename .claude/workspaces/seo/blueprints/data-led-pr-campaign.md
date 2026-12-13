@@ -96,6 +96,8 @@ CAMPAIGN INPUT
 
 ## Handoffs
 
+Set `outputs.deliverable_dir` to this run's `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` for the campaign work and `.spec/workspaces/seo/browser-automation/runs/<run_id>/` for recording. Keep the same run ID across phases.
+
 ### Preflight -> Prompt Intake
 - Campaign state, input roots, and output roots are known.
 - The source prompt location is referenced without copying prompt text into the manifest.

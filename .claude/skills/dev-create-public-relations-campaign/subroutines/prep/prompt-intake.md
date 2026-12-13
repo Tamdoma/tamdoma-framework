@@ -11,9 +11,6 @@ inputs:
     - key: business_context_path
       type: path
       description: "Runtime business-context.md from pr-campaign-preflight."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/data-led-pr-campaign/"
-    description: "Campaign runtime pack directory holding filled-prompt.md, angle-options.md and ideation evidence for this run."
 ---
 
 # Prompt Intake

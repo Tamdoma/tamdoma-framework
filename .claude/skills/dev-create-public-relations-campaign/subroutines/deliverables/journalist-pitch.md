@@ -14,9 +14,6 @@ inputs:
     - key: research_article_path
       type: path
       description: "Runtime research-article.md from pr-research-article."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/data-led-pr-campaign/"
-    description: "Campaign runtime pack directory holding the runtime journalist-pitch.md for this run."
 ---
 
 # Journalist Pitch

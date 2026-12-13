@@ -14,9 +14,6 @@ inputs:
     - key: press_release_path
       type: path
       description: "Runtime press-release.md from pr-press-release, for continuity checks."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/data-led-pr-campaign/"
-    description: "Campaign runtime pack directory holding the runtime research-article.md for this run."
 ---
 
 # Research Article

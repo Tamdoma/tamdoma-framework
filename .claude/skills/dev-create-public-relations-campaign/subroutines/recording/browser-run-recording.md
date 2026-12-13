@@ -17,9 +17,6 @@ inputs:
     - key: checkpoint_approval_log_path
       type: path
       description: "Manual checkpoint approval log covering the completed phases."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/browser-automation/runs/"
-    description: "Browser-run evidence directory holding manifest.json, log.md and artifacts/ for this run."
 ---
 
 # Browser Run Recording

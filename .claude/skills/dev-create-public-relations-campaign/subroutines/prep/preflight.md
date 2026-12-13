@@ -8,9 +8,6 @@ inputs:
     - key: source_prompt_path
       type: path
       description: "Operator-supplied source prompt file or directory referenced as source material, never embedded in the manifest."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/data-led-pr-campaign/"
-    description: "Campaign runtime pack directory holding source-prompt.md and business-context.md for this run."
 outputs:
   - key: business_context_path
     type: path

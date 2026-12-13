@@ -60,6 +60,7 @@ Read the handoff JSON from `$ARGUMENTS` before any other operation. The resolved
 
 ## Shared rules
 
+- Use `outputs.deliverable_dir` as the runtime root for this client and run. For recording it is the browser run directory instead. Confirm the directory matches the run before writing. The delivery scripts publish hard deliverables under `seo/deliverables/pr/`.
 - Every browser action goes through `.claude/skills/_shared/subroutines/connectors/browser-automation.md` (the `blepsis` CLI). No alternate browser lane.
 - Each procedure establishes its phase and any prior approval before any browser submission or write. Paths are not consent.
 - A ChatGPT-driving procedure confirms the intended conversation and composer, submits once, waits for generation to end, and extracts only the completed reply to that turn. `blepsis type` only inserts text at the focused element; a `prompt_sent` status from the draft scripts is never read as submitted.

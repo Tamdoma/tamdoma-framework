@@ -14,9 +14,6 @@ inputs:
     - key: angle_options_path
       type: path
       description: "Runtime angle-options.md reviewed at the pr-angle-review checkpoint."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/data-led-pr-campaign/"
-    description: "Campaign runtime pack directory holding research-qa.md for this run."
 ---
 
 # Research QA

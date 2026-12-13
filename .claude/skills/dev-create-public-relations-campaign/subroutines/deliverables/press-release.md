@@ -17,9 +17,6 @@ inputs:
     - key: checkpoint_approval_log_path
       type: path
       description: "Manual checkpoint approval log recording the research-QA approval."
-outputs_written:
-  - path: "/.spec/workspaces/[workspace]/data-led-pr-campaign/"
-    description: "Campaign runtime pack directory holding the runtime press-release.md for this run."
 ---
 
 # Press Release
