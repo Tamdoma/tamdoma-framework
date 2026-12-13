@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // The single definition of what a framework release drops and the whole body
 // of the publish step (plan D1, D2): read-tree <ref>, remove RELEASE_DROPS
-// plus the consumer-exclusions paths from a temp index, rewrite the index
+// plus the consumer exclusion globs from a temp index, rewrite the index
 // copies of package.json and bunfig.toml, write-tree, commit-tree with the
 // previous release as the only parent (or none for a first release) while
 // the main SHA stays in the message, and push the result to origin/release
@@ -19,12 +19,11 @@ import path from "node:path";
 
 const NL: string = String.fromCharCode(10);
 
-// Release-only drops beyond the consumer-exclusions list: the framework's
-// own test folders and the granted recording runs that build scratch
-// consumers from HEAD. An explicit `drops` option replaces this list (and
-// the consumer exclusions) so fixtures can still build a legacy release.
+// Literal paths shared with the release fixtures. An explicit `drops`
+// option replaces both this list and the globs for legacy releases.
 export const RELEASE_DROPS: readonly string[] = [
-  "issues",
+  ...CONSUMER_EXCLUDED_DIRS,
+  ...CONSUMER_EXCLUDED_RELS,
   ".github/workflows/release-branch.yml",
   ".claude/scoreboard",
   ".claude/hooks/tests",
@@ -273,10 +272,9 @@ const rewriteReleaseBunfig = (repoDir: string, env: NodeJS.ProcessEnv, indexDir:
 export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
   const useDefaults: boolean = opts.drops === undefined;
   const drops: readonly string[] = opts.drops ?? RELEASE_DROPS;
-  const literals: readonly string[] = useDefaults ? [...drops, ...CONSUMER_EXCLUDED_DIRS, ...CONSUMER_EXCLUDED_RELS] : drops;
   const globRegexps: readonly RegExp[] = useDefaults ? CONSUMER_EXCLUDED_GLOBS.map((g: string): RegExp => globToRegExp(g)) : [];
   const pathspecs: readonly string[] = useDefaults
-    ? [...literals, ...CONSUMER_EXCLUDED_GLOBS.map((g: string): string => ":(glob)" + g)]
+    ? [...drops, ...CONSUMER_EXCLUDED_GLOBS.map((g: string): string => ":(glob)" + g)]
     : drops;
   const rewrite: boolean = useDefaults || drops.includes(".claude/scoreboard");
   const prev: string | null = opts.previousRef === null ? null : refOrNull(opts.repoDir, opts.previousRef, process.env);
@@ -296,7 +294,7 @@ export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
       git(opts.repoDir, ["rm", "-rq", "--cached", "--ignore-unmatch", "--"].concat(pathspecs), env);
     }
     if (rewrite) {
-      rewriteReleasePackage(opts.repoDir, env, indexDir, literals, globRegexps);
+      rewriteReleasePackage(opts.repoDir, env, indexDir, drops, globRegexps);
       rewriteReleaseBunfig(opts.repoDir, env, indexDir);
     }
     const tree: string = git(opts.repoDir, ["write-tree"], env);
