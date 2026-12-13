@@ -29,7 +29,7 @@
 
 - Skill names are `<prefix>-<name>` with prefixes admin, arch, cast, design, dev, meta, test, write.
 - Skill scripts are TypeScript run by bun with no build step.
-- Fixture tests live beside the skill in `test/run-fixtures.ts` or `scripts/verify-*-fixtures.ts` and are wired into `framework:verify:core` in `package.json`.
+- The framework repository runs skill fixtures as part of its core verification.
 - `bun run skills:scan` and `bun run sections:scan` run inside `framework:verify:cheap`; `bun run generate:deps` regenerates `.claude/workflow/skill-dependencies.yaml`, and `contracts:verify` inside `framework:verify:cheap` checks that it is current.
 
 ## See also

@@ -32,7 +32,7 @@ Provider names come from the providers file at providers_path (shape per data/pr
 
 ## Jaccard Boundary
 
-Production runtime reads the Leaf 9 threshold contract or halts with JACCARD_THRESHOLD_UNAVAILABLE. The test fixture under test/fixtures is dev-only and must never be read by production runtime.
+Production runtime reads the Leaf 9 threshold contract or halts with JACCARD_THRESHOLD_UNAVAILABLE. Production must never read a test fixture for this threshold.
 
 ## Downstream Consumers
 

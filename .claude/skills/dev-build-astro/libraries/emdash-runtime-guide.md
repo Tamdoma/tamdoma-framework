@@ -74,4 +74,4 @@ Cited by name; the checkers own the detection rules.
 
 ## Tests
 
-- `test:lane-astro` — the emdash-kit unit suites over the pure modules and checkers (`test/emdash-kit/`, fixture site under `test/emdash-kit/site/`), inside the astro area lane. The Playwright run of the fixture site is out of the merge run (cut-heavy leaves, scoped verify).
+The framework repository runs EmDash module and checker tests in the Astro lane. The fixture site's Playwright run is outside merge verification.

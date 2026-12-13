@@ -156,7 +156,7 @@ On 2025-12-18, the `validate-orchestrator-work.ts` hook failed to load because o
  */
 ```
 
-The fix was discovered by running `hook-syntax.test.ts`, which tests module loading with `require()`, not just syntax-only parse checks.
+The framework hook test caught this error by loading the module with `require()`.
 
 ---
 

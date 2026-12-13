@@ -110,14 +110,6 @@ The script requires the prompt stamp. When approval covers new domains that stil
 
 `dev-cf-domain-purchase` runs after approval. The orchestrator uses the sequential default purchase order unless the network config supplies a concurrency-safe account plan.
 
-## Fixture Replay
-
-Run the fixture suite with:
-
-```bash
-bun run test:satellite-network-blueprint
-```
-
 ## Satellite Network v2 Route
 
 `.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `content-review`, `network-photo-gate`, `network-homepage-design`, `network-build` or `review-prep` for an existing network.
