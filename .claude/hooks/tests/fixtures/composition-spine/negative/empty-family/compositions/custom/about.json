@@ -1,5 +1,0 @@
-{
-  "$schema": "composition-v1",
-  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
-  "contentArea": { "sections": [] }
-}

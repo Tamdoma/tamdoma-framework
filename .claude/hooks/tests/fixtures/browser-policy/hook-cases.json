@@ -1,7 +1,0 @@
-{
-  "blockedSkill": "browser-core",
-  "allowedSkills": [
-    "blepsis",
-    "session-helper"
-  ]
-}

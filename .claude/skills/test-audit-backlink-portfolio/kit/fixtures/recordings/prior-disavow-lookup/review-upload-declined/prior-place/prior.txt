@@ -1,2 +1,0 @@
-# earlier uploaded list
-domain:seeded-prior.test

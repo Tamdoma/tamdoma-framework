@@ -1,2 +1,0 @@
-# SECONDARY writer units (prose wrapper only, no composition)
-privacy

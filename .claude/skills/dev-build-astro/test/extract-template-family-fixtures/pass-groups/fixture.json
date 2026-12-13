@@ -1,6 +1,0 @@
-{
-  "families": [
-    { "family": "locations", "composition": "location.json", "expectStatus": "pass" }
-  ],
-  "expectedFiles": ["src/data/locations/harrison.json"]
-}

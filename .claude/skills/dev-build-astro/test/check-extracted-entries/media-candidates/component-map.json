@@ -1,8 +1,0 @@
-{
-  "components": {
-    "comp-section-image": {
-      "astroComponent": "components/comp-section-image.astro",
-      "status": "matched"
-    }
-  }
-}

@@ -165,14 +165,14 @@ In Terminal 2, run these one by one:
 
 ```powershell
 bun run integrations:verify
-bun run framework:verify
+bun run contracts:verify
 bun run integration seo-spider doctor
 ```
 
 What should happen:
 
 - `integrations:verify` passes
-- `framework:verify` passes
+- `contracts:verify` passes
 - `bun run integration seo-spider doctor` passes all required steps
 
 If `doctor` fails:

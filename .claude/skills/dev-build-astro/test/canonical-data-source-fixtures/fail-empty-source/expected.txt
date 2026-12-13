@@ -1,1 +1,0 @@
-Expected build HALT: CANONICAL_DATASET_EMPTY for projection county-grouped-cities when _navigation-spec.json has an empty county source slice.

@@ -1,4 +1,0 @@
-[
-  {"match": "/api/v2/context", "netfail": true},
-  {"match": "/api/v2/context", "netfail": true}
-]

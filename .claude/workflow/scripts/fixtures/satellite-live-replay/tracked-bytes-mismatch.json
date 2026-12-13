@@ -1,8 +1,0 @@
-{
-  "expect": "tracked-bytes-mismatch",
-  "note": "c6: consumer package.json bytes differ from HEAD",
-  "mutate": {
-    "kind": "tracked-corrupt",
-    "path": "package.json"
-  }
-}

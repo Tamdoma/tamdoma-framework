@@ -1,1 +1,0 @@
-Expected Gate 8 HALT: Props compatibility failure when projection county-grouped-cities is assigned to a component Props interface shaped for a flat list.

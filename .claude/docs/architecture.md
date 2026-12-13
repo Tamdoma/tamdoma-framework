@@ -141,12 +141,13 @@ Discovery uses **direct invocation** and a **catalog-only registry** (`skill-reg
 
 ## Verification
 
-Main verification entry point:
-- `bun run framework:verify`
+Main verification entry points:
+- `bun run contracts:verify`
+- `bun run hooks:typecheck`
 
 Live browser automation readiness is checked via the connector's `--self-check` op and is not covered by the default framework verification pass.
 
-Scripts wired into `bun run framework:verify` must not source canonical data from `issues/` or the consumer's live `.spec/`. Static verification fixtures live under `.claude/`; mutable hook-test state is seeded into the fresh temporary `.spec/` root installed for each `hooks:selftest` command. Production hook processes retain the consumer's live `.spec/` as their default. `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
+Scripts wired into the framework repository's full verify run must not source canonical data from `issues/` or the consumer's live `.spec/`. Static verification fixtures live under `.claude/`; mutable hook-test state is seeded into the fresh temporary `.spec/` root installed for each `hooks:selftest` command. Production hook processes retain the consumer's live `.spec/` as their default. `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
 
 ## Next Steps
 

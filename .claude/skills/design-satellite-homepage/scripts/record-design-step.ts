@@ -23,7 +23,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { normalizeRepoRelative, specPath } from '../../../hooks/infrastructure/paths';
 import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { assistantUsage } from '../../../workflow/scripts/lib/satellite-trial';
+import { assistantUsage } from '../../../workflow/scripts/lib/session-trace';
 
 // $/M-token rates; models outside the table contribute 0 and warn on stderr
 // rather than recording a wrong price.

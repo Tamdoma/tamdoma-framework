@@ -1,8 +1,0 @@
-{
-  "components": {
-    "comp-related": {
-      "astroComponent": "components/comp-related.astro",
-      "status": "matched"
-    }
-  }
-}

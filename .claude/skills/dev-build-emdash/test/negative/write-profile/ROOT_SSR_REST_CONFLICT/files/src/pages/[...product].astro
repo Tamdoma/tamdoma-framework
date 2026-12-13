@@ -1,9 +1,0 @@
----
-import BaseLayout from '../layouts/BaseLayout.astro';
-import skillet from '../data/products/skillet.json';
-export const prerender = false;
-const data = skillet;
----
-<BaseLayout title={data.meta.title} description={data.meta.description}>
-<h1>{data.meta.title}</h1>
-</BaseLayout>

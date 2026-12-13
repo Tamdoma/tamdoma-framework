@@ -1,4 +1,0 @@
-[
-  {"match": "/api/v2/context", "status": 429, "bodyFile": "rate.json", "headers": {"Retry-After": "0"}},
-  {"match": "/api/v2/context", "status": 200, "bodyFile": "context.txt", "headers": {}}
-]

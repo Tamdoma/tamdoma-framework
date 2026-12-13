@@ -1,5 +1,0 @@
-name: stub
-network_id: u7-review-net
-reviewed: u7-judge
-expected:
-  result: pass

@@ -1,4 +1,0 @@
-domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam
-src-201.test,34,7,2025-01-19T09:00:00Z,2026-09-18T07:30:00Z,120,false
-src-202.test,21,4,2025-03-02T10:00:00Z,2026-08-02T11:05:00Z,45,false
-src-203.test,12,2,2024-11-05T13:10:00Z,2026-07-12T16:40:00Z,8,true

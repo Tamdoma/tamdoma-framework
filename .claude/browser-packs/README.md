@@ -36,5 +36,5 @@ inside the manifest.
 
 ## Verification
 
-`bun run framework:verify` validates every `pack.yaml` under this folder
+The framework repository's full verify run validates every `pack.yaml` under this folder
 and resolves every `browser_packs:` blueprint reference.

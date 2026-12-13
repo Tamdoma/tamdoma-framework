@@ -27,4 +27,4 @@ mechanism. It offers one attach point after `fixture-setup` and one downstream
 `test-verify` phase, `fixture-final-check`, that the `fixture-extension-proof`
 extension contributes into. It ships no production content and is never selected
 for real project work; its sole job is to make the extension registry verifiable
-end to end under `bun run framework:verify`.
+end to end in the framework repository.

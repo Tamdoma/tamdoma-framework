@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "svelte-docs": {
-      "command": "npx",
-      "args": ["@sveltejs/mcp"]
-    }
-  }
-}

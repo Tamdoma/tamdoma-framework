@@ -1,8 +1,0 @@
-{
-  "components": {
-    "comp-section-form-required": {
-      "astroComponent": "../../components/CompSectionFormRequired.astro",
-      "status": "matched"
-    }
-  }
-}

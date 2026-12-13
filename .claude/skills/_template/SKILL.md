@@ -126,8 +126,7 @@ libraries:
 # IMPORTANT: One control plane only -- do NOT combine unit_execution with parallel_mode: internal.
 # See: /.claude/workflow/orchestrator/parallel.md#adding-batch-support-to-an-existing-skill
 #
-# Do not copy unit_execution patterns from this template. Copy a live example whose
-# patterns unit-execution-lanes.test.ts checks, matching your lane:
+# Copy unit_execution patterns from the live skill that matches your lane:
 #   - workspace-context lane:  arch-create-wireframe  (/.spec/workspaces/[workspace]/context/...)
 #   - [output_path] lane:      design-create-mockup   ([output_path]/manifest.yaml)
 #

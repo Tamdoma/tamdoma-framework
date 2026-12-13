@@ -1,3 +1,0 @@
-[
-  {"match": "/api/v2/libs/search", "status": 500, "bodyFile": "error.txt", "headers": {}}
-]

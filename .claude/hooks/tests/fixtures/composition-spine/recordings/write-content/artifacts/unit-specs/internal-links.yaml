@@ -1,4 +1,0 @@
-rules:
-  service_to_location: false
-  location_to_services: false
-links: []

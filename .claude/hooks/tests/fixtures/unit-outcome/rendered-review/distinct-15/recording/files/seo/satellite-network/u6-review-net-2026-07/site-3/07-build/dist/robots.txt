@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://site-3-2.spine.test/sitemap.xml

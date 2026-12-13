@@ -1,9 +1,0 @@
-PASS
-coverage_basis: scope=census; surface=every required unit-spec section on 6 manifest pages plus every person/credential/affiliation surface on the reviewed copy and the pre-review edits; renditions=written content deliverable markdown and business evidence records
-- [check-writing-pages.ts] No findings across the 6 manifest units (exit 0).
-- [find-repeated-passages.ts] No repeated passages found between pages (exit 0).
-- [unit-specs/*.yaml inputs.sections] All 26 required sections are present with real copy. `client-gallery` is in `sports-injury.yaml`'s `sections` map but not in `inputs.sections`, so it is not required.
-- [team/overview.md, business/info.md, services/sports-injury.md, customers/google-reviews-by-page.md, locations/summit/*] Every proper noun on the pages matches a business record: Dana Kessler, Maya Ortiz, Sam Whitfield, R.S., Summit High School, Maple Street, Summit train station and the 5 towns. Before the review, the homepage listed Sam Whitfield as "PT, DPT" for pelvic floor care. The review changed it to Maya Ortiz, which matches `team/overview.md`.
-- [service-pages/sports-injury.md, business/info.md:24] Outside this check's scope, so not counted as a finding: the approved text on the sports-injury page says self-pay is $135. The business record and the services and new-patients pages say $145. The review log already flags this for the owner to confirm.
-- [repairs] This phase is a repairs gate. `findings.json` was written with verdict `pass`, and `emit` wrote `repairs.json` with 0 units. Both are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/`.
-- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify-reviewed.md` (`result: DONE`, `coverage: complete`)

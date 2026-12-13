@@ -1,5 +1,0 @@
-forms:
-  - name: contact
-    fields:
-      - name: email
-        type: email

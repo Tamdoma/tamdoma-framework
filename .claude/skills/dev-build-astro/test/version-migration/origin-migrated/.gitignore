@@ -1,8 +1,0 @@
-node_modules/
-dist/
-test-results/
-playwright-report/
-.render-coverage-report.json
-.script-execution-report.json
-.env
-.astro/

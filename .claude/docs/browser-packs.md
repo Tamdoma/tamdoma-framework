@@ -80,7 +80,7 @@ which:
 
 ## Verification
 
-`bun run framework:verify` runs two pack-related checks:
+The framework repository's full verify run includes two pack-related checks:
 
 1. Every `pack.yaml` under `.claude/browser-packs/` validates against
    [`.claude/schemas/browser-pack.schema.yaml`](../schemas/browser-pack.schema.yaml).

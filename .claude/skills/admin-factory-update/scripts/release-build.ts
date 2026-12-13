@@ -1,14 +1,17 @@
 #!/usr/bin/env bun
 // The single definition of what a framework release drops and the whole body
 // of the publish step (plan D1, D2): read-tree <ref>, remove RELEASE_DROPS
-// from a temp index, rewrite package.json when the scoreboard is dropped,
-// write-tree, commit-tree with the previous release as the only parent (or
-// none for a first release) while the main SHA stays in the message, and
-// push the result to origin/release from the CLI. The `rebuild` CLI entry
-// rewrites an existing chain into that release-only shape with byte-identical
-// trees and writes the old-to-new SHA map into the working tree.
-// Node builtins and git only: the Actions job installs no packages.
+// plus the consumer exclusion globs from a temp index, rewrite the index
+// copies of package.json and bunfig.toml, write-tree, commit-tree with the
+// previous release as the only parent (or none for a first release) while
+// the main SHA stays in the message, and push the result to origin/release
+// from the CLI. The `rebuild` CLI entry rewrites an existing chain into
+// that release-only shape with byte-identical trees and writes the
+// old-to-new SHA map into the working tree.
+// Node builtins and git only: the Actions job installs no packages, and
+// consumer-exclusions.ts imports nothing.
 
+import { CONSUMER_EXCLUDED_DIRS, CONSUMER_EXCLUDED_GLOBS, CONSUMER_EXCLUDED_RELS } from "../../../workflow/scripts/lib/consumer-exclusions";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +19,77 @@ import path from "node:path";
 
 const NL: string = String.fromCharCode(10);
 
-export const RELEASE_DROPS: readonly string[] = ["issues", ".github/workflows/release-branch.yml", ".claude/scoreboard"];
+// Literal paths shared with the release fixtures. An explicit `drops`
+// option replaces both this list and the globs for legacy releases.
+export const RELEASE_DROPS: readonly string[] = [
+  ...CONSUMER_EXCLUDED_DIRS,
+  ...CONSUMER_EXCLUDED_RELS,
+  ".github/workflows/release-branch.yml",
+  ".claude/scoreboard",
+  ".claude/hooks/tests",
+  ".claude/test-growth",
+  ".claude/workflow/scripts/capture-chain-evidence.ts",
+  ".claude/workflow/scripts/record-fixture-weave.ts",
+  ".claude/workflow/scripts/record-homepage-chain.ts",
+  ".claude/workflow/scripts/record-satellite-write-stage.ts",
+  ".claude/workflow/scripts/record-topic-ownership.ts",
+  ".claude/workflow/scripts/test",
+  ".claude/workspaces/seo/satellite-network/test",
+  "fix-A-report.md",
+  ".claude/skills/_shared/libraries/ahrefs-client/test",
+  ".claude/skills/admin-emdash-fleet/test",
+  ".claude/skills/admin-factory-update/test",
+  ".claude/skills/admin-satellite-discard/test",
+  ".claude/skills/admin-satellite-network-decommission/test",
+  ".claude/skills/arch-create-analytics-config/test",
+  ".claude/skills/arch-create-wireframe/test",
+  ".claude/skills/arch-define-entity/test",
+  ".claude/skills/arch-differentiate-satellite-anatomy/test",
+  ".claude/skills/arch-discover-providers/test",
+  ".claude/skills/arch-plan-satellite-network/test",
+  ".claude/skills/cast-draft-changelog/test",
+  ".claude/skills/cast-satellite-status-report/test",
+  ".claude/skills/design-bootstrap-image-slots/test",
+  ".claude/skills/design-create-components/test",
+  ".claude/skills/design-create-compositions/test",
+  ".claude/skills/design-create-design-system/test",
+  ".claude/skills/design-create-mockup/test",
+  ".claude/skills/design-satellite-homepage/test",
+  ".claude/skills/dev-build-astro/test",
+  ".claude/skills/dev-build-emdash/test",
+  ".claude/skills/dev-cf-domain-purchase/test",
+  ".claude/skills/dev-cf-pages-deploy/test",
+  ".claude/skills/dev-cf-workers-deploy/test",
+  ".claude/skills/dev-cf-workers-setup/test",
+  ".claude/skills/dev-index-urls/scripts/test",
+  ".claude/skills/dev-lens-connector/test",
+  ".claude/skills/dev-render-satellite/test",
+  ".claude/skills/test-audit-backlink-portfolio/scripts/test",
+  ".claude/skills/test-audit-backlink-portfolio/test",
+  ".claude/skills/test-audit-design-impeccable/test",
+  ".claude/skills/test-audit-journey-strategy/scripts/test",
+  ".claude/skills/test-audit-live-site/test",
+  ".claude/skills/test-audit-satellite-network/test",
+  ".claude/skills/test-audit-technical-seo/test",
+  ".claude/skills/test-verify/test",
+  ".claude/skills/write-network-link-plan/test",
+  ".claude/skills/write-satellite-content/test",
+  ".claude/skills/write-satellite-publish-cadence/test",
+  "integrations/tests",
+];
+
+const FORBIDDEN_SCRIPTS: ReadonlySet<string> = new Set([
+  "hooks:verify",
+  "hooks:verify:core",
+  "hooks:selftest",
+  "hooks:parity",
+  "hooks:verify-libraries",
+  "hooks:verify-mojibake",
+  "framework:verify",
+  "framework:verify:cheap",
+  "framework:verify:core",
+  "framework:rerun",
+]);
 
 const BOT_NAME: string = "github-actions[bot]";
 const BOT_EMAIL: string = "41898282+github-actions[bot]@users.noreply.github.com";
@@ -28,7 +101,7 @@ export type BuildReleaseOpts = { repoDir: string; ref: string; previousRef: stri
 
 const git = (repoDir: string, args: readonly string[], env: NodeJS.ProcessEnv, input?: string): string => {
   try {
-    return execFileSync("git", ["-C", repoDir].concat(args), { encoding: "utf8", env, input, stdio: ["pipe", "pipe", "pipe"] }).trim();
+    return execFileSync("git", ["-C", repoDir].concat(args), { encoding: "utf8", env, input, maxBuffer: 64 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] }).trim();
   } catch (error) {
     const stderr: string = String((error as { stderr?: string | Buffer | null }).stderr ?? "").trim();
     throw new Error("git " + args.join(" ") + " failed: " + stderr);
@@ -49,48 +122,161 @@ const refOrNull = (repoDir: string, ref: string, env: NodeJS.ProcessEnv): string
   }
 };
 
-// A dropped .claude/scoreboard takes its verification references with it:
-// the test:stop-census script key and its token in framework:verify:cheap are
-// removed from the index copy of package.json before write-tree. The rewrite
-// works on the index (the working tree is not the release tree); an absent
-// key or token is a no-op.
-const dropScoreboardRefs = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string): void => {
-  const entry: string = git(repoDir, ["ls-files", "-s", "--", "package.json"], env);
+const globToRegExp = (glob: string): RegExp => {
+  let out = "^";
+  let i: number = 0;
+  while (i < glob.length) {
+    const ch: string = glob[i] as string;
+    if (ch === "*" && glob[i + 1] === "*" && glob[i + 2] === "/") {
+      out += "(?:.*/)?";
+      i += 3;
+    } else if (ch === "*" && glob[i + 1] === "*") {
+      out += ".*";
+      i += 2;
+    } else if (ch === "*") {
+      out += "[^/]*";
+      i += 1;
+    } else if (ch === "?") {
+      out += "[^/]";
+      i += 1;
+    } else {
+      out += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+      i += 1;
+    }
+  }
+  return new RegExp(out + "$");
+};
+
+const isDroppedPath = (p: string, literals: readonly string[], globs: readonly RegExp[]): boolean =>
+  literals.some((d: string): boolean => p === d || p.startsWith(d + "/")) || globs.some((g: RegExp): boolean => g.test(p));
+
+type IndexBlob = { mode: string; text: string };
+
+const readIndexBlob = (repoDir: string, env: NodeJS.ProcessEnv, rel: string): IndexBlob | null => {
+  const entry: string = git(repoDir, ["ls-files", "-s", "--", rel], env);
   if (entry.length === 0) {
-    return;
+    return null;
   }
   const parts: string[] = entry.split(" ");
-  const mode: string = parts[0] as string;
-  const blobSha: string = parts[1] as string;
-  const pkg: Record<string, unknown> = JSON.parse(git(repoDir, ["cat-file", "blob", blobSha], env)) as Record<string, unknown>;
+  return { mode: parts[0] as string, text: git(repoDir, ["cat-file", "blob", parts[1] as string], env) };
+};
+
+const writeIndexBlob = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string, rel: string, mode: string, text: string): void => {
+  const rewritten: string = path.join(indexDir, rel);
+  writeFileSync(rewritten, text, "utf8");
+  const newSha: string = git(repoDir, ["hash-object", "-w", rewritten], env);
+  git(repoDir, ["update-index", "--cacheinfo", mode + "," + newSha + "," + rel], env);
+};
+
+const INTERPRETER_PATH_RE: RegExp = /(?:\bbun|\bnode|\bpython3)\s+(?:--?[A-Za-z-]+(?:=\S+)?\s+)*(\.?\.?\/[^\s'"`;&|()]+|[A-Za-z0-9_.-]+\/[^\s'"`;&|()]+)/g;
+
+const givesDroppedInterpreterPath = (value: string, literals: readonly string[], globs: readonly RegExp[]): boolean => {
+  for (const m of value.matchAll(INTERPRETER_PATH_RE)) {
+    const tok: string = (m[1] as string).replace(/^\.\//, "").replace(/[.,:]+$/, "");
+    if (tok.length > 0 && isDroppedPath(tok, literals, globs)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+// The release package.json loses the framework's own check scripts: the
+// forbidden keys, every test:/check:/replay: key, keys running `bun test`,
+// and keys giving an interpreter a dropped file; then,
+// to a fixpoint, keys whose value tokens name a dropped key. Works on the
+// temp index; an absent scripts map is a no-op.
+const rewriteReleasePackage = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string, literals: readonly string[], globs: readonly RegExp[]): void => {
+  const blob: IndexBlob | null = readIndexBlob(repoDir, env, "package.json");
+  if (blob === null) {
+    return;
+  }
+  const pkg: Record<string, unknown> = JSON.parse(blob.text) as Record<string, unknown>;
   const scripts: unknown = pkg["scripts"];
   if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts)) {
     return;
   }
   const map: Record<string, unknown> = scripts as Record<string, unknown>;
-  let changed: boolean = false;
-  if (Object.prototype.hasOwnProperty.call(map, "test:stop-census")) {
-    delete map["test:stop-census"];
-    changed = true;
+  const dropped: Set<string> = new Set<string>();
+  for (const key of Object.keys(map)) {
+    const value: unknown = map[key];
+    if (typeof value !== "string") {
+      continue;
+    }
+    if (
+      FORBIDDEN_SCRIPTS.has(key)
+      || key.startsWith("test:")
+      || key.startsWith("check:")
+      || key.startsWith("replay:")
+      || /\bbun\s+test\b/.test(value)
+      || givesDroppedInterpreterPath(value, literals, globs)
+    ) {
+      dropped.add(key);
+    }
   }
-  const cheap: unknown = map["framework:verify:cheap"];
-  if (typeof cheap === "string" && cheap.split(" ").includes("test:stop-census")) {
-    map["framework:verify:cheap"] = cheap.split(" ").filter((token: string): boolean => token !== "test:stop-census").join(" ");
-    changed = true;
+  let expanded: boolean = true;
+  while (expanded) {
+    expanded = false;
+    for (const key of Object.keys(map)) {
+      if (dropped.has(key)) {
+        continue;
+      }
+      const value: unknown = map[key];
+      if (typeof value !== "string") {
+        continue;
+      }
+      const tokens: string[] = value.split(/[\s&;|'"`]+/).filter((t: string): boolean => t.length > 0);
+      if (tokens.some((t: string): boolean => dropped.has(t))) {
+        dropped.add(key);
+        expanded = true;
+      }
+    }
+  }
+  if (dropped.size === 0) {
+    return;
+  }
+  for (const key of dropped) {
+    delete map[key];
+  }
+  writeIndexBlob(repoDir, env, indexDir, "package.json", blob.mode, JSON.stringify(pkg, null, 2) + NL);
+};
+
+// The release bunfig.toml loses only the [test] preload line (it puts the
+// framework's test stubs on PATH for every `bun test`); [install] stays.
+const rewriteReleaseBunfig = (repoDir: string, env: NodeJS.ProcessEnv, indexDir: string): void => {
+  const blob: IndexBlob | null = readIndexBlob(repoDir, env, "bunfig.toml");
+  if (blob === null) {
+    return;
+  }
+  let inTest: boolean = false;
+  const kept: string[] = [];
+  let changed: boolean = false;
+  for (const line of blob.text.split(NL)) {
+    const trimmed: string = line.trim();
+    if (trimmed.startsWith("[")) {
+      inTest = trimmed === "[test]";
+    }
+    if (inTest && /^preload\s*=/.test(trimmed)) {
+      changed = true;
+      continue;
+    }
+    kept.push(line);
   }
   if (!changed) {
     return;
   }
-  const rewritten: string = path.join(indexDir, "package.json");
-  writeFileSync(rewritten, JSON.stringify(pkg, null, 2) + NL, "utf8");
-  const newSha: string = git(repoDir, ["hash-object", "-w", rewritten], env);
-  git(repoDir, ["update-index", "--cacheinfo", mode + "," + newSha + ",package.json"], env);
+  writeIndexBlob(repoDir, env, indexDir, "bunfig.toml", blob.mode, kept.join(NL));
 };
 
 // Returns the existing release commit untouched when the stripped tree already
 // matches it, so a push of main with no drop-list change moves nothing.
 export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
+  const useDefaults: boolean = opts.drops === undefined;
   const drops: readonly string[] = opts.drops ?? RELEASE_DROPS;
+  const globRegexps: readonly RegExp[] = useDefaults ? CONSUMER_EXCLUDED_GLOBS.map((g: string): RegExp => globToRegExp(g)) : [];
+  const pathspecs: readonly string[] = useDefaults
+    ? [...drops, ...CONSUMER_EXCLUDED_GLOBS.map((g: string): string => ":(glob)" + g)]
+    : drops;
+  const rewrite: boolean = useDefaults || drops.includes(".claude/scoreboard");
   const prev: string | null = opts.previousRef === null ? null : refOrNull(opts.repoDir, opts.previousRef, process.env);
   const refSha: string = git(opts.repoDir, ["rev-parse", "--verify", opts.ref], process.env);
   const indexDir: string = mkdtempSync(path.join(tmpdir(), "release-build-"));
@@ -104,11 +290,12 @@ export const buildReleaseCommit = (opts: BuildReleaseOpts): string => {
   };
   try {
     git(opts.repoDir, ["read-tree", opts.ref + "^{tree}"], env);
-    if (drops.length > 0) {
-      git(opts.repoDir, ["rm", "-rq", "--cached", "--ignore-unmatch", "--"].concat(drops), env);
+    if (pathspecs.length > 0) {
+      git(opts.repoDir, ["rm", "-rq", "--cached", "--ignore-unmatch", "--"].concat(pathspecs), env);
     }
-    if (drops.includes(".claude/scoreboard")) {
-      dropScoreboardRefs(opts.repoDir, env, indexDir);
+    if (rewrite) {
+      rewriteReleasePackage(opts.repoDir, env, indexDir, drops, globRegexps);
+      rewriteReleaseBunfig(opts.repoDir, env, indexDir);
     }
     const tree: string = git(opts.repoDir, ["write-tree"], env);
     if (prev !== null && git(opts.repoDir, ["rev-parse", prev + "^{tree}"], process.env) === tree) {

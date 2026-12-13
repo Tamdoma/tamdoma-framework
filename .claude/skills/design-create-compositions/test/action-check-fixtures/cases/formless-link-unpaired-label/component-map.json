@@ -1,8 +1,0 @@
-{
-  "components": {
-    "comp-section-form-cta": {
-      "astroComponent": "../../components/CompSectionFormCta.astro",
-      "status": "matched"
-    }
-  }
-}

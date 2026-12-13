@@ -113,14 +113,14 @@ quietly become a second standard.
 
 #### Chain evidence capture font gate
 
-- surface: `.claude/workflow/scripts/capture-chain-evidence.ts`, only its capture-time font evidence reads in the browser launched and navigated by blepsis.
-- reason: the connector has no operation for Chrome's `CSS.getPlatformFontsForNode` glyph-use evidence. Font loading readiness and computed fallback stacks do not identify which face drew visible text, which the capture's font-refusal contract requires.
-- return path: move these reads through the connector when blepsis exposes rendered-font evidence. Browser launch and navigation remain through blepsis.
-- review date: next blepsis connector release or 2027-10-28, whichever is first.
+- **Surface.** The framework's chain evidence capture reads rendered font data in a browser that blepsis launches and navigates.
+- **Reason.** Chrome's `CSS.getPlatformFontsForNode` identifies which font drew visible glyphs. The connector exposes neither that evidence nor an equivalent check. Font readiness and computed fallback lists cannot establish which face drew the text.
+- **Return path.** Move these reads to the connector when blepsis exposes rendered font evidence.
+- **Review date.** Review at the next blepsis connector release or on 2027-10-28, whichever comes first.
 
 ## Verifier Overview
 
-`bun run framework:verify` enforces the default path statically:
+The framework repository's full verify run enforces the default path statically:
 
 - `default-browser-policy` scans skills, hooks, workflow files, skill scripts,
   workspace blueprints and scripts, `.claude/scripts/`, browser-pack `pack.yaml`
@@ -156,7 +156,6 @@ Blocked Skill and Agent invocations emit `browser-path-policy` with
 
 The verifier intentionally skips:
 
-- `.claude/hooks/tests/fixtures/**`
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md`
 - `.claude/skills/_shared/subroutines/invoke/browser-pack.md`
 - `.claude/skills/dev-build-astro/libraries/testing-setup.md`

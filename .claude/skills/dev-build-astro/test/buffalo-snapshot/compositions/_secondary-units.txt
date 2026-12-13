@@ -1,3 +1,0 @@
-# SECONDARY writer unit ids from IA (/privacy, /terms)
-privacy
-terms

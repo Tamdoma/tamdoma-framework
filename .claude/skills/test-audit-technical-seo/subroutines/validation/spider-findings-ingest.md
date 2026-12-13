@@ -89,7 +89,7 @@ The registry is grouped by artifact class so the matching and extraction order s
 
 Join on `Address` against `Internal:All` when possible.
 
-Every handler declares the literal Screaming Frog selector(s) it consumes in the `Export Selector` column as `` `selector`@`tier` `` — the drift check in `integrations/tests/seo-spider-shared.test.ts` and the completeness preflight read these declarations. `—` means the row consumes no crawl selector (run artifacts and mapper rows keep their own conditional rules).
+Every handler declares the literal Screaming Frog selector(s) it consumes in the `Export Selector` column as `` `selector`@`tier` `` — the drift check and the completeness preflight read these declarations. `—` means the row consumes no crawl selector (run artifacts and mapper rows keep their own conditional rules).
 
 | Handler | Pattern Family | Export Selector | Required Columns | Optional Columns | Output Categories |
 |---------|----------------|-----------------|------------------|------------------|------------------|------------------|

@@ -1,8 +1,0 @@
-{
-  "name": "action-missing",
-  "ia": null,
-  "flags": {},
-  "expectFindings": ["page1 cta action-missing cta-action design-create-compositions"],
-  "expectUnverified": [],
-  "expectExit": 1
-}

@@ -1,6 +1,0 @@
-units:
-  - path: writer/homepage.md
-    unit_type: page
-    page_type: custom
-    unit_id: home
-    route: /

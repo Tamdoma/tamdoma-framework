@@ -1,6 +1,0 @@
-unit_id: services
-unit_type: page
-route: /services/drain-clearing
-title: services page
-inputs:
-  path: src/pages/services/[service].astro

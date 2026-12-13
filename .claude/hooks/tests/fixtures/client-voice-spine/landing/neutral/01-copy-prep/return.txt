@@ -1,2 +1,0 @@
-DONE
-Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-neutral-prep.md
