@@ -152,6 +152,9 @@ const builderCheck = (): void => {
     writeFile(repo, KEEP_WORKFLOW_REL, "name: ci checks" + NL);
     mkdirSync(path.dirname(path.join(repo, BUILDER_REL)), { recursive: true });
     copyFileSync(builderAbs, path.join(repo, BUILDER_REL));
+    const exclusionsRel = ".claude/workflow/scripts/lib/consumer-exclusions.ts";
+    mkdirSync(path.dirname(path.join(repo, exclusionsRel)), { recursive: true });
+    copyFileSync(path.join(WORKTREE_ROOT, exclusionsRel), path.join(repo, exclusionsRel));
     git(repo, ["add", "-A"]);
     git(repo, ["commit", "-qm", "framework main"]);
     const mainSha = git(repo, ["rev-parse", "HEAD"]);
