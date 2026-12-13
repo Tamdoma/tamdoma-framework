@@ -2,7 +2,7 @@
 name: research/research-build
 parent_skill: dev-create-public-relations-campaign
 version: "1.0.0"
-description: Read the user-approved selection in selected-angle.md before any browser submission, then drive ChatGPT once per approved research question through connectors/browser-automation and save the completed replies as research-bundle.md evidence.
+description: Read the approved selection, submit its research request once through connectors/browser-automation and save the completed ChatGPT reply as research-bundle.md.
 inputs:
   required:
     - key: business_data_path
@@ -26,7 +26,7 @@ inputs:
 
 ## Purpose
 
-Run `pr-research-build` (also the `default` route): build source-backed research evidence for the one angle the user approved. ChatGPT authors the research inside the ChatGPT UI; this procedure submits the approved-angle questions, extracts completed replies, and saves them as `research-bundle.md`. This procedure drafts no copy.
+Run `pr-research-build` (also the `default` route) to collect ChatGPT's research for the one angle the user approved.
 
 ## Approval gate, before any submission
 
@@ -36,11 +36,11 @@ Run `pr-research-build` (also the `default` route): build source-backed research
 
 ## Procedure
 
-1. Derive the runtime root from the directory of `selected_angle_path`. Start `research-bundle.md` from `templates/runtime-pack/research-bundle.md` under `.claude/workspaces/seo/data-led-pr-campaign/`.
+1. Read `filled-prompt.md` beside `selected_angle_path` and load the master from `prompt_snapshot.source_path`. Stop if the client, run, digest or byte size differs. Apply the filled variables to the master's research instructions in memory. Include the selected claim, its evidence requirements and the matching option's source plan. Ask ChatGPT to test that claim, report unresolved gaps and return only the research sections from `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-bundle.md`, with a source table as in `examples/research-bundle.example.md`.
 2. Through `connectors/browser-automation` (`blepsis`): open your own tab, navigate to ChatGPT, and confirm the intended conversation, composer, and model state with `snapshot` or `eval`.
-3. For each research question the filled prompt assigns to the approved angle: insert the question with `blepsis type`, then submit once with `click` on the send control or `press_key` Enter. The draft scripts report `prompt_sent` after `blepsis type` only; that proves insertion, never submission.
-4. Wait for each generation to end with `wait_for_selector`, `snapshot`, `html`, or `eval` polling only. Never click Stop-generating, press Escape, navigate/reload/close, submit a canceling message, or run `blepsis stop` on the tab until generation completes.
-5. Extract only the completed reply to each turn and append it to the evidence ledger in `research-bundle.md`: claims, sources, methods, limitations, and calculation notes, with no universal calculation schema imposed. A revision request or blocked output is recorded as a gap, never saved as evidence.
+3. Focus the composer, insert the assembled request with `blepsis type`, then submit once with `click` on Send or `press_key` Enter.
+4. Wait for generation to end under the shared no-interrupt rule.
+5. Extract only the completed reply to this turn. Stop on a revision request or blocked output and report the gap. Save ChatGPT's evidence ledger, method, findings and limitations under the template's runtime header in `research-bundle.md`.
 6. Close your own tab with `close_tab`.
 
 ## Output
