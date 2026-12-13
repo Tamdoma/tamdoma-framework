@@ -6,12 +6,8 @@
 // The witnessed reader is the factory-update fixture harness
 // (fixture-harness.ts): loading it resolves RUNNER_PATH,
 // GENESIS_RUNNER_PATH and WORKTREE_ROOT at module scope and throws unless
-// the two runner files exist beside the copy. Its import chain is
-// fixture-harness.ts -> release-publisher.ts -> scripts/release-build.ts
-// -> workflow/scripts/lib/consumer-exclusions.ts,
-// plus scripts/root-files.ts (harness import), test/run-with-genesis.ts and
-// scripts/run-factory-update.ts (module-scope existence checks). Every
-// other reader the old spaced copy reached carries its special-path sites
+// the two runner files exist beside the copy. CHAIN lists the required files.
+// Every other reader the old spaced copy reached carries its special-path sites
 // as `new URL(..., import.meta.url).pathname` candidates, a defect class
 // already caught by the kept file-url-lint check (biome plugin + scope
 // scan); implementation/report.md lists each with its planted evidence.
