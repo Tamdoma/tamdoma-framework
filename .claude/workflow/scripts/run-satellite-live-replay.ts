@@ -46,6 +46,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import {
+  assistantUsage,
   launchSkillSession,
   launchSkillSessionAsync,
   type GateRecord,
@@ -74,7 +75,6 @@ import { commandResultAsync } from '../../skills/test-audit-satellite-network/sc
 import { parseBlueprintPhases } from '../../hooks/infrastructure/phase-actor';
 import {
   TrialSetupStop,
-  assistantUsage,
   checkLogin,
   checkTrialReceipt,
   forkCostCoverage,

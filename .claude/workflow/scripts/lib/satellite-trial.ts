@@ -21,7 +21,6 @@ const KILL_WAIT_MS = 10_000;
 const LOGIN_TIMEOUT_MS = 120_000;
 
 type Json = Record<string, unknown>;
-type TokenUsage = Record<string, { inputTokens: number; outputTokens: number }>;
 
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -233,24 +232,6 @@ export async function launchOrchestrator(o: { consumerRoot: string; evidenceDir:
     }
     await Promise.race([exitedPromise, Bun.sleep(o.pollMs)]);
   }
-}
-
-// Per-model token sums of assistant messages, one count per message id
-// (stream-json and transcripts repeat a message once per content block).
-export function assistantUsage(lines: Json[]): TokenUsage {
-  const byId = new Map<string, { model: string; input: number; output: number }>();
-  lines.forEach((line: Json, i: number) => {
-    const message = line.message;
-    if (line.type !== 'assistant' || !isRecord(message) || !isRecord(message.usage) || typeof message.model !== 'string') return;
-    const id = typeof message.id === 'string' ? message.id : 'line-' + i;
-    const input = typeof message.usage.input_tokens === 'number' ? message.usage.input_tokens : 0;
-    const output = typeof message.usage.output_tokens === 'number' ? message.usage.output_tokens : 0;
-    byId.set(id, { model: message.model, input, output });
-  });
-  return [...byId.values()].reduce((acc: TokenUsage, m) => {
-    const prev = acc[m.model] ?? { inputTokens: 0, outputTokens: 0 };
-    return { ...acc, [m.model]: { inputTokens: prev.inputTokens + m.input, outputTokens: prev.outputTokens + m.output } };
-  }, {});
 }
 
 // The parent's result covers its fork children when, for every child model,
