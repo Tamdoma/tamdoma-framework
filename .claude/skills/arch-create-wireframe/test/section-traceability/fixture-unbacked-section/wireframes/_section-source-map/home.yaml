@@ -9,6 +9,11 @@ sections:
     source_name: hero
     topics: []
     resolution_brief: Open the hero section with what this visitor checks first.
+  - id: services-grid
+    source_tier: default
+    source_name: services-grid
+    topics: []
+    resolution_brief: List every service with its link.
   - id: service-intro
     source_tier: consensus
     source_name: buffalo-new-york-united-states--pest-control#treatment cost

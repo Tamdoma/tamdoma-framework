@@ -8,6 +8,7 @@ status: final
 ## Sections
 
 1. hero
-2. service-intro
-3. faq
-4. cta-banner
+2. services-grid
+3. service-intro
+4. faq
+5. cta-banner

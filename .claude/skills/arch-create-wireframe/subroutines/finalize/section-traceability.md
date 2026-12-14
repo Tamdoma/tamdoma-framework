@@ -50,6 +50,7 @@ Failing codes:
 | `ROUTE_STEM_AMBIGUOUS` | A route is in two or more stems. |
 | `CARD_TOPIC_UNMAPPED` | A card topic of a read used by a stem's pages is in no section's `topics` and has no `consensus` or `rare` waiver. Lock keys are outside this rule. |
 | `AREA_SECTION_MISSING` | A stem holding a `city_service` page or a page with an area has no `local-area` section. |
+| `SERVICES_SECTION_MISSING` | A local-route stem holding a `gbp_landing_page` or `home` page has no `services-grid` section. |
 | `BRIEF_MISSING` | A page with a read or route facts has no page brief. |
 | `TRUST_FACT_GAP` | A `client_fact` source cites a missing `facts/trust.yaml` key. |
 | `SOURCE_MAP_MISSING` | A stem list has no sidecar. |

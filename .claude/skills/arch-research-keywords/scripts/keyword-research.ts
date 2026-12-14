@@ -153,7 +153,7 @@ export const isRoute = (value: string): value is Route => (ROUTES as readonly st
 const route: Shape<Route> = (value, where, bad) => (typeof value === 'string' && isRoute(value) ? value : bad(where, `must be one of ${ROUTES.join('|')}`));
 
 const AREA_SHAPE = object({ name: text, ads_location_code: num, location_honored: bool });
-const OFFERING_SHAPE = object({ service: text, name: text, record_phrase: text, seeds: list(text) });
+const OFFERING_SHAPE = object({ service: text, name: text, record_phrase: text, seeds: list(text), category: optional(text) });
 const SERVICE_TERM_SHAPE = object({ service: text, term: text });
 const PLAN_OFFICE_SHAPE = object({ office: text, read_place: text, ads_location_code: num, uule: optional(text), city_phrases: list(SERVICE_TERM_SHAPE) });
 const GEO_SHAPE = object({ office: text, area: text });
@@ -241,7 +241,24 @@ function heading(file: RecordFile): BulletLine {
 
 // ---------- offerings (D4, IN7) ----------
 
-type Named = { service: string; name: string; folder: string; source: string };
+type Named = { service: string; name: string; folder: string; source: string; category?: string };
+
+// A list-file bullet's category is the `## ` heading above it: a leading `N.` and a trailing parenthesized part go.
+// `## Facts` heads the fact bullets of a record, never a category.
+const categoryOf = (heading: string): string | undefined => {
+  const stripped = heading.replace(/^\d+\.\s*/, '').replace(/\s*\([^()]*\)\s*$/, '').trim();
+  return stripped === '' || stripped.toLowerCase() === 'facts' ? undefined : stripped;
+};
+const bulletCategories = (content: string): Map<number, string | undefined> => {
+  const categories = new Map<number, string | undefined>();
+  let current: string | undefined;
+  content.split('\n').forEach((line: string, index: number): void => {
+    if (/^##\s/.test(line)) current = categoryOf(line.slice(2).trim());
+    else if (/^#\s/.test(line)) current = undefined;
+    else if (line.startsWith('- ')) categories.set(index + 1, current);
+  });
+  return categories;
+};
 
 function namedOfferings(business: string, route: Route, settings: Settings): Named[] {
   const { folders, fact_keys: factKeys } = settings.offering_sources.value[route];
@@ -262,12 +279,15 @@ function namedOfferings(business: string, route: Route, settings: Settings): Nam
         return { service: path.posix.basename(file.rel, '.md'), name: title.text, folder, source: `${file.rel}:${title.line}` };
       })
   );
-  const fromBullets = (folder: string, rel: string, entries: readonly BulletLine[]): Named[] =>
-    entries.map((entry: BulletLine): Named => ({ service: slugify(entry.text), name: entry.text, folder, source: `${rel}:${entry.line}` }));
+  const fromBullets = (folder: string, rel: string, entries: readonly BulletLine[], categories?: ReadonlyMap<number, string | undefined>): Named[] =>
+    entries.map((entry: BulletLine): Named => {
+      const category: string | undefined = categories?.get(entry.line);
+      return { service: slugify(entry.text), name: entry.text, folder, source: `${rel}:${entry.line}`, ...(category === undefined ? {} : { category }) };
+    });
   const listed = folders.flatMap((folder: string) =>
     filesOf(folder).flatMap((file: RecordFile): Named[] => {
       const base = path.posix.basename(file.rel);
-      if (listFiles.includes(base)) return fromBullets(folder, file.rel, bulletLines(file.text));
+      if (listFiles.includes(base)) return fromBullets(folder, file.rel, bulletLines(file.text), bulletCategories(file.text));
       return fromBullets(
         folder,
         file.rel,
@@ -321,7 +341,7 @@ function offeringsChecked(
       const recordPhrase = entry.name.toLowerCase();
       const record: SeedCheck = { text: recordPhrase, sources: [entry.source], parts: [recordPhrase] };
       const seeds = dedupe([record, ...aliases, ...matched]);
-      return { offering: { service: entry.service, name: entry.name, record_phrase: recordPhrase, seeds: seeds.map((seed: SeedCheck) => seed.text) }, record, namePart, seeds };
+      return { offering: { service: entry.service, name: entry.name, record_phrase: recordPhrase, seeds: seeds.map((seed: SeedCheck) => seed.text), ...(entry.category === undefined ? {} : { category: entry.category }) }, record, namePart, seeds };
     }
     if (solutions.length === 0) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `solutions/: industry "${entry.name}" needs a solution record for its phrase`);
     const solutionSeeds = solutions.map((solution: Named): SeedCheck => {
@@ -331,7 +351,7 @@ function offeringsChecked(
     });
     const seeds = dedupe([...solutionSeeds, ...aliases, ...matched]);
     return {
-      offering: { service: entry.service, name: entry.name, record_phrase: seeds[0]!.text, seeds: seeds.map((seed: SeedCheck) => seed.text) },
+      offering: { service: entry.service, name: entry.name, record_phrase: seeds[0]!.text, seeds: seeds.map((seed: SeedCheck) => seed.text), ...(entry.category === undefined ? {} : { category: entry.category }) },
       record: seeds[0]!,
       namePart,
       seeds

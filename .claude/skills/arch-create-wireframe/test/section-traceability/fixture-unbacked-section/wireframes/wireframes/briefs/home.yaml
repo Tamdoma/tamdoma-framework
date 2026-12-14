@@ -11,6 +11,13 @@ required_sections:
     required_topics: []
     resolution_brief: Open the hero section with what this visitor checks first.
     word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: default
+      ref: services-grid
+    required_topics: []
+    resolution_brief: List every service with its link.
+    word_ceiling: null
   - section_id: service-intro
     source:
       kind: consensus

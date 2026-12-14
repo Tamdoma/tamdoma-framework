@@ -48,6 +48,7 @@ export type GateCode =
   | 'ROUTE_STEM_AMBIGUOUS'
   | 'CARD_TOPIC_UNMAPPED'
   | 'AREA_SECTION_MISSING'
+  | 'SERVICES_SECTION_MISSING'
   | 'BRIEF_MISSING'
   | 'TRUST_FACT_GAP'
   | 'SOURCE_MAP_MISSING'
@@ -180,6 +181,8 @@ export function runGate(w: string, evidence: string, business: string, defaultsF
         add('UNBACKED_SECTION', stem, 'sections', `${id} has no sidecar section and no operator required_sections entry`);
     if (stemPages.some((page: RouteFactsPage) => page.page_role === 'city_service' || page.area !== undefined) && !entry.list.includes('local-area'))
       add('AREA_SECTION_MISSING', stem, 'sections', 'a stem holding a city_service page or a page with an area needs local-area');
+    if (route === 'local' && stemPages.some((page: RouteFactsPage) => page.page_role === 'gbp_landing_page' || page.page_role === 'home') && !entry.list.includes('services-grid'))
+      add('SERVICES_SECTION_MISSING', stem, 'sections', 'a local stem holding a gbp_landing_page or home page needs services-grid');
     for (const read of unique(stemPages.flatMap((page: RouteFactsPage) => readOf(page) ?? []))) {
       const card = cards.get(read);
       if (card === undefined) throw new WireframeScriptError('CARD_MISSING', `${evidence}: no unit card for read ${read} used by stem ${stem}; rerun wireframing`);
