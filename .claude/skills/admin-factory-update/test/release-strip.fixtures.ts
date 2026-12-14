@@ -108,6 +108,31 @@ const releaseStrip = (): void => {
   }
 };
 
+// --- Criterion 4 step: the default build drops reserved dev entries ---
+// A file under integrations/tests and one under .claude/scoreboard are
+// absent from the default release while an ordinary framework file stays.
+// This guards the reserved entries surviving the move from RELEASE_DROPS
+// literals into the shared reserved list.
+
+const reservedEntryDropped = (): void => {
+  const pair = setupPair({
+    frameworkBase: {
+      "integrations/tests/probe.md": "reserved integrations test probe\n",
+      ".claude/scoreboard/probe.md": "reserved scoreboard probe\n",
+    },
+  });
+  try {
+    const releaseSha = pair.releaseSha;
+    assert(releaseSha !== null, "pair built no release");
+    const paths = treePaths(pair.frameworkDir, releaseSha as string);
+    assert(!paths.some((p) => p.startsWith("integrations/tests/")), "default release still ships integrations/tests/");
+    assert(!paths.some((p) => p.startsWith(".claude/scoreboard/")), "default release still ships .claude/scoreboard/");
+    assert(paths.includes(".claude/keep.md"), "default release dropped ordinary framework file .claude/keep.md");
+  } finally {
+    cleanupPair(pair);
+  }
+};
+
 // --- Criterion 2: the workflow's publish step names the shared builder ---
 
 const workflowShape = (): void => {
@@ -289,6 +314,7 @@ const handDeletedCopy = (): void => {
 };
 
 section("release-strip", releaseStrip);
+section("reserved-entry-dropped", reservedEntryDropped);
 section("workflow-shape", workflowShape);
 section("builder-check", builderCheck);
 section("installed-copy-removed", installedCopyRemoved);
