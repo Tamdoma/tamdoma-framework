@@ -1,3 +1,4 @@
+import { writeBatchParent } from '../../../workflow/scripts/lib/batch-parent';
 import { expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -57,7 +58,7 @@ for (const mixed of [false, true]) {
       const envelope: { repairs: Finding[]; operator_dispositions: Finding[] } = JSON.parse(readFileSync(join(root, 'run/repairs.json'), 'utf8')) as { repairs: Finding[]; operator_dispositions: Finding[] };
       expect(envelope.repairs).toEqual(mixed ? [batch] : []);
       expect(envelope.operator_dispositions).toEqual([operator]);
-      const repair = spawnSync('bun', [join(repo, '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair', 'run/repairs.json', 'handoffs', 'disposition', '1', 'objective.txt', '.spec/testing/logs/repair', 'development-render-verify', 'dev-assemble-batch', 'gate.json'], { cwd: root, env, encoding: 'utf8' });
+      const repair = spawnSync('bun', [join(repo, '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair', 'run/repairs.json', 'handoffs', 'disposition', '1', 'objective.txt', '.spec/testing/logs/repair', writeBatchParent(root, recorded.blueprint, 'development-render-verify'), 'dev-assemble-batch', 'gate.json'], { cwd: root, env, encoding: 'utf8' });
       expect(repair.status, repair.stderr).toBe(0);
       expect(repair.stdout).toContain('OPERATOR_DISPOSITION:site-review:missing-heading:status-page');
       const handoffs: string[] = readdirSync(join(root, 'handoffs')).filter((file: string): boolean => file.endsWith('.json'));

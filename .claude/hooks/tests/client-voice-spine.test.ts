@@ -39,6 +39,7 @@
  * fixture README.
  */
 
+import { writeBatchParent } from '../../workflow/scripts/lib/batch-parent';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -1220,7 +1221,7 @@ describe('stage 3: prep', () => {
         '1',
         '/.temp/website-inputs/writer-objective.md',
         '/' + WEB_WS_REL + '/logs/writing/write-batch',
-        'content-writing',
+        writeBatchParent(root(), 'local-business-website', 'content-writing'),
         'write-batch',
       ]);
     });
@@ -1383,7 +1384,7 @@ describe('stage 3: prep', () => {
         '2',
         '/.temp/website-inputs/rewrite/objective.md',
         '/' + WEB_WS_REL + '/logs/writing/write-batch',
-        'content-writing',
+        writeBatchParent(root, 'local-business-website', 'content-writing'),
         'write-batch',
         '--units',
         unit().unit_id,
@@ -2317,7 +2318,7 @@ function ecomConsumer(caseName: string): { root: string; cleanup: () => void; cr
     '1',
     '/.temp/ecommerce-inputs/writer-objective.md',
     '/' + ECOM_WS_REL + '/logs/writing/write-batch',
-    'content-writing',
+    writeBatchParent(root, 'ecommerce-website', 'content-writing'),
     'write-batch',
   ]);
   const handoff = (): EcomHandoff & ParsedHandoff => readJson<EcomHandoff & ParsedHandoff>(path.join(root, ECOM_WS_REL, ECOM_HANDOFF_DIR, ECOM_BATCH_HANDOFF));

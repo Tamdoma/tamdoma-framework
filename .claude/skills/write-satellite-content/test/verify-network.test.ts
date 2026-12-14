@@ -1,3 +1,4 @@
+import { writeBatchParent } from '../../../workflow/scripts/lib/batch-parent';
 import { afterEach, describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -1657,7 +1658,7 @@ describe('verify-network', () => {
     const handoffDir = path.join(repo.control, 'repair-handoffs');
     const repairRun = await runScript(repo, BATCH_LANE, [
       'repair', repairsPath(repo), handoffDir, 'content-' + NETWORK_ID, '1',
-      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+      objective, '.spec/writing/logs/write-satellite-batch', writeBatchParent(repo.root, 'satellite-network-v2', 'content-writing'), 'write-satellite-batch', handoff
     ]);
     expect(repairRun.code, 'batch-lane repair: ' + repairRun.stderr + repairRun.stdout).toBe(0);
     const handoffs = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json')).sort();
@@ -8967,7 +8968,7 @@ describe('script-outcome-sidecar', () => {
     const handoffDir = path.join(repo.control, 'repair-handoffs');
     const repairRun = await runScript(repo, BATCH_LANE, [
       'repair', repairsPath(repo), handoffDir, 'content-' + NETWORK_ID, '1',
-      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+      objective, '.spec/writing/logs/write-satellite-batch', writeBatchParent(repo.root, 'satellite-network-v2', 'content-writing'), 'write-satellite-batch', handoff
     ]);
     expect(repairRun.code, 'batch-lane repair dispatches despite the body edit: ' + repairRun.stderr + repairRun.stdout).toBe(0);
     expect(fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json')).length).toBeGreaterThan(0);
@@ -8996,7 +8997,7 @@ describe('script-outcome-sidecar', () => {
     const handoffDir2 = path.join(repo.control, 'repair-handoffs-negative');
     const refuseRun = await runScript(repo, BATCH_LANE, [
       'repair', repairsPath(repo), handoffDir2, 'content-' + NETWORK_ID, '1',
-      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+      objective, '.spec/writing/logs/write-satellite-batch', writeBatchParent(repo.root, 'satellite-network-v2', 'content-writing'), 'write-satellite-batch', handoff
     ]);
     expect(refuseRun.code, 'without the sidecar the HALT body line must refuse: ' + refuseRun.stderr).toBe(1);
     expect(refuseRun.stderr).toContain('GATE_LOG_HALTED');

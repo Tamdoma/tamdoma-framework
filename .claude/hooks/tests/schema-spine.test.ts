@@ -22,6 +22,7 @@
  *   scratch (repo-relative path contract for batch-lane/verifier inputs)
  */
 
+import { writeBatchParent } from '../../workflow/scripts/lib/batch-parent';
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
@@ -506,7 +507,7 @@ describe('stage 6: batch-lane create carries the family shape into work.items', 
     const r = run(['bun', BATCH_LANE, 'create',
       repoRel(manifestPath), repoRel(path.join(dir, '_batch-assignments.yaml')),
       repoRel(handoffDir), 'spine-assembly', '1', repoRel(path.join(dir, 'objective.md')),
-      LOG_DIR, 'development-page-assembly', 'dev-assemble-batch'], SCRATCH);
+      LOG_DIR, writeBatchParent(SCRATCH, 'schema-spine-test', 'development-page-assembly'), 'dev-assemble-batch'], SCRATCH);
     expect(r.status, 'batch-lane create stderr: ' + r.stderr).toBe(0);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length, 'create output: ' + r.stdout).toBe(1);
@@ -808,7 +809,7 @@ describe('stage 10: repair dispatch stages schema findings without facts', () =>
     const handoffDir = path.join(dir, 'handoffs');
     const repair = run(['bun', BATCH_LANE, 'repair',
       repoRel(repairsPath), repoRel(handoffDir), 'spine-repair', '2',
-      repoRel(path.join(dir, 'objective.md')), LOG_DIR, 'development-page-assembly', 'dev-assemble-batch',
+      repoRel(path.join(dir, 'objective.md')), LOG_DIR, writeBatchParent(SCRATCH, 'schema-spine-test', 'development-page-assembly'), 'dev-assemble-batch',
       repoRel(path.join(gateDir, 'gate-handoff.json'))], SCRATCH);
     return { repair, handoffDir };
   }
