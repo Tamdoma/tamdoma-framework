@@ -91,6 +91,7 @@ When the resolved route carries no entries, plan once from `handoff.objective` p
 - `<run>` is `outputs.deliverable_dir`. Every subroutine reads and writes there.
 - Run every script as `bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-data/scripts/<script>.ts"` with the handoff path values as given.
 - A script exit 1 prints `<script>: <CODE>: <detail>` on stderr. Unless the subroutine says how to repair it, return `HALT: <CODE>: <detail>` in the common-boilerplate HALT format (`/.claude/skills/_shared/common-boilerplate.md#halt-protocol`).
+- Reads run in iPhone 16 emulation on the reader tab: `search/read-google` runs `emulate-mobile.ts` before the first read and returns `HALT` with its message on a failure, never retrying. That helper is the one allowed change to browser settings, and `DevToolsActivePort` is the one profile file it reads.
 - Scripts decide the order, the next step, retries and stops. Never edit, reorder, skip or retry a step, and never search Google on your own.
 - At a CAPTCHA stop, stop searching at once. Never solve, retry or bypass a CAPTCHA.
 - Never edit `reads-plan.yaml`, `reads/`, `pending/` or `report.yaml` by hand. Scripts write them. This session writes only the log.

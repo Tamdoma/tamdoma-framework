@@ -4,13 +4,14 @@
 // A {"b":1} line writes <run>/stop.yaml, saves nothing for that page, prints the STOP line and exits 3.
 // A page-1 failure writes the failed read at once. Page 1 ok waits in <run>/pending/<id>.json; page 2 writes the read.
 // A line whose checksum does not match what its page script printed saves nothing: exit 1 RAW_INVALID, so the reader pastes again.
-// Exit 1 `save-page: <CODE>: <detail>` (READ_UNKNOWN, PENDING_MISSING, PENDING_INVALID, RAW_INVALID). Exit 2 on bad usage.
+// Exit 1 `save-page: <CODE>: <detail>` (READ_UNKNOWN, PENDING_MISSING, PENDING_INVALID, RAW_INVALID, NOT_MOBILE). Exit 2 on bad usage.
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
 import {
   CompetitionReadsError,
+  type LinkTitle,
   type PageOutcome,
   type PlannedRead,
   type ReadKind,
@@ -32,9 +33,11 @@ const writeFileIn = (file: string, content: string): void => {
   writeAtomic(file, content);
 };
 
-function checked(outcome: PageOutcome, read: PlannedRead, page: 1 | 2): Exclude<PageOutcome, { type: 'mismatch' }> {
+function checked(outcome: PageOutcome, read: PlannedRead, page: 1 | 2): Exclude<PageOutcome, { type: 'mismatch' } | { type: 'desktop' }> {
   if (outcome.type === 'mismatch')
     throw new CompetitionReadsError('RAW_INVALID', `${read.id} page ${page}: checksum mismatch; paste the 4 javascript_tool outputs again unchanged`);
+  if (outcome.type === 'desktop')
+    throw new CompetitionReadsError('NOT_MOBILE', `${read.id} page ${page}: page width ${outcome.width ?? 'missing'}, not an iPhone 16 page; turn iPhone 16 emulation back on and rerun this read`);
   return outcome;
 }
 
@@ -45,7 +48,11 @@ function pageTwoOutcome(run: string, kind: ReadKind, read: PlannedRead, raw: str
   if (first.type !== 'page') throw new CompetitionReadsError('PENDING_INVALID', `${pending}: page 1 of "${read.id}" does not parse as an ok page`);
   const second = checked(pageOutcome(kind, read.place, 2, raw), read, 2);
   if (second.type === 'blocked') return null;
-  return second.type === 'failed' ? { status: 'failed', failure: second.failure } : { status: 'ok', footer: first.footer, pages: [first.results, second.results] };
+  // Mobile page 2 repeats a few page-1 results; drop a page-2 link already on page 1 before positions are built.
+  const seen = new Set(first.results.map(([link]: LinkTitle) => link));
+  return second.type === 'failed'
+    ? { status: 'failed', failure: second.failure }
+    : { status: 'ok', footer: first.footer, pages: [first.results, second.results.filter(([link]: LinkTitle) => !seen.has(link))] };
 }
 
 if (import.meta.main) {
