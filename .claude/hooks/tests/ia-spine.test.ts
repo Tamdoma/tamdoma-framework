@@ -2352,7 +2352,7 @@ const ALLOCATE = path.join(ROOT, '.claude', 'skills', 'write-content', 'scripts'
 const UNIT_SPECS_DOC = path.join(ROOT, '.claude', 'skills', 'write-content', 'subroutines', 'prep', 'extract-unit-specs.md');
 
 type IaCase = 'buffalo' | 'national' | 'ecommerce';
-type MarkClass = 'competitor' | 'directory' | 'marketplace' | 'article' | 'local' | 'other';
+type MarkClass = 'competitor' | 'directory' | 'marketplace' | 'article' | 'local' | 'other' | 'landing';
 type Mark = { read: string; position: number; class: MarkClass };
 type Marks = { marks: Mark[] };
 type Band = 'merge' | 'keep' | 'model' | 'unread' | 'city_phrase';
@@ -2371,12 +2371,14 @@ type Selection = {
   main_keywords?: ServiceTerm[];
   cells?: { page: string; keyword: string }[];
   geo_cells?: { office: string; area: string; keyword: string }[];
+  landing_services?: { office: string; service: string; read: string; landing: number; band: 'landing' | 'model' }[];
 };
 type PlanEntry = {
   route: string;
   page_role?: string;
   pages?: string[];
   services?: string[];
+  landing_services?: string[];
   reads?: string[];
   offices?: { office: string; office_type: string }[];
   locks?: string[];
@@ -2441,7 +2443,7 @@ const handoffSection = (dir: string, heading: string): string => {
 // Hand-written selection inputs: two offices (alpha-ny in Alpha, beta-ny in Beta), services named by the case,
 // one city read per office service, page 1 of every read holding the listed competitor pages then directory filler.
 type HandService = { service: string; cityPhrase?: Partial<Record<'alpha-ny' | 'beta-ny', boolean>> };
-type HandReadSpec = { office: 'alpha-ny' | 'beta-ny'; service: string; competitors: string[]; state?: 'ok' | 'failed' | 'service_limit' | 'skipped' | 'missing' };
+type HandReadSpec = { office: 'alpha-ny' | 'beta-ny'; service: string; competitors: string[]; landing?: string[]; page2?: { competitors?: string[]; landing?: string[] }; state?: 'ok' | 'failed' | 'service_limit' | 'skipped' | 'missing' };
 const HAND_OFFICES = { 'alpha-ny': { city: 'alpha', place: 'Alpha,New York,United States' }, 'beta-ny': { city: 'beta', place: 'Beta,New York,United States' } } as const;
 
 function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo[] = [], marketRegions: MarketRegionPhrase[] = [], homepageTerm: string = MAIN_TERM): IaInputs {
@@ -2492,15 +2494,37 @@ function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo
   const marks: Mark[] = [];
   for (const entry of saved) {
     const failed = state(entry) === 'failed';
-    const links = failed ? [] : [...entry.spec.competitors, ...Array.from({ length: 10 }, (_, index: number) => `dir-${entry.id}-${index}.com/`)].slice(0, 10);
-    const results = links.map((link: string, index: number) => ({ position: index + 1, page: 1 as const, host: link.slice(0, link.indexOf('/')), path: link.slice(link.indexOf('/')) }));
+    const landing = failed ? [] : (entry.spec.landing ?? []);
+    const links = failed ? [] : [...entry.spec.competitors, ...landing, ...Array.from({ length: 10 }, (_, index: number) => `dir-${entry.id}-${index}.com/`)].slice(0, 10);
+    const page2Competitors = failed ? [] : (entry.spec.page2?.competitors ?? []);
+    const page2Landing = failed || entry.spec.page2 === undefined ? [] : (entry.spec.page2.landing ?? []);
+    const page2Links = failed || entry.spec.page2 === undefined ? [] : [...page2Competitors, ...page2Landing, ...Array.from({ length: 10 }, (_, index: number) => `dir2-${entry.id}-${index}.com/`)].slice(0, 10);
+    const results = [
+      ...links.map((link: string, index: number) => ({ position: index + 1, page: 1 as const, host: link.slice(0, link.indexOf('/')), path: link.slice(link.indexOf('/')) })),
+      ...page2Links.map((link: string, index: number) => ({ position: 11 + index, page: 2 as const, host: link.slice(0, link.indexOf('/')), path: link.slice(link.indexOf('/')) }))
+    ];
     fs.writeFileSync(readPath(competition, entry.id), dump({
       id: entry.id, query: entry.query, place: entry.place, kind: 'city', location_honored: !failed, status: failed ? 'failed' : 'ok',
       ...(failed ? { failure: 'FOOTER_MISMATCH' } : { footer: `${entry.place.split(',')[0]}, New York` }),
-      read_at: '2026-11-17T10:00:00.000Z', pages: entry.pages, results, ...(failed ? {} : { titles: links.map((link: string) => `Title of ${link}`) })
+      read_at: '2026-11-17T10:00:00.000Z', pages: entry.pages, results, ...(failed ? {} : { titles: [...links, ...page2Links].map((link: string) => `Title of ${link}`) })
     }));
     results.forEach((result, index: number) => {
-      marks.push({ read: entry.id, position: result.position, class: index < entry.spec.competitors.length ? 'competitor' : 'directory' });
+      marks.push({
+        read: entry.id,
+        position: result.position,
+        class:
+          result.position <= 10
+            ? index < entry.spec.competitors.length
+              ? 'competitor'
+              : index < entry.spec.competitors.length + landing.length
+                ? 'landing'
+                : 'directory'
+            : index - links.length < page2Competitors.length
+              ? 'competitor'
+              : index - links.length < page2Competitors.length + page2Landing.length
+                ? 'landing'
+                : 'directory'
+      });
     });
   }
   const listed = planned.filter((entry) => state(entry) !== 'service_limit' && state(entry) !== 'missing');
@@ -2715,6 +2739,129 @@ describe('stage 4: IA tree and plan', () => {
     const thinNone = at(['rival-a.com/x', 'rival-b.com/x'], ['rival-c.com/x']);
     expect(thinNone, 'a thin pair with 0 shared keeps').toMatchObject({ decision: 'keep', reason: 'keep' });
     expect(thinNone.cities.every((city: PairCity) => city.band === 'keep' && city.shared === 0)).toBe(true);
+  });
+
+  test('[landing-c1] landing_services rows band page-1 landing counts with the merge settings, page 2 never counts, merges ignore landing marks, and other routes print no landing_services (landing-signal criterion 1)', () => {
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }, { service: 'flies' }, { service: 'mice' }];
+    const landings = (office: 'alpha-ny' | 'beta-ny', service: string, count: number): string[] =>
+      Array.from({ length: count }, (_, index: number) => `land-${office}-${service}-${index + 1}.com/`);
+    const inputs = handInputs(services, [
+      { office: 'alpha-ny', service: 'ants', competitors: [...SHARED3, ...own('aa')], landing: landings('alpha-ny', 'ants', 3) },
+      { office: 'alpha-ny', service: 'bees', competitors: [...SHARED3, ...own('ab')], landing: landings('alpha-ny', 'bees', 2) },
+      { office: 'alpha-ny', service: 'flies', competitors: own('af'), landing: landings('alpha-ny', 'flies', 1), page2: { landing: landings('alpha-ny', 'flies', 3) } },
+      { office: 'alpha-ny', service: 'mice', competitors: own('am') },
+      { office: 'beta-ny', service: 'ants', competitors: [...SHARED3, ...own('ba')], landing: landings('beta-ny', 'ants', 2) },
+      { office: 'beta-ny', service: 'bees', competitors: [...SHARED3, ...own('bb')], landing: landings('beta-ny', 'bees', 4) },
+      { office: 'beta-ny', service: 'flies', competitors: own('bf'), landing: landings('beta-ny', 'flies', 3) },
+      { office: 'beta-ny', service: 'mice', competitors: own('bm'), landing: landings('beta-ny', 'mice', 1) }
+    ]);
+    const readOfPage = (page: string): string => readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml')).reads.find((entry) => entry.pages.includes(page))!.id;
+    const selection = selectionOf(planPages(inputs), 'landing rows');
+    expect(selection.landing_services, 'rows above keep_max_shared only, landing band at merge_min_shared or more').toEqual([
+      { office: 'alpha-ny', service: 'ants', read: readOfPage('city/alpha/ants'), landing: 3, band: 'landing' },
+      { office: 'alpha-ny', service: 'bees', read: readOfPage('city/alpha/bees'), landing: 2, band: 'model' },
+      { office: 'beta-ny', service: 'ants', read: readOfPage('city/beta/ants'), landing: 2, band: 'model' },
+      { office: 'beta-ny', service: 'bees', read: readOfPage('city/beta/bees'), landing: 4, band: 'landing' },
+      { office: 'beta-ny', service: 'flies', read: readOfPage('city/beta/flies'), landing: 3, band: 'landing' }
+    ]);
+    expect(pairOf(selection, 'ants', 'bees').decision, 'merges follow competitor marks only, landing marks never count toward them').toBe('merge');
+    expect(pairOf(selection, 'flies', 'mice').decision, 'no shared competitors keeps, landing pages held by rivals change nothing').toBe('keep');
+    const national = selectionOf(planPages(recordedInputs('national')), 'national landing_services');
+    expect(national.landing_services, 'no landing_services key on other routes').toBeUndefined();
+  });
+
+  test('[landing-c2] a landing mark outside a local city service read is refused MARKS_INVALID naming the mark, on a service read it is accepted (landing-signal criterion 2)', () => {
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
+    const flipToLanding = (marksFile: string, read: string, position: number): void => {
+      const marks = readYaml<Marks>(marksFile);
+      marks.marks.find((mark: Mark) => mark.read === read && mark.position === position)!.class = 'landing';
+      fs.writeFileSync(marksFile, dump(marks));
+    };
+    const readOfPage = (inputs: IaInputs, page: string): string => readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml')).reads.find((entry) => entry.pages.includes(page))!.id;
+    {
+      const inputs = handInputs(services, [{ office: 'alpha-ny', service: 'ants', competitors: own('aa'), landing: ['land-alpha-ny-ants-1.com/'] }]);
+      expect(planPages(inputs).status, 'landing on a city service read is accepted').toBe(0);
+    }
+    for (const page of ['home', 'city/beta'] as const) {
+      const inputs = handInputs(services, [{ office: 'alpha-ny', service: 'ants', competitors: own('aa') }]);
+      const homeRead = readOfPage(inputs, page);
+      flipToLanding(inputs.marks, homeRead, 1);
+      const refused = planPages(inputs);
+      expect(refused.status, `landing on the office home read (${page}) is refused`).toBe(1);
+      expect(refused.stderr, 'the refusal names the mark').toContain('MARKS_INVALID');
+      expect(refused.stderr).toContain(`${homeRead}#1`);
+    }
+    {
+      const national = recordedInputs('national');
+      const marksFile = path.join(tempDir('landing-national-marks'), 'competitors.yaml');
+      const marks = readYaml<Marks>(national.marks);
+      const first = marks.marks[0]!;
+      first.class = 'landing';
+      fs.writeFileSync(marksFile, dump(marks));
+      const refused = planPages({ ...national, marks: marksFile });
+      expect(refused.status, 'landing on a non-city route read is refused').toBe(1);
+      expect(refused.stderr).toContain('MARKS_INVALID');
+      expect(refused.stderr).toContain(`${first.read}#${first.position}`);
+    }
+  });
+
+  test('[landing-c3] check-page-plan refuses LANDING_SERVICES_MISMATCH naming the route for a missing landing-band service or a service outside the bands, passes landing plus model bands, and the stamped plan carries landing_services (landing-signal criterion 3)', () => {
+    const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }, { service: 'flies' }];
+    const landings = (office: 'alpha-ny' | 'beta-ny', service: string, count: number): string[] =>
+      Array.from({ length: count }, (_, index: number) => `land-${office}-${service}-${index + 1}.com/`);
+    const inputs = handInputs(services, [
+      { office: 'alpha-ny', service: 'ants', competitors: own('aa'), landing: landings('alpha-ny', 'ants', 3) },
+      { office: 'alpha-ny', service: 'bees', competitors: own('ab'), landing: landings('alpha-ny', 'bees', 2) },
+      { office: 'alpha-ny', service: 'flies', competitors: own('af'), landing: landings('alpha-ny', 'flies', 1) },
+      { office: 'beta-ny', service: 'ants', competitors: own('ba'), landing: landings('beta-ny', 'ants', 2) },
+      { office: 'beta-ny', service: 'bees', competitors: own('bb'), landing: landings('beta-ny', 'bees', 3) },
+      { office: 'beta-ny', service: 'flies', competitors: own('bf'), landing: landings('beta-ny', 'flies', 3) }
+    ]);
+    fs.writeFileSync(path.join(inputs.business, 'facts', 'gbp-profiles.yaml'), dump({ offices: (Object.keys(HAND_OFFICES) as ('alpha-ny' | 'beta-ny')[]).map((office) => ({ name: office, place_id: `place-${office}`, phone: null, primary_category: 'Pest control service', secondary_categories: [], office_type: 'plb', read_place: HAND_OFFICES[office].place })) }));
+    const readId = (page: string): string => readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml')).reads.find((entry) => entry.pages.includes(page))!.id;
+    const write = (label: string, alphaLanding: string[] | undefined, betaLanding: string[] | undefined): string => {
+      const dir = tempDir(`ia-landing-${label}`);
+      const routes: PlanEntry[] = [
+        { route: '/', page_role: 'home', pages: ['home'], services: [], reads: [readId('home')] },
+        { route: '/locations/alpha', page_role: 'gbp_landing_page', pages: ['city/alpha'], reads: [readId('city/alpha')], offices: [{ office: 'alpha-ny', office_type: 'plb' }], locks: [], ...(alphaLanding === undefined ? {} : { landing_services: alphaLanding }) },
+        { route: '/locations/beta', page_role: 'gbp_landing_page', pages: ['city/beta'], reads: [readId('city/beta')], offices: [{ office: 'beta-ny', office_type: 'plb' }], locks: [], ...(betaLanding === undefined ? {} : { landing_services: betaLanding }) },
+        ...['alpha', 'beta'].flatMap((city: string) => ['ants', 'bees', 'flies'].map((service: string) => ({ route: `/${service}/${city}-ny`, page_role: 'city_service', pages: [`city/${city}/${service}`], services: [service], reads: [readId(`city/${city}/${service}`)] }))),
+        ...['ants', 'bees', 'flies'].map((service: string) => ({ route: `/${service}`, page_role: 'service', pages: [`service/${service}`], services: [service], reads: [] as string[] }))
+      ];
+      const tree = [
+        `🏠 Home | / | HOME | CUSTOM | "${MAIN_TERM}"`,
+        ...['alpha', 'beta'].flatMap((city: string) => [
+          `├── 📍 ${city} | /locations/${city} | LOCATION | LOCATION | "${MAIN_TERM} ${city}"`,
+          `│   ├── 🔧 Ant Exterminator in ${city} | /ants/${city}-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator ${city}"`,
+          `│   ├── 🔧 Bee Removal in ${city} | /bees/${city}-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee exterminator ${city}"`,
+          `│   └── 🔧 Fly Control in ${city} | /flies/${city}-ny | SERVICE-LOCATION | SERVICE-LOCATION | "fly exterminator ${city}"`
+        ]),
+        '├── 🔧 Ant Exterminator | /ants | SERVICE | SERVICE | "ant exterminator"',
+        '├── 🔧 Bee Removal | /bees | SERVICE | SERVICE | "bee exterminator"',
+        '└── 🔧 Fly Control | /flies | SERVICE | SERVICE | "fly exterminator"'
+      ];
+      fs.writeFileSync(path.join(dir, 'ia.md'), `---\nskill: arch-create-ia\nbusiness-type: PLB\nstatus: draft\nproject: ${label}\n---\n\n# ${label}\n\n## Page Hierarchy\n\n\`\`\`\n${tree.join('\n')}\n\`\`\`\n\n## Handoff Notes\n\n### Decisions\n\n- none\n\n### Open\n\n- none\n`);
+      fs.writeFileSync(path.join(dir, 'navigation.md'), `# ${label} navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n`);
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
+      stampPlanIn(dir, inputs.phrases);
+      return dir;
+    };
+    const passing = write('pass', ['ants'], ['ants', 'flies', 'bees']);
+    expect(checkPlan(passing, inputs).status, 'every landing-band service listed, model-band services optional, passes').toBe(0);
+    const stamped = readStampedPlan(path.join(passing, 'page-plan.yaml'));
+    const landingOf = (route: string): string[] | undefined => (stamped.find((entry) => entry.route === route) as PlanEntry | undefined)?.landing_services;
+    expect(landingOf('/locations/alpha'), 'the stamped plan carries landing_services').toEqual(['ants']);
+    expect(landingOf('/locations/beta')).toEqual(['ants', 'flies', 'bees']);
+    const modelListed = write('model-listed', ['bees', 'ants'], ['bees', 'flies']);
+    expect(checkPlan(modelListed, inputs).status, 'listing a model-band service passes').toBe(0);
+    const missing = checkPlan(write('missing', undefined, ['bees', 'flies']), inputs);
+    expect(missing.status, 'a missing landing-band service is refused').toBe(1);
+    expect(missing.stderr).toContain('LANDING_SERVICES_MISMATCH');
+    expect(missing.stderr).toContain('/locations/alpha');
+    const outside = checkPlan(write('outside', ['ants', 'flies'], ['bees', 'flies']), inputs);
+    expect(outside.status, 'a service outside the landing and model bands is refused').toBe(1);
+    expect(outside.stderr).toContain('LANDING_SERVICES_MISMATCH');
+    expect(outside.stderr).toContain('/locations/alpha');
   });
 
   test('[ia-thin-band-c2] a model pair must land in the IA\'s Decisions naming both services and a reason, or check-page-plan refuses the deliverable (ia-thin-band criterion 2)', () => {
@@ -3675,6 +3822,38 @@ describe('stage 5: evidence', () => {
     expect(result.stderr).toContain('PAGE_PLAN_INVALID');
     const out = evOut(deliverables, 'buffalo');
     expect(fs.existsSync(out) ? fs.readdirSync(out) : [], 'no file written').toEqual([]);
+  });
+
+  test('[landing-c4] build-parse-list includes landing results on both pages beside competitors, each index entry carrying its own mark, within the combined side cap (landing-signal criterion 4)', () => {
+    const inputs = handInputs([{ service: 'ants' }], [
+      {
+        office: 'alpha-ny',
+        service: 'ants',
+        competitors: ['c1.com/a', 'c2.com/a', 'c3.com/a', 'c4.com/a', 'c5.com/a', 'c6.com/a'],
+        landing: ['l1.com/a', 'l2.com/a', 'l3.com/a', 'l4.com/a'],
+        page2: { competitors: ['c7.com/a', 'c8.com/a'], landing: ['l5.com/a'] }
+      }
+    ]);
+    const antsRead = readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml')).reads.find((entry) => entry.pages.includes('city/alpha/ants'))!.id;
+    const scopeDir = tempDir('landing-ev-scope');
+    const scope = path.join(scopeDir, 'scope.yaml');
+    writeYaml(scope, { routes: [{ route: '/', reads: [antsRead] }] });
+    const deliverables = tempDir('landing-ev');
+    const result = wf('build-parse-list.ts', ['--plan', scope, '--competition', inputs.competition, '--marks', inputs.marks, ...target(deliverables, 'hand')]);
+    expect(result.status, result.stderr).toBe(0);
+    const list = readYaml<ParseList>(path.join(evOut(deliverables, 'hand'), 'parse-list.yaml'));
+    const indexOf = (position: number): EvIndex | undefined => list.index.find((entry: EvIndex) => entry.read === antsRead && entry.position === position);
+    for (const position of [1, 2, 3, 4, 5, 6, 11, 12]) expect(indexOf(position)?.mark, `position ${position} keeps its competitor mark`).toBe('competitor');
+    for (const position of [7, 8, 13]) expect(indexOf(position)?.mark, `position ${position} is in the parse list carrying its landing mark`).toBe('landing');
+    expect(list.index.filter((entry: EvIndex) => entry.position <= 10).length, 'page 1 stays within the combined cap of 8').toBe(8);
+    expect(omittedOf(result.stdout), 'landing results past the cap are logged omitted in position order').toEqual([
+      `${antsRead}#9 https://l3.com/a`,
+      `${antsRead}#10 https://l4.com/a`
+    ]);
+    const urls = list.pages.map((page) => page.url);
+    expect(urls).toContain('https://l1.com/a');
+    expect(urls).toContain('https://l5.com/a');
+    expect(urls).not.toContain('https://l3.com/a');
   });
 
   test('[we-c2] a read with an unmarked saved position is refused naming the read, and nothing is written (criterion 2)', () => {
