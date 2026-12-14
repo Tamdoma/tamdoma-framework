@@ -112,7 +112,12 @@ afterAll(() => {
 describe('v2 dispatch parallel enforcement', () => {
   test('every v2 phase dispatches with no parallel-required block and no parallel_execution state', () => {
     const phases = v2Phases();
-    expect(phases.length).toBe(17);
+    // The URL indexing pair follows network-deploy in order (property, not a fixed phase count).
+    const deployIdx = phases.findIndex((phase) => phase.name === 'network-deploy');
+    const quoteIdx = phases.findIndex((phase) => phase.name === 'url-indexing-quote');
+    const submitIdx = phases.findIndex((phase) => phase.name === 'url-indexing');
+    expect(quoteIdx).toBe(deployIdx + 1);
+    expect(submitIdx).toBe(quoteIdx + 1);
     const unitIds = Array.from(
       { length: SITE_COUNT * PAGES_PER_SITE },
       (_, i) => 'site-' + Math.floor(i / PAGES_PER_SITE + 1) + '-page-' + (i % PAGES_PER_SITE + 1)

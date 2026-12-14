@@ -297,10 +297,21 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
+  - name: url-indexing-quote
+    skill: dev-index-urls
+    checkpoint: true
+    approval_required: true
+    scope: quote
+    route: index-from-sitemap
+    inputs:
+      record_path: /.spec/workspaces/[workspace]/deliverables/development/[project]/url-indexing/indexing-record.json
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
-    route: index-from-sitemap
+    scope: submit
+    route: submit-indexing
+    inputs:
+      record_path: /.spec/workspaces/[workspace]/deliverables/development/[project]/url-indexing/indexing-record.json
 extension_points:
   - after_phase: info-gathering-research
     extension_ids:
@@ -626,6 +637,7 @@ content-writing (no checkpoint)
 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
 | `seo-audit-offer` | manual | user | Yes |
 | `seo-audit-call` | manual | system | Yes |
+| `url-indexing-quote` | dev-index-urls | skill | Yes |
 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
@@ -1366,6 +1378,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 | 6a-i | arch-create-analytics-config (preflight) | artifact | analytics-apply-branch.json |
 | 6a-ii | arch-create-analytics-config (execute) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 6-go-live | dev-cf-workers-deploy (go_live) | log | Custom-domain cutover evidence |
+| url-indexing-quote | dev-index-urls | artifact | Indexing quote record (new pages, cost, balance) |
 | url-indexing | dev-index-urls | artifact | URL indexing submission result |
 
 ## Handoffs
@@ -1680,12 +1693,12 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 - `canonical_domain` resolved from the production domain confirmed during `deployment-go-live`
 - `sitemap_url` when the deployed site uses a non-default sitemap location
 - Accept path evidence from `seo-audit-call` when the Technical SEO Audit excursion runs
-- Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing`
+- Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing-quote`
 
 **Validation criteria:**
 - The production canonical host is known before indexing
 - `canonical_domain` is present for `phases/index-from-sitemap`
-- Both terminal handoff paths reach `url-indexing`: `seo-audit-call` through `PCC-NBW-037` and `seo-audit-offer` through `PCC-NBW-038`
+- Both terminal handoff paths reach `url-indexing-quote`: `seo-audit-call` through `PCC-NBW-037` and `seo-audit-offer` through `PCC-NBW-038`
 
 **Failure action:** block
 
@@ -1697,7 +1710,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
 6. **After `seo-audit-offer` (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-7. **After `url-indexing` (URL Indexing):** Review URL indexing submission result; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
+7. **After `url-indexing-quote` (URL Indexing Quote):** Approve the free quote (new pages, already-paid pages, cost, balance, chosen indexer) to spend `indexer: prime | monkey | none`; `none` quotes no pages and the paid step then ends with no call. SKIP is refused.
+8. **After `url-indexing` (URL Indexing):** Review URL indexing submission result; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 

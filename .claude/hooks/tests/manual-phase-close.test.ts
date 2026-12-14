@@ -469,16 +469,17 @@ for (const { ws, bp, phase } of TERMINAL_PHASES) {
 //     return moves the caller on
 // ---------------------------------------------------------------------------
 
-test('C5: seo-audit-call gate survives the seo excursion; approval lands at url-indexing (seo-fix-call removed)', () => {
+test('C5: seo-audit-call gate survives the seo excursion; approval lands at url-indexing-quote (seo-fix-call removed)', () => {
   const CALLER_BP = 'website/ecommerce-website';
   const CALLEE_BP = 'seo/technical-seo-audit';
   const callerPhases = parseBlueprintPhases(CALLER_BP)!;
   const offerIdx = callerPhases.findIndex((p) => p.name === 'seo-audit-offer');
   const callIdx = callerPhases.findIndex((p) => p.name === 'seo-audit-call');
-  const indexingIdx = callerPhases.findIndex((p) => p.name === 'url-indexing');
+  const indexingIdx = callerPhases.findIndex((p) => p.name === 'url-indexing-quote');
   expect(offerIdx).toBeGreaterThanOrEqual(0);
   expect(callIdx).toBe(offerIdx + 1);
   expect(indexingIdx).toBe(callIdx + 1);
+  expect(callerPhases[indexingIdx + 1]?.name).toBe('url-indexing');
 
   writeSentinel('workspace: website');
   seedWorkspaceAt('website', CALLER_BP, 'seo-audit-offer', offerIdx);
@@ -581,11 +582,11 @@ blueprint_call:
 
   const resolution = approve();
   expect(resolution.status).toBe('resolved');
-  expect(resolution.advancement?.status === 'advanced' && resolution.advancement.to).toBe('url-indexing');
-  expect(wsPhase('website')).toBe('url-indexing');
-  // url-indexing is a dev-index-urls worker phase: no manual gate arms on
-  // entry; the checkpoint arms only after the indexing worker completes.
-  expect(getCheckpointGate(), 'no checkpoint gate armed on landing at url-indexing').toBeNull();
+  expect(resolution.advancement?.status === 'advanced' && resolution.advancement.to).toBe('url-indexing-quote');
+  expect(wsPhase('website')).toBe('url-indexing-quote');
+  // url-indexing-quote is a dev-index-urls worker phase: no manual gate arms on
+  // entry; the checkpoint arms only after the quote worker completes.
+  expect(getCheckpointGate(), 'no checkpoint gate armed on landing at url-indexing-quote').toBeNull();
 });
 
 // ---------------------------------------------------------------------------
@@ -593,7 +594,7 @@ blueprint_call:
 //     seo-audit-call moves the caller on with a skipped outcome
 // ---------------------------------------------------------------------------
 
-test('C6 abort: operator skip of the call gate records skipped and lands at url-indexing (seo-fix-call removed)', () => {
+test('C6 abort: operator skip of the call gate records skipped and lands at url-indexing-quote (seo-fix-call removed)', () => {
   const CALLER_BP = 'website/local-business-website';
   const callerPhases = parseBlueprintPhases(CALLER_BP)!;
   const offerIdx = callerPhases.findIndex((p) => p.name === 'seo-audit-offer');
@@ -621,18 +622,18 @@ blueprint_call:
 
   const resolution = skip();
   expect(resolution.status).toBe('resolved');
-  expect(resolution.advancement?.status === 'advanced' && resolution.advancement.to).toBe('url-indexing');
-  expect(wsPhase('website')).toBe('url-indexing');
+  expect(resolution.advancement?.status === 'advanced' && resolution.advancement.to).toBe('url-indexing-quote');
+  expect(wsPhase('website')).toBe('url-indexing-quote');
 
   const outcomes = readHookState(true).checkpoint_outcomes ?? {};
   const skipped = Object.values(outcomes).find((o) => o.phase === 'seo-audit-call');
   expect(skipped, 'skipped outcome recorded for seo-audit-call').toBeDefined();
   expect(skipped!.outcome).toBe('skipped');
   expect(skipped!.origin).toBe('user-command');
-  expect(getCheckpointGate(), 'no checkpoint gate armed on landing at url-indexing').toBeNull();
+  expect(getCheckpointGate(), 'no checkpoint gate armed on landing at url-indexing-quote').toBeNull();
 });
 
-test('C6 decline: offer skip plus call skip lands at url-indexing (seo-fix-call removed)', () => {
+test('C6 decline: offer skip plus call skip lands at url-indexing-quote (seo-fix-call removed)', () => {
   const CALLER_BP = 'website/national-brand-website';
   const callerPhases = parseBlueprintPhases(CALLER_BP)!;
   const offerIdx = callerPhases.findIndex((p) => p.name === 'seo-audit-offer');
@@ -648,11 +649,11 @@ test('C6 decline: offer skip plus call skip lands at url-indexing (seo-fix-call 
   expect(getCheckpointGate()?.phase).toBe('seo-audit-call');
 
   expect(skip().advancement?.status).toBe('advanced');
-  expect(wsPhase('website')).toBe('url-indexing');
+  expect(wsPhase('website')).toBe('url-indexing-quote');
   const outcomes = Object.values(readHookState(true).checkpoint_outcomes ?? {});
   const skippedCalls = outcomes.filter((o) => o.phase === 'seo-audit-call' && o.outcome === 'skipped');
   expect(skippedCalls, 'call skip recorded').toHaveLength(1);
-  expect(getCheckpointGate(), 'no checkpoint gate armed on landing at url-indexing').toBeNull();
+  expect(getCheckpointGate(), 'no checkpoint gate armed on landing at url-indexing-quote').toBeNull();
 });
 
 test('C6 runbook: blueprint-call.md names the operator skip on the caller gate and approval after the return', () => {
@@ -674,7 +675,7 @@ for (const { bp, file } of URL_INDEXING_BUILDERS) {
   test(`C8 ${bp}: url-indexing checkpoint presentation names technical-seo-fix next and dev-index-urls Direct Mode resubmit`, () => {
     const text = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'workspaces', file), 'utf8');
     const checkpoints = text.slice(text.indexOf('## User Checkpoints'));
-    const item = checkpoints.split('\n').find((line) => /url.indexing/i.test(line));
+    const item = checkpoints.split('\n').find((line) => /\(URL Indexing\)/.test(line));
     expect(item, `${bp} url-indexing checkpoint item exists`).toBeDefined();
     expect(item!, `${bp} url-indexing names the technical-seo-fix walk`).toContain('website/technical-seo-fix');
     expect(item!, `${bp} url-indexing names the Direct Mode resubmit`).toMatch(/dev-index-urls[^.\n]*Direct Mode|Direct Mode[^.\n]*dev-index-urls/);

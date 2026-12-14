@@ -14,7 +14,7 @@ Accept: application/json
 Content-Type: application/json
 ```
 
-The framework stores only the env var name. The resolved key is read inside `createMonkeyIndexerRestClient()` through the shared `secret-env` helper.
+The framework stores only the env var name. The resolved key is read inside `createMonkeyIndexerRestClient()` through the shared `secret-env` helper. There is no health call.
 
 ## Envelope
 
@@ -30,30 +30,23 @@ Every JSON response must use this envelope:
 
 Missing `success`, `message`, or `data` is a strict parse failure and maps to `SERVER_ERROR`.
 
-## Rate Limit Headers
+## Rate Limits
 
-The REST client reads these headers from every response:
+Pacing reads the `/me` body's `data.rate_limit` (recorded live):
 
-- `X-RateLimit-Remaining-Minute`
-- `X-RateLimit-Remaining-Hour`
-- `X-RateLimit-Remaining-Day`
-- `X-RateLimit-Reset-Minute`
-- `X-RateLimit-Reset-Hour`
-- `X-RateLimit-Reset-Day`
+```json
+{
+  "rate_limit": { "remaining_minute": 59, "remaining_day": 9999 }
+}
+```
 
-The runner sleeps only when the minute window is below the next batch size. Hour or day windows below the next batch size halt with `RATE_LIMITED`.
+A fresh `/me` read before a batch is marked `sent` supplies the balance and these limits. When either field is missing, or either remaining count is below the batch size, the run halts with `RATE_LIMITED` before marking `sent`, with no POST. Response headers are not used for pacing.
 
 ## Endpoints
 
-### `GET /`
-
-Health preflight. No auth required.
-
-Success `data` may be any object.
-
 ### `GET /me`
 
-Credential and credit preflight.
+Credential, credit and rate-limit read.
 
 ```json
 {
@@ -62,17 +55,20 @@ Credential and credit preflight.
     "reserved": 0,
     "available": 100
   },
+  "rate_limit": { "remaining_minute": 59, "remaining_day": 9999 },
   "token": {
     "expires_at": "2027-01-01T00:00:00.000Z"
   }
 }
 ```
 
-The runner compares `credits.available` to the URL count.
+The quote compares `credits.available` to the page count (the cost). GETs retry on 429 and any 5xx.
 
 ### `POST /submit`
 
-Submit one URL with `{ "url": "https://example.com/" }` or a batch of up to 50 URLs with `{ "urls": [...] }`.
+Submit a batch of up to 50 URLs, always as `{ "urls": [...] }`; a one-page batch is `{ "urls": [<url>] }` (the form recorded live). There is no single-URL `{ "url": ... }` form, and a POST is never retried.
+
+Recorded success reply (note: no `errors` field):
 
 ```json
 {
@@ -80,18 +76,13 @@ Submit one URL with `{ "url": "https://example.com/" }` or a batch of up to 50 U
   "rejected": 0,
   "invalid_urls": [],
   "tracking_ids": ["01J00000000000000000000000"],
-  "credits_remaining": 99,
-  "errors": []
+  "credits_remaining": 99
 }
 ```
 
-`submitted` and `rejected` are counts. `invalid_urls` and `tracking_ids` are URL and tracking-ID arrays. `errors` is an array whose element shape is not modeled until a non-empty response is captured.
+`submitted` and `rejected` are counts. `invalid_urls` and `tracking_ids` are URL and tracking-ID arrays.
 
-A run succeeds only when all batches have `rejected: 0` and empty `invalid_urls`.
-
-### `GET /submissions`
-
-Reference-only query endpoint. The client exposes it for future inspection, but this skill does not poll it in any lifecycle.
+A batch is confirmed when `rejected` is 0, `invalid_urls` is empty, and `submitted` and `tracking_ids` both equal the batch size. A mixed reply confirms a subset only when `invalid_urls` lists exactly the rejected pages and `submitted` and `tracking_ids` both equal the batch size minus `rejected`; the rejected pages return to `quoted`. Otherwise the whole batch stays `sent` for the resolution command.
 
 ## Status Mapping
 
@@ -102,8 +93,9 @@ Reference-only query endpoint. The client exposes it for future inspection, but 
 | 405 | `METHOD_NOT_ALLOWED` |
 | 422 | `INVALID_INPUT` |
 | 429 | `RATE_LIMITED` |
-| 500 | `SERVER_ERROR` |
 | 503 with `data.error_code == "indexing_paused"` | `INDEXING_PAUSED` |
 | other 503 | `SERVER_ERROR` |
+| other 5xx | `SERVER_ERROR` (GETs retry first; a POST is sent once) |
+| thrown fetch or body read | `NETWORK_ERROR` naming method, path and redacted cause |
 
-Retries are scoped to `429`, `500`, and `503`.
+Retries are GET-only: 429 and any 5xx, with the existing `Retry-After`/attempt backoff.

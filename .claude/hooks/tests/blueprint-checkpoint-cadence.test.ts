@@ -62,7 +62,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'pr-final-review'
   ],
   'seo/live-site-audit': ['live-audit-preflight', 'live-audit-review'],
-  'seo/satellite-network-v2': ['network-human-gate'],
+  'seo/satellite-network-v2': ['network-human-gate', 'url-indexing-quote', 'url-indexing'],
   'seo/technical-seo-audit': ['seo-spider-preflight', 'seo-review'],
   'strategy/journey-strategy-audit': [
     'r0-substrate-verify',
@@ -81,6 +81,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'deployment-prep',
     'seo-audit-offer',
     'seo-audit-call',
+    'url-indexing-quote',
     'url-indexing'
   ],
   'website/local-business-website': [
@@ -94,6 +95,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'site-client-review',
     'seo-audit-offer',
     'seo-audit-call',
+    'url-indexing-quote',
     'url-indexing'
   ],
   'website/national-brand-website': [
@@ -105,6 +107,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'deployment-prep',
     'seo-audit-offer',
     'seo-audit-call',
+    'url-indexing-quote',
     'url-indexing'
   ],
   'website/technical-seo-fix': ['deliverable-discovery', 'review-and-plan', 'consumption-finalize']

@@ -1,9 +1,9 @@
 ---
 name: dev-index-urls
-version: "1.0.0"
+version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
-  Submits approved URL lists to Monkey Indexer API v1 for SEO indexing. Direct Mode accepts operator-provided URLs from any source; Blueprint Mode uses the sitemap subroutine to validate canonical hosts first. The Bun runner owns credentials, health and credit preflights, batching, rate pacing, and one parseable JSON result.
+  Quotes and submits URL lists to Prime Indexer or Monkey Indexer for SEO indexing. One flow for both providers: a free quote (new pages, already-paid pages, duplicates dropped, cost, balance, chosen indexer) stops for approval, then a paid send spends only the approved quote against one record per site or network. The Bun runner owns credentials, the sitemap and CSV page sources, batching, pacing, and one parseable JSON result.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -13,13 +13,22 @@ inputs:
   optional:
     - key: urls
       type: array
-      description: "Direct Mode URL list to submit."
+      description: "Direct Mode URL list to quote."
     - key: canonical_domain
       type: string
       description: "Canonical domain used by phases/index-from-sitemap."
     - key: sitemap_url
       type: string
       description: "Optional absolute sitemap URL. Defaults to https://<canonical_domain>/sitemap.xml."
+    - key: indexer
+      type: string
+      description: "prime, monkey or none. No default; the quote halts naming the three choices when it is missing or other."
+    - key: record_path
+      type: string
+      description: "Indexing record JSON path. Blueprint phases pass it as a phase input; Direct Mode names it in the request."
+    - key: include_paid
+      type: boolean
+      description: "Direct Mode only. True quotes already-confirmed pages again, counted separately."
 
 # CC2.x Skill Tool Configuration
 context: fork
@@ -31,6 +40,10 @@ routes:
     - phases/whole-skill-default
   index-from-sitemap:
     - phases/index-from-sitemap
+  index-from-csv:
+    - phases/index-from-csv
+  submit-indexing:
+    - phases/submit-indexing
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-index-urls "$ARGUMENTS" --page 1`
@@ -48,63 +61,52 @@ routes:
 # Index URLs
 
 ## Purpose
-Submit URL lists to Monkey Indexer through a credential-boundary Bun runner. The skill supports Direct Mode any-source URL input and a blueprint-pinned sitemap path that validates absolute canonical-host URLs before submission.
+Submit approved URL lists to Prime Indexer or Monkey Indexer through a credential-boundary Bun runner, behind a free quote and an approval stop. One record per site or network holds quote batches in `quoted`, `sent`, `confirmed` and `superseded` states; the paid step reads the indexer from each batch and spends only the quote the operator approved.
 
 ## Startup
 1. Read the handoff JSON from `$ARGUMENTS` when invoked by the framework.
-2. Validate required inputs for the chosen path.
+2. Validate required inputs for the chosen route.
 3. Record the selected local plan and rationale in the execution log.
-4. Never write or log the resolved `MONKEY_INDEXER_API_KEY` value.
+4. Never write or log the resolved `PRIMEINDEXER_API_KEY` or `MONKEY_INDEXER_API_KEY` values.
 
 ## Dispatch
 If the resolved route carries entries, execute each listed target exactly in order. Do not replace, reorder, or infer sibling targets.
 
-If no targets are supplied, use Direct Mode when `handoff.inputs.urls` contains the URL list. Write `{ "mode": "direct", "urls": [...] }` to a temporary request JSON file and run:
+If no targets are supplied, use Direct Mode (`phases/whole-skill-default`): quote the operator's URL list against the named record, show the quote in chat, and on the operator's yes dispatch the submit action on the same record.
+
+Every route writes a request JSON file and runs:
 
 ```bash
 bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-json>
 ```
 
-If Direct Mode inputs are missing, halt with `NEEDS_CLARIFICATION`.
+Request: `{action: "quote"|"submit"|"resolve", record_path, indexer?, source?, approved_quote_id?, include_paid?, resolution?}`. `source` is a sitemap (`canonical_domain`, optional `sitemap_url`), a satellite CSV (`csv_path`, `network_root`, `ledger_path`, `config_path`) or a Direct Mode URL list. There is no replay of a sent batch: a POST is sent once, its batch is marked `sent` before the POST and `confirmed` after, and a lost reply leaves the batch `sent` for the resolution command (`phases/submit-indexing`).
 
 ## Runner Contract
-The runner prints exactly one line to stdout: `JSON.stringify(result)`. All progress and warnings go to stderr. Subroutines must parse stdout as JSON and halt when `result.status == "halted"`.
+The runner prints exactly one line to stdout: `JSON.stringify(result)`. All progress and warnings go to stderr. Subroutines parse stdout as JSON and halt when `result.status == "halted"`, printing exactly one halted line (method, path and redacted cause) when a fetch or body read throws.
 
-`mode` is provenance metadata only — the runner never fetches or expands sitemaps. An empty `urls` array halts with `EMPTY_URL_LIST` before any network request, alongside the existing preflight and submit-loop halt behaviors.
+A quote ok line names `quote_id, indexer, new_pages, already_confirmed, duplicates_dropped, requoted_paid, superseded_quoted, cost, balance, record_path, batches[{id,url_count,state}]`. Cost is one credit per new page; balance is Prime `GET /api/v1/balance` or Monkey `GET /api/v1/me` available credits. Prime batches hold at most 500 pages, Monkey batches at most 50. A new quote supersedes every earlier unsent `quoted` batch; a cost above the balance halts after superseding, leaving nothing spendable. `indexer: none` quotes no pages, supersedes quoted batches and makes no outside call.
 
-The result always includes:
-
-- `status: "accepted" | "halted"`
-- `mode: "direct" | "sitemap"`
-- `input.url_count`
-- `input.batches`
-- `submitted` accepted URL array
-- `rejected` rejected URL count
-- `invalid_urls`
-- `tracking_ids`
-- `credits_remaining`
-- `rate_limit.remaining_minute`
-- `rate_limit.remaining_hour`
-- `rate_limit.remaining_day`
-- `secret_refs: ["MONKEY_INDEXER_API_KEY"]`
-- `halt: null | object`
-
-When a submit-loop halt occurs after batching begins, `halt.remaining_urls` contains the exact current and future batch URLs to retry. Accepted URLs and their tracking IDs stay in the top-level `submitted` and `tracking_ids` arrays.
+Submit and resolve print one line each with per-batch dispositions and `halt`. The paid step refuses any `approved_quote_id` other than the record's current quote. Any run that finds a `sent` batch stops before any POST and shows that batch with its balance before and the current balance of its indexer.
 
 ## Logging And Secrets
-Logs may include `secret_refs: ["MONKEY_INDEXER_API_KEY"]`. Logs must not include the resolved key, request authorization header, or unredacted error bodies. Error bodies surfaced from the runner are redacted by the shared secret-env helper.
+Logs may include `secret_refs: ["PRIMEINDEXER_API_KEY"]` or `["MONKEY_INDEXER_API_KEY"]`. Logs must not include resolved key values, request authorization headers, or unredacted error bodies. Error bodies surfaced from the runner are redacted by the shared secret-env helper.
+
+The quote phase writes a `quote_id: <id>` line into its execution log; the paid phase copies that id from the log into its submit request. Direct Mode takes the id from the quote run's printed line after the operator says yes. The agent never invents or carries the page list or the indexer into payment.
 
 ## Subroutines
 
 | id | purpose | use when | multi-subroutine fit |
 |---|---|---|---|
-| `phases/whole-skill-default` | Submit operator-provided URLs from any source. | Direct Mode has a URL list and no explicit target. | ordered-only |
-| `phases/index-from-sitemap` | Fetch `sitemap.xml`, require absolute canonical-host URLs, then submit them. | Blueprint phases need canonical sitemap indexing. | ordered-only |
+| `phases/whole-skill-default` | Direct Mode: quote an operator URL list, ask in chat, then submit on the same record. | No explicit target and `urls` supplied. | ordered-only |
+| `phases/index-from-sitemap` | Website quote: the script reads the live sitemap under the canonical-host guard and writes the quote. | Blueprint `url-indexing-quote` on a website. | ordered-only |
+| `phases/index-from-csv` | Satellite quote: quote the bound network's latest live deploy `indexable-urls.csv`. | Blueprint `url-indexing-quote` on a satellite network. | ordered-only |
+| `phases/submit-indexing` | Paid step and resolution: spend the approved quote, stop on a `sent` batch, record the operator's answer. | Blueprint `url-indexing`, and Direct Mode after a yes. | ordered-only |
 
 ## Validation Checklist
 - [ ] Startup read the handoff before any work.
 - [ ] Explicit targets executed exactly when supplied.
-- [ ] Direct Mode wrote a bundled request JSON with `mode` and `urls`.
-- [ ] Sitemap mode rejected relative URLs and host mismatches before runner dispatch.
+- [ ] Quote request carried `action`, `record_path`, `indexer` and `source`; the log carries its `quote_id`.
+- [ ] Submit request carried the approved quote id read from the quote log or the operator's yes.
 - [ ] Runner stdout contained exactly one parseable JSON object.
 - [ ] No secret value was logged or written.

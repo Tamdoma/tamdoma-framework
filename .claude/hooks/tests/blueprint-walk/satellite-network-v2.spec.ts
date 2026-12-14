@@ -102,6 +102,8 @@ test('satellite-network-v2 chain walks every phase through the real machinery', 
   const order = records.map((r) => r.phase);
   expect(order.indexOf('network-human-gate')).toBeLessThan(order.indexOf('per-site-domain-purchase'));
   expect(order.indexOf('per-site-domain-purchase')).toBeLessThan(order.indexOf('network-deploy'));
+  expect(order.indexOf('network-deploy')).toBeLessThan(order.indexOf('url-indexing-quote'));
+  expect(order.indexOf('url-indexing-quote')).toBeLessThan(order.indexOf('url-indexing'));
   const ledger = JSON.parse(fs.readFileSync(
     path.join(process.cwd(), '.spec/workspaces/seo/satellite-network/walk-net-2026-q1/ledger.json'), 'utf8')
   ) as { sites: { site_id: string; current_state: string; halt_reason?: string }[] };

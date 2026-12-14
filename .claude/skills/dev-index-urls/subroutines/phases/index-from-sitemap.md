@@ -1,47 +1,41 @@
-# Index From Sitemap
+# Index From Sitemap (quote)
 
 ## Purpose
-Fetch the canonical sitemap, validate every URL belongs to the canonical host, submit the validated list to Monkey Indexer, and halt on any runner-level rejection.
+Quote the website's live sitemap pages for indexing. The script fetches the sitemap itself, applies the canonical-host guard, writes the quote batches to the record and prints their counts; this phase spends nothing.
 
 ## Inputs
 - `canonical_domain`: required host such as `example.com`.
 - `sitemap_url`: optional absolute sitemap URL. Defaults to `https://<canonical_domain>/sitemap.xml`.
+- `indexer`: `prime | monkey | none`, from the operator at the checkpoint. No default.
+- `record_path`: blueprint phase input, the site's indexing record.
 - `handoff.outputs.log_path`: required execution log path.
 
 ## Procedure
-1. Read the handoff JSON before doing any network work.
-2. Resolve the canonical host from `canonical_domain`.
-3. Fetch `sitemap_url` through the honest HTTP lane (for example, plain `curl` without a browser User-Agent).
-4. Extract `<loc>...</loc>` entries from the sitemap body.
-5. HALT when the sitemap is missing, unreachable, has no entries, includes a relative URL, or includes a URL whose host differs from the canonical host.
-6. Write a request JSON file with `mode: "sitemap"` and `urls` populated with every validated `<loc>` entry from step 4, in sitemap order. The placeholders below stand for those validated entries; never submit a placeholder or an empty array:
+1. Read the handoff JSON before doing any work.
+2. Write a quote request JSON file:
 
 ```json
 {
-  "mode": "sitemap",
-  "urls": ["<validated-loc-1>", "<validated-loc-2>"]
+  "action": "quote",
+  "record_path": "<record_path>",
+  "indexer": "<indexer>",
+  "source": { "kind": "sitemap", "canonical_domain": "<canonical_domain>", "sitemap_url": "<sitemap_url-or-absent>" }
 }
 ```
 
-7. Run:
+3. Run:
 
 ```bash
 bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-json>
 ```
 
-8. Parse the runner's single stdout line as JSON.
-9. Write a log summary with accepted, rejected, invalid URL, tracking ID, rate-limit, and `secret_refs` fields.
-10. HALT when `status` is `halted`. HALT when the length of `submitted` differs from the count of validated `<loc>` entries from step 4. Otherwise return `DONE`.
-
-## Host Guard
-The host guard lives here, not in the runner. The runner accepts already-authorized URL lists and does no sitemap host validation.
+4. Parse the runner's single stdout line as JSON. HALT when `status` is `halted` (the script already halts on a missing, empty, relative or wrong-host sitemap, and quotes page URLs only, never the leaf sitemap URLs of an index).
+5. Write the log summary with `quote_id`, indexer, new pages, already-confirmed pages, duplicates dropped, cost, balance and `secret_refs` fields. The execution log must carry a `quote_id: <id>` line; the paid phase reads the approved quote id from this log.
+6. Return `DONE`. The walk stops at this phase's checkpoint for the operator's approval; SKIP is refused.
 
 ## Validation Checklist
-- [ ] Sitemap URL was absolute.
-- [ ] Every `<loc>` entry was absolute.
-- [ ] Every URL host matched `canonical_domain`.
-- [ ] Request JSON used `mode: "sitemap"`.
-- [ ] Request `urls` carried every validated `<loc>` entry.
+- [ ] Request JSON used `action: "quote"` with the record path and indexer.
+- [ ] The script, not this phase, fetched and guarded the sitemap.
 - [ ] Runner stdout parsed as exactly one JSON object.
-- [ ] Submitted count equaled extracted count.
+- [ ] Log carries the `quote_id:` line.
 - [ ] HALT propagated when the runner returned `status: "halted"`.
