@@ -1,4 +1,4 @@
-// Library for the wireframe evidence scripts: defaults, the parse list (marked competitors per read and side, capped,
+// Library for the wireframe evidence scripts: defaults, the parse list (competitor and landing marks per read and side, capped,
 // each URL once), digests of saved content-parsing responses, usable counts per read and the per-topic counts.
 // Files live in <deliverables>/architecture/evidence/<project>/; every evidence YAML refuses an unknown key.
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'fs';
@@ -136,35 +136,40 @@ const resultUrl = (result: SavedResult): string => `https://${result.host}${resu
 export type Omitted = { read: string; position: number; url: string };
 export type ParseListResult = { list: ParseList; omitted: Omitted[]; notParsed: string[] };
 
-// Per scope read (report order): its competitor-marked results per side up to the side's cap. Every reference is
-// kept in the index; the pages list holds each URL once across the whole run, so no task is submitted twice.
+// Per scope read (report order): its competitor- and landing-marked results together in position order per side,
+// up to the side's cap. Every reference is kept in the index carrying its real mark; the pages list holds each URL
+// once across the whole run, so no task is submitted twice.
 export function buildParseList(planFile: string, competition: string, marksFile: string, defaults: Defaults): ParseListResult {
   const scope = new Set(readPagePlan(planFile).flatMap((entry) => entry.reads ?? []));
   const report = readReport(competition);
   const known = new Set(report.reads.map((entry) => entry.id));
   const unknown = [...scope].find((read: string) => !known.has(read));
   if (unknown !== undefined) throw new WireframeEvidenceError('READ_NOT_IN_REPORT', `${planFile}: read ${unknown} is not in ${competition}/report.yaml; rerun competition reads`);
-  const current: SavedRead[] = report.reads.map((entry) => readSavedRead(path.join(competition, entry.file)));
-  const classes: ReadonlyMap<string, MarkClass> = readMarks(marksFile, current);
+  // Report-current pages, as readInputs passes them: which pages a read serves is a fact of the current plan.
+  const current: SavedRead[] = report.reads.map((entry) => ({ ...readSavedRead(path.join(competition, entry.file)), pages: entry.pages }));
+  const classes: ReadonlyMap<string, MarkClass> = readMarks(marksFile, current, report.kind);
   const inScope = report.reads.filter((entry) => scope.has(entry.id));
   const ok = current.filter((read: SavedRead) => scope.has(read.id) && read.status === 'ok');
   const caps = { 1: defaults.parse_cap_page1.value, 2: defaults.parse_cap_page2.value } as const;
+  type Ref = { read: string; position: number; url: string; mark: MarkClass };
   const sides = ok.flatMap((read: SavedRead) =>
     ([1, 2] as const).map((page: 1 | 2) => {
-      const competitors = read.results.filter(
-        (result: SavedResult) => isPage1(result.position) === (page === 1) && classes.get(markKey(read.id, result.position)) === 'competitor'
-      );
-      const ref = (result: SavedResult): Omitted => ({ read: read.id, position: result.position, url: resultUrl(result) });
-      return { kept: competitors.slice(0, caps[page]).map(ref), omitted: competitors.slice(caps[page]).map(ref) };
+      const marked = (result: SavedResult): MarkClass | undefined => classes.get(markKey(read.id, result.position));
+      const selected = read.results.filter((result: SavedResult) => isPage1(result.position) === (page === 1) && (marked(result) === 'competitor' || marked(result) === 'landing'));
+      const ref = (result: SavedResult): Ref => ({ read: read.id, position: result.position, url: resultUrl(result), mark: marked(result)! });
+      return {
+        kept: selected.slice(0, caps[page]).map(ref),
+        omitted: selected.slice(caps[page]).map((result: SavedResult): Omitted => ({ read: read.id, position: result.position, url: resultUrl(result) }))
+      };
     })
   );
   const kept = sides.flatMap((side) => side.kept);
-  const urls = [...new Set(kept.map((ref: Omitted) => ref.url))];
+  const urls = [...new Set(kept.map((ref: Ref) => ref.url))];
   return {
     list: {
       reads: ok.map((read: SavedRead) => read.id),
       pages: urls.map((url: string) => ({ id: pageId(url), url })),
-      index: kept.map((ref: Omitted): IndexEntry => ({ id: pageId(ref.url), read: ref.read, position: ref.position, mark: 'competitor' }))
+      index: kept.map((ref: Ref): IndexEntry => ({ id: pageId(ref.url), read: ref.read, position: ref.position, mark: ref.mark }))
     },
     omitted: sides.flatMap((side) => side.omitted),
     notParsed: inScope.filter((entry) => entry.status !== 'ok').map((entry) => entry.id)

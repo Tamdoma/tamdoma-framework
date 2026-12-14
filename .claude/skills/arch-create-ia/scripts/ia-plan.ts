@@ -72,7 +72,7 @@ const nullable =
   (value, where, bad) =>
     value === null ? null : item(value, where, bad);
 
-const MARK_CLASSES = ['competitor', 'directory', 'marketplace', 'article', 'local', 'other'] as const;
+const MARK_CLASSES = ['competitor', 'directory', 'marketplace', 'article', 'local', 'other', 'landing'] as const;
 export type MarkClass = (typeof MARK_CLASSES)[number];
 const MARKS_SHAPE = object({ marks: list(object({ read: text, position: num, class: choice(MARK_CLASSES) })) });
 
@@ -105,6 +105,7 @@ const PLAN_ENTRY_SHAPE = object({
   page_role: optional(choice(PAGE_ROLES)),
   pages: optional(list(text)),
   services: optional(list(text)),
+  landing_services: optional(list(text)),
   reads: optional(list(text)),
   offices: optional(list(object({ office: text, office_type: choice(['plb', 'sab'] as const) }))),
   locks: optional(list(text)),
@@ -173,16 +174,20 @@ export type InputFiles = { phrases: string; competition: string; marks: string; 
 
 const markKey = (read: string, position: number): string => `${read}#${position}`;
 
-// One mark per result of every current read (report.yaml reads only; reads/ is never scanned).
-export function readMarks(file: string, current: readonly SavedRead[]): Map<string, MarkClass> {
+// One mark per result of every current read (report.yaml reads only; reads/ is never scanned). A `landing` mark is
+// valid only on a result of a local city service read: kind `city` and a current `city/<city>/<service>` page.
+export function readMarks(file: string, current: readonly SavedRead[], kind: ReadKind): Map<string, MarkClass> {
   const bad = refuse('MARKS_INVALID', file);
   const marks = MARKS_SHAPE(readYamlFile(file), '', bad).marks;
   const expected = new Set(current.flatMap((read: SavedRead) => read.results.map((result: SavedResult) => markKey(read.id, result.position))));
+  const pagesById = new Map(current.map((read: SavedRead): readonly [string, string[]] => [read.id, read.pages]));
   const classes = new Map<string, MarkClass>();
   marks.forEach((mark, index: number) => {
     const key = markKey(mark.read, mark.position);
     if (!expected.has(key)) bad(`marks[${index}]`, `${key} is not a result of a current read in report.yaml`);
     if (classes.has(key)) bad(`marks[${index}]`, `${key} is marked twice`);
+    if (mark.class === 'landing' && (kind !== 'city' || !(pagesById.get(mark.read) ?? []).some((page: string): boolean => /^city\/[^/]+\/[^/]+$/.test(page))))
+      bad(`marks[${index}]`, `${key} is marked landing outside a local city service read`);
     classes.set(key, mark.class);
   });
   const missing = [...expected].find((key: string) => !classes.has(key));
@@ -201,7 +206,7 @@ export function readInputs(files: InputFiles): Inputs {
     readsPlan: readPlan(files.competition),
     report,
     okReads: current.filter((read: SavedRead) => read.status === 'ok'),
-    classes: readMarks(files.marks, current),
+    classes: readMarks(files.marks, current, report.kind),
     localFacts: existsSync(localFile) ? parseLocalFacts(readFileSync(localFile, 'utf8')) : null,
     bands: readSettings().merge_bands.value
   };
@@ -335,6 +340,24 @@ function suggestionsDue(inputs: Inputs): Due[] {
       if (read === undefined) return [];
       const why: Due['why'] = [...(service.unsure.length > 0 ? (['unsure'] as const) : []), ...(isThin(inputs, read) ? (['thin'] as const) : [])];
       return why.length === 0 ? [] : [{ office: office.office, service: service.service, read: read.id, why }];
+    })
+  );
+}
+
+export type LandingService = { office: string; service: string; read: string; landing: number; band: 'landing' | 'model' };
+
+// Page-1 `landing` marks per office service read (ok reads only), banded with the merge settings: a row above
+// `keep_max_shared`, band `landing` at `merge_min_shared` or more, else `model`. A read serving two merged service
+// pages gives each service its row with the read's full count.
+export function landingServices(inputs: Inputs): LandingService[] {
+  return inputs.phrases.offices.flatMap((office: OfficePhrases) =>
+    office.services.flatMap((entry: ServicePhrase): LandingService[] => {
+      const read = readHolding(inputs, servicePage(inputs.kind, officeCity(office), entry.service));
+      if (read === undefined) return [];
+      const landing = read.results.filter((result: SavedResult) => result.page === 1 && inputs.classes.get(markKey(read.id, result.position)) === 'landing').length;
+      return landing > inputs.bands.keep_max_shared
+        ? [{ office: office.office, service: entry.service, read: read.id, landing, band: landing >= inputs.bands.merge_min_shared ? 'landing' : 'model' }]
+        : [];
     })
   );
 }
@@ -578,6 +601,25 @@ function officeProblems({ plan, gbp }: Context): Problem[] {
   });
 }
 
+// A gbp_landing_page entry lists every landing-band service of its offices, plus any model-band ones; a service
+// outside both bands is refused. A missing `landing_services` reads as empty; other roles are never refused here.
+function landingProblems({ inputs, plan }: Context): Problem[] {
+  const rows = landingServices(inputs);
+  return plan.filter(isLanding).flatMap((entry: PlanEntry): Problem[] => {
+    const offices = (entry.offices ?? []).map((item) => item.office);
+    const own = rows.filter((row: LandingService) => offices.includes(row.office));
+    const required = unique(own.filter((row: LandingService) => row.band === 'landing').map((row: LandingService) => row.service));
+    const allowed = unique(own.map((row: LandingService) => row.service));
+    const listed = entry.landing_services ?? [];
+    const missing = required.filter((service: string) => !listed.includes(service));
+    const outside = unique(listed.filter((service: string) => !allowed.includes(service)));
+    return [
+      ...(missing.length === 0 ? [] : [problem('LANDING_SERVICES_MISMATCH', `${entry.route}: landing_services must list landing-band [${required.join(', ')}], missing [${missing.join(', ')}]`)]),
+      ...(outside.length === 0 ? [] : [problem('LANDING_SERVICES_MISMATCH', `${entry.route}: landing_services lists [${outside.join(', ')}] outside the landing and model bands`)])
+    ];
+  });
+}
+
 function mergeProblems({ inputs, selection, plan }: Context): Problem[] {
   const keys = new Set(inputs.phrases.pages.map((page) => page.page));
   const holder = (page: string): PlanEntry | undefined => plan.find((entry: PlanEntry) => (entry.pages ?? []).includes(page));
@@ -698,7 +740,7 @@ export function checkPagePlan(files: CheckFiles): Problem[] {
     front,
     nav: readFileSync(files.nav, 'utf8')
   };
-  return [routeProblems, pageProblems, entryProblems, identityProblems, officeProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems, unmappedProblems].flatMap((check) => check(context));
+  return [routeProblems, pageProblems, entryProblems, identityProblems, officeProblems, landingProblems, mergeProblems, decisionProblems, geoProblems, hubProblems, frontmatterProblems, unmappedProblems].flatMap((check) => check(context));
 }
 
 // ---------- CLI ----------

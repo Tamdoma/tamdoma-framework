@@ -15,7 +15,7 @@ On the `default` route, after `mapping/title-suggestions`.
 | `facts/gbp-profiles.yaml` | path | Yes | Offices: `name`, `office_type` (`plb` or `sab`), `secondary_categories`, `read_place` |
 | `locations/<office>/info.md` | path | No | Live location page URLs |
 | `phrases_path` | path | Yes | Services, `main_keywords`, page keys, homepage term, `geo_areas` |
-| selection | YAML | Yes | `plan-pages.ts` stdout: `pairs`, `unread`, `geo_pages`, `geo_refused`, `main_keywords`, `cells`, `geo_cells` |
+| selection | YAML | Yes | `plan-pages.ts` stdout: `pairs`, `unread`, `geo_pages`, `geo_refused`, `main_keywords`, `cells`, `geo_cells`, `landing_services` |
 
 ## Process
 
@@ -30,6 +30,8 @@ Group offices by city. A hidden-address office whose `read_place` is a city join
 Set each office landing route using the [Local URL rule](../../kit/contracts.md#patterns-per-scope), including its homepage exception for an operator record.
 
 Each `gbp_landing_page` entry carries `offices: [{office, office_type}]` with `office_type` copied from `facts/gbp-profiles.yaml`, and `locks`: the offices' secondary categories in record order. IA writes no sections. Wireframing owns them.
+
+Each `gbp_landing_page` entry also carries `landing_services`, written by the IA model from the printed `landing_services` rows: every `landing`-band service of the entry's offices, plus any `model`-band service the model accepts, with the reason for each accepted model-band service under Handoff Notes **Decisions**. The bands share the merge settings (`merge_min_shared`, `keep_max_shared` in `arch-research-keywords/data/settings.yaml` `merge_bands`). `check-page-plan` refuses `LANDING_SERVICES_MISMATCH` for entries missing a landing-band service or listing a service outside the landing and model bands.
 
 ### Service Pages and Merges
 
@@ -78,6 +80,7 @@ Returns:
 ## Validation
 
 - [ ] One `gbp_landing_page` entry per office city, each office with its record `office_type`
+- [ ] Every `gbp_landing_page` entry lists its offices' landing-band services in `landing_services`, with a reason under **Decisions** for each model-band service listed
 - [ ] Every service page key on exactly one route; merges follow the selection
 - [ ] Geo pages match `geo_pages` in order, each linked to its office landing page with its URL per `kit/contracts.md`
 - [ ] Geo service pages only where a business record asks for them, each under a planned geo page and named in Handoff Notes **Decisions** with its record path
