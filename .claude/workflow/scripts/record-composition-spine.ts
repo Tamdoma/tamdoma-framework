@@ -818,7 +818,7 @@ async function stage1(stage1Dir: string): Promise<string[]> {
   const planner = await runPlanner(stage1Dir);
   log('stage 1: session ' + planner.session.session_id + ' dispatch ' + planner.dispatch.agent_id);
 
-  const parent = '/' + HANDOFF_DIR_REL + '/spine-planner-001.json';
+  const parent = planner.dispatch.handoff_path;
   const fitOut = runFit(stage1Dir, parent);
   log('stage 1: fit ' + fitOut.trim().replace(/\n/g, ' | '));
 
