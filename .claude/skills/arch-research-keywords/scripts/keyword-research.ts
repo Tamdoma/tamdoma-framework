@@ -423,7 +423,7 @@ export function officeTowns(business: string, office: string, readPlace: string)
   if (!existsSync(file)) {
     throw new KeywordResearchError(
       'GEO_AREAS_MISSING',
-      `locations/${office}/geo-areas.md: create it with one town per line using admin-amend-business-records; an empty file means no towns`
+      `locations/${office}/geo-areas.md: create it with one town per line using admin-add-business-records; an empty file means no towns. Use admin-amend-business-records for later edits only`
     );
   }
   const country = countryOf(readPlace);
