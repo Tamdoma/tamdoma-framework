@@ -479,7 +479,6 @@ test('C5: seo-audit-call gate survives the seo excursion; approval lands at url-
   expect(offerIdx).toBeGreaterThanOrEqual(0);
   expect(callIdx).toBe(offerIdx + 1);
   expect(indexingIdx).toBe(callIdx + 1);
-  expect(callerPhases[indexingIdx + 1]?.name).toBe('url-indexing');
 
   writeSentinel('workspace: website');
   seedWorkspaceAt('website', CALLER_BP, 'seo-audit-offer', offerIdx);

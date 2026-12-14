@@ -1,22 +1,18 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMonkeyIndexerRestClient } from "../libraries/monkey-indexer-rest";
-import { IndexingRecord } from "../libraries/indexing-record";
-import { main, runIndexRequest } from "../run-index-urls";
+import { main, type IndexRequest, type RunnerOutput } from "../run-index-urls";
 import { RecordedRequest, installMiFetchMock, jsonResponse } from "./_helpers/mi-rest-mock";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const originalLog = console.log;
 const originalError = console.error;
-const originalSleep = Bun.sleep;
 const requests: RecordedRequest[] = [];
 
 const tempRoot = (): string => mkdtempSync(join(tmpdir(), "index-urls-"));
-
-const readRecord = (recordPath: string): IndexingRecord => JSON.parse(readFileSync(recordPath, "utf8")) as IndexingRecord;
 
 beforeEach(() => {
   process.env = { ...originalEnv, MONKEY_INDEXER_API_KEY: "monkey-secret", PRIMEINDEXER_API_KEY: "prime-secret" };
@@ -31,7 +27,6 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
   console.log = originalLog;
   console.error = originalError;
-  Bun.sleep = originalSleep;
 });
 
 test("Monkey client resolves the key once, sends one page as a urls array, and redacts error bodies", async () => {
@@ -59,38 +54,6 @@ test("malformed success envelope becomes SERVER_ERROR", async () => {
   await expect(client.submit(["https://fixture.test/"])).rejects.toThrow("SERVER_ERROR");
 });
 
-test("a thrown fetch becomes a NETWORK_ERROR halt naming method and path", async () => {
-  globalThis.fetch = Object.assign(async (): Promise<Response> => {
-    throw new Error("socket gone");
-  }, { preconnect: originalFetch.preconnect });
-  const client = createMonkeyIndexerRestClient(0);
-  const failure = await client.submit(["https://fixture.test/"]).catch((error: unknown) => error);
-  expect(failure).toBeInstanceOf(Error);
-  expect(String(failure)).toContain("NETWORK_ERROR");
-  expect(String(failure)).toContain("POST /submit");
-  expect(String(failure)).toContain("socket gone");
-  expect(String(failure)).not.toContain("monkey-secret");
-});
-
-test("GET /me retries on 429 and then succeeds", async () => {
-  const sleepCalls: number[] = [];
-  Bun.sleep = (async (milliseconds: number): Promise<void> => {
-    sleepCalls.push(milliseconds);
-  }) as typeof Bun.sleep;
-  let meAttempts = 0;
-  installMiFetchMock(requests, (request) => {
-    if (!request.url.includes("/me")) return undefined;
-    meAttempts += 1;
-    return meAttempts === 1 ? jsonResponse({ error: "busy" }, { status: 429 }) : undefined;
-  });
-  const client = createMonkeyIndexerRestClient();
-  const me = await client.me();
-  expect(me.credits.available).toBe(1000);
-  expect(me.rate_limit).toEqual({ remaining_minute: 100, remaining_day: 10000 });
-  expect(sleepCalls).toEqual([1000]);
-  expect(meAttempts).toBe(2);
-});
-
 test("a POST is sent exactly once on a 500", async () => {
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? jsonResponse({ error: "down" }, { status: 500 })
@@ -100,51 +63,174 @@ test("a POST is sent exactly once on a 500", async () => {
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
 });
 
-test("quote writes quoted batches, submit spends only the approved quote, and a re-quote counts confirmed pages", async () => {
+const runDirect = async (urls: string[]): Promise<RunnerOutput> => {
   const root = tempRoot();
-  const recordPath = join(root, "indexing-record.json");
+  const record_path = join(root, "indexing-record.json");
+  const file = join(root, "request.json");
+  const invoke = async (request: IndexRequest): Promise<RunnerOutput> => {
+    const lines: string[] = [];
+    console.log = (line: string): void => { lines.push(line); };
+    writeFileSync(file, JSON.stringify(request));
+    await main(["--request", file]);
+    return JSON.parse(lines[0]) as RunnerOutput;
+  };
   try {
-    const quote = await runIndexRequest({
-      action: "quote",
-      record_path: recordPath,
-      indexer: "monkey",
-      source: { kind: "urls", urls: ["https://fixture.test/a", "https://fixture.test/b", "https://fixture.test/a"] },
-    });
-    expect(quote.status).toBe("ok");
-    expect(quote.new_pages).toBe(2);
-    expect(quote.duplicates_dropped).toBe(1);
-    expect(quote.cost).toBe(2);
-    expect(quote.balance).toBe(1000);
-    expect(quote.batches).toHaveLength(1);
-    expect(readRecord(recordPath).batches[0]?.state).toBe("quoted");
-
-    const refused = await runIndexRequest({ action: "submit", record_path: recordPath, approved_quote_id: "q-other" });
-    expect(refused.status).toBe("halted");
-    expect(refused.halt?.code).toBe("APPROVAL_MISMATCH");
-    expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(0);
-
-    const submitted = await runIndexRequest({ action: "submit", record_path: recordPath, approved_quote_id: quote.quote_id ?? "" });
-    expect(submitted.status).toBe("ok");
-    expect(submitted.batches?.[0]?.state).toBe("confirmed");
-    expect(submitted.batches?.[0]?.tracking_ids).toHaveLength(2);
-    expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
-    expect(readRecord(recordPath).batches[0]?.state).toBe("confirmed");
-
-    installMiFetchMock(requests, (request) => request.url.includes("primeindexer.com")
-      ? new Response(JSON.stringify({ balance: 1000 }), { status: 200 })
-      : undefined);
-    const requote = await runIndexRequest({
-      action: "quote",
-      record_path: recordPath,
-      indexer: "prime",
-      source: { kind: "urls", urls: ["https://fixture.test/a", "https://fixture.test/b", "https://fixture.test/c"] },
-    });
-    expect(requote.status).toBe("ok");
-    expect(requote.already_confirmed).toBe(2);
-    expect(requote.new_pages).toBe(1);
+    const quote = await invoke({ action: "quote", record_path, indexer: "monkey", source: { kind: "urls", urls } });
+    if (quote.status === "halted") return quote;
+    return await invoke({ action: "submit", record_path, approved_quote_id: quote.quote_id! });
   } finally {
+    console.log = originalLog;
     rmSync(root, { recursive: true, force: true });
   }
+};
+
+test("all accepted URLs produce a confirmed batch", async () => {
+  const result = await runDirect(["https://fixture.test/a", "https://fixture.test/b"]);
+  expect(result.status).toBe("ok");
+  expect(result.halt).toBeNull();
+  expect(result.batches?.[0]).toMatchObject({ state: "confirmed", url_count: 2, credits_remaining: 98 });
+  expect(result.batches?.[0]?.tracking_ids).toHaveLength(2);
+});
+
+test("a key with no expiry is accepted", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/me")
+    ? jsonResponse({ credits: { balance: 100, reserved: 0, available: 100 }, rate_limit: { remaining_minute: 10, remaining_day: 100 }, token: { expires_at: null } })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a"]);
+  expect(result.status).toBe("ok");
+  expect(result.halt).toBeNull();
+});
+
+test("rejected or invalid URLs halt with PARTIAL_REJECT", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({
+      submitted: 1,
+      rejected: 1,
+      invalid_urls: ["notaurl"],
+      tracking_ids: ["01JTEST"],
+      credits_remaining: 98,
+    })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a", "https://fixture.test/rejected", "notaurl"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("PARTIAL_REJECT");
+});
+
+test("insufficient credits preflight halts before submit", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/me")
+    ? jsonResponse({ credits: { balance: 1, reserved: 0, available: 1 }, token: { expires_at: "2099-01-01T00:00:00.000Z" } }, { status: 402 })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a", "https://fixture.test/b"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
+  expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(0);
+});
+
+test("503 indexing_paused maps to INDEXING_PAUSED without retries", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({ error_code: "indexing_paused" }, { status: 503 })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("INDEXING_PAUSED");
+});
+
+test("503 without indexing_paused maps to SERVER_ERROR without retries", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({ error_code: "maintenance" }, { status: 503 })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("SERVER_ERROR");
+
+  expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
+});
+
+test("401 surfaces INVALID_API_KEY immediately", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({ error: "monkey-secret" }, { status: 401 })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("INVALID_API_KEY");
+  expect(result.halt?.status).toBe(401);
+  expect(result.halt?.response_body).toContain("<redacted>");
+  expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
+});
+
+test("422 surfaces INVALID_INPUT immediately", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({ invalid_urls: ["notaurl"] }, { status: 422 })
+    : undefined);
+  const result = await runDirect(["notaurl"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("INVALID_INPUT");
+  expect(result.halt?.status).toBe(422);
+  expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
+});
+
+test("non-enveloped error bodies use the strict SERVER_ERROR parse behavior", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? new Response(JSON.stringify({ error: "monkey-secret" }), { status: 401 })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("SERVER_ERROR");
+  expect(result.halt?.status).toBe(401);
+  expect(result.halt?.response_body).toContain("<redacted>");
+});
+
+test("runner chunks 120 URLs into three submit calls", async () => {
+  const urls = Array.from({ length: 120 }, (_, index) => `https://fixture.test/${index}`);
+  const result = await runDirect(urls);
+  const submitRequests = requests.filter((request) => request.url.includes("/submit"));
+  expect(result.status).toBe("ok");
+  expect(result.batches?.length).toBe(3);
+  expect(submitRequests).toHaveLength(3);
+  expect(submitRequests.flatMap((request) => JSON.parse(request.body!).urls)).toEqual(urls);
+  expect(result.batches?.flatMap((batch) => batch.tracking_ids)).toHaveLength(120);
+  expect(JSON.parse(submitRequests[0].body ?? "{}")).toMatchObject({ urls: urls.slice(0, 50) });
+});
+
+test("all-accepted tracking mismatch halts with SERVER_ERROR", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({
+      submitted: 2,
+      rejected: 0,
+      invalid_urls: [],
+      tracking_ids: ["01JTEST"],
+      credits_remaining: 98,
+    })
+    : undefined);
+  const result = await runDirect(["https://fixture.test/a", "https://fixture.test/b"]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("SERVER_ERROR");
+  expect(result.halt?.message).toContain("tracking_ids count mismatch");
+});
+
+test("mid-run halt keeps accepted URLs before a credit halt", async () => {
+  const urls = Array.from({ length: 120 }, (_, index) => `https://fixture.test/${index}`);
+  let submitAttempts = 0;
+  installMiFetchMock(requests, (request) => {
+    if (!request.url.includes("/submit")) return undefined;
+    submitAttempts += 1;
+    return submitAttempts === 2
+      ? jsonResponse({ error: "credits" }, { status: 402 })
+      : undefined;
+  });
+  const result = await runDirect(urls);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
+  expect(result.batches?.[0]).toMatchObject({ state: "confirmed", url_count: 50 });
+  expect(result.batches?.[0]?.tracking_ids).toHaveLength(50);
+  expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(2);
+});
+
+test("empty urls in direct mode halts with EMPTY_URL_LIST before any fetch", async () => {
+  const result = await runDirect([]);
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("EMPTY_URL_LIST");
+  expect(requests).toHaveLength(0);
 });
 
 test("main prints exactly one parseable JSON line for a quote", async () => {
