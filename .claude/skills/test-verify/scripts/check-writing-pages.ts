@@ -357,7 +357,7 @@ function servicesLinksIssues(source: string, rows: readonly ServicesRow[]): Page
   const body: string = splitSections(source.replace(/\r\n/g, '\n')).find((section) => section.id === 'services-grid')?.body ?? '';
   const links = [...body.matchAll(/\[[^\]]*\]\(([^)]*)\)/g)].map((match) => ({
     href: match[1],
-    lined: /^:[ \t]*\S/.test(body.slice((match.index ?? 0) + match[0].length).split('\n')[0]!)
+    suffix: body.slice(match.index + match[0].length).split('\n', 1)[0]!
   }));
   const hrefOrder = (values: readonly (string | undefined)[]): string => values.map((value) => value ?? '').join(', ');
   return [
@@ -365,8 +365,8 @@ function servicesLinksIssues(source: string, rows: readonly ServicesRow[]): Page
     ...rows.flatMap((row: ServicesRow, index: number): PageIssue[] => {
       const link = links[index];
       if (link === undefined || link.href !== row.href) return [];
-      if (row.featured && !link.lined) return [servicesLinks(`services-grid link ${row.href} is a featured row with no one short line after it`)];
-      if (!row.featured && link.lined) return [servicesLinks(`services-grid link ${row.href} is a plain row with a line after it`)];
+      if (row.featured && !/^:[ \t]*\S/.test(link.suffix)) return [servicesLinks(`services-grid link ${row.href} is a featured row with no one short line after it`)];
+      if (!row.featured && link.suffix.trim() !== '') return [servicesLinks(`services-grid link ${row.href} is a plain row with a line after it`)];
       return [];
     })
   ];
