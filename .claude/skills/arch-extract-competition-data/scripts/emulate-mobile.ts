@@ -13,7 +13,10 @@ const READY_TIMEOUT_MS: number = 30_000;
 const firstLine = (child: ChildProcessByStdio<null, Readable, null>): Promise<string> =>
   new Promise((resolve: (line: string) => void) => {
     let buffer = '';
-    const timer: ReturnType<typeof setTimeout> = setTimeout(() => resolve(`error CDP_FAILED: no answer from mobile-hold.ts within ${READY_TIMEOUT_MS / 1000} s; Chrome may be waiting for "Allow debugging"`), READY_TIMEOUT_MS);
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
+      child.kill();
+      resolve(`error CDP_FAILED: no answer from mobile-hold.ts within ${READY_TIMEOUT_MS / 1000} s; Chrome may be waiting for "Allow debugging"`);
+    }, READY_TIMEOUT_MS);
     child.stdout.on('data', (chunk: Buffer) => {
       buffer += chunk.toString();
       const end: number = buffer.indexOf('\n');
