@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
+import { readHookState } from "../../../hooks/infrastructure/hook-state";
 import { SecretHalt } from "../../_shared/libraries/secret-env";
 import { IndexerHalt, IndexerHaltCode, RequestSummary } from "./libraries/indexer-transport";
 import {
@@ -171,6 +172,7 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
       });
     }
 
+    record.direct = request.source?.kind === "urls" || request.source === undefined;
     const quoteId = `q-${crypto.randomUUID()}`;
     if (indexer === "none") {
       const superseded = supersedeQuoted(record);
@@ -275,7 +277,11 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
     const sent = sentBatchOf(record);
     if (sent !== null) return sentStop("submit", request.record_path, sent);
 
-    const approved = request.approved_quote_id;
+    const approved = record.direct
+      ? request.approved_quote_id
+      : Object.values(readHookState(true).checkpoint_outcomes ?? {}).find((entry) =>
+          entry.phase === "url-indexing-quote" && entry.outcome === "approved" && entry.quote_id === record.current_quote_id
+        )?.quote_id;
     if (typeof approved !== "string" || approved !== record.current_quote_id) {
       return halted(
         "submit",

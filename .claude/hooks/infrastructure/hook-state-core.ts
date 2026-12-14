@@ -66,6 +66,7 @@ export interface CheckpointGateState {
 }
 
 export interface CheckpointOutcome {
+  quote_id?: string;
   blueprint: string;
   phase: string;
   phaseIndex: number;

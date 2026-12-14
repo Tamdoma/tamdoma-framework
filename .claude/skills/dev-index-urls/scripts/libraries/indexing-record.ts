@@ -19,6 +19,7 @@ export type IndexingBatch = {
 
 export type IndexingRecord = {
   current_quote_id: string | null;
+  direct: boolean;
   batches: IndexingBatch[];
 };
 
@@ -54,7 +55,7 @@ const parseBatch = (value: unknown): IndexingBatch => {
   };
 };
 
-export const emptyRecord = (): IndexingRecord => ({ current_quote_id: null, batches: [] });
+export const emptyRecord = (): IndexingRecord => ({ current_quote_id: null, direct: false, batches: [] });
 
 export const loadRecord = (recordPath: string): IndexingRecord => {
   if (!existsSync(recordPath)) return emptyRecord();
@@ -69,6 +70,7 @@ export const loadRecord = (recordPath: string): IndexingRecord => {
   if (current !== null && current !== undefined && typeof current !== "string") throw unparseable("current_quote_id invalid");
   return {
     current_quote_id: typeof current === "string" ? current : null,
+    direct: parsed.direct === true,
     batches: parsed.batches.map(parseBatch),
   };
 };

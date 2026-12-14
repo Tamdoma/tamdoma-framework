@@ -9,14 +9,13 @@ Spend the quote the operator approved at `url-indexing-quote`, and record the op
 - `handoff.outputs.log_path`: required execution log path.
 
 ## Procedure
-1. Read the handoff JSON and the quote phase's execution log; copy its `quote_id` value. Never invent it or carry a page list.
+1. Read the handoff JSON. For a blueprint, the runner reads the quote ID captured from the completed quote log in the approved checkpoint outcome. Only Direct Mode adds `approved_quote_id` from the operator-approved quote.
 2. Write a submit request JSON file:
 
 ```json
 {
   "action": "submit",
-  "record_path": "<record_path>",
-  "approved_quote_id": "<quote_id from the quote log>"
+  "record_path": "<record_path>"
 }
 ```
 
@@ -45,8 +44,8 @@ bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-j
    `charged` confirms the batch (with provider ids when known, else marked operator-confirmed), `not charged` returns it to `quoted` under the same approval, and for a Monkey batch `confirmed_subset` confirms the named pages while the complement returns to `quoted`. Run the runner again and parse its one line; HALT when halted, otherwise continue at step 3.
 
 ## Validation Checklist
-- [ ] Approved quote id copied from the quote phase log (or the operator's yes in Direct Mode).
-- [ ] Submit request carried `action: "submit"` and `approved_quote_id`; no page list, no indexer.
+- [ ] Approved quote id read from the checkpoint outcome (or the operator's yes in Direct Mode).
+- [ ] Submit request carried `action: "submit"` and the record path; no page list, no indexer.
 - [ ] Runner stdout parsed as exactly one JSON object.
 - [ ] A `sent` batch stop was shown to the operator and resolved by the resolve action, never by resending.
 - [ ] HALT propagated when the runner returned `status: "halted"`.

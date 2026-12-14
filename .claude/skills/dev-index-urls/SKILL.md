@@ -92,7 +92,7 @@ Submit and resolve print one line each with per-batch dispositions and `halt`. T
 ## Logging And Secrets
 Logs may include `secret_refs: ["PRIMEINDEXER_API_KEY"]` or `["MONKEY_INDEXER_API_KEY"]`. Logs must not include resolved key values, request authorization headers, or unredacted error bodies. Error bodies surfaced from the runner are redacted by the shared secret-env helper.
 
-The quote phase writes a `quote_id: <id>` line into its execution log; the paid phase copies that id from the log into its submit request. Direct Mode takes the id from the quote run's printed line after the operator says yes. The agent never invents or carries the page list or the indexer into payment.
+The quote phase writes a `quote_id: <id>` line into its execution log; checkpoint approval records this ID from the completed dispatch log. Blueprint submit passes only the record path and action. The runner checks the approved checkpoint outcome. Direct Mode takes the id from the quote run's printed line after the operator says yes. The agent never invents or carries the page list or the indexer into payment.
 
 ## Subroutines
 
@@ -107,6 +107,6 @@ The quote phase writes a `quote_id: <id>` line into its execution log; the paid 
 - [ ] Startup read the handoff before any work.
 - [ ] Explicit targets executed exactly when supplied.
 - [ ] Quote request carried `action`, `record_path`, `indexer` and `source`; the log carries its `quote_id`.
-- [ ] Submit request carried the approved quote id read from the quote log or the operator's yes.
+- [ ] Submit used the approved checkpoint outcome or the operator-approved Direct Mode ID.
 - [ ] Runner stdout contained exactly one parseable JSON object.
 - [ ] No secret value was logged or written.
