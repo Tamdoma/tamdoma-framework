@@ -341,7 +341,7 @@ Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/plan-pages.ts" --phrases <phrases> --competition <competition> --marks <competitors.yaml> --business <business> [--suggestions <suggestions.yaml>]
 ```
 
-Prints the selection YAML on stdout: `pairs` (merge, keep or model per service pair, with the reason), `unread`, `thin`, `geo_pages`, `geo_refused`, `suggestions_due`, and on the local route `main_keywords`, `cells` and `geo_cells` (Keyword Cells in `kit/contracts.md`). Exit 1 prints `<CODE>: <detail>`: fix the named input you wrote (`MARKS_INVALID`, `SUGGESTIONS_INVALID`) and rerun. Any other code, and exit 2 (usage): `HALT: <CODE>: <detail>`.
+Prints the selection YAML on stdout: `pairs` (merge, keep or model per service pair, with the reason), `unread`, `thin`, `geo_pages`, `geo_refused`, `suggestions_due`, and on the local route `main_keywords`, `cells`, `geo_cells` and `landing_services` (Keyword Cells in `kit/contracts.md`). Exit 1 prints `<CODE>: <detail>`: fix the named input you wrote (`MARKS_INVALID`, `SUGGESTIONS_INVALID`) and rerun. Any other code, and exit 2 (usage): `HALT: <CODE>: <detail>`.
 
 2. Plan check:
 
@@ -349,7 +349,7 @@ Prints the selection YAML on stdout: `pairs` (merge, keep or model per service p
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/check-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml> --nav <navigation.md> --phrases <phrases> --competition <competition> --marks <competitors.yaml> --business <business>
 ```
 
-Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `IDENTITY_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `GEO_SERVICE_AREA`, `ROUTE_TWICE`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`, `IA_TREE_INVALID`. On `IDENTITY_MISMATCH`, rerun the Page Identity Stamp. On `PAGE_PLAN_INVALID`, follow the recovery hint in the error.
+Exit 1 prints one `<CODE> <detail>` line per problem. Codes: `PAGE_PLAN_INVALID`, `ROUTE_UNPLANNED`, `PLAN_ROUTE_UNKNOWN`, `PLACEHOLDER_ROUTE`, `PAGE_KEY_UNKNOWN`, `PAGE_UNCOVERED`, `PAGE_TWICE`, `SERVICES_MISMATCH`, `READS_MISMATCH`, `ROLE_MISSING`, `ROLE_TYPE_MISMATCH`, `IDENTITY_MISMATCH`, `PARENT_INVALID`, `LOCK_MISMATCH`, `OFFICE_TYPE_MISMATCH`, `LANDING_SERVICES_MISMATCH`, `MERGE_MISSING`, `MERGE_REFUSED`, `GEO_MISMATCH`, `GEO_ROUTE`, `GEO_SERVICE_AREA`, `ROUTE_TWICE`, `HUB_WITHOUT_ARTICLE`, `FRONTMATTER_MISMATCH`, `UNMAPPED_IA_PAGE`, `MARKS_INVALID`, `IA_TREE_INVALID`. On `IDENTITY_MISMATCH`, rerun the Page Identity Stamp. On `PAGE_PLAN_INVALID`, follow the recovery hint in the error.
 
 Fix the deliverable and repeat the checks until both commands exit 0. After any tree or plan edit, run the Keyword Duplicate Check and Page Identity Stamp again before the Page Plan Check. Return DONE only once all three steps pass on the final files.
 

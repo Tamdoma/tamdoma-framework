@@ -283,6 +283,7 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 | `reads` | Competition read ids behind the route | Routes with a read |
 | `offices` | `[{office, office_type}]`, `office_type` from `facts/gbp-profiles.yaml` | `gbp_landing_page` only |
 | `locks` | `[topic]`: the offices' secondary GBP categories in record order | `gbp_landing_page` only |
+| `landing_services` | `[service]`: services whose rivals rank their home or location page for them | `gbp_landing_page` only |
 | `office`, `area` | Parent office and geo area | `geo_area` and `geo_service` only |
 | `parent` | `{route, lock?}`: a `gbp_landing_page` route, and one of its locks | Entries linked up to a landing page |
 | `name` | Tree column 1, emoji removed. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
@@ -291,6 +292,8 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 | `keyword` | Tree keyword column, quotes removed, `-` kept. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `tree_parent` | The nearest ancestor row's route, as the tree writes it. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry but root rows |
 `pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, `borrows`, singular `service`, `read` or `page`, or version field.
+
+The IA model writes `landing_services` on each `gbp_landing_page` entry from the `landing_services` rows `plan-pages.ts` prints; its bands share the merge settings (`merge_min_shared`, `keep_max_shared` in `merge_bands`). `check-page-plan` refuses `LANDING_SERVICES_MISMATCH` when an entry misses a landing-band service of its offices or lists a service outside the landing and model bands.
 
 Write no `reads` on a geo entry: geo entries carry no `reads`; the stamp drops a `reads` key on them and the check refuses it. The office city is the city of the office's `phrases.yaml` `read_place`. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the services of its office's `city_service` routes. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
 

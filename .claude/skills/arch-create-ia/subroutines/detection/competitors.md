@@ -23,6 +23,7 @@ First on the `default`, `national-brand` and `ecommerce` routes. Runs on this sk
 | class | Result |
 |-------|--------|
 | `competitor` | A business offering the same service to the same searcher, on its own site |
+| `landing` | Such a business whose ranking page is its home, town or location page, on a local city service read only |
 | `directory` | A listing or review site of many businesses (Yelp, BBB, Angi, Thumbtack, Yellow Pages) |
 | `marketplace` | A site that sells or books many sellers' offers (Amazon, Etsy, booking platforms) |
 | `article` | An informational page: news, guide, encyclopedia, forum, video |
@@ -30,6 +31,8 @@ First on the `default`, `national-brand` and `ecommerce` routes. Runs on this sk
 | `other` | Anything else, including the client's own site |
 
 On `national-brand` and `ecommerce` a local business is always `local`, never `competitor`.
+
+The office home read keeps `competitor`: a rival's home page there is marked `competitor`, never `landing`. The page plan scripts refuse a `landing` mark outside a local city service read with `MARKS_INVALID`. `landing` marks never count toward merges: the merge bands count `competitor` marks only, so a shared rival home page no longer counts toward merges. It counts as landing signal instead (see `landing_services` in `mapping/local-pages`).
 
 4. Write `competitors.yaml` in the deliverable dir:
 
