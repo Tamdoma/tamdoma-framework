@@ -1702,6 +1702,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 
 **Failure action:** block
 
+Before dispatching `url-indexing-quote`, ask the operator to choose `prime`, `monkey` or `none` and pass the choice as `indexer`. Both the completed audit via `seo-audit-call` and the declined audit via `seo-audit-offer` pass the production `canonical_domain` from `deployment-go-live` and any `sitemap_url` override to the quote. The checkpoint approves the resulting quote.
+
 ## User Checkpoints
 
 1. **After Phase 1 (Info Gathering):** Confirm all business info provided

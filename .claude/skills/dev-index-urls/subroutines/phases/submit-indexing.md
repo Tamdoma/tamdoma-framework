@@ -27,7 +27,7 @@ bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-j
 
 4. Parse the runner's single stdout line as JSON.
 
-   - `status: "halted"` with `halt.code: "SENT_BATCH_UNRESOLVED"`: a `sent` batch from an earlier run stops this run before any POST. Show the operator that batch (id, indexer, pages, balance before, current balance) and ask whether it was charged. Then write a resolve request (step 5) with the answer and rerun this submit. With no answer the batch stays `sent` and runs keep stopping; never resend its POST.
+   - `status: "halted"` with `halt.code: "SENT_BATCH_UNRESOLVED"`: a `sent` batch from an earlier run stops this run before any POST. Show the operator that batch (id, indexer, pages, balance before, current balance) and ask whether it was charged. Return the stop to the orchestrator. On a new dispatch with the answer, write a resolve request (step 5) and then resume submit. With no answer the batch stays `sent` and runs keep stopping; never resend its POST.
    - For PARTIAL_REJECT show the rejected URLs and credits from the batch result when available. Run submit again to display the unresolved batch and balances without a POST. Propagate other halts.
    - `status: "ok"`: write the log summary with per-batch results (confirmed project id or tracking ids, rejects, remaining credits) and return `DONE`. This phase keeps its after-run review checkpoint.
 
@@ -37,11 +37,11 @@ bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-j
 {
   "action": "resolve",
   "record_path": "<record_path>",
-  "resolution": { "batch_id": "<sent batch id>", "answer": "charged | not charged | confirmed_subset", "urls": ["<confirmed subset pages, Monkey only>"] }
+  "resolution": { "batch_id": "<sent batch id>", "answer": "charged | not charged | confirmed_subset" }
 }
 ```
 
-   `charged` confirms the batch (supply `projectId` for Prime or one `tracking_ids` entry per Monkey page when known, else marked operator-confirmed), `not charged` returns it to `quoted` under the same approval, and for a Monkey batch `confirmed_subset` confirms the named pages while the complement returns to `quoted`. Run the runner again and parse its one line; HALT when halted, otherwise continue at step 3.
+   `charged` confirms the batch (supply `projectId` for Prime or one `tracking_ids` entry per Monkey page when known, else marked operator-confirmed), `not charged` returns it to `quoted` under the same approval, and for a Monkey batch `confirmed_subset` requires the `urls` array and confirms the named pages while the complement returns to `quoted`. Run the runner again and parse its one line; HALT when halted, otherwise continue at step 3.
 
 ## Validation Checklist
 - [ ] Approved quote id read from the checkpoint outcome (or the operator's yes in Direct Mode).

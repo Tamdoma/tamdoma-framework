@@ -5,13 +5,13 @@ Quote a satellite network's `indexable-urls.csv` for indexing. The CSV is accept
 
 ## Inputs
 - `network_id` from blueprint bindings and `deploy_log_path` from the latest live network-deploy handoff's outputs.log_path. Its DONE sidecar and INDEXABLE_URLS line must match the network CSV.
-- `indexer`: `prime | monkey | none`, from the operator at the checkpoint. No default.
+- `indexer`: `prime | monkey | none`, chosen by the operator before quote dispatch. No default.
 - `handoff.outputs.log_path`: required execution log path.
 
 ## Procedure
 1. Read the handoff JSON before doing any work.
 2. Derive the network root for the record from `network_id` through `lib/network-paths.ts`.
-3. Write a quote request JSON file:
+3. Write a quote request JSON file.
 
 ```json
 {
@@ -33,7 +33,7 @@ bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-j
 ```
 
 5. Parse the runner's single stdout line as JSON. HALT when `status` is `halted` (missing or empty CSV, or a CSV not written by the latest live deploy).
-6. Write the log summary with `quote_id`, indexer, new pages, already-confirmed pages, duplicates dropped, cost, balance and `secret_refs` fields. The execution log must carry a `quote_id: <id>` line; the paid phase reads the approved quote id from this log.
+6. Write the log summary with `quote_id`, indexer, new pages, already-confirmed pages, duplicates dropped, cost, balance and `secret_refs` fields. The execution log must carry a `quote_id: <id>` line; the checkpoint captures this ID on approval.
 7. Return `DONE`. The walk stops at this phase's checkpoint for the operator's approval; SKIP is refused. `indexer: none` quotes no pages and the paid step then ends with no call.
 
 ## Validation Checklist
