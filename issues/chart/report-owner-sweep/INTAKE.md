@@ -519,3 +519,13 @@ Earlier in the same conversation, verbatim: "We need a pipeline that removes the
 ## Source: operator, door message 2026-12-05 (semi-autopilot)
 
 "when this is done, let's continue charting everything that I owe you from yesterday and before. This time semi-autopilot mode, I only want to focus on singposts, but make them detailed and precise, so I contribute to the pathway of all forks." and, after the handed list was shown, "ok, conitnue"
+
+## Source: operator door message 2026-12-13 (needs answers, 2026-12-13T08:35:30Z)
+
+n1 - done | n2 - https://tamdoma.ai | n6 - no, make it an option still. We can choose between the two | n3 yes | n4a | n4b | n7 yes |
+
+## Source: operator door message 2026-12-14 (needs answers and continue)
+
+a1 allow in chrome | a2 you do it yourself | a3 I put them all in the .env (both primeindexer and monkeyindexer | o2
+
+ok, go
