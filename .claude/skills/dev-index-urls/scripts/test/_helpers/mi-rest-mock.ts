@@ -50,16 +50,16 @@ const authorizationHeader = (headers: HeadersInit | undefined): string | null =>
   return headers?.Authorization ?? headers?.authorization ?? null;
 };
 
+// The recorded live success reply (#1053 probes): no `errors` field.
 const submitData = (body: string | null): object => {
-  const payload = JSON.parse(body ?? "{}") as { url?: string; urls?: string[] };
-  const urls = payload.urls ?? [payload.url ?? ""];
+  const payload = JSON.parse(body ?? "{}") as { urls?: string[] };
+  const urls = payload.urls ?? [];
   return {
     submitted: urls.length,
     rejected: 0,
     invalid_urls: [],
     tracking_ids: urls.map((_, index) => `01JTEST${index.toString().padStart(18, "0")}`),
     credits_remaining: 100 - urls.length,
-    errors: [],
   };
 };
 
@@ -76,7 +76,7 @@ export const installMiFetchMock = (requests: RecordedRequest[], route?: MiMockRo
     if (routed !== undefined) return routed;
     const path = new URL(request.url).pathname.replace(/^\/api\/v1/, "") || "/";
     if (path === "/") return jsonResponse({ ok: true });
-    if (path === "/me") return jsonResponse({ credits: { balance: 1000, reserved: 0, available: 1000 }, token: { expires_at: "2099-01-01T00:00:00.000Z" } });
+    if (path === "/me") return jsonResponse({ credits: { balance: 1000, reserved: 0, available: 1000 }, rate_limit: { remaining_minute: 100, remaining_day: 10000 }, token: { expires_at: "2099-01-01T00:00:00.000Z" } });
     if (path === "/submit") return jsonResponse(submitData(request.body));
     if (path === "/submissions") return jsonResponse({ submissions: [] });
     return jsonResponse({ error: "missing route monkey-secret" }, { status: 500 });
