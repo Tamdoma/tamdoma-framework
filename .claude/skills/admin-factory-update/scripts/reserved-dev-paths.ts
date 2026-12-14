@@ -27,17 +27,20 @@ export const CONSUMER_EXCLUDED_RELS: readonly string[] = [
   ".claude/workflow/scripts/run-satellite-cadence-capture.ts",
 ];
 
-export const RESERVED_DEV_PATHS: readonly string[] = [
-  ...CONSUMER_EXCLUDED_FRAMEWORK_DIRS,
+const RESERVED_DEV_FILES: readonly string[] = [
   ...CONSUMER_EXCLUDED_RELS,
-  ".claude/scoreboard",
-  ".claude/hooks/tests",
-  ".claude/test-growth",
   ".claude/workflow/scripts/capture-chain-evidence.ts",
   ".claude/workflow/scripts/record-fixture-weave.ts",
   ".claude/workflow/scripts/record-homepage-chain.ts",
   ".claude/workflow/scripts/record-satellite-write-stage.ts",
   ".claude/workflow/scripts/record-topic-ownership.ts",
+];
+
+const RESERVED_DEV_DIRS: readonly string[] = [
+  ...CONSUMER_EXCLUDED_FRAMEWORK_DIRS,
+  ".claude/scoreboard",
+  ".claude/hooks/tests",
+  ".claude/test-growth",
   ".claude/workflow/scripts/test",
   ".claude/workspaces/seo/satellite-network/test",
   ".claude/skills/_shared/libraries/ahrefs-client/test",
@@ -81,3 +84,8 @@ export const RESERVED_DEV_PATHS: readonly string[] = [
   ".claude/skills/write-satellite-publish-cadence/test",
   "integrations/tests",
 ];
+
+export const RESERVED_DEV_PATHS: readonly string[] = [...RESERVED_DEV_DIRS, ...RESERVED_DEV_FILES];
+
+export const isReservedDevPath = (p: string): boolean =>
+  RESERVED_DEV_FILES.includes(p) || RESERVED_DEV_DIRS.some((dir: string): boolean => p === dir || p.startsWith(dir + "/"));

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { SHARED_ROOT_PATHS, buildStagedLock, planSharedRoot } from "./root-files";
 import type { SharedResult, SharedPlan, SharedStop } from "./root-files";
-import { RESERVED_DEV_PATHS } from "./reserved-dev-paths";
+import { isReservedDevPath } from "./reserved-dev-paths";
 const SHARED_SET: ReadonlySet<string> = new Set<string>(SHARED_ROOT_PATHS);
 const CANONICAL_FETCH_URL: string = "https://github.com/Tamdoma/tamdoma-framework.git";
 const PUSH_BLOCK_URL: string = "no_push://tamdomasource";
@@ -377,11 +377,6 @@ const isProtected = (p: string, excluded: ReadonlySet<string>): boolean => {
   const top: string = topSegment(p);
   return RESERVED_PATHS.indexOf(top) !== -1 || excluded.has(p);
 };
-// Reserved dev path match (D2): equal to an entry or under it at a slash
-// boundary. Near misses such as a sibling directory or a `.bak` suffix
-// never match.
-const isReservedDevPath = (p: string): boolean =>
-  RESERVED_DEV_PATHS.some((d: string): boolean => p === d || p.startsWith(d + "/"));
 const reservedPaths = (tree: Tree): Set<string> => {
   const found: Set<string> = new Set<string>();
   for (const p of tree.keys()) {
