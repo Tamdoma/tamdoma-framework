@@ -20,6 +20,9 @@ inputs:
     - key: sitemap_url
       type: string
       description: "Optional absolute sitemap URL. Defaults to https://<canonical_domain>/sitemap.xml."
+    - key: deploy_log_path
+      type: string
+      description: "Latest live network-deploy execution log for satellite quotes."
     - key: indexer
       type: string
       description: "prime, monkey or none. No default; the quote halts naming the three choices when it is missing or other."
@@ -80,7 +83,7 @@ Every route writes a request JSON file and runs:
 bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-json>
 ```
 
-Request: `{action: "quote"|"submit"|"resolve", record_path, indexer?, source?, approved_quote_id?, include_paid?, resolution?}`. `source` is a sitemap (`canonical_domain`, optional `sitemap_url`), a satellite CSV (`csv_path`, `network_root`, `ledger_path`, `config_path`) or a Direct Mode URL list. There is no replay of a sent batch: a POST is sent once, its batch is marked `sent` before the POST and `confirmed` after, and a lost reply leaves the batch `sent` for the resolution command (`phases/submit-indexing`).
+Request: `{action: "quote"|"submit"|"resolve", record_path, indexer?, source?, approved_quote_id?, include_paid?, resolution?}`. `source` is a sitemap (`canonical_domain`, optional `sitemap_url`), a satellite CSV (`network_id`, `deploy_log_path`) or a Direct Mode URL list. There is no replay of a sent batch: a POST is sent once, its batch is marked `sent` before the POST and `confirmed` after, and a lost reply leaves the batch `sent` for the resolution command (`phases/submit-indexing`).
 
 ## Runner Contract
 The runner prints exactly one line to stdout: `JSON.stringify(result)`. All progress and warnings go to stderr. Subroutines parse stdout as JSON and halt when `result.status == "halted"`, printing exactly one halted line (method, path and redacted cause) when a fetch or body read throws.

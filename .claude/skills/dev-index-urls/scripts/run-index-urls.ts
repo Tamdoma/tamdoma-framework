@@ -25,7 +25,7 @@ export type IndexRequest = {
   indexer?: string;
   source?:
     | { kind: "sitemap"; canonical_domain: string; sitemap_url?: string }
-    | { kind: "csv"; csv_path: string; network_root: string; ledger_path: string; config_path: string }
+    | { kind: "csv"; network_id: string; deploy_log_path: string }
     | { kind: "urls"; urls: string[] };
   approved_quote_id?: string;
   include_paid?: boolean;
@@ -158,7 +158,7 @@ const resolveSourceUrls = async (request: IndexRequest): Promise<string[]> => {
   if (source === undefined) throw new IndexerHalt("INVALID_INPUT", null, "quote requires a source", { method: "GET", path: "/quote" });
   if (source.kind === "urls") return source.urls;
   if (source.kind === "sitemap") return fetchSitemapPageUrls(source.canonical_domain, source.sitemap_url);
-  return readCsvUrls(source.csv_path, source.network_root, source.ledger_path, source.config_path);
+  return readCsvUrls(source.network_id, source.deploy_log_path, request.record_path);
 };
 
 const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {

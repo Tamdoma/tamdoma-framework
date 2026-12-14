@@ -4,13 +4,13 @@
 Quote a satellite network's `indexable-urls.csv` for indexing. The CSV is accepted only when it matches the derivation from the bound network's latest live (non-dry) DONE deploy; the script re-derives the expected lines from the ledger, config and each live site's on-disk sitemap and halts on any mismatch. This phase spends nothing.
 
 ## Inputs
-- `network_id`: blueprint binding. Derive `network_root`, `ledger_path` and `config_path` from it through `lib/network-paths.ts` (`networkArtifactRoot`, `networkLedgerPath`, `networkConfigPath`), as every satellite phase does; the CSV sits at `<network_root>/indexable-urls.csv` and the record at `<network_root>/indexing-record.json`.
+- `network_id` from blueprint bindings and `deploy_log_path` from the latest live network-deploy handoff's outputs.log_path. Its DONE sidecar and INDEXABLE_URLS line must match the network CSV.
 - `indexer`: `prime | monkey | none`, from the operator at the checkpoint. No default.
 - `handoff.outputs.log_path`: required execution log path.
 
 ## Procedure
 1. Read the handoff JSON before doing any work.
-2. Derive the four paths from `network_id` through `lib/network-paths.ts`.
+2. Derive the network root for the record from `network_id` through `lib/network-paths.ts`.
 3. Write a quote request JSON file:
 
 ```json
@@ -20,10 +20,8 @@ Quote a satellite network's `indexable-urls.csv` for indexing. The CSV is accept
   "indexer": "<indexer>",
   "source": {
     "kind": "csv",
-    "csv_path": "<network_root>/indexable-urls.csv",
-    "network_root": "<network_root>",
-    "ledger_path": "<ledger_path>",
-    "config_path": "<config_path>"
+    "network_id": "<network_id>",
+    "deploy_log_path": "<deploy_log_path>"
   }
 }
 ```
@@ -40,7 +38,7 @@ bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-j
 
 ## Validation Checklist
 - [ ] Paths derived from `network_id` through `lib/network-paths.ts`.
-- [ ] Request JSON used `action: "quote"` with the CSV source naming all four paths.
+- [ ] Request JSON used `action: "quote"` with the CSV source naming the network and deploy log.
 - [ ] Runner stdout parsed as exactly one JSON object.
 - [ ] Log carries the `quote_id:` line.
 - [ ] HALT propagated when the runner returned `status: "halted"`.

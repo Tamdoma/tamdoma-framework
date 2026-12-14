@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { resolveRepoPathField } from "../../../_shared/libraries/repo-paths";
+import { validSidecarFacts, UnresolvedLogFacts, sidecarPathFor } from "../../../../hooks/infrastructure/log-facts";
+import { networkArtifactRoot, networkConfigPath, networkLedgerPath } from "../../../../workspaces/seo/satellite-network/lib/network-paths";
+import { existsSync, statSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { redact } from "../../../_shared/libraries/secret-env";
 import { IndexerHalt } from "./indexer-transport";
@@ -105,9 +108,14 @@ const sitesOf = (value: unknown, label: string, path: string): Record<string, un
 // handed-off sites in config order, each on-disk sitemap's <loc> values, no
 // deduplication. The quote accepts the CSV only when it matches exactly,
 // so a dry run's leftover or an incomplete deploy never quotes stale pages.
-export const expectedCsvUrls = (networkRoot: string, ledgerPath: string, configPath: string): string[] => {
+const expectedCsvUrls = (networkId: string, networkRoot: string): string[] => {
+  const ledgerPath = networkLedgerPath(networkId);
+  const configPath = networkConfigPath(networkId);
   const ledger = readJsonObject(ledgerPath, "ledger");
   const config = readJsonObject(configPath, "config");
+  if (config.network_id !== networkId || ledger.network_id !== networkId) {
+    throw new IndexerHalt("CSV_STALE", null, "Deploy binding differs from the ledger or config", { method: "GET", path: "/csv" });
+  }
   const ledgerSites = sitesOf(ledger.sites, "ledger", ledgerPath) as unknown as LedgerSite[];
   const configSites = sitesOf(config.sites, "config", configPath) as unknown as ConfigSite[];
   const urls: string[] = [];
@@ -126,7 +134,12 @@ export const expectedCsvUrls = (networkRoot: string, ledgerPath: string, configP
   return urls;
 };
 
-export const readCsvUrls = (csvPath: string, networkRoot: string, ledgerPath: string, configPath: string): string[] => {
+export const readCsvUrls = (networkId: string, deployLogPath: string, recordPath: string): string[] => {
+  const networkRoot = networkArtifactRoot(networkId);
+  const csvPath = join(networkRoot, "indexable-urls.csv");
+  const logPath = resolveRepoPathField(deployLogPath);
+  const stale = new IndexerHalt("CSV_STALE", null, "No matching live DONE deploy for " + csvPath, { method: "GET", path: "/csv" });
+  if (recordPath !== join(networkRoot, "indexing-record.json")) throw stale;
   let content: string;
   try {
     content = readFileSync(csvPath, "utf8");
@@ -135,7 +148,17 @@ export const readCsvUrls = (csvPath: string, networkRoot: string, ledgerPath: st
   }
   const lines = content.split("\n").map((line) => line.replace(/\r$/, "")).filter((line) => line.length > 0);
   if (lines.length === 0) throw new IndexerHalt("CSV_MISSING", null, `indexable urls csv empty at ${csvPath}`, { method: "GET", path: "/csv" });
-  const expected = expectedCsvUrls(networkRoot, ledgerPath, configPath);
+  try {
+    const facts = validSidecarFacts(logPath, null);
+    if (facts?.skill !== "dev-cf-pages-deploy" || facts.outcome !== "DONE" || !existsSync(logPath)
+      || statSync(logPath).mtimeMs < statSync(csvPath).mtimeMs
+      || statSync(sidecarPathFor(logPath)).mtimeMs < statSync(logPath).mtimeMs
+      || !readFileSync(logPath, "utf8").split("\n").includes("INDEXABLE_URLS: " + csvPath)) throw stale;
+  } catch (error) {
+    if (error instanceof UnresolvedLogFacts) throw stale;
+    throw error;
+  }
+  const expected = expectedCsvUrls(networkId, networkRoot);
   const matches = lines.length === expected.length && lines.every((line, index) => line === expected[index]);
   if (!matches) {
     throw new IndexerHalt("CSV_STALE", null, `indexable urls csv at ${csvPath} does not match the bound network's latest live deploy derivation`, { method: "GET", path: "/csv" });
