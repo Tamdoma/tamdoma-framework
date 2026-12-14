@@ -10,6 +10,8 @@ Pull Google Ads keyword ideas for every planned area, cut them to the candidate 
 
 The integration runner reads paths as plain filesystem paths, not as project paths. Run its commands from the project root, and pass `<rel>`: the run folder `<run>` with its leading `/` removed (`/.spec/workspaces/...` becomes `.spec/workspaces/...`).
 
+A homepage-only plan (`plan.yaml` holds `homepage_only: true`) skips the keyword-ideas pull in step 1. Step 3 (`cut-ideas.ts`) then plans region volumes only: `candidates.yaml` holds `terms: []` and `volume-tasks.json` holds only the region phrases at the area code. Step 5 reads volumes only for those region tasks.
+
 1. Pull keyword ideas:
 
 ```bash

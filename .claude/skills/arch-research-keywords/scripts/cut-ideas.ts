@@ -2,6 +2,7 @@
 //
 // Usage: bun cut-ideas.ts --plan <file> --answers <dir> --out <dir>
 // Writes <out>/candidates.yaml {terms} and <out>/volume-tasks.json ([] when no search-volume call is needed).
+// A homepage_only plan writes terms: [] and volume tasks for the region phrases only.
 // Prints `candidates: N` and `volume tasks: N`.
 // Exit 1 `cut-ideas: ANSWER_MISSING: ...` when a planned ideas task has no saved answer. Exit 2 on bad usage.
 import * as path from 'path';

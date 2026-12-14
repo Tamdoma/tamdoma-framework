@@ -1,6 +1,6 @@
 ---
 name: arch-research-keywords
-description: Researches the search phrases a website should target before information architecture. Reads offerings and places from business records, pulls Google Ads keyword ideas and search volumes from DataForSEO per office area, groups the candidate terms by the offering a searcher wants, and on the local route marks the terms a searcher types to hire a provider. Picks a provider-seeking head term per offering and place, and orders services and offices by grouped volume. Writes phrases.yaml with the homepage term, office home, city and service pages or national offering pages, the picked market regions under market_regions, and geo areas listed per office from the geo-area records with no volume, and logs unfit terms and one region pick line.
+description: Researches the search phrases a website should target before information architecture. Reads offerings and places from business records, pulls Google Ads keyword ideas and search volumes from DataForSEO per office area, groups the candidate terms by the offering a searcher wants, and on the local route marks the terms a searcher types to hire a provider. A homepage-only run skips ideas, grouping and service volumes. Picks a provider-seeking head term per offering and place, and orders services and offices by grouped volume. Writes phrases.yaml with the homepage term, office home, city and service pages or national offering pages, the picked market regions under market_regions, and geo areas listed per office from the geo-area records with no volume, and logs unfit terms and one region pick line.
 version: "1.0.0"
 _schema_version: "3.0.2"
 model: claude-opus-5-5
@@ -32,6 +32,10 @@ inputs:
     - key: head_terms
       type: object
       description: "Service to accepted head term, pinned for that office in overrides.yaml (route targeted only, valid only with office)"
+    - key: homepage_only
+      type: boolean
+      default: false
+      description: "True for a homepage-only walk: plan with --homepage-only, no keyword ideas, grouping or service volumes"
 outputs:
   - key: deliverable_dir
     type: path
@@ -101,7 +105,9 @@ Find the search phrases each page of the site should target, from real search da
 
 ## Dispatch and Local Planning
 
-Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.business_data_path`, `serp_list`, `ads_list`, `office` and `head_terms` (defaults from the frontmatter), plus `handoff.outputs.deliverable_dir` and `handoff.outputs.log_path`. An empty `$ARGUMENTS` is `HALT: MISSING_INPUT: handoff_path`. `head_terms` without `office` is `HALT: MISSING_INPUT: office`.
+Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.business_data_path`, `serp_list`, `ads_list`, `office`, `head_terms` and `homepage_only` (defaults from the frontmatter), plus `handoff.outputs.deliverable_dir` and `handoff.outputs.log_path`. An empty `$ARGUMENTS` is `HALT: MISSING_INPUT: handoff_path`. `head_terms` without `office` is `HALT: MISSING_INPUT: office`.
+
+Homepage-only mode: `homepage_only: true` maps to `--homepage-only` in the plan step, on any route. Use it for a homepage-only walk, where only the homepage needs keyword phrases now, so volumes for every offering are not required, and a full run follows later. `plan.yaml` and `phrases.yaml` then record `homepage_only: true`. There are no keyword-ideas tasks, no grouping and no record-phrase or city-phrase volume task or read; region phrases keep their volume read for the homepage term. Each service keeps its record phrase as head term in record order with no volume, and the competition reads then take services in record order, the first `read_services_per_office` services per office. A later full run rewrites `phrases.yaml` whole rather than merging into the homepage file.
 
 When the resolved route carries entries, run each listed subroutine inline in array order. Do not reorder, skip or substitute entries.
 
@@ -126,7 +132,7 @@ When the resolved route carries no entries, plan once from `handoff.objective` p
 
 - The handoff was read before any other read or write.
 - The area line was logged before the first paid call.
-- `check-groups.ts` printed `ok` on the final `groups.yaml`.
+- `check-groups.ts` printed `ok` on the final `groups.yaml`, unless `plan.yaml` holds `homepage_only: true`, where grouping is skipped and no `groups.yaml` is written.
 - `build-phrases.ts` exited 0, and its stdout blocks are in the log unchanged.
 - Route `targeted`: `merge-office.ts` exited 0, and its `office total` and `hub not recomputed` lines are in the log.
 

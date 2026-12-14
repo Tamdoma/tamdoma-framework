@@ -1,9 +1,10 @@
 // Plans one keyword research run from the business records and the two saved location lists.
 //
 // Usage: bun plan-keywords.ts --business <dir> --route local|national|ecommerce --serp-list <file> --ads-list <file> --out <dir>
-//   [--office <name>] [--overrides <file>] [--head-terms <file>]
+//   [--office <name>] [--overrides <file>] [--head-terms <file>] [--homepage-only]
 // --overrides needs --route local: overrides.yaml {pins: {<service>: {<office>: <term>}}, main_keyword?: {<service>: <term>}}; an absent file means no pins.
 // plan.yaml carries main_keyword_pins only when overrides.yaml pins a main keyword.
+// --homepage-only (any route) records homepage_only: true in plan.yaml and writes no keyword-ideas tasks.
 // With --office and --overrides, an existing phrases.yaml beside overrides.yaml must have the full run's main_keywords.
 // --head-terms needs --office and --overrides: a YAML mapping of service to term, merged into the pins at --office and written back to --overrides.
 // Every check runs before any write: overrides.yaml (only with --head-terms), then <out>/plan.yaml, then <out>/ideas-tasks.json. A halt writes nothing.
@@ -62,7 +63,7 @@ if (import.meta.main) {
         : { file: overridesFile, overrides: headTerms === undefined ? readOverrides(overridesFile) : pinHeadTerms(readOverrides(overridesFile), args.office!, headTerms, built) };
     const mainPins = pinned === null ? [] : planMainKeywordPins(pinned.overrides, pinned.file, built, business);
     const officePages = pinned === null ? undefined : planOfficePages(pinned.overrides, pinned.file, built, business);
-    const plan =
+    const planned =
       pinned === null
         ? built
         : {
@@ -71,6 +72,7 @@ if (import.meta.main) {
             ...(mainPins.length === 0 ? {} : { main_keyword_pins: mainPins }),
             ...(officePages === undefined ? {} : { office_pages: officePages })
           };
+    const plan = args['homepage-only'] === true ? { ...planned, homepage_only: true } : planned;
     const tasks = ideasTasks(plan, settings);
     if (pinned !== null && headTerms !== undefined) {
       mkdirSync(path.dirname(pinned.file), { recursive: true });
@@ -85,5 +87,5 @@ if (import.meta.main) {
       `offerings: ${plan.offerings.map((offering: Offering) => offering.service).join(', ')}`,
       `ideas tasks: ${tasks.length}`
     ];
-  });
+  }, ['homepage-only'] as const);
 }
