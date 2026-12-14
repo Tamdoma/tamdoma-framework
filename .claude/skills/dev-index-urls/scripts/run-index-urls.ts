@@ -171,16 +171,17 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
       });
     }
 
+    const quoteId = `q-${crypto.randomUUID()}`;
     if (indexer === "none") {
       const superseded = supersedeQuoted(record);
-      record.current_quote_id = null;
+      record.current_quote_id = quoteId;
       saveRecord(request.record_path, record);
       return {
         status: "ok",
         action: "quote",
         halt: null,
         record_path: request.record_path,
-        quote_id: null,
+        quote_id: quoteId,
         indexer: "none",
         new_pages: 0,
         already_confirmed: 0,
@@ -226,7 +227,6 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
     }
 
     const superseded = supersedeQuoted(record);
-    const quoteId = `q-${crypto.randomUUID()}`;
     const batches: IndexingBatch[] = chunksOf(toSubmit, batchLimit(indexer)).map((urls, index) => ({
       id: `${quoteId}-b${index + 1}`,
       indexer,
@@ -276,7 +276,7 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
     if (sent !== null) return sentStop("submit", request.record_path, sent);
 
     const approved = request.approved_quote_id;
-    if (approved === undefined || approved !== record.current_quote_id) {
+    if (typeof approved !== "string" || approved !== record.current_quote_id) {
       return halted(
         "submit",
         plainHalt("APPROVAL_MISMATCH", `approved quote ${approved ?? "missing"} is not the record's current quote ${record.current_quote_id ?? "none"}`),
