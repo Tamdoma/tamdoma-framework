@@ -145,6 +145,11 @@ function buildFixture(name: string, units: FixtureUnit[], mark: string[]): Fixtu
   fs.mkdirSync(path.join(dir, 'specs'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'out', 'pages'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'objective.txt'), 'Produce every unit the handoff carries.\n');
+  fs.writeFileSync(path.join(dir, 'parent.json'), JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: 'test-blueprint', phase: 'fixture-phase',
+    inputs: {}, outputs: { log_path: '/.temp/batch-lane-reconcile-test/parent.md' },
+  }, null, 2) + '\n');
   const specAbs = (id: string): string => path.join(dir, 'specs', id + '.yaml');
   const pageAbs = (id: string): string => path.join(dir, 'out', 'pages', id + '.md');
   for (const u of units) {
@@ -268,11 +273,11 @@ test('criterion 1: reconcile retires b, adds d, carries c, prints a and d', () =
   expect(fs.existsSync(f.pageAbs('d')), 'd page written by the rewrite dispatch, not reconcile').toBe(false);
 
   // Published pair passes fit and create's partition/dispatch path.
-  const fit = run(['bun', batchLane, 'fit', f.manifestRel, rel(f.assignmentsAbs), SKILL]);
+  const fit = run(['bun', batchLane, 'fit', f.manifestRel, rel(f.assignmentsAbs), SKILL, '--parent', rel(path.join(f.dir, 'parent.json'))]);
   expect(fit.code, 'fit exited ' + fit.code + ': ' + fit.stderr).toBe(0);
   const create = run(['bun', batchLane, 'create', f.manifestRel, rel(f.assignmentsAbs),
     rel(path.join(f.dir, 'h-create')), 'recon', '1', rel(path.join(f.dir, 'objective.txt')),
-    LOG_DIR, 'fixture-phase', SKILL]);
+    LOG_DIR, rel(path.join(f.dir, 'parent.json')), SKILL]);
   expect(create.code, 'create exited ' + create.code + ': ' + create.stderr).toBe(0);
   const emitted = fs.readdirSync(path.join(f.dir, 'h-create'))
     .filter((n) => n.endsWith('.json'))
@@ -284,7 +289,7 @@ test('criterion 1: reconcile retires b, adds d, carries c, prints a and d', () =
   // The route's real dispatch: rewrite --units on the printed set.
   const rewrite = run(['bun', batchLane, 'rewrite', f.manifestRel, rel(f.assignmentsAbs),
     rel(path.join(f.dir, 'h-rewrite')), 'recon', '1', rel(path.join(f.dir, 'objective.txt')),
-    LOG_DIR, 'fixture-phase', SKILL, '--units', 'd,a']);
+    LOG_DIR, rel(path.join(f.dir, 'parent.json')), SKILL, '--units', 'd,a']);
   expect(rewrite.code, 'rewrite exited ' + rewrite.code + ': ' + rewrite.stderr).toBe(0);
   const rewritten = fs.readdirSync(path.join(f.dir, 'h-rewrite'))
     .filter((n) => n.endsWith('.json'))
@@ -370,7 +375,7 @@ test('record reads survive reconcile --add and a later write-batch repair', () =
   const rewriteDir: string = path.join(f.dir, 'h-rewrite');
   const objective: string = rel(path.join(f.dir, 'objective.txt'));
   const rewritten: RunResult = run(['bun', batchLane, 'rewrite', f.manifestRel, rel(f.assignmentsAbs),
-    rel(rewriteDir), 'recon-reads', '1', objective, LOG_DIR, 'fixture-phase', SKILL,
+    rel(rewriteDir), 'recon-reads', '1', objective, LOG_DIR, rel(path.join(f.dir, 'parent.json')), SKILL,
     '--units', added.stdout.trim().split('\n').join(',')]);
   expect(rewritten.code, rewritten.stderr).toBe(0);
   expectRecordReadWindow(rewriteDir, record, sibling);
@@ -399,7 +404,7 @@ test('record reads survive reconcile --add and a later write-batch repair', () =
       kind: 'violations', items: ['Verify the office name against the office record.'] }],
   }));
   const repaired: RunResult = run(['bun', batchLane, 'repair', rel(repairs), rel(repairDir),
-    'recon-reads', '2', objective, LOG_DIR, 'fixture-phase', SKILL, rel(gate)]);
+    'recon-reads', '2', objective, LOG_DIR, rel(path.join(f.dir, 'parent.json')), SKILL, rel(gate)]);
   expect(repaired.code, repaired.stderr).toBe(0);
   expectRecordReadWindow(repairDir, record, sibling);
 });

@@ -139,6 +139,11 @@ afterAll(() => {
   fixtureScratch.cleanup();
 });
 writeFixture('objective.txt', OBJECTIVE);
+writeFixture('parent.json', JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: 'test-blueprint', phase: PHASE,
+  inputs: {}, outputs: { log_path: '/.temp/unit-outcome-consumers-test/parent.md' },
+}, null, 2) + '\n');
 
 describe('create emits only unfinished units (#158/#159)', () => {
   // One recorded-complete unit (artifact on disk), one failed, one not_run:
@@ -190,7 +195,7 @@ describe('create emits only unfinished units (#158/#159)', () => {
     const handoffDir = path.join(fixtureRoot, dir, 'handoffs');
     const r = run(['bun', batchLane, 'create',
       rel(manifestAbs), rel(path.join(fixtureRoot, dir, 'assignments.yaml')), rel(handoffDir),
-      'uo', '2', rel(path.join(fixtureRoot, 'objective.txt')), LOG_DIR, PHASE, 'write-batch']);
+      'uo', '2', rel(path.join(fixtureRoot, 'objective.txt')), LOG_DIR, rel(path.join(fixtureRoot, 'parent.json')), 'write-batch']);
     expect(r.code === 0, 'create exited ' + r.code + ': ' + r.stderr).toBe(true);
     const files = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
     expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);

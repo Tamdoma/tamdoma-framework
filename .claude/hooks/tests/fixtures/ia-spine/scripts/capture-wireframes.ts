@@ -275,7 +275,17 @@ async function dispatchSlots(run: Run, label: string, handoffRels: string[]): Pr
 const gateArgs = (name: CaseName): string[] => ['--evidence', evidenceRel(name), '--business', BUSINESS_REL, '--wireframes', wireframesRel(name)];
 const manifestRel = (name: CaseName): string => specsRel(name) + '/manifest.yaml';
 const assignmentsRel = (name: CaseName): string => specsRel(name) + '/_batch-assignments.yaml';
-const batchArgs = (name: CaseName, round: string): string[] => [
+function writeParent(run: Run, name: CaseName): string {
+  const rel = HANDOFF_DIR_REL + '/parent-' + name + '.json';
+  writeText(path.join(run.consumer.root, rel), JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: CASES[name].blueprint, phase: BATCH_PHASE,
+    inputs: {}, outputs: { log_path: '/' + HANDOFF_DIR_REL + '/parent.md' },
+  }, null, 2) + '\n');
+  return abs(rel);
+}
+
+const batchArgs = (name: CaseName, round: string, parentAbs: string): string[] => [
   abs(manifestRel(name)),
   abs(assignmentsRel(name)),
   abs(HANDOFF_DIR_REL),
@@ -283,7 +293,7 @@ const batchArgs = (name: CaseName, round: string): string[] => [
   round,
   abs(OBJECTIVE_REL),
   abs(WS_REL + '/logs/architecture/' + BATCH_SKILL),
-  BATCH_PHASE,
+  parentAbs,
   BATCH_SKILL,
 ];
 
@@ -301,7 +311,7 @@ async function cards(run: Run): Promise<void> {
   const root = run.consumer.root;
   for (const rel of [manifestRel(name), assignmentsRel(name)]) if (!fs.existsSync(path.join(root, rel))) fail('prep did not write ' + rel);
   writeText(path.join(root, OBJECTIVE_REL), 'Write one topic card per read unit from its unit input, per patterns/topic-card.\n');
-  const create = step(run, 'batch-create', [BATCH_LANE, 'create', ...batchArgs(name, '1')], [0]);
+  const create = step(run, 'batch-create', [BATCH_LANE, 'create', ...batchArgs(name, '1', writeParent(run, name))], [0]);
   await dispatchSlots(run, 'cards', handoffFilesFrom({ label: 'batch-create', argv: [], stdout: create.stdout }, root));
   step(run, 'wireframing', [BATCH_LANE, 'sync', abs(manifestRel(name))], [0]);
 }
@@ -348,7 +358,7 @@ async function addWithheld(run: Run): Promise<void> {
     return abs(rel);
   });
   step(run, 'reconcile-add', [BATCH_LANE, 'reconcile', abs(manifestRel(name)), abs(assignmentsRel(name)), '--skill', BATCH_SKILL, '--add', specs.join(',')], [0]);
-  const emitted = step(run, 'batch-rewrite', [BATCH_LANE, 'rewrite', ...batchArgs(name, '2'), '--units', added.join(',')], [0]);
+  const emitted = step(run, 'batch-rewrite', [BATCH_LANE, 'rewrite', ...batchArgs(name, '2', writeParent(run, name)), '--units', added.join(',')], [0]);
   await dispatchSlots(run, 'cards-added', handoffFilesFrom({ label: 'batch-rewrite', argv: [], stdout: emitted.stdout }, root));
   step(run, 'sync-units', [BATCH_LANE, 'sync', abs(manifestRel(name)), '--units', added.join(',')], [0]);
 }

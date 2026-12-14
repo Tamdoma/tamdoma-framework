@@ -349,6 +349,11 @@ function replayEmitAndRepair(recDir: string): void {
   try {
     makeTmpRepo(tmp);
     fs.writeFileSync(path.join(tmp, 'objective.txt'), 'Repair the rendered-review findings.\n');
+    fs.writeFileSync(path.join(tmp, 'parent.json'), JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'test-audit-satellite-network',
+      blueprint: 'test-blueprint', phase: 'development-render-verify',
+      inputs: {}, outputs: { log_path: '/parent.md' },
+    }, null, 2) + '\n');
     const gateHandoff = stageGateHandoff(tmp, recDir, findings);
     const envelope = runEmit(tmp, recDir) as {
       repairs: RepairEntry[];
@@ -415,7 +420,7 @@ function replayEmitAndRepair(recDir: string): void {
         'fsr-rr', '1',
         'objective.txt',
         '.spec/testing/logs/' + producer,
-        'development-render-verify',
+        'parent.json',
         producer,
         gateHandoff,
       ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
@@ -474,7 +479,7 @@ function replayEmitAndRepair(recDir: string): void {
       'fsr-rr', '1',
       'objective.txt',
       '.spec/testing/logs/operator',
-      'development-render-verify',
+      'parent.json',
       'dev-assemble-batch',
       gateHandoff,
     ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
@@ -500,6 +505,11 @@ describe('replay: acceptable findings -> emit -> batch-lane repair', () => {
     try {
       makeTmpRepo(tmp);
       fs.writeFileSync(path.join(tmp, 'objective.txt'), 'Repair the rendered-review findings.\n');
+    fs.writeFileSync(path.join(tmp, 'parent.json'), JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'test-audit-satellite-network',
+      blueprint: 'test-blueprint', phase: 'development-render-verify',
+      inputs: {}, outputs: { log_path: '/parent.md' },
+    }, null, 2) + '\n');
       const findings = recordedFindings(REC_ACCEPTABLE);
       const gateHandoff = stageGateHandoff(tmp, REC_ACCEPTABLE, findings);
       const envelope = runEmit(tmp, REC_ACCEPTABLE) as {
@@ -537,7 +547,7 @@ describe('replay: acceptable findings -> emit -> batch-lane repair', () => {
         'fsr-rr', '1',
         'objective.txt',
         '.spec/testing/logs/operator',
-        'development-render-verify',
+        'parent.json',
         'dev-assemble-batch',
         gateHandoff,
       ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
@@ -606,10 +616,15 @@ describe('cause fan-out: emit -> batch-lane repair', () => {
         outputs: { log_path: 'gate/gate.log.md', run_dir: 'run' },
       }) + '\n');
       fs.writeFileSync(path.join(tmp, 'objective.txt'), 'Repair the rendered-review findings.\n');
+    fs.writeFileSync(path.join(tmp, 'parent.json'), JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'test-audit-satellite-network',
+      blueprint: 'test-blueprint', phase: 'development-render-verify',
+      inputs: {}, outputs: { log_path: '/parent.md' },
+    }, null, 2) + '\n');
       const repair = spawnSync('bun', [
         path.join(SCRIPTS, 'batch-lane.ts'), 'repair',
         'run/repairs.json', 'handoffs', 'fsr-cause', '1', 'objective.txt',
-        '.spec/testing/logs/cause', 'development-render-verify', 'dev-assemble-batch',
+        '.spec/testing/logs/cause', 'parent.json', 'dev-assemble-batch',
         'gate/gate-handoff.json',
       ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
       expect(repair.status, 'batch-lane repair failed: ' + repair.stderr + repair.stdout).toBe(0);

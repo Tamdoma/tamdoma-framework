@@ -195,6 +195,11 @@ writeFixture('create/manifest.yaml',
     units: [createUnit('home')],
   }));
 writeFixture('create/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [home]\n');
+writeFixture('parent.json', JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'design-create-compositions',
+  blueprint: 'fixture', phase: 'composition-maps',
+  inputs: {}, outputs: { log_path: '/.temp/parent.md' },
+}, null, 2) + '\n');
 
 interface WorkItem { unit_id?: string; repair?: { kind?: string }; [k: string]: unknown }
 interface BatchHandoff { work?: { items?: WorkItem[] } }
@@ -224,7 +229,7 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
   const created: RunResult = run([
     'bun', batchLane, 'create',
     'create/manifest.yaml', 'create/assignments.yaml', 'handoffs-create',
-    'cpr', '1', 'objective.txt', '.spec/testing/logs/design-compose-batch', 'composition-maps', 'design-compose-batch',
+    'cpr', '1', 'objective.txt', '.spec/testing/logs/design-compose-batch', 'parent.json', 'design-compose-batch',
   ]);
 
   test('batch-lane create emits work.items carrying the photo keys', () => {
@@ -263,7 +268,7 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
     }));
     const result = run([
       'bun', batchLane, 'create', manifest, 'create/assignments.yaml', handoffs,
-      'cpr', '1', 'objective.txt', '.spec/testing/logs/design-compose-batch', 'composition-maps', 'design-compose-batch',
+      'cpr', '1', 'objective.txt', '.spec/testing/logs/design-compose-batch', 'parent.json', 'design-compose-batch',
     ]);
     expect(result.code, result.stderr + result.stdout).toBe(0);
 
@@ -335,7 +340,7 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
     const repaired = run([
       'bun', batchLane, 'repair',
       rel(path.join(runDir, 'repairs.json')), repairDir, 'cpr', '1',
-      'objective.txt', '.spec/testing/logs/design-compose-batch', 'composition-maps-impeccable-audit', 'design-compose-batch',
+      'objective.txt', '.spec/testing/logs/design-compose-batch', 'parent.json', 'design-compose-batch',
       rel(handoffFile),
     ]);
     expect(repaired.code, 'repair exited ' + repaired.code + ': ' + repaired.stderr + repaired.stdout).toBe(0);

@@ -217,7 +217,7 @@ test('oversized template members[] refuses batch-lane fit with a reason= line', 
   const r = run(['bun', batchLane, 'fit',
     path.join(dir, 'manifest.yaml'),
     path.join(dir, '_batch-assignments.candidate.yaml'),
-    'design-compose-batch']);
+    'design-compose-batch', '--parent', path.join(dir, 'parent.json')]);
   expect(r.code).not.toBe(0);
   const m = /reason=(\S+).*pages_needed=\d+ max_pages=10/.exec(r.stderr);
   expect(m !== null, 'no reason= refusal line in stderr: ' + r.stderr).toBe(true);

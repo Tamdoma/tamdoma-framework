@@ -403,9 +403,15 @@ describe('criteria 1+2: batch-lane repair gate-log boundary', () => {
     fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
     return file;
   };
-  const runRepair = (envFile: string, handoffFile: string, dir: string, phase: string, skill: string): RunResult =>
-    run(['bun', batchLane, 'repair', rel(envFile), rel(dir), 'grv', '1',
-      rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/' + skill, phase, skill, rel(handoffFile)]);
+  const runRepair = (envFile: string, handoffFile: string, dir: string, phase: string, skill: string): RunResult => {
+    writeFixture('parent.json', JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+      blueprint: 'bp-grv', phase,
+      inputs: {}, outputs: { log_path: '/.temp/gate-repair-verdict-test/parent.md' },
+    }, null, 2) + '\n');
+    return run(['bun', batchLane, 'repair', rel(envFile), rel(dir), 'grv', '1',
+      rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/' + skill, rel(path.join(fixtureRoot, 'parent.json')), skill, rel(handoffFile)]);
+  };
 
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
   fs.mkdirSync(fixtureRoot, { recursive: true });

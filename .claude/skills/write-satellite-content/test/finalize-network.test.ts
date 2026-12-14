@@ -764,7 +764,7 @@ describe('finalize-network', () => {
     expect(argv[3]).toBe('content-' + NETWORK_ID);
     const objectivePath = argv[5];
     expect(objectivePath).toBe(path.join(handoffDir, 'objective.md'));
-    expect(argv[7]).toBe('content-writing');
+    expect(argv[7]).toBe(path.join(handoffDir, 'parent.json'));
     expect(argv[8]).toBe('write-satellite-batch');
     expect(argv[9]).toBe('--units');
     expect(argv[10].split(',')).toEqual(['site-1/page-01']);
@@ -778,7 +778,7 @@ describe('finalize-network', () => {
       specRoot: specRoot(repo)
     });
     expectOk(dispatch);
-    const handoffFile = fs.readdirSync(handoffDir).find((name) => name.endsWith('.json'));
+    const handoffFile = fs.readdirSync(handoffDir).find((name) => name.startsWith('content-') && name.endsWith('.json'));
     expect(handoffFile, 'rewrite emits one handoff').toBeDefined();
     const handoffPath = path.join(handoffDir, handoffFile!);
     const handoff = JSON.parse(fs.readFileSync(handoffPath, 'utf8')) as {

@@ -94,6 +94,11 @@ afterAll(() => {
 });
 const WRITE_SKILL = 'write-batch';
 const PHASE = 'test-phase';
+const PARENT_JSON = JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: 'test-blueprint', phase: PHASE,
+  inputs: {}, outputs: { log_path: '/.temp/batch-scripts-test/parent.md' },
+}, null, 2) + '\n';
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
@@ -114,6 +119,7 @@ fs.mkdirSync(fixtureRoot, { recursive: true });
 
 const OBJECTIVE = 'Write the pages.\nKeep the "tone" consistent.\n';
 writeFixture('objective.txt', OBJECTIVE);
+writeFixture('parent-blueprint.json', PARENT_JSON);
 
 const MANIFEST = `blueprint: test-blueprint
 output_dir: out
@@ -219,6 +225,7 @@ const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes'
 const { logBasename } = require('../../skills/_shared/scripts/batch-size-fit') as typeof import('../../skills/_shared/scripts/batch-size-fit');
 
 const rel = (p: string): string => path.relative(scratch.root, p);
+const PARENT = rel(path.join(fixtureRoot, 'parent-blueprint.json'));
 const handoffDir = path.join(fixtureRoot, 'handoffs');
 
 // sync sources status from the evaluator store, not file presence: seed one
@@ -289,7 +296,7 @@ test('create emits one VALID handoff per non-empty batch', () => {
     rel(handoffDir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 0, `batch script exited ${r.code}: ${r.stderr}`).toBe(true);
   const files = emittedHandoffs();
   expect(files.length === 2, `expected 2 handoffs, got ${files.join(', ')}`).toBe(true);
@@ -300,15 +307,20 @@ test('create emits one VALID handoff per non-empty batch', () => {
   }
 });
 
-test('create normalizes a manifest blueprint path to the qualified handoff name', () => {
+test('create normalizes a parent blueprint path to the qualified handoff name', () => {
   const dir = path.join(fixtureRoot, 'handoffs-path-blueprint');
+  writeFixture('parent-path-blueprint.json', JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: '.claude/workspaces/website/blueprints/local-business-website.md', phase: PHASE,
+    inputs: {}, outputs: { log_path: '/.temp/batch-scripts-test/parent.md' },
+  }, null, 2) + '\n');
   const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-path-blueprint.yaml')),
     rel(path.join(fixtureRoot, 'assignments.yaml')),
     rel(dir),
     'pathpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, rel(path.join(fixtureRoot, 'parent-path-blueprint.json')), SKILL]);
   expect(r.code === 0, `batch script exited ${r.code}: ${r.stderr}`).toBe(true);
   const b1 = JSON.parse(fs.readFileSync(path.join(dir, 'pathpfx-r1-b1.json'), 'utf8'));
   expect(b1.blueprint === 'website/local-business-website', `blueprint normalized: ${JSON.stringify(b1.blueprint)}`).toBe(true);
@@ -322,7 +334,7 @@ test('create fails on an unknown batch worker naming the skill', () => {
     rel(dir),
     'unkpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, 'ghost-worker']);
+    logDir, PARENT, 'ghost-worker']);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('unknown-batch-worker:ghost-worker'), 'stderr names the worker error: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -337,7 +349,7 @@ test('create fails when the worker pin matches no pool group', () => {
     rel(dir),
     'nogrpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, 'admin-satellite-help']);
+    logDir, PARENT, 'admin-satellite-help']);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('worker-pin-matches-no-group:' + NO_GROUP_PIN.model + '/' + NO_GROUP_PIN.effort), 'stderr names pin and error: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -350,7 +362,7 @@ test('repair fails on an unknown batch worker naming the skill', () => {
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, 'ghost-worker', gateFixture]);
+    logDir, PARENT, 'ghost-worker', gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('unknown-batch-worker:ghost-worker'), 'stderr names the worker error: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -364,7 +376,7 @@ test('create fails loudly when assignments lack a batches array', () => {
     rel(handoffDir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code !== 0, `expected non-zero exit, got ${r.code}: ${r.stdout}`).toBe(true);
   expect(r.stderr.length > 0, 'expected a stderr message on missing batches').toBe(true);
 });
@@ -378,7 +390,7 @@ test('create fails on a batch unit_id with no manifest match', () => {
     rel(danglingDir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code !== 0, `expected non-zero exit, got ${r.code}: ${r.stdout}`).toBe(true);
   expect(r.stderr.includes('ghost'), `stderr must name the unmatched key: ${r.stderr}`).toBe(true);
   const emitted = fs.existsSync(danglingDir) ? fs.readdirSync(danglingDir).filter((f) => f.endsWith('.json')) : [];
@@ -394,7 +406,7 @@ test('create fails fatally on manifest units assigned to no batch', () => {
     rel(partialDir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 1, `unassigned units are fatal, exited ${r.code}: ${r.stdout} ${r.stderr}`).toBe(true);
   expect(r.stderr.includes('u3') && r.stderr.includes('u4'), `stderr must name unassigned units: ${r.stderr}`).toBe(true);
   expect(emittedIn(partialDir).length === 0, 'no handoff may exist, got: ' + emittedIn(partialDir).join(', ')).toBe(true);
@@ -502,7 +514,7 @@ test('repair emits repair units with extra keys passed through', () => {
     rel(handoffDir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 0, `repair script exited ${r.code}: ${r.stderr}`).toBe(true);
   const file = path.join(handoffDir, 'reppfx-r2-b1.json');
   expect(fs.existsSync(file), `expected reppfx-r2-b1.json, dir holds: ${emittedHandoffs().join(', ')}`).toBe(true);
@@ -555,7 +567,7 @@ test('subject_identity rides manifest (create) and repairs envelope (repair) int
     rel(createDir),
     'subpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(rc.code === 0, `create exited ${rc.code}: ${rc.stderr}`).toBe(true);
   const c = JSON.parse(fs.readFileSync(path.join(createDir, 'subpfx-r1-b1.json'), 'utf8'));
   const createExpected = [{ name: 'astro', resolution: 'installed', version: '4.16.0', links: ['https://docs.astro.build'], unavailable: [] }];
@@ -569,7 +581,7 @@ test('subject_identity rides manifest (create) and repairs envelope (repair) int
     rel(repairDir),
     'subrep', '3',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(rr.code === 0, `repair exited ${rr.code}: ${rr.stderr}`).toBe(true);
   const h = JSON.parse(fs.readFileSync(path.join(repairDir, 'subrep-r3-b1.json'), 'utf8'));
   const repairExpected = [{ name: 'astro', resolution: 'planned', api_revision: '2024-11', links: ['https://docs.astro.build'], unavailable: ['changelog'] }];
@@ -588,7 +600,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch
     rel(dir),
     'TEST_PFX', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 0, 'batch norm exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1 && files[0] === 'TEST_PFX-r1-b1.json', 'names: ' + files.join(', ')).toBe(true);
@@ -607,7 +619,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (repai
     rel(dir),
     'REP_PFX', '3',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 0, 'repair norm exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1 && files[0] === 'REP_PFX-r3-b1.json', 'names: ' + files.join(', ')).toBe(true);
@@ -626,7 +638,7 @@ test('invalid log dir exits 1 before any handoff file exists (batch)', () => {
     rel(dir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    invalidLogDir, PHASE, SKILL]);
+    invalidLogDir, PARENT, SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('.temp/batch-scripts-test/logs'), 'stderr must name offender: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -653,7 +665,7 @@ repairs:
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    invalidLogDir, PHASE, SKILL, gateFixture]);
+    invalidLogDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('.temp/batch-scripts-test/logs'), 'stderr must name offender: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -674,7 +686,7 @@ test('colliding normalized ids exit 1 naming both', () => {
     rel(dir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('testpfx-r1-b["a b"]'), 'stderr must name first id: ' + r.stderr).toBe(true);
   expect(r.stderr.includes('testpfx-r1-b["a","b"]'), 'stderr must name second id: ' + r.stderr).toBe(true);
@@ -699,7 +711,7 @@ test('duplicate batch ids exit 1 naming both', () => {
     rel(dir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('duplicate'), 'stderr must say duplicate: ' + r.stderr).toBe(true);
   expect(r.stderr.includes('1') && r.stderr.includes('2'), 'stderr must name both duplicate ids: ' + r.stderr).toBe(true);
@@ -722,7 +734,7 @@ test('failure on the last batch leaves no earlier handoff file (batch)', () => {
     rel(dir),
     'atomicpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'earlier handoffs must not persist, got: ' + emittedIn(dir).join(', ')).toBe(true);
   expect(fs.existsSync(path.join(dir, 'atomicpfx-r1-b1.json')) === false, 'first batch file must not exist').toBe(true);
@@ -754,7 +766,7 @@ repairs:
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('unit_id'), 'stderr must name unit_id: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -801,7 +813,7 @@ units:
     rel(dir),
     'reviewpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 0, 'review script exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -892,7 +904,7 @@ units:
     rel(dir),
     'specpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PARENT, WRITE_SKILL]);
   expect(r.code === 0, 'spec-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -930,7 +942,7 @@ units:
     rel(dir),
     'misspecpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PARENT, WRITE_SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('m1') && r.stderr.includes('create') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -957,7 +969,7 @@ units:
     rel(dir),
     'absspecpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PARENT, WRITE_SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('a1') && r.stderr.includes('create') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(r.stderr.includes('no-such-file.md'), 'stderr must name offending path: ' + r.stderr).toBe(true);
@@ -986,7 +998,7 @@ units:
     rel(dir),
     'revfailpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PARENT, WRITE_SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('rfail') && r.stderr.includes('review') && r.stderr.includes('path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(r.stderr.includes('does-not-exist.md'), 'stderr must name offending path: ' + r.stderr).toBe(true);
@@ -1016,7 +1028,7 @@ units:
     rel(dir),
     'revpasspfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PARENT, WRITE_SKILL]);
   expect(r.code === 0, 'review-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -1053,7 +1065,7 @@ repairs:
     rel(dir),
     'repmisspec', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL, gateFixture]);
+    logDir, PARENT, WRITE_SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('repfail1') && r.stderr.includes('repair') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1083,7 +1095,7 @@ repairs:
     rel(dir),
     'repmispath', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL, gateFixture]);
+    logDir, PARENT, WRITE_SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('REPAIRS_ENVELOPE_INVALID:repairs[0].path'), 'stderr must name the field: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1108,7 +1120,7 @@ repairs:
     rel(dir),
     'repkindless', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('REPAIRS_ENVELOPE_INVALID:repairs[0].kind'), 'stderr must name repairs[0].kind: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1140,7 +1152,7 @@ repairs:
     rel(dir),
     'repspecpass', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL, gateFixture]);
+    logDir, PARENT, WRITE_SKILL, gateFixture]);
   expect(r.code === 0, 'repair spec-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -1188,7 +1200,7 @@ units:
     rel(dir),
     'multipfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('mu2'), 'stderr must name the duplicated unit: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1225,7 +1237,7 @@ units:
     rel(dir),
     'cappfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('c1') && r.stderr.includes('c2'), 'stderr must name over-cap unit ids: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1255,7 +1267,7 @@ units:
     rel(dir),
     'pathpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('p1') && r.stderr.includes('p2'), 'stderr must name colliding unit ids: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1295,7 +1307,7 @@ units:
     rel(dir),
     'grouppfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('gm1') && r.stderr.includes('gm3'), 'stderr must name the mixed-batch unit ids: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -1335,7 +1347,7 @@ units:
     rel(dir),
     'grppfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 0, 'grouped create exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 2, 'expected 2 handoffs, got ' + files.join(', ')).toBe(true);
@@ -1385,7 +1397,7 @@ units:
     rel(dir),
     'nrpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PARENT, SKILL]);
   expect(r.code === 0, 'non-obvious partition exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 3, 'expected 3 handoffs, got ' + files.join(', ')).toBe(true);
@@ -1451,7 +1463,7 @@ repairs:
     rel(dir),
     'repgroup', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 0, 'grouped repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 4, 'expected 4 handoffs, got ' + files.join(', ')).toBe(true);
@@ -1494,7 +1506,7 @@ repairs:
     rel(dir),
     'repexist', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL, gateFixture]);
+    logDir, PARENT, SKILL, gateFixture]);
   expect(r.code === 0, 'repair over existing file exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -1582,6 +1594,11 @@ test('spaced root: batch-lane stdout is one bare absolute handoff path per line'
       fs.writeFileSync(file, content);
     };
     sWrite('objective.txt', 'Produce every unit the handoff carries.\n');
+    sWrite('parent-blueprint.json', JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+      blueprint: 'test-blueprint', phase: 'fixture-phase',
+      inputs: {}, outputs: { log_path: '/.temp/batch-scripts-spaced/parent.md' },
+    }, null, 2) + '\n');
     const unit = (id: string): string => [
       '- unit_id: ' + id,
       '  unit_type: service-page',
@@ -1623,7 +1640,7 @@ repairs:
 
     const created = srun(['bun', laneScript, 'create',
       srel(path.join(sfix, 'manifest.yaml')), srel(path.join(sfix, 'assignments.yaml')), srel(handoffsDir),
-      'spc', '1', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', 'fixture-phase', 'write-batch']);
+      'spc', '1', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', srel(path.join(sfix, 'parent-blueprint.json')), 'write-batch']);
     expect(created.code, 'create exited ' + created.code + ': ' + created.stderr).toBe(0);
     const createLines = jsonLines(created.stdout);
     expect(createLines.length, 'create must print one .json line per emitted handoff: ' + JSON.stringify(created.stdout)).toBe(2);
@@ -1635,7 +1652,7 @@ repairs:
 
     const rewritten = srun(['bun', laneScript, 'rewrite',
       srel(path.join(sfix, 'manifest.yaml')), srel(path.join(sfix, 'assignments.yaml')), srel(path.join(sfix, 'handoffs-rewrite')),
-      'spc', '2', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', 'fixture-phase', 'write-batch',
+      'spc', '2', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', srel(path.join(sfix, 'parent-blueprint.json')), 'write-batch',
       '--units', 'w3,w4']);
     expect(rewritten.code, 'rewrite exited ' + rewritten.code + ': ' + rewritten.stderr).toBe(0);
     const rewriteLines = jsonLines(rewritten.stdout);
@@ -1644,7 +1661,7 @@ repairs:
 
     const repaired = srun(['bun', laneScript, 'repair',
       srel(path.join(sfix, 'gate-spaced', 'repairs.yaml')), srel(path.join(sfix, 'handoffs-repair')),
-      'spcrep', '3', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', 'fixture-phase', 'write-batch',
+      'spcrep', '3', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', srel(path.join(sfix, 'parent-blueprint.json')), 'write-batch',
       srel(path.join(sfix, 'gate-handoff.json'))]);
     expect(repaired.code, 'repair exited ' + repaired.code + ': ' + repaired.stderr).toBe(0);
     expect(repaired.stdout.includes('OPERATOR_DISPOSITION:w9:deferred'), 'repair keeps OPERATOR_DISPOSITION lines: ' + JSON.stringify(repaired.stdout)).toBe(true);

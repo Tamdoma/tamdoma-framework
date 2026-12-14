@@ -127,6 +127,13 @@ function runBatchLaneRepair(
   const receiptDirRel = `${opts.logDirRel}/${gateId}`;
   const repairsRel = `${receiptDirRel}/repairs-${opts.prefix}.yaml`;
   writeFile(repairsRel, repairsYaml);
+  const envelopeBlueprint = /^blueprint:\s*(\S+)\s*$/m.exec(repairsYaml)?.[1] ?? 'test-blueprint';
+  const parentRel = `.temp/repair-skill-admission-test/parent-${opts.prefix}.json`;
+  writeFile(parentRel, JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: envelopeBlueprint, phase: opts.phase,
+    inputs: {}, outputs: { log_path: '/.temp/repair-skill-admission-test/parent.md' },
+  }, null, 2) + '\n');
   const handoffDirRel = `.temp/repair-skill-admission-test/${opts.prefix}-handoffs`;
   const result = spawnSync('bun', [
     BATCH_LANE, 'repair',
@@ -135,7 +142,7 @@ function runBatchLaneRepair(
     opts.prefix, '1',
     OBJECTIVE_REL,
     `.spec/testing/logs/${opts.skill}`,
-    opts.phase,
+    parentRel,
     opts.skill,
     opts.gateHandoffRel
   ], { cwd: TEMP_ROOT, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT }, timeout: 60000 });

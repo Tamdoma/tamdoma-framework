@@ -120,6 +120,11 @@ function emittedIn(dir: string): string[] {
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 fs.mkdirSync(fixtureRoot, { recursive: true });
 writeFixture('objective.txt', OBJECTIVE);
+writeFixture('parent.json', JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: GATE_BP, phase: PHASE,
+  inputs: {}, outputs: { log_path: '/.temp/gate-repairs-adapter-test/parent.md' },
+}, null, 2) + '\n');
 writeFixture('logs/complete-old.md', '---\nskill: write-batch\nstatus: success\n---\n\n# gate run (old round)\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('logs/complete-new.md', '---\nskill: write-batch\nstatus: success\n---\n\n# gate run (new round)\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('logs/halted.md', '# gate run\n\n## Summary\nHALT: worker aborted\n');
@@ -148,7 +153,7 @@ function runRepair(envFile: string, handoffFile: string, dir: string): RunResult
     rel(dir),
     'grapfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    LOG_DIR, PHASE, SKILL,
+    LOG_DIR, rel(path.join(fixtureRoot, 'parent.json')), SKILL,
     rel(handoffFile)]);
 }
 
@@ -379,7 +384,7 @@ test('data check emits a script-producer finding that names its producer, not un
   const dir = path.join(fixtureRoot, 'handoffs-script');
   const repaired = run(['bun', batchLane, 'repair', rel(receipt), rel(dir),
     'script', '2', rel(path.join(fixtureRoot, 'objective.txt')),
-    '.spec/testing/logs/dev-extract-batch', 'development-data-extraction', 'dev-extract-batch', rel(handoff)]);
+    '.spec/testing/logs/dev-extract-batch', rel(path.join(fixtureRoot, 'parent.json')), 'dev-extract-batch', rel(handoff)]);
   expect(repaired.code, repaired.stderr).toBe(0);
   const handoffs = emittedIn(dir);
   expect(handoffs.length).toBe(1);

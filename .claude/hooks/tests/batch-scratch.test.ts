@@ -24,6 +24,11 @@ const fixtureRoot = path.join(scratch.root, '.temp/batch-scratch-test');
 const LOG_DIR = '.spec/testing/logs/write-batch';
 const SKILL = 'write-batch';
 const PHASE = 'fixture-phase';
+const PARENT_JSON = JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: 'test-blueprint', phase: PHASE,
+  inputs: {}, outputs: { log_path: '/.temp/batch-scratch-test/parent.md' },
+}, null, 2) + '\n';
 
 afterAll(() => {
   scratch.cleanup();
@@ -111,6 +116,7 @@ units:
   unit_ids: [u1, u2]
 `);
   writeFixture('objective.txt', 'Produce every unit the handoff carries.\n');
+  writeFixture('parent.json', PARENT_JSON);
   return {
     manifestRel: '.temp/batch-scratch-test/manifest.yaml',
     assignmentsRel: '.temp/batch-scratch-test/assignments.yaml',
@@ -121,7 +127,7 @@ units:
 function laneArgs(sub: 'create' | 'rewrite', fix: { manifestRel: string; assignmentsRel: string; objectiveRel: string }, handoffDirAbs: string, prefix: string, extra: string[]): string[] {
   return ['bun', batchLane, sub,
     fix.manifestRel, fix.assignmentsRel, rel(handoffDirAbs),
-    prefix, '1', fix.objectiveRel, LOG_DIR, PHASE, SKILL,
+    prefix, '1', fix.objectiveRel, LOG_DIR, '.temp/batch-scratch-test/parent.json', SKILL,
     ...extra];
 }
 
@@ -170,7 +176,7 @@ repairs:
   const r = run(['bun', batchLane, 'repair',
     '.temp/batch-scratch-test/gate-fixture-1/repairs.yaml',
     rel(dir), 'pbs-rp', '2', '.temp/batch-scratch-test/objective.txt',
-    LOG_DIR, PHASE, SKILL, '.temp/batch-scratch-test/gate-handoff.json']);
+    LOG_DIR, '.temp/batch-scratch-test/parent.json', SKILL, '.temp/batch-scratch-test/gate-handoff.json']);
   expect(r.code, 'repair exited ' + r.code + ': ' + r.stderr).toBe(0);
   expectScratchDir(dir);
   for (const { file } of emittedHandoffs(dir)) expectValid(SKILL, path.join(dir, file));

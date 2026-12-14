@@ -301,13 +301,18 @@ test('batch isolation: each handoff commits only its assigned files', () => {
     ''
   ].join('\n'));
   fs.writeFileSync(path.join(fix, 'objective.txt'), 'Write the pages.\n');
+  fs.writeFileSync(path.join(fix, 'parent.json'), JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: 'batch-bp', phase: 'u4-phase',
+    inputs: {}, outputs: { log_path: '/batchfix/parent.md' },
+  }, null, 2) + '\n');
 
   // The spawned batch-lane is the copied script, so its fit backstop renders
   // against tmpDir's .claude tree; nothing touches the live checkout.
   const proc = Bun.spawnSync(['bun', batchLane, 'create',
     'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
     'u4t', '1', 'batchfix/objective.txt',
-    '.spec/testing/logs/test-u4-skill', 'u4-phase', 'test-u4-skill'],
+    '.spec/testing/logs/test-u4-skill', 'batchfix/parent.json', 'test-u4-skill'],
     { cwd: tmpDir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
   expect(proc.exitCode, 'batch-lane exited ' + proc.exitCode + ': ' + proc.stderr.toString()).toBe(0);
 

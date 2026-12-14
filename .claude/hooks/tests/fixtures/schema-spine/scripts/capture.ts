@@ -444,11 +444,16 @@ async function workerStage(): Promise<void> {
   writeText(path.join(CONSUMER, SPINE_TMP, '_batch-assignments.yaml'),
     'config:\n  units_per_agent_per_round: 8\nbatches:\n  - batch_id: 1\n    unit_ids: [' + ids.join(', ') + ']\n');
 
+  writeText(path.join(CONSUMER, SPINE_TMP, 'parent.json'), JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'dev-build-astro',
+    blueprint: 'schema-spine-test', phase: 'development-page-assembly',
+    inputs: {}, outputs: { log_path: '/' + SPINE_TMP + '/parent.md' },
+  }, null, 2) + '\n');
   const createOut = runBunConsumer([
     BATCH_LANE, 'create',
     '/' + SPINE_TMP + '/manifest.yaml', '/' + SPINE_TMP + '/_batch-assignments.yaml',
     '/' + WS_REL + '/orchestrator/handoffs', 'schema-spine-assembly', '1',
-    '/' + SPINE_TMP + '/objective.md', LOG_DIR, 'development-page-assembly', 'dev-assemble-batch',
+    '/' + SPINE_TMP + '/objective.md', LOG_DIR, '/' + SPINE_TMP + '/parent.json', 'dev-assemble-batch',
   ]);
   console.log(createOut.trim());
   const batchFiles = createOut.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));

@@ -74,6 +74,7 @@ function compWrite(relPath: string, content: string): string {
   return file;
 }
 
+
 const compRel = (p: string): string => path.relative(compScratch.root, p);
 const compRef = (relPath: string): string => '/' + path.relative(compScratch.root, path.join(compRoot, relPath));
 const COMPLETE_LOG = '---\nskill: test-verify\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n';
@@ -98,6 +99,12 @@ function compGateHandoff(id: string, phase: string, logRef: string): string {
 
 fs.rmSync(compRoot, { recursive: true, force: true });
 fs.mkdirSync(compRoot, { recursive: true });
+compWrite('parent.json', JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'dev-build-astro',
+  blueprint: 'test-blueprint', phase: 'development-data-extraction',
+  inputs: {}, outputs: { log_path: '/.temp/foundation-split-acceptance/parent.md' },
+}, null, 2) + '\n');
+
 compBlueprintState(DATA);
 
 test('split checks share one logs folder with distinct run dirs', () => {
@@ -175,7 +182,7 @@ test('mixed failure dispatches the data finding to the batch lane and the compon
   const repair = compRun(['bun', batchLane, 'repair',
     compRel(path.join(dataRunDir, 'repairs.json')), compRel(handoffDir),
     'mix', '2', compRel(path.join(compRoot, 'mix-objective.txt')),
-    '.spec/testing/logs/foundation-split-acceptance', 'development-data-extraction', 'dev-extract-batch',
+    '.spec/testing/logs/foundation-split-acceptance', compRel(path.join(compRoot, 'parent.json')), 'dev-extract-batch',
     compRel(dataHandoff)]);
   expect(repair.code === 0, 'batch repair: ' + repair.stderr).toBe(true);
   const emitted = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
@@ -229,7 +236,7 @@ test('a repair reading the other check receipt is refused', () => {
   const r = compRun(['bun', batchLane, 'repair',
     compRel(envFile), compRel(path.join(compRoot, 'x-handoffs')),
     'x', '2', compRel(path.join(compRoot, 'x-objective.txt')),
-    '.spec/testing/logs/foundation-split-acceptance', 'development-data-extraction', 'dev-extract-batch',
+    '.spec/testing/logs/foundation-split-acceptance', compRel(path.join(compRoot, 'parent.json')), 'dev-extract-batch',
     compRel(compHandoff)]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('GATE_HANDOFF_ID_MISMATCH:gate-data-x:gate-comp-x'), 'stderr must name both ids: ' + r.stderr).toBe(true);

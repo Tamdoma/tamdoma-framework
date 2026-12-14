@@ -114,6 +114,11 @@ function buildFixture(name: string, withRoutes: boolean = true): Fixture {
   fs.mkdirSync(path.join(dir, 'specs'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'out/pages'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'objective.txt'), 'Produce every unit the handoff carries.\n');
+  fs.writeFileSync(path.join(dir, 'parent-blueprint.json'), JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: 'test-blueprint', phase: 'fixture-phase',
+    inputs: {}, outputs: { log_path: '/.temp/batch-lane-rewrite-test/parent.md' },
+  }, null, 2) + '\n');
   const pageAbs = (id: string): string => path.join(dir, 'out/pages', id + '.md');
   for (const u of UNITS) {
     fs.writeFileSync(path.join(dir, 'specs', u.unit_id + '.yaml'), 'unit_id: ' + u.unit_id + '\n');
@@ -174,7 +179,7 @@ function lane(f: Fixture, sub: 'create' | 'rewrite', handoffDir: string, extra: 
     rel(path.join(f.dir, handoffDir)),
     sub + '-' + handoffDir, '1',
     rel(path.join(f.dir, 'objective.txt')),
-    LOG_DIR, 'fixture-phase', SKILL,
+    LOG_DIR, rel(path.join(f.dir, 'parent-blueprint.json')), SKILL,
     ...extra]);
 }
 

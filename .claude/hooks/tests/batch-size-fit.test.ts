@@ -43,6 +43,11 @@ const OBJECTIVE = 'Produce every unit the handoff carries.\n';
 const SLOT = 'meta-batch-slot-1';
 const LOG_DIR = '.spec/testing/logs/batch-size-fit';
 const PHASE = 'fit-phase';
+const PARENT_JSON = JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: 'test-blueprint', phase: PHASE,
+  inputs: {}, outputs: { log_path: '/.temp/batch-size-fit-test/parent.md' },
+}, null, 2) + '\n';
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
@@ -157,14 +162,14 @@ function writeWorkerFixture(worker: string, unitCount: number, specLen: number):
 function runFit(manifestRel: string, assignmentsRel: string, skill: string): RunResult {
   return run(['bun', batchLane, 'fit', manifestRel, assignmentsRel, skill,
     '--objective', rel(path.join(fixtureRoot, 'objective.txt')),
-    '--log-dir', LOG_DIR, '--phase', PHASE]);
+    '--log-dir', LOG_DIR, '--parent', PARENT]);
 }
 
 function runCreate(manifestRel: string, assignmentsRel: string, handoffDirAbs: string, prefix: string, skill: string): RunResult {
   return run(['bun', batchLane, 'create',
     manifestRel, assignmentsRel, rel(handoffDirAbs),
     prefix, '1', rel(path.join(fixtureRoot, 'objective.txt')),
-    LOG_DIR, PHASE, skill]);
+    LOG_DIR, PARENT, skill]);
 }
 
 // Copy-side helpers for the size-fit fixture cases: one copied .claude tree
@@ -205,16 +210,17 @@ function writeCopyRef(copyRoot: string, relPath: string, content: string): strin
 }
 
 const copyObjectiveArg = (copyRoot: string): string => copyRel(copyRoot, path.join(copyTemp(copyRoot), 'objective.txt'));
+const copyParentArg = (copyRoot: string): string => writeCopyRef(copyRoot, 'parent-blueprint.json', PARENT_JSON);
 
 function runCopyFit(copyRoot: string, manifestArg: string, assignmentsArg: string): RunResult {
   return runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'fit', manifestArg, assignmentsArg, 'size-fit-batch',
-    '--objective', copyObjectiveArg(copyRoot), '--log-dir', LOG_DIR, '--phase', PHASE]);
+    '--objective', copyObjectiveArg(copyRoot), '--log-dir', LOG_DIR, '--parent', copyParentArg(copyRoot)]);
 }
 
 function runCopyCreate(copyRoot: string, manifestArg: string, assignmentsArg: string, handoffDirAbs: string, prefix: string, skill: string = 'size-fit-batch'): RunResult {
   return runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'create',
     manifestArg, assignmentsArg, copyRel(copyRoot, handoffDirAbs),
-    prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, skill]);
+    prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, copyParentArg(copyRoot), skill]);
 }
 
 // fit prints one 'batch=<id> pages=<n> size=<n>' line per emitted batch.
@@ -230,6 +236,8 @@ function fitPages(stdout: string): Map<string, number> {
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 fs.mkdirSync(fixtureRoot, { recursive: true });
 writeFixture('objective.txt', OBJECTIVE);
+writeFixture('parent-blueprint.json', PARENT_JSON);
+const PARENT = rel(path.join(fixtureRoot, 'parent-blueprint.json'));
 
 // ---------------------------------------------------------------------------
 // Criterion 1: fit's pages= equals the paged slot render's real page count.
@@ -431,7 +439,7 @@ test('repair cuts batches at the size boundary in stable unit order', () => {
   const r = runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'repair',
     repairsArg,
     copyRel(copyRoot, handoffDir), 'rsz', '2', copyObjectiveArg(copyRoot),
-    LOG_DIR, PHASE, 'size-fit-batch', gateArg]);
+    LOG_DIR, copyParentArg(copyRoot), 'size-fit-batch', gateArg]);
   expect(r.code === 0, 'repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(handoffDir);
   expect(files.length === 2, 'expected 2 handoffs (3 fit, then the rest), got: ' + files.join(', ')).toBe(true);
@@ -460,7 +468,7 @@ test('repair refuses a singleton oversize unit naming its unit_id', () => {
   const r = runIn(copyRoot, ['bun', copyScript(copyRoot, 'batch-lane.ts'), 'repair',
     repairsArg,
     copyRel(copyRoot, handoffDir), 'rov', '2', copyObjectiveArg(copyRoot),
-    LOG_DIR, PHASE, 'size-fit-batch', gateArg]);
+    LOG_DIR, copyParentArg(copyRoot), 'size-fit-batch', gateArg]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout).toBe(true);
   expect(r.stderr.includes('reason=unit-over-limit') && r.stderr.includes('unit=big1'), 'expected unit-over-limit naming big1: ' + r.stderr).toBe(true);
   expect(emittedIn(handoffDir).length === 0, 'no handoff may be emitted, got: ' + emittedIn(handoffDir).join(', ')).toBe(true);
@@ -535,7 +543,7 @@ test('an oversized subroutine-entry library refuses the unit batch with unit-ove
   try {
     const proc = Bun.spawnSync(['bun', copyScript(copyRoot, 'batch-lane.ts'), 'create',
       manifestArg, assignmentsArg, copyRel(copyRoot, handoffDir),
-      'fatsub', '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, skill], {
+      'fatsub', '1', copyObjectiveArg(copyRoot), LOG_DIR, copyParentArg(copyRoot), skill], {
       cwd: copyRoot,
       stdout: 'pipe',
       stderr: 'pipe',
@@ -599,13 +607,13 @@ test('--batch-type scopes fit and create to one worker subset of a mixed file', 
   const assignmentsRel = rel(path.join(fixtureRoot, 'bt/assignments.yaml'));
 
   const fitMt = run(['bun', batchLane, 'fit', manifestRel, assignmentsRel, 'test-meta-tag-batch',
-    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--log-dir', LOG_DIR, '--phase', PHASE,
+    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--log-dir', LOG_DIR, '--parent', PARENT,
     '--batch-type', 'meta-tags']);
   expect(fitMt.code === 0, 'meta-tags fit exited ' + fitMt.code + ': ' + fitMt.stderr).toBe(true);
   expect(/^batch=1 pages=\d+ size=\d+$/m.test(fitMt.stdout) && !/^batch=2 /m.test(fitMt.stdout),
     'meta-tags fit must cover only batch 1: ' + fitMt.stdout).toBe(true);
   const fitSc = run(['bun', batchLane, 'fit', manifestRel, assignmentsRel, 'test-schema-batch',
-    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--log-dir', LOG_DIR, '--phase', PHASE,
+    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--log-dir', LOG_DIR, '--parent', PARENT,
     '--batch-type', 'schema']);
   expect(fitSc.code === 0 && /^batch=2 pages=/m.test(fitSc.stdout) && !/^batch=1 /m.test(fitSc.stdout),
     'schema fit must cover only batch 2: ' + fitSc.code + ' ' + fitSc.stderr + ' ' + fitSc.stdout).toBe(true);
@@ -616,7 +624,7 @@ test('--batch-type scopes fit and create to one worker subset of a mixed file', 
 
   const dir = path.join(fixtureRoot, 'bt/handoffs');
   const create = run(['bun', batchLane, 'create', manifestRel, assignmentsRel, rel(dir),
-    'bt', '1', rel(path.join(fixtureRoot, 'objective.txt')), LOG_DIR, PHASE, 'test-meta-tag-batch',
+    'bt', '1', rel(path.join(fixtureRoot, 'objective.txt')), LOG_DIR, PARENT, 'test-meta-tag-batch',
     '--batch-type', 'meta-tags']);
   expect(create.code === 0, 'create exited ' + create.code + ': ' + create.stderr).toBe(true);
   const files = emittedIn(dir);

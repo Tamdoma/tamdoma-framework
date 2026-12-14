@@ -79,7 +79,7 @@ function writeLane(dir: string, outputDirKey: string, units: LaneUnit[]): { mani
 
 function create(manifestRel: string, assignmentsRel: string, handoffRel: string): RunResult {
   return run(['bun', batchLane, 'create', manifestRel, assignmentsRel, handoffRel,
-    'odi', '1', LANE + '/objective.txt', LOG_DIR, 'fixture-phase', SKILL]);
+    'odi', '1', LANE + '/objective.txt', LOG_DIR, LANE + '/parent.json', SKILL]);
 }
 
 // One trailing-slash lane end to end: manifest dir equals the resolved
@@ -109,6 +109,11 @@ const itemPaths = (items: Record<string, unknown>[]): string[] =>
 
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 writeFixture(LANE + '/objective.txt', OBJECTIVE);
+writeFixture(LANE + '/parent.json', JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: 'test-blueprint', phase: 'fixture-phase',
+  inputs: {}, outputs: { log_path: '/.temp/output-dir-identity-test/parent.md' },
+}, null, 2) + '\n');
 
 test('trailing-slash output_dir: create emits no // in item paths or deliverable_dir', () => {
   const { items, deliverable_dir } = slashLane(LANE + '/out');

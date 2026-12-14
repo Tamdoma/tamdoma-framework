@@ -653,6 +653,7 @@ async function runWriterLane(run: CaseRun, caseName: WriterLaneCase, prepOnly: b
   }
   if (prepOnly) return;
 
+  const parent = writeParent(root, INPUTS_REL + '/parent-blueprint.json', BLUEPRINT, 'content-writing');
   const create = runBun(run.consumer, 'batch-lane create', [
     BATCH_LANE, 'create',
     abs(CONTENT_REL) + '/manifest.yaml',
@@ -662,7 +663,7 @@ async function runWriterLane(run: CaseRun, caseName: WriterLaneCase, prepOnly: b
     '1',
     abs(INPUTS_REL) + '/writer-objective.md',
     abs(WRITE_BATCH_LOG_DIR_REL),
-    'content-writing',
+    parent,
     'write-batch',
   ]);
   run.scripts.push(create);
@@ -722,6 +723,7 @@ async function runRepair(run: CaseRun): Promise<void> {
   writeText(path.join(root, runDirRel, 'findings.json'), fs.readFileSync(path.join(repairInputs, 'findings.json'), 'utf8'));
   run.scripts.push(runBun(run.consumer, 'gate-repairs emit', [GATE_REPAIRS, 'emit', abs(runDirRel) + '/findings.json', abs(runDirRel) + '/repairs.json']));
 
+  const parent = writeParent(root, INPUTS_REL + '/parent-blueprint.json', BLUEPRINT, 'content-writing');
   const repair = runBun(run.consumer, 'batch-lane repair', [
     BATCH_LANE, 'repair',
     abs(runDirRel) + '/repairs.json',
@@ -730,7 +732,7 @@ async function runRepair(run: CaseRun): Promise<void> {
     '2',
     abs(INPUTS_REL) + '/writer-objective.md',
     abs(WRITE_BATCH_LOG_DIR_REL),
-    'content-writing',
+    parent,
     'write-batch',
     abs(gateHandoffRel),
   ]);
@@ -757,6 +759,14 @@ function snapshot(consumer: string): Record<string, string> {
   );
 }
 
+function writeParent(root: string, rel: string, blueprint: string, phase: string): string {
+  writeJson(path.join(root, rel), {
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint, phase, inputs: {}, outputs: { log_path: '/' + rel.replace(/\.json$/, '.md') },
+  });
+  return abs(rel);
+}
+
 function writerArgs(round: string, objectiveRel: string): string[] {
   return [
     abs(CONTENT_REL) + '/manifest.yaml',
@@ -766,7 +776,7 @@ function writerArgs(round: string, objectiveRel: string): string[] {
     round,
     abs(objectiveRel),
     abs(WRITE_BATCH_LOG_DIR_REL),
-    'content-writing',
+    abs(INPUTS_REL) + '/parent-blueprint.json',
     'write-batch',
   ];
 }
@@ -847,6 +857,7 @@ async function runRewrite(run: CaseRun): Promise<void> {
   }
   const rewriteIds: string[] = rewriteUnitIds(root);
 
+  writeParent(root, INPUTS_REL + '/parent-blueprint.json', BLUEPRINT, 'content-writing');
   const create = runBun(run.consumer, 'batch-lane create', [BATCH_LANE, 'create', ...writerArgs('1', INPUTS_REL + '/writer-objective.md')]);
   run.scripts.push(create);
   await runSlots(run, 'write', handoffFilesFrom(create, root), 'write-batch', 'content-writing');
@@ -1033,6 +1044,7 @@ export async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<
     if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
   }
 
+  const parent = writeParent(root, ECOM_INPUTS_REL + '/parent-blueprint.json', 'ecommerce-website', 'content-writing');
   const create = runBun(run.consumer, 'batch-lane create', [
     BATCH_LANE, 'create',
     abs(ECOM_CONTENT_REL) + '/manifest.yaml',
@@ -1042,7 +1054,7 @@ export async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<
     '1',
     abs(ECOM_INPUTS_REL) + '/writer-objective.md',
     abs(WRITE_BATCH_LOG_DIR_REL),
-    'content-writing',
+    parent,
     'write-batch',
   ]);
   run.scripts.push(create);

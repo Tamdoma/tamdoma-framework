@@ -358,12 +358,19 @@ function stageRepair(sourceName: string, gate: Seeded, entries: any[]): { emitte
   ].join('\n'));
   const objective = path.join(TEMP_ROOT, '.temp', 'grs', 'objective.txt');
   fs.writeFileSync(objective, 'Repair the flagged units.\n');
+  const parentAbs = path.join(TEMP_ROOT, '.temp', 'grs', 'parent.json');
+  fs.mkdirSync(path.dirname(parentAbs), { recursive: true });
+  fs.writeFileSync(parentAbs, JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: OTHER,
+    blueprint: 'test-fp-gate', phase: 'review',
+    inputs: {}, outputs: { log_path: '/.temp/grs/parent.md' },
+  }, null, 2) + '\n');
   const handoffDir = path.join(orchestratorDir(), 'handoffs');
   const before = new Set(fs.existsSync(handoffDir) ? fs.readdirSync(handoffDir) : []);
   const proc = Bun.spawnSync([
     'bun', path.join(TEMP_SCRIPTS, 'batch-lane.ts'), 'repair',
     sourceAbs, handoffDir, 'reppfx', '2', objective,
-    path.join(TEST_SPEC_ROOT, 'testing', 'logs', 'test-fp-other'), 'review', OTHER, gateAbs
+    path.join(TEST_SPEC_ROOT, 'testing', 'logs', 'test-fp-other'), parentAbs, OTHER, gateAbs
   ], { cwd: TEMP_ROOT, stdout: 'pipe', stderr: 'pipe',
        env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT } });
   if (proc.exitCode !== 0) {

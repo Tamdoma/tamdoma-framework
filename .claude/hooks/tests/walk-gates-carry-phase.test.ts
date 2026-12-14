@@ -254,9 +254,15 @@ function gateRepairHandoffs(repairsPath: string, gateHandoffPath: string, label:
   const outDir = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'repair-handoffs-' + label);
   const objectivePath = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'objective.txt');
   writeFile(objectivePath, 'Repair the flagged render findings.\n');
+  const parentPath = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'parent.json');
+  writeFile(parentPath, JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'test-verify',
+    blueprint: BLUEPRINT, phase: GATE_PHASE,
+    inputs: {}, outputs: { log_path: '/.temp/walk-gates/parent.md' },
+  }, null, 2) + '\n');
   const r = run(['bun', BATCH_LANE, 'repair', repairsPath, outDir, 'walk' + label, '2',
     objectivePath, path.join(TEMP_ROOT, '.spec', 'workspaces', 'website', 'logs', 'development', 'dev-assemble-batch'),
-    GATE_PHASE, 'dev-assemble-batch', gateHandoffPath]);
+    parentPath, 'dev-assemble-batch', gateHandoffPath]);
   expect(r.code === 0, 'repair exit: ' + r.stderr).toBe(true);
   return fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(outDir, f)) : [];
 }

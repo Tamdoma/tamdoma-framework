@@ -50,6 +50,7 @@ function writeFixture(rel: string, content: string): string {
 const rootRef = (rel: string): string => path.join(fixtureRoot, rel);
 const envRef = (rel: string): string => '/' + path.relative(scratch.root, path.join(fixtureRoot, rel));
 const rel = (p: string): string => path.relative(scratch.root, p);
+const PARENT = rel(path.join(fixtureRoot, 'parent-blueprint.json'));
 
 // sync sources status from the evaluator store, not file presence: seed one
 // recorded complete attempt for unitId naming the on-disk artifact.
@@ -100,7 +101,7 @@ function runCreate(manifestRel: string, handoffDirAbs: string, prefix: string, l
     rel(handoffDirAbs),
     prefix, '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, 'fixture-phase', skill]);
+    logDir, PARENT, skill]);
 }
 
 function runRepair(repairsRel: string, handoffDirAbs: string, prefix: string, logDir: string, skill: string): RunResult {
@@ -113,7 +114,7 @@ function runRepairWithGate(repairsRel: string, handoffDirAbs: string, prefix: st
     rel(handoffDirAbs),
     prefix, '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, 'fixture-phase', skill,
+    logDir, PARENT, skill,
     gateRel]);
 }
 
@@ -132,6 +133,11 @@ function firstItems(handoffDirAbs: string): Record<string, unknown>[] {
 
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 fs.mkdirSync(fixtureRoot, { recursive: true });
+writeFixture('parent-blueprint.json', JSON.stringify({
+  '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+  blueprint: 'test-blueprint', phase: 'fixture-phase',
+  inputs: {}, outputs: { log_path: '/.temp/batch-lane-fixtures-test/parent.md' },
+}, null, 2) + '\n');
 writeFixture('objective.txt', OBJECTIVE);
 writeFixture('gate-log.md', '---\nskill: gate-fixture\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-fixture-1', outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' } }, null, 2) + '\n');
@@ -890,7 +896,7 @@ batches:
   const fitc = run(['bun', batchLane, 'fit',
     '.temp/batch-lane-fixtures-test/fc/manifest.yaml',
     '.temp/batch-lane-fixtures-test/fc/assignments.yaml',
-    'dev-assemble-batch']);
+    'dev-assemble-batch', '--parent', PARENT]);
   expect(fitc.code === 0, 'fit over the same shape exited ' + fitc.code + ': ' + fitc.stderr).toBe(true);
   expect(fitc.stdout.includes('batch=1 pages='), 'fit prints the batch size line: ' + fitc.stdout).toBe(true);
   expect(fitc.stderr.includes('unit-over-limit') === false, 'no unit-over-limit: ' + fitc.stderr).toBe(true);
@@ -925,7 +931,7 @@ output_dir: out
     const f = run(['bun', batchLane, 'fit',
       '.temp/batch-lane-fixtures-test/' + lane + '/manifest.yaml',
       '.temp/batch-lane-fixtures-test/' + lane + '/assignments.yaml',
-      'dev-assemble-batch',
+      'dev-assemble-batch', '--parent', PARENT,
       '--objective', '.temp/batch-lane-fixtures-test/objective.txt']);
     expect(f.code === 0, 'fit ' + lane + ' exited ' + f.code + ': ' + f.stderr).toBe(true);
     const m = f.stdout.match(/size=(\d+)/);
@@ -1089,7 +1095,7 @@ units:
     const manifestRel = SPEC_CTX + '/' + project + '/manifest.yaml';
     const dir = path.join(fixtureRoot, 'lane/handoffs-' + project);
     const r = run(['bun', batchLane, 'create', manifestRel, manifestRel.replace(/manifest\.yaml$/, 'assignments.yaml'),
-      rel(dir), 'lnc', '1', rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/dev-extract-batch', 'fixture-phase', 'dev-extract-batch']);
+      rel(dir), 'lnc', '1', rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/dev-extract-batch', PARENT, 'dev-extract-batch']);
     expect(r.code === 0, 'create for ' + project + ' exited ' + r.code + ': ' + r.stderr).toBe(true);
     return firstHandoff(dir);
   };
@@ -1134,7 +1140,7 @@ units:
   const createDir = path.join(fixtureRoot, 'lt/handoffs-create');
   const createRel = SPEC_CTX + '/lt/manifest.yaml';
   const c = run(['bun', batchLane, 'create', createRel, createRel.replace(/manifest\.yaml$/, 'assignments.yaml'),
-    rel(createDir), 'ltc', '1', rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/dev-extract-batch', 'fixture-phase', 'dev-extract-batch']);
+    rel(createDir), 'ltc', '1', rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/dev-extract-batch', PARENT, 'dev-extract-batch']);
   expect(c.code === 0, 'extraction create exited ' + c.code + ': ' + c.stderr).toBe(true);
   const createHandoff = firstHandoff(createDir);
   const createInputs = createHandoff.inputs as Record<string, unknown>;

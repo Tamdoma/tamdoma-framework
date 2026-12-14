@@ -293,12 +293,18 @@ async function prepStage(consumer: ReplayConsumer, runDir: string): Promise<Stag
 async function composeStage(consumer: ReplayConsumer, runDir: string): Promise<StageRun> {
   const skill = 'design-compose-batch';
   writeText(path.join(consumer.root, COMPOSE_OBJECTIVE_REL), COMPOSE_OBJECTIVE);
+  const parentRel = '.temp/compose-parent.json';
+  writeText(path.join(consumer.root, parentRel), JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'design-create-compositions',
+    blueprint: BLUEPRINT, phase: 'composition-maps',
+    inputs: {}, outputs: { log_path: '/.temp/compose-parent.md' },
+  }, null, 2) + '\n');
   const created = runBun(consumer, 'batch-lane create', [
     BATCH_LANE, 'create',
     abs(MANIFEST_REL), abs(ASSIGNMENTS_REL), abs(HANDOFF_DIR_REL),
     'landing-compositions', '1',
     abs(COMPOSE_OBJECTIVE_REL), abs(COMPOSE_LOG_DIR_REL),
-    'composition-maps', skill,
+    abs(parentRel), skill,
   ]);
   const handoffs: string[] = created.stdout
     .split('\n')

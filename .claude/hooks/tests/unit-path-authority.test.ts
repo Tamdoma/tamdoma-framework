@@ -322,6 +322,11 @@ test('batch-lane create manifest records and re-checks complete/current as befor
   ].join('\n'));
   writeText(dir + '/assignments.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1]\n');
   writeText(dir + '/objective.txt', 'Produce every unit the handoff carries.\n');
+  writeText(dir + '/parent.json', JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: 'test-blueprint', phase: 'fixture-phase',
+    inputs: {}, outputs: { log_path: '/.temp/unit-path-authority/parent.md' },
+  }, null, 2) + '\n');
 
   const handoffDirRel = dir + '/handoffs';
   const create = run([
@@ -332,7 +337,7 @@ test('batch-lane create manifest records and re-checks complete/current as befor
     'upa', '1',
     dir + '/objective.txt',
     '.spec/testing/logs/write-batch',
-    'fixture-phase', 'write-batch',
+    dir + '/parent.json', 'write-batch',
   ]);
   expect(create.code, 'batch-lane create: ' + create.stderr).toBe(0);
 

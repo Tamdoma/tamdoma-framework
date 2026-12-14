@@ -1,0 +1,10 @@
+{
+  "$schema": "handoff-v1",
+  "id": "parent-blueprint-1",
+  "mode": "blueprint",
+  "skill": "design-create-compositions",
+  "blueprint": "fixture-blueprint",
+  "phase": "composition-maps",
+  "inputs": {},
+  "outputs": { "log_path": "/parent.md" }
+}

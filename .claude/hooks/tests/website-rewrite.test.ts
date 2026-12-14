@@ -124,7 +124,7 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     round,
     objective,
     '/' + WS_REL + '/logs/writing/write-batch',
-    'content-writing',
+    '/.temp/website-inputs/parent.json',
     'write-batch',
   ];
   const rewrite = (units: string): RunResult =>
@@ -148,6 +148,11 @@ describe('rewrite recording: batch-lane on the recorded state', () => {
     copyInto(recordedRel(SPEC_DIR_REL), SPEC_DIR_REL);
     copyInto(recordedRel(CONTENT_REL), CONTENT_REL);
     fs.mkdirSync(path.join(root(), '.spec', 'orchestrator'), { recursive: true });
+    fs.writeFileSync(path.join(root(), '.temp', 'website-inputs', 'parent.json'), JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+      blueprint: 'local-business-website', phase: 'content-writing',
+      inputs: {}, outputs: { log_path: '/.temp/website-inputs/parent.md' },
+    }, null, 2) + '\n');
     fs.writeFileSync(path.join(root(), '.spec', 'config.md'), '---\nmode: blueprint\n---\n');
     fs.writeFileSync(path.join(root(), '.spec', 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
     resetWorkspaceCache();
