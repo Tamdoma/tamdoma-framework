@@ -59,6 +59,7 @@ const localBusinessScopes = new Set<BusinessScope>(["PLB", "SAB"]);
 const localBusinessComponentIds = new Set<string>([
   "comp-section-client-gallery",
   "comp-section-service-area-grid",
+  "comp-section-services-directory",
 ]);
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));

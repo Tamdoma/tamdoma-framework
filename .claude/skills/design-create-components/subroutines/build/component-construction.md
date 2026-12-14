@@ -117,7 +117,7 @@ These components have no variant HTML to extract from. The content shape provide
 
 **Canonical local-business coverage components:**
 
-When the gap table contains `comp-section-client-gallery` or `comp-section-service-area-grid` from the Local-Business Coverage Contract, build them as content-originated `data-display` components using the reference templates in `libraries/canonical-sections/`. The selected variant still owns visual language, spacing, and interaction style; the reference templates own prop shape, accessibility, composition binding, and verifier expectations.
+When the gap table contains `comp-section-client-gallery`, `comp-section-service-area-grid`, or `comp-section-services-directory` from the Local-Business Coverage Contract, build them as content-originated `data-display` components using the reference templates in `libraries/canonical-sections/`. The selected variant still owns visual language, spacing, and interaction style; the reference templates own prop shape, accessibility, composition binding, and verifier expectations.
 
 **IA navigation-originated components (`source: ia`):**
 

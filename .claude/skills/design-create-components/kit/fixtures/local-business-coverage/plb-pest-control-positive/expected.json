@@ -1,5 +1,6 @@
 {
   "required_component_ids": [
-    "comp-section-client-gallery"
+    "comp-section-client-gallery",
+    "comp-section-services-directory"
   ]
 }

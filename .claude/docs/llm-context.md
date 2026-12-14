@@ -62,7 +62,7 @@ See the [updater transition instructions](../skills/admin-factory-update/SKILL.m
 - `design-create-components` — Extract reusable component library from a chosen mockup
 - `design-create-compositions` — Produce per-page composition maps linking content to components
 
-PLB and SAB projects with a `SERVICE` page require `comp-section-client-gallery` regardless of industry. The [Local-Business Coverage Contract](../skills/design-create-components/kit/contracts.md#local-business-coverage-contract) lists the additional industry trigger for `comp-section-service-area-grid`.
+PLB and SAB projects with a `SERVICE` page require `comp-section-client-gallery` and `comp-section-services-directory` regardless of industry. The [Local-Business Coverage Contract](../skills/design-create-components/kit/contracts.md#local-business-coverage-contract) lists the additional industry trigger for `comp-section-service-area-grid`.
 
 **write/** — copy and content
 - `write-content` — Write website copy for all page types (does NOT create IA)
