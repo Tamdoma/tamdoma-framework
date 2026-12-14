@@ -48,11 +48,11 @@ function pageTwoOutcome(run: string, kind: ReadKind, read: PlannedRead, raw: str
   if (first.type !== 'page') throw new CompetitionReadsError('PENDING_INVALID', `${pending}: page 1 of "${read.id}" does not parse as an ok page`);
   const second = checked(pageOutcome(kind, read.place, 2, raw), read, 2);
   if (second.type === 'blocked') return null;
-  // Mobile page 2 repeats a few page-1 results; drop a page-2 link already on page 1 (link and title together) before positions are built.
-  const seen = new Set(first.results.map(([link, title]: LinkTitle) => JSON.stringify([link, title])));
+  // Mobile page 2 repeats a few page-1 results; drop a page-2 link already on page 1 before positions are built.
+  const seen = new Set(first.results.map(([link]: LinkTitle) => link));
   return second.type === 'failed'
     ? { status: 'failed', failure: second.failure }
-    : { status: 'ok', footer: first.footer, pages: [first.results, second.results.filter(([link, title]: LinkTitle) => !seen.has(JSON.stringify([link, title])))] };
+    : { status: 'ok', footer: first.footer, pages: [first.results, second.results.filter(([link]: LinkTitle) => !seen.has(link))] };
 }
 
 if (import.meta.main) {
