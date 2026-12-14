@@ -37,7 +37,14 @@ A grouped page binds `groups`; a flat page binds `items`. One page uses one form
 
 ## Icon Rule
 
-Each featured card shows the one inline service icon defined in this section. The same icon appears on every featured card. No item or prop carries an icon field, and no per-service icon is chosen from a data source.
+Use this inline briefcase icon on every featured card. No item or prop carries an icon field.
+
+```html
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <rect x="2" y="7" width="20" height="14" rx="2" />
+  <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 13h20M12 11v4" />
+</svg>
+```
 
 ## Accessibility Contract
 
