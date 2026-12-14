@@ -508,7 +508,7 @@ export async function main(args: string[]): Promise<number> {
             String(round),
             join(handoffDir, 'objective.md'),
             join(rootSpecDir(), 'writing', 'logs', 'write-satellite-batch'),
-            'content-writing',
+            handoffDir + '-parent.json',
             'write-satellite-batch',
             '--units ' + rewriteUnits.map((entry) => entry.unit).join(','),
           ].join(' ')

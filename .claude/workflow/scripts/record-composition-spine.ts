@@ -24,6 +24,7 @@
  *   bun .claude/workflow/scripts/record-composition-spine.ts --resume <stage>
  */
 
+import { writeBatchParent } from './lib/batch-parent';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -427,7 +428,7 @@ function runWriterCreate(stageDir: string): string[] {
     '1',
     '/' + SCRATCH_REL + '/writer-objective.md',
     '/' + WS_REL + '/logs/writing/' + WRITER_BATCH_SKILL,
-    'content-writing',
+    writeBatchParent(CONSUMER, 'local-business-website', 'content-writing'),
     WRITER_BATCH_SKILL,
   ], CONSUMER, 'writer batch-lane create');
   writeText(path.join(stageDir, 'create.txt'), out);
@@ -556,12 +557,12 @@ async function runPlanner(stageDir: string): Promise<StageCapture> {
   return { session, dispatch };
 }
 
-function runFit(stageDir: string): string {
+function runFit(stageDir: string, parent: string): string {
   const out = runBun([
     '.claude/skills/_shared/scripts/batch-lane.ts', 'fit',
     '/' + OUTPUT_REL + '/manifest.yaml',
     '/' + OUTPUT_REL + '/_batch-assignments.yaml',
-    BATCH_SKILL,
+    BATCH_SKILL, '--parent', parent,
   ], CONSUMER);
   writeText(path.join(stageDir, 'fit.txt'), out);
   if (/reason=\S+/.test(out)) {
@@ -573,7 +574,7 @@ function runFit(stageDir: string): string {
   return out;
 }
 
-function runCreate(stageDir: string): string[] {
+function runCreate(stageDir: string, parent: string): string[] {
   const out = runBunOrFail([
     '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
     '/' + OUTPUT_REL + '/manifest.yaml',
@@ -583,7 +584,7 @@ function runCreate(stageDir: string): string[] {
     '1',
     '/' + SCRATCH_REL + '/objective.md',
     '/' + LOG_DIR_REL + '/' + BATCH_SKILL,
-    'composition-maps',
+    parent,
     BATCH_SKILL,
   ], CONSUMER, 'batch-lane create');
   writeText(path.join(stageDir, 'create.txt'), out);
@@ -817,10 +818,11 @@ async function stage1(stage1Dir: string): Promise<string[]> {
   const planner = await runPlanner(stage1Dir);
   log('stage 1: session ' + planner.session.session_id + ' dispatch ' + planner.dispatch.agent_id);
 
-  const fitOut = runFit(stage1Dir);
+  const parent = planner.dispatch.handoff_path;
+  const fitOut = runFit(stage1Dir, parent);
   log('stage 1: fit ' + fitOut.trim().replace(/\n/g, ' | '));
 
-  const handoffFiles = runCreate(stage1Dir);
+  const handoffFiles = runCreate(stage1Dir, parent);
   log('stage 1: batch-lane create emitted ' + handoffFiles.length + ' handoff(s)');
   return handoffFiles;
 }

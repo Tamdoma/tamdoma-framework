@@ -12,6 +12,7 @@
  * composition maps, writer census, business lane).
  */
 
+import { writeBatchParent } from './batch-parent';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -408,7 +409,7 @@ export function createBatchHandoffs(bc: BlueprintConsumer, spec: {
   const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
     spec.manifestRel, spec.assignmentsRel, spec.handoffDirRel,
     spec.idPrefix, spec.round, spec.objectiveRel,
-    spec.logDirRel, spec.phase, spec.skill], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+    spec.logDirRel, writeBatchParent(bc.consumer.root, bc.blueprint, spec.phase), spec.skill], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
   if (out.exitCode !== 0) {
     throw new Error('blueprint-run: batch-lane create refused: ' + out.stderr.toString().slice(0, 800)
       + out.stdout.toString().slice(0, 400));

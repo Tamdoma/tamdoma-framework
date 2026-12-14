@@ -267,7 +267,7 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. The remaining unit fields below describe the offer-lane units; the website lane emits none. Unit `status:` in the manifest is not file presence — `batch-lane.ts sync` and retry `create` read the recorded unit outcome in `unit-outcomes.json` beside the manifest, so a unit is re-dispatched until its worker's `units[]` result is `done`.
+`batch-lane.ts create` takes mode, blueprint and phase from the parent phase handoff (the `--parent` above), not from the manifest; keep copying `blueprint` from the running handoff's `blueprint` field for the manifest record. `unit_type` is always `page` — `dev-extract-batch` maps no other type. The remaining unit fields below describe the offer-lane units; the website lane emits none. Unit `status:` in the manifest is not file presence — `batch-lane.ts sync` and retry `create` read the recorded unit outcome in `unit-outcomes.json` beside the manifest, so a unit is re-dispatched until its worker's `units[]` result is `done`.
 
 Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — under `landing_copy_path` on the landing blueprint — the extraction source; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family members); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
 
@@ -280,7 +280,7 @@ Every unit also carries `context_paths`, a list of repo-relative paths (same con
 
 ### Step 4.6: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest.yaml path] [content_batch_assignments_candidate_path] dev-extract-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `manifest.yaml` sits beside the assignments file in both modes — same check, unchanged inputs.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest.yaml path] [content_batch_assignments_candidate_path] dev-extract-batch --parent [parent-handoff-path]` (check only, writes nothing; pass `--objective`, `--log-dir`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `manifest.yaml` sits beside the assignments file in both modes — same check, unchanged inputs.
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_content-batch-assignments.candidate.yaml` to `_content-batch-assignments.yaml`; the published file is final.
 - `reason=context-over-limit batch=<id>`: split that batch's same-type agent units into more batches, rewrite `_content-batch-assignments.candidate.yaml`, re-run `fit`.

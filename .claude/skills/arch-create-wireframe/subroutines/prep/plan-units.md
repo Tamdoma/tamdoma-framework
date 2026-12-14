@@ -96,7 +96,7 @@ Units are reads. Every saved read used by a scope page is a unit, whatever its u
 ### Step 3: Check Batch Fit
 
 ```bash
-bun .claude/skills/_shared/scripts/batch-lane.ts fit <specs>/manifest.yaml <specs>/_batch-assignments.yaml arch-template-build-batch
+bun .claude/skills/_shared/scripts/batch-lane.ts fit <specs>/manifest.yaml <specs>/_batch-assignments.yaml arch-template-build-batch --parent <parent-handoff-path>
 ```
 
 Exit 0 prints `batch=<id> pages=<n> size=<n>` per batch. Any refusal stops prep with the printed line, because the script owns the grouping.

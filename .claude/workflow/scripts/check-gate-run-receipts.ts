@@ -204,6 +204,7 @@ interface ReplayRoot {
   temp: string;
   specRoot: string;
   gateHandoffAbs: string;
+  phaseHandoffRel: string;
   runDirAbs: string;
   logDirAbs: string;
   phase: string;
@@ -346,7 +347,7 @@ function buildReplayRoot(receipt: GateReceiptFile): ReplayRoot {
   fs.mkdirSync(constantsDir, { recursive: true });
   fs.copyFileSync(SLOT_POOL, path.join(constantsDir, 'batch-slot-pool.json'));
 
-  return { temp, specRoot, gateHandoffAbs, runDirAbs, logDirAbs, phase, blueprint };
+  return { temp, specRoot, gateHandoffAbs, phaseHandoffRel, runDirAbs, logDirAbs, phase, blueprint };
 }
 
 function replayEnv(root: ReplayRoot): NodeJS.ProcessEnv {
@@ -417,7 +418,7 @@ function replayBatchLane(root: ReplayRoot, repairsBytes: string, repairsCount: n
         '1',
         objectiveAbs,
         logDirRel,
-        root.phase,
+        root.phaseHandoffRel,
         worker,
         root.gateHandoffAbs,
       ],

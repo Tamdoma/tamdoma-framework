@@ -1088,47 +1088,57 @@ export async function main(args: string[]): Promise<number> {
   const round = nextRound(handoffsRoot);
   const roundDir = join(handoffsRoot, 'round-' + round);
   mkdirSync(roundDir, { recursive: true });
-  const objectivePath = join(roundDir, 'objective.md');
-  writeFileSync(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
-  const logDir = join(rootSpecDir(), 'writing', 'logs', SKILL);
+  const parentPath = roundDir + '-parent.json';
+  try {
+    writeFileSync(parentPath, JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-' + networkId, mode: 'blueprint', skill: 'write-satellite-content',
+      blueprint: BLUEPRINT, phase: PHASE,
+      inputs: {}, outputs: { log_path: '/parent.md' },
+    }, null, 2) + '\n');
+    const objectivePath = join(roundDir, 'objective.md');
+    writeFileSync(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
+    const logDir = join(rootSpecDir(), 'writing', 'logs', SKILL);
 
-  const regrouped = fitRegroup({
-    fitArgs: [
-      'fit',
+    const regrouped = fitRegroup({
+      fitArgs: [
+        'fit',
+        manifestPath,
+        candidatePath,
+        SKILL,
+        '--objective', objectivePath,
+        '--log-dir', logDir,
+        '--parent', parentPath,
+        '--id-prefix', 'content-' + networkId,
+        '--round', String(round),
+      ],
+      batches,
+      assignmentsPath: candidatePath,
+    });
+    if (regrouped === null) return 1;
+    batches = regrouped;
+    renameSync(candidatePath, assignmentsPath);
+
+    const res = captureStdio(() => batchLaneMain([
+      'create',
       manifestPath,
-      candidatePath,
+      assignmentsPath,
+      roundDir,
+      'content-' + networkId,
+      String(round),
+      objectivePath,
+      logDir,
+      parentPath,
       SKILL,
-      '--objective', objectivePath,
-      '--log-dir', logDir,
-      '--phase', PHASE,
-      '--id-prefix', 'content-' + networkId,
-      '--round', String(round),
-    ],
-    batches,
-    assignmentsPath: candidatePath,
-  });
-  if (regrouped === null) return 1;
-  batches = regrouped;
-  renameSync(candidatePath, assignmentsPath);
-
-  const res = captureStdio(() => batchLaneMain([
-    'create',
-    manifestPath,
-    assignmentsPath,
-    roundDir,
-    'content-' + networkId,
-    String(round),
-    objectivePath,
-    logDir,
-    PHASE,
-    SKILL,
-  ]));
-  if (res.code !== 0) {
-    process.stderr.write(res.stderr);
-    return 1;
+    ]));
+    if (res.code !== 0) {
+      process.stderr.write(res.stderr);
+      return 1;
+    }
+    process.stdout.write(res.stdout);
+    return 0;
+  } finally {
+    rmSync(parentPath, { force: true });
   }
-  process.stdout.write(res.stdout);
-  return 0;
 }
 
 function briefJson(

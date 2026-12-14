@@ -3,10 +3,13 @@
 // writer, one boundary YAML parser, one partition rule.
 //
 // Usage:
-//   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]
-//   batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]
-//   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
-//   batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]
+//   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> [--batch-type <t>]
+//   batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> --units <id>[,<id>...]
+//   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> <gate-handoff>
+//   batch-lane.ts fit <manifest> <batch-assignments> <skill> --parent <handoff-path> [--objective <file>] [--log-dir <rel>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]
+// create/rewrite/repair/fit take mode, blueprint and phase from the parent
+// phase handoff, never from the manifest or repairs envelope: a direct
+// parent emits direct handoffs with no blueprint or phase keys.
 //   batch-lane.ts reconcile <manifest> <batch-assignments> --skill <worker> [--retire <id>[,<id>...]] [--add <spec>[,<spec>...]]
 //   batch-lane.ts sync <manifest> [--units <id>[,<id>...]]
 // --batch-type scopes create/fit to assignment rows carrying that batch_type
@@ -163,11 +166,11 @@ const validatePartition = (units: Unit[], batches: Batch[], cap: number, outdirR
   }
 };
 
-interface EmitOpts extends HandoffFields {
+type EmitOpts = HandoffFields & {
   batches: { batch_id: unknown; items: Unit[] }[];
   handoffDirAbs: string;
   afterStage?: () => void;
-}
+};
 
 // Shared handoff writer: validate and stage every batch, run afterStage to
 // publish repair or rewrite state, then copy the staged handoffs to the target.
@@ -230,11 +233,33 @@ const workerPoolCapacity = (skill: string): number => {
   return group.capacity;
 };
 
-const blueprintOf = (envelope: Unit, who: string): string => {
-  const bp = envelope.blueprint;
-  if (!jqTruthy(bp) || jqRender(bp) === '') fail(who + ': file has no top-level blueprint: key');
-  return jqRender(bp);
+type ParentFields = { mode: 'direct' } | { mode: 'blueprint'; blueprint: string; phase: string };
+
+// The one source for an emitted handoff's mode, blueprint and phase: the
+// parent phase handoff. A blueprint parent must carry both fields.
+const parentFields = (path: string): ParentFields => {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  } catch (err) {
+    return fail('cannot parse parent handoff ' + path + ': ' + (err instanceof Error ? err.message : String(err)));
+  }
+  if (!isRecord(doc)) fail('parent handoff is not a JSON object: ' + path);
+  if (doc.mode === 'direct') return { mode: 'direct' };
+  if (doc.mode === 'blueprint') {
+    if (typeof doc.blueprint !== 'string' || doc.blueprint === '' ||
+        typeof doc.phase !== 'string' || doc.phase === '') {
+      fail('blueprint parent handoff needs non-empty blueprint and phase: ' + path);
+    }
+    return { mode: 'blueprint', blueprint: doc.blueprint, phase: doc.phase };
+  }
+  return fail('parent handoff mode must be direct or blueprint: ' + path);
 };
+
+// The manifest blueprint: only reconcile still requires it (it takes no
+// parent and writes no handoffs); create/rewrite/fit ignore it.
+const manifestBlueprint = (manifest: Unit): string | null =>
+  jqTruthy(manifest.blueprint) && jqRender(manifest.blueprint) !== '' ? jqRender(manifest.blueprint) : null;
 
 // Per-batch item rule, built once after the partition check from the loaded
 // manifest; create/fit use create's rule, rewrite its selection.
@@ -262,8 +287,8 @@ const jsonBatchId = (v: unknown): unknown => {
 
 // create/fit/rewrite shared loading: manifest + assignments, the partition
 // check, and the emitted per-batch items under the caller's item rule.
-const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?: string, itemsFor: ItemsFor = createItemsFor): {
-  blueprint: string;
+const loadDeclaredBatches = (mAbs: string, aAbs: string, batchType?: string, itemsFor: ItemsFor = createItemsFor): {
+  blueprint: string | null;
   outdirRel: string;
   subject_identity: unknown;
   schema_recommendations_path: unknown;
@@ -272,7 +297,7 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
 } => {
   const manifest = loadYaml(mAbs);
   const assignments = loadYaml(aAbs);
-  const blueprint = blueprintOf(manifest, who);
+  const blueprint = manifestBlueprint(manifest);
   const outdirAbs = resolveOutdir(manifest, dirname(mAbs));
   // The repo root resolves to '/' relPath; collapsing keeps outdirRel joins
   // free of '//' however the key is spelled.
@@ -305,8 +330,8 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
 };
 
 // create/rewrite shared emit over the published assignments.
-const emitDeclared = (positional: string[], who: string, batchType: string | undefined, itemsFor: ItemsFor): void => {
-  const [m, a, h, p, r, obj, l, phase, skill] = positional;
+const emitDeclared = (positional: string[], batchType: string | undefined, itemsFor: ItemsFor): void => {
+  const [m, a, h, p, r, obj, l, parent, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
   const hAbs = absPath(h);
@@ -314,8 +339,8 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
   mkdirSync(hAbs, { recursive: true });
 
   const objective = readFileSync(absPath(obj), 'utf8');
-  const { blueprint, outdirRel, subject_identity, schema_recommendations_path, emitted, afterStage } =
-    loadDeclaredBatches(mAbs, aAbs, who, batchType, itemsFor);
+  const { outdirRel, subject_identity, schema_recommendations_path, emitted, afterStage } =
+    loadDeclaredBatches(mAbs, aAbs, batchType, itemsFor);
 
   emitHandoffs({
     batches: emitted,
@@ -324,9 +349,8 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
     round: r,
     objective,
     logDirRel: relPath(lAbs),
-    phase,
+    ...parentFields(absPath(parent)),
     skill,
-    blueprint,
     manifestRel: relPath(mAbs),
     assignmentsRel: relPath(aAbs),
     outdirRel,
@@ -339,15 +363,15 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
 
 const create = (args: string[]): number => {
   if (args.length < 9 || args.length > 11) {
-    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> [--batch-type <t>]\n');
     return 2;
   }
   const rest = args.slice(9);
   if (rest.length > 0 && (rest.length !== 2 || rest[0] !== '--batch-type')) {
-    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
+    process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> [--batch-type <t>]\n');
     return 2;
   }
-  emitDeclared(args.slice(0, 9), 'create', rest[1], createItemsFor);
+  emitDeclared(args.slice(0, 9), rest[1], createItemsFor);
   return 0;
 };
 
@@ -404,10 +428,10 @@ const rewriteItemsFor = (unitIds: string[], skill: string): ItemsFor => (manifes
 
 const rewrite = (args: string[]): number => {
   if (args.length !== 11 || args[9] !== '--units') {
-    process.stderr.write('usage: batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]\n');
+    process.stderr.write('usage: batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> --units <id>[,<id>...]\n');
     return 2;
   }
-  emitDeclared(args.slice(0, 9), 'rewrite', undefined, rewriteItemsFor(args[10].split(','), args[8]));
+  emitDeclared(args.slice(0, 9), undefined, rewriteItemsFor(args[10].split(','), args[8]));
   return 0;
 };
 
@@ -416,7 +440,7 @@ const rewrite = (args: string[]): number => {
 // prints one refusal line and exits 1.
 const fit = (args: string[]): number => {
   const usage = (): number => {
-    process.stderr.write('usage: batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]\n');
+    process.stderr.write('usage: batch-lane.ts fit <manifest> <batch-assignments> <skill> --parent <handoff-path> [--objective <file>] [--log-dir <rel>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]\n');
     return 2;
   };
   const positional: string[] = [];
@@ -430,19 +454,18 @@ const fit = (args: string[]): number => {
       positional.push(args[i]);
     }
   }
-  if (positional.length !== 3) return usage();
+  if (positional.length !== 3 || !flags.has('--parent')) return usage();
   const [m, a, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
-  const { blueprint, outdirRel, subject_identity, schema_recommendations_path, emitted } = loadDeclaredBatches(mAbs, aAbs, 'fit', flags.get('--batch-type'));
+  const { outdirRel, subject_identity, schema_recommendations_path, emitted } = loadDeclaredBatches(mAbs, aAbs, flags.get('--batch-type'));
   const fields: HandoffFields = {
     idPrefix: flags.get('--id-prefix') ?? 'fit',
     round: flags.get('--round') ?? '1',
     objective: flags.has('--objective') ? readFileSync(absPath(flags.get('--objective')!), 'utf8') : 'Produce every unit the handoff carries.\n',
     logDirRel: relPath(absPath(flags.get('--log-dir') ?? '/.spec/orchestrator/logs')),
-    phase: flags.get('--phase') ?? 'prep',
+    ...parentFields(absPath(flags.get('--parent')!)),
     skill,
-    blueprint,
     manifestRel: relPath(mAbs),
     assignmentsRel: relPath(aAbs),
     outdirRel,
@@ -478,10 +501,10 @@ const parseJsonFile = <T>(file: string): T => {
 
 const repair = (args: string[]): number => {
   if (args.length !== 9) {
-    process.stderr.write('usage: batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>\n');
+    process.stderr.write('usage: batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <parent-handoff> <skill> <gate-handoff>\n');
     return 2;
   }
-  const [rfile, h, p, r, obj, l, phase, skill, gfile] = args;
+  const [rfile, h, p, r, obj, l, parent, skill, gfile] = args;
   const rAbs = absPath(rfile);
   const hAbs = absPath(h);
   const lAbs = absPath(l);
@@ -527,7 +550,6 @@ const repair = (args: string[]): number => {
 
   mkdirSync(hAbs, { recursive: true });
   const objective = readFileSync(absPath(obj), 'utf8');
-  const blueprint = envelope.blueprint;
   const repairsDir = dirname(rAbs);
   const outdirAbs = resolveOutdir(raw, repairsDir);
   const outdirRel = relPath(outdirAbs).replace(/\/+$/, '');
@@ -650,9 +672,8 @@ const repair = (args: string[]): number => {
     round: r,
     objective,
     logDirRel: relPath(lAbs),
-    phase,
+    ...parentFields(absPath(parent)),
     skill,
-    blueprint,
     manifestRel: relPath(frozenAbs),
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
@@ -708,9 +729,8 @@ const repair = (args: string[]): number => {
     round: r,
     objective,
     logDirRel: relPath(lAbs),
-    phase,
+    ...parentFields(absPath(parent)),
     skill,
-    blueprint,
     manifestRel: relPath(frozenAbs),
     assignmentsRel: relPath(batchesAbs),
     outdirRel,
@@ -915,12 +935,14 @@ const reconcile = (args: string[]): number => {
   try {
     writeFileSync(stagedM, yaml.dump(nextManifest));
     writeFileSync(stagedA, yaml.dump(nextAssignments));
-    const { blueprint, subject_identity, emitted } = loadDeclaredBatches(stagedM, stagedA, 'reconcile');
+    const { blueprint, subject_identity, emitted } = loadDeclaredBatches(stagedM, stagedA);
+    if (blueprint === null) fail('reconcile: file has no top-level blueprint: key');
     const fields: HandoffFields = {
       idPrefix: 'reconcile',
       round: '1',
       objective: 'Produce every unit the handoff carries.\n',
       logDirRel: '/.spec/orchestrator/logs',
+      mode: 'blueprint',
       phase: 'reconcile',
       skill,
       blueprint,

@@ -222,7 +222,7 @@ units:
 
 No unit ever carries `schema_facts` and the manifest carries no `schema_unit_ids`: schema facts live only in the facts file Step 2.2 writes.
 
-`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
+`batch-lane.ts create` takes mode, blueprint and phase from the parent phase handoff (the `--parent` above), not from the manifest; keep copying `blueprint` from the running handoff's `blueprint` field for the manifest record. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
 When the phase resolved lookup subjects, prep writes `subject_identity` top-level in the manifest (one entry per subject: `name`, `resolution: installed|planned`, `version` or `api_revision`, `links`, `unavailable`); `batch-lane.ts create` carries it into every emitted handoff verbatim.
 
@@ -230,7 +230,7 @@ When `handoff.inputs.schema_recommendations_path` is present (the blueprint bind
 
 ### Step 4.6: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [candidate_assignments_path] dev-assemble-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [candidate_assignments_path] dev-assemble-batch --parent [parent-handoff-path]` (check only, writes nothing; pass `--objective`, `--log-dir`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_batch-assignments.candidate.yaml` to `[batch_assignments_path]`; the published file is final.
 - `reason=context-over-limit batch=<id>`: split that batch's page units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.
