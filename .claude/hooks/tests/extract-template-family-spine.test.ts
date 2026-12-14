@@ -300,3 +300,132 @@ test('a child-links table extracts as child-listing items', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// services-directory criterion 2: a local services-grid section in services-section form (H3 per group,
+// [name](href) plain rows, [name](href): line featured rows, ungrouped rows last under "More services")
+// extracts as child-listing groups carrying href and featured content and binds comp-section-services-
+// directory through groups with no GROUP_WITHOUT_PROP; a flat section binds through items.
+test('a local services-grid section binds services-directory through groups and a flat one through items [svc-dir-c2]', () => {
+  interface ServicesSection { heading?: string; items?: unknown[]; groups?: unknown[] }
+  const runCase = (root: string, props: Record<string, unknown>, shown: string[], body: string[]): { output: string; section: ServicesSection } => {
+    const composition: Record<string, unknown> = {
+      $schema: 'template-composition-v1',
+      templateType: 'LOCATION',
+      pageCount: 1,
+      pages: ['buffalo-ny'],
+      contentArea: {
+        sections: [{
+          order: 1,
+          component: 'comp-section-services-directory',
+          content_mapping: 'services-grid',
+          shape: 'child-listing',
+          binding: {
+            consumer_id: 'services-grid',
+            sources: ['services-grid'],
+            component: 'comp-section-services-directory',
+            props,
+            shown,
+          },
+        }],
+      },
+    };
+    const compPath: string = join(root, 'compositions', 'templates', 'location.json');
+    mkdirSync(join(root, 'compositions', 'templates'), { recursive: true });
+    writeFileSync(compPath, JSON.stringify(composition, null, 2));
+
+    const writer: string = join(root, 'content');
+    mkdirSync(join(writer, 'pages'), { recursive: true });
+    writeFileSync(join(writer, 'pages', 'buffalo-ny.md'), body.join('\n'));
+    writeFileSync(join(writer, 'manifest.yaml'), [
+      'units:',
+      '  - unit_id: buffalo-ny',
+      '    unit_type: location-page',
+      '    path: pages/buffalo-ny.md',
+      '    route: /locations/buffalo-ny/',
+      '    status: complete',
+      '',
+    ].join('\n'));
+    writeFileSync(join(root, 'members.json'), JSON.stringify(['buffalo-ny']));
+
+    const result: SpawnSyncReturns<string> = spawnSync('bun', [
+      join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
+      '--family', 'locations',
+      '--composition', compPath,
+      '--members', join(root, 'members.json'),
+      '--writer-manifest', join(writer, 'manifest.yaml'),
+      '--writer', writer,
+      ...mediaAndComponentFlags(root),
+      '--out', join(root, 'project'),
+    ], { cwd: ROOT, encoding: 'utf8' });
+    const output: string = (result.stderr ?? '') + (result.stdout ?? '');
+    expect(result.status, output).toBe(0);
+    expect(output).not.toContain('GROUP_WITHOUT_PROP');
+    const data = JSON.parse(readFileSync(join(root, 'project', 'src', 'data', 'locations', 'buffalo-ny.json'), 'utf8')) as { sections?: Record<string, ServicesSection> };
+    const section: ServicesSection = data.sections?.['services-grid'] ?? {};
+    return { output, section };
+  };
+
+  const root: string = mkdtempSync(join(tmpdir(), 'extract-services-directory-'));
+  try {
+    const groupedRoot: string = join(root, 'grouped');
+    mkdirSync(groupedRoot, { recursive: true });
+    const grouped = runCase(groupedRoot, {
+      heading: { ref: 'services-grid' },
+      groups: { ref: 'services-grid' },
+    }, ['heading', 'groups'], [
+      '# Pest Control in Buffalo',
+      '',
+      '<!-- section: services-grid -->',
+      '## Our services',
+      '',
+      '### Insects',
+      '',
+      '- [Ants](/services/ants): Ants follow food into kitchens.',
+      '- [Fleas](/services/fleas)',
+      '',
+      '### More services',
+      '',
+      '- [Rodents](/services/rodents)',
+      '',
+    ]);
+    expect(grouped.section.heading).toBe('Our services');
+    expect(grouped.section.groups).toEqual([
+      {
+        heading: 'Insects',
+        items: [
+          { title: 'Ants', href: '/services/ants', content: 'Ants follow food into kitchens.' },
+          { title: 'Fleas', href: '/services/fleas' },
+        ],
+      },
+      {
+        heading: 'More services',
+        items: [
+          { title: 'Rodents', href: '/services/rodents' },
+        ],
+      },
+    ]);
+
+    const flatRoot: string = join(root, 'flat');
+    mkdirSync(flatRoot, { recursive: true });
+    const flat = runCase(flatRoot, {
+      heading: { ref: 'services-grid' },
+      items: { ref: 'services-grid' },
+    }, ['heading', 'items'], [
+      '# Pest Control in Buffalo',
+      '',
+      '<!-- section: services-grid -->',
+      '## Our services',
+      '',
+      '- [Ants](/services/ants): Ants follow food into kitchens.',
+      '- [Fleas](/services/fleas)',
+      '',
+    ]);
+    expect(flat.section.heading).toBe('Our services');
+    expect(flat.section.items).toEqual([
+      { title: 'Ants', href: '/services/ants', content: 'Ants follow food into kitchens.' },
+      { title: 'Fleas', href: '/services/fleas' },
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
