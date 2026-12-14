@@ -1988,10 +1988,10 @@ const cr = (script: string, args: string[], input = ''): Run => {
 // The page scripts' checksum, loaded at call time so a missing export fails only the tests that build raw pages.
 const checksum = (text: string): string => (require(path.join(CR_SCRIPTS, 'serp-js.ts')) as SerpJs).checksum(text);
 // One page load's raw output: the 4 page-script lines (results 1-3, 4-6, 7-9, 10), each {"r": [[host+path, title], ...], "c": checksum of the rest}; a city footer and the page width ride on line 1.
-const rawPage = (results: [string, string][], footer?: string, extra: Record<string, number> = {}, width: number | undefined = 393): string =>
+const rawPage = (results: [string, string][], footer?: string, extra: Record<string, number> = {}, width: number | null = 393): string =>
   [0, 3, 6, 9]
     .map((start: number) => {
-      const line = { r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...(start === 0 && width !== undefined ? { w: width } : {}), ...extra };
+      const line = { r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...(start === 0 && width !== null ? { w: width } : {}), ...extra };
       return JSON.stringify({ ...line, c: checksum(JSON.stringify(line)) });
     })
     .join('\n');
@@ -2288,12 +2288,12 @@ describe('stage 3: reads', () => {
     };
     refusedMobile(1, rawPage(pageResults('a', 1), footer, {}, 1280), '1280', 'page 1 desktop width');
     nothingSaved('page 1 desktop width');
-    refusedMobile(1, rawPage(pageResults('a', 1), footer, {}, undefined), 'missing', 'page 1 missing width');
+    refusedMobile(1, rawPage(pageResults('a', 1), footer, {}, null), 'missing', 'page 1 missing width');
     nothingSaved('page 1 missing width');
 
     const { run: areaDir, plan: areaPlan } = planRun(phrasesOf('national'), 'area');
     const areaRead = areaPlan.reads[0]!;
-    const areaRefused = savePage(areaDir, areaRead.id, 1, rawPage(pageResults('n', 1), undefined, {}, undefined));
+    const areaRefused = savePage(areaDir, areaRead.id, 1, rawPage(pageResults('n', 1), undefined, {}, null));
     expect(areaRefused.status, areaRefused.stderr).toBe(1);
     expect(areaRefused.stderr).toContain(`NOT_MOBILE: ${areaRead.id} page 1: page width missing`);
     expect(fs.existsSync(readPath(areaDir, areaRead.id)), 'area missing width: no read file').toBe(false);
@@ -2313,7 +2313,7 @@ describe('stage 3: reads', () => {
     const saved = readYaml<SavedRead>(readPath(runDir, read.id));
     expect(saved.status).toBe('ok');
     expect('w' in saved, 'saved read carries no w').toBe(false);
-    expect(saved.results.map((result) => `${result.host}${result.path}`)).toEqual([...firstPage.map(([link]: [string, string]) => link.replace(/^www\./, '')), 'keep-2-1.com/path-1', 'keep-2-2.com/path-2']);
+    expect(saved.results.map((result) => `${result.host}${result.path}`)).toEqual([...firstPage.map(([link]: [string, string]) => link), 'www.keep-2-1.com/path-1', 'www.keep-2-2.com/path-2']);
     expect(saved.results.map((result) => result.position)).toEqual([1, 2, 3, 4, 11, 12]);
     expect(saved.results.map((result) => result.page)).toEqual([1, 1, 1, 1, 2, 2]);
     expect(saved.titles).toEqual([...firstPage.map(([, title]: [string, string]) => title), 'keep 2-1', 'keep 2-2']);
