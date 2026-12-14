@@ -1,0 +1,27 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: 'Chrome DevTools: DevToolsActivePort browser socket, Target.getTargets/attachToTarget, Emulation.setDeviceMetricsOverride, setTouchEmulationEnabled, setUserAgentOverride; hold across a navigation
+    the page starts'
+  command: chrome-cdp scripts/cdp.mjs open, evalraw Emulation.*, nav, eval (forks/mobile-reads.md proof 4)
+  identity: operator's Chrome, A's shell, operator's Allow click
+  target: Chrome on the operator machine, DevToolsActivePort port 36949
+  version: Chrome as installed 2026-12-14
+  date: '2026-12-14'
+  result: width 393, iPhone UA, real results page; override held across a page-started navigation
+  cleanup: tab moved to example.com, daemon stopped
+  limits: a navigation by claude-in-chrome itself not observed; the page scripts are proof 5
+  record: issues/chart/local-landing-services/forks/mobile-reads.md
+- operation: 'Google mobile results page read by the page scripts (CITY_JS: #rso a [role=heading], #sfooter, innerWidth), pages 1 and 2 (start=10)'
+  command: 'scratch bun driver: Target.createTarget background, attachToTarget flatten, IPHONE_16 overrides from mobile-hold.ts, Page.navigate, Runtime.evaluate of the four CITY_JS scripts (forks/mobile-reads.md
+    proof 5)'
+  identity: operator's Chrome, A's shell, debugging allowed by the operator (N12)
+  target: https://www.google.com/search?q=pest+control+ansonia+ct&hl=en&gl=us
+  version: Chrome as installed 2026-12-14; Yale Pest working-tree serp-js.ts
+  date: '2026-12-14'
+  result: no CAPTCHA; w 393; footer line found; page 1 9 links, page 2 10 links, overlap none; outputs in issues/chart/local-landing-services/direct/proof5-page-scripts.json on main
+  cleanup: Target.closeTarget; 0 marker targets left; no window or workspace switch by the probe
+  limits: footer place is the browser location Google uses, not the query city; page-2 overlap empty, so the drop path is unexercised live; hold by the probe client, not the detached helper
+  record: issues/chart/local-landing-services/forks/mobile-reads.md

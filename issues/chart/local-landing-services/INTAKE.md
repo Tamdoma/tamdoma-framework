@@ -125,3 +125,7 @@ ok, go
 allowed debugging in chrome, continue
 
 jsut make sure to use workspace 6 in omarchy in the background
+
+## Source: operator door message 2026-12-14 (watcher)
+
+ok, make sure to run akrogon next when you're done with each chart and notify the w-framework watcher agent.

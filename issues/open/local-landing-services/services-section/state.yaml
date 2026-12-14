@@ -1,0 +1,8 @@
+slug: services-section
+phase: plan.synthesis
+created: '2026-12-14'
+repo: framework
+blocked-by:
+- landing-signal
+sources:
+- Tamdoma/tamdoma-framework#936
