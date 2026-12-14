@@ -65,6 +65,7 @@ The framework separates root control-plane state from workspace runtime state.
 Important:
 - `/.spec/` is mutable runtime state
 - `/.spec/` is consumer-owned: the framework repo tracks nothing under it, and framework updates never write into or delete from it
+- the framework's reserved dev paths (its test, fixture and recording directories and the script paths the release drops) belong to the framework, not to you: the next successful update removes committed files under them that the incoming release does not ship, including files you added there and your committed edits to them
 - you may commit `/.spec/` to your own project repo if you want it versioned
 - workspace runtime state belongs under `/.spec/workspaces/<name>/`
 
