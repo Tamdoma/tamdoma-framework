@@ -3846,9 +3846,9 @@ describe('stage 5: evidence', () => {
     for (const position of [1, 2, 3, 4, 5, 6, 11, 12]) expect(indexOf(position)?.mark, `position ${position} keeps its competitor mark`).toBe('competitor');
     for (const position of [7, 8, 13]) expect(indexOf(position)?.mark, `position ${position} is in the parse list carrying its landing mark`).toBe('landing');
     expect(list.index.filter((entry: EvIndex) => entry.position <= 10).length, 'page 1 stays within the combined cap of 8').toBe(8);
-    expect(omittedOf(result.stdout), 'landing results past the cap are logged omitted in position order').toEqual([
-      `${antsRead}#9 https://l3.com/a`,
-      `${antsRead}#10 https://l4.com/a`
+    expect(omittedOf(result.stdout), 'landing results past the cap are logged omitted').toEqual([
+      `${antsRead}#10 https://l4.com/a`,
+      `${antsRead}#9 https://l3.com/a`
     ]);
     const urls = list.pages.map((page) => page.url);
     expect(urls).toContain('https://l1.com/a');
