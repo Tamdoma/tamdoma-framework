@@ -180,6 +180,8 @@ const builderCheck = (): void => {
     const exclusionsRel = ".claude/workflow/scripts/lib/consumer-exclusions.ts";
     mkdirSync(path.dirname(path.join(repo, exclusionsRel)), { recursive: true });
     copyFileSync(path.join(WORKTREE_ROOT, exclusionsRel), path.join(repo, exclusionsRel));
+    const reservedRel = ".claude/skills/admin-factory-update/scripts/reserved-dev-paths.ts";
+    copyFileSync(path.join(WORKTREE_ROOT, reservedRel), path.join(repo, reservedRel));
     git(repo, ["add", "-A"]);
     git(repo, ["commit", "-qm", "framework main"]);
     const mainSha = git(repo, ["rev-parse", "HEAD"]);

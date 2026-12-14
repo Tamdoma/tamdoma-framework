@@ -32,6 +32,7 @@ const CHAIN = [
   ".claude/workflow/scripts/lib/consumer-exclusions.ts",
   ".claude/skills/admin-factory-update/scripts/root-files.ts",
   ".claude/skills/admin-factory-update/scripts/run-factory-update.ts",
+  ".claude/skills/admin-factory-update/scripts/reserved-dev-paths.ts",
 ];
 
 const HARNESS_REL = ".claude/skills/admin-factory-update/test/fixture-harness.ts";

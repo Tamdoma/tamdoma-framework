@@ -25,9 +25,12 @@ function sandboxGuard(root: string, sharedParent: string): string {
   const consumer: string = fs.readFileSync(path.join(sourceRoot, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts'), 'utf8')
     .replace(/export const CONSUMER_ROOT = .*;/, 'export const CONSUMER_ROOT = ' + JSON.stringify(path.join(sharedParent, 'consumer')) + ';');
   fs.writeFileSync(path.join(dir, 'consumer.ts'), consumer);
+  const exclusions: string = fs.readFileSync(path.join(sourceRoot, '.claude/workflow/scripts/lib/consumer-exclusions.ts'), 'utf8')
+    .replace('../../../skills/admin-factory-update/scripts/reserved-dev-paths', './reserved-dev-paths');
+  fs.writeFileSync(path.join(dir, 'consumer-exclusions.ts'), exclusions);
   fs.copyFileSync(
-    path.join(sourceRoot, '.claude/workflow/scripts/lib/consumer-exclusions.ts'),
-    path.join(dir, 'consumer-exclusions.ts')
+    path.join(sourceRoot, '.claude/skills/admin-factory-update/scripts/reserved-dev-paths.ts'),
+    path.join(dir, 'reserved-dev-paths.ts')
   );
   const guard: string = fs.readFileSync(guardScript, 'utf8')
     .replace("'../infrastructure/paths'", JSON.stringify(path.join(sourceRoot, '.claude/hooks/infrastructure/paths')))
@@ -276,6 +279,12 @@ test('destructive child fails both guarded public package entry points', () => {
     fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'workflow', 'scripts', 'lib', 'consumer-exclusions.ts'),
       path.join(consumerLibDir, 'consumer-exclusions.ts')
+    );
+    const consumerScriptsDir = path.join(root, '.claude', 'skills', 'admin-factory-update', 'scripts');
+    fs.mkdirSync(consumerScriptsDir, { recursive: true });
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'skills', 'admin-factory-update', 'scripts', 'reserved-dev-paths.ts'),
+      path.join(consumerScriptsDir, 'reserved-dev-paths.ts')
     );
     const copiedConsumer: string = path.join(consumerLibDir, 'context-acceptance-consumer.ts');
     fs.writeFileSync(copiedConsumer, fs.readFileSync(copiedConsumer, 'utf8')

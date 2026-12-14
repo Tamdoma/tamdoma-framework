@@ -60,10 +60,12 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
 {
   const runnerText: string = readFileSync(RUNNER_PATH, "utf8");
   const rootFilesText: string = readFileSync(new URL("../scripts/root-files.ts", import.meta.url), "utf8");
+  const reservedText: string = readFileSync(new URL("../scripts/reserved-dev-paths.ts", import.meta.url), "utf8");
   const pair = setupPair({
     frameworkUpdate: {
       [RUNNER_REL]: runnerText + NL + "// release-runner fixture variant" + NL,
       ".claude/skills/admin-factory-update/scripts/root-files.ts": rootFilesText,
+      ".claude/skills/admin-factory-update/scripts/reserved-dev-paths.ts": reservedText,
       "custom/p.md": "# shipped" + NL,
     },
     consumerExtraFiles: { "custom/p.md": "# consumer" + NL },
@@ -103,6 +105,7 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
 {
   const runnerText: string = readFileSync(RUNNER_PATH, "utf8");
   const rootFilesText: string = readFileSync(new URL("../scripts/root-files.ts", import.meta.url), "utf8");
+  const reservedText: string = readFileSync(new URL("../scripts/reserved-dev-paths.ts", import.meta.url), "utf8");
   const doubled: string = runnerText.replace(
     "function failBoth(message: string, code: number): never {\n  process.stderr.write(message + NL);",
     "function failBoth(message: string, code: number): never {\n  process.stdout.write(message + NL);\n  process.stderr.write(message + NL);",
@@ -114,6 +117,7 @@ const RUNNER_REL: string = ".claude/skills/admin-factory-update/scripts/run-fact
     frameworkUpdate: {
       [RUNNER_REL]: doubled + NL + "// release-runner older-generation variant" + NL,
       ".claude/skills/admin-factory-update/scripts/root-files.ts": rootFilesText,
+      ".claude/skills/admin-factory-update/scripts/reserved-dev-paths.ts": reservedText,
       "custom/p.md": "# shipped" + NL,
     },
     consumerExtraFiles: { "custom/p.md": "# consumer" + NL },
