@@ -168,7 +168,8 @@ const PLAN_SHAPE = object({
   geo_areas: list(GEO_SHAPE),
   pins: list(PIN_SHAPE),
   main_keyword_pins: optional(list(SERVICE_TERM_SHAPE)),
-  office_pages: optional(list(text))
+  office_pages: optional(list(text)),
+  homepage_only: optional(bool)
 });
 export type Area = Out<typeof AREA_SHAPE>;
 export type Offering = Out<typeof OFFERING_SHAPE>;
@@ -707,6 +708,7 @@ export function planOfficePages(overrides: Overrides, file: string, plan: Plan, 
 const MAX_SEEDS_PER_TASK = 20;
 
 export function ideasTasks(plan: Plan, settings: Settings): Task[] {
+  if (plan.homepage_only === true) return [];
   const seeds = unique(plan.offerings.flatMap((offering: Offering) => offering.seeds));
   const chunks = Array.from({ length: Math.ceil(seeds.length / MAX_SEEDS_PER_TASK) }, (_, index: number) => seeds.slice(index * MAX_SEEDS_PER_TASK, (index + 1) * MAX_SEEDS_PER_TASK));
   return unique(plan.offices.map((office: PlanOffice) => office.ads_location_code)).flatMap((code: number) =>
@@ -791,6 +793,13 @@ const byValueDesc =
 export type Cut = { candidates: { terms: string[] }; volumeTasks: Task[] };
 
 export function cutIdeas(plan: Plan, answers: readonly Answer[], settings: Settings): Cut {
+  if (plan.homepage_only === true) {
+    const regionPhrases = unique(plan.regions.map((region) => region.phrase));
+    return {
+      candidates: { terms: [] },
+      volumeTasks: regionPhrases.length === 0 ? [] : [{ keywords: regionPhrases, location_code: plan.area.ads_location_code, language_code: settings.language_code.value }]
+    };
+  }
   const ideas = answers.filter((answer: Answer) => answer.kind === 'keyword-ideas');
   const answered = ideasTasks(plan, settings).map((task: Task): Answer => {
     const found = ideas.find((answer: Answer) => answer.location_code === task.location_code && sameKeywords(answer.keywords, task.keywords));
@@ -919,7 +928,8 @@ const SERVICE_SHAPE = object({
   city_phrase: bool,
   pinned: bool,
   unsure: list(oneOf(UNSURE)),
-  terms: list(object({ term: text, volume: nullableNum }))
+  terms: list(object({ term: text, volume: nullableNum })),
+  category: optional(text)
 });
 const OFFICE_PHRASES_SHAPE = object({ office: text, read_place: text, uule: optional(text), services: list(SERVICE_SHAPE) });
 const PAGE_SHAPE = object({ page: text, queries: list(text) });
@@ -928,6 +938,7 @@ const PHRASES_SHAPE = object({
   area: AREA_SHAPE,
   offices: list(OFFICE_PHRASES_SHAPE),
   homepage: object({ term: text, region: optional(nullableText) }),
+  homepage_only: optional(bool),
   market_regions: optional(list(MARKET_REGION_SHAPE)),
   main_keywords: optional(list(SERVICE_TERM_SHAPE)),
   geo_areas: list(GEO_SHAPE),
@@ -940,15 +951,17 @@ export type Phrases = Out<typeof PHRASES_SHAPE>;
 
 const officeTotal = (office: OfficePhrases): number => office.services.reduce((sum: number, service: ServicePhrase) => sum + (service.grouped_volume ?? 0), 0);
 
-export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, settings: Settings): Phrases {
+export function buildPhrases(plan: Plan, groups: Groups | null, volumes: Volumes, settings: Settings): Phrases {
   const buckets = settings.ads_volume_buckets.value;
   const local = plan.route === 'local';
-  const provider = groups.provider ?? {};
-  for (const office of plan.offices) for (const offering of plan.offerings) requiredVolume(volumes, office.ads_location_code, offering.record_phrase, VOLUME_TASKS_FILE);
+  const homepageOnly = plan.homepage_only === true;
+  const assignments = groups?.assignments ?? {};
+  const provider = groups?.provider ?? {};
+  if (!homepageOnly) for (const office of plan.offices) for (const offering of plan.offerings) requiredVolume(volumes, office.ads_location_code, offering.record_phrase, VOLUME_TASKS_FILE);
   const serviceAt = (office: PlanOffice, offering: Offering): ServicePhrase => {
     const code = office.ads_location_code;
     const volumeOf = (term: string): number | null => groupVolume(volumes, code, term);
-    const terms = groups.assignments[offering.service]!;
+    const terms = assignments[offering.service]!;
     const marked = provider[offering.service] ?? [];
     const cityPhrase: string | null = local ? office.city_phrases.find((entry: ServiceTerm) => entry.service === offering.service)!.term : null;
     const pin = plan.pins.find((entry: Pin) => entry.service === offering.service && entry.office === office.office);
@@ -979,18 +992,28 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
       terms: [...terms].sort(byVolume(volumeOf)).map((term: string) => ({ term, volume: volumeOf(term) }))
     };
   };
-  const ranked = plan.offices
-    .map((office: PlanOffice) => ({
-      plan: office,
-      phrases: {
-        office: office.office,
-        read_place: office.read_place,
-        ...(office.uule === undefined ? {} : { uule: office.uule }),
-        services: plan.offerings.map((offering: Offering) => serviceAt(office, offering)).sort(byValueDesc((service: ServicePhrase) => service.grouped_volume))
-      }
-    }))
-    .sort(byValueDesc((entry) => officeTotal(entry.phrases)));
-  const offices = ranked.map((entry): OfficePhrases => entry.phrases);
+  const homepageService = (offering: Offering): ServicePhrase => ({
+    service: offering.service,
+    head_term: offering.record_phrase,
+    volume: null,
+    grouped_volume: null,
+    city_phrase: false,
+    pinned: false,
+    unsure: [],
+    terms: [{ term: offering.record_phrase, volume: null }],
+    ...(offering.category === undefined ? {} : { category: offering.category })
+  });
+  const ranked = plan.offices.map((office: PlanOffice) => ({
+    plan: office,
+    phrases: {
+      office: office.office,
+      read_place: office.read_place,
+      ...(office.uule === undefined ? {} : { uule: office.uule }),
+      services: homepageOnly ? plan.offerings.map(homepageService) : plan.offerings.map((offering: Offering) => serviceAt(office, offering)).sort(byValueDesc((service: ServicePhrase) => service.grouped_volume))
+    }
+  }));
+  const ordered = homepageOnly ? ranked : [...ranked].sort(byValueDesc((entry) => officeTotal(entry.phrases)));
+  const offices = ordered.map((entry): OfficePhrases => entry.phrases);
   const regionVolume = (phrase: string): number | null => requiredVolume(volumes, plan.area.ads_location_code, phrase, VOLUME_TASKS_FILE);
   // Market region pick (seed decision #697): rank by volume desc with nulls last, record-order ties (stable sort).
   // market_regions holds only the highest-ranked region covering every office; none covers: every candidate in rank order.
@@ -1005,7 +1028,7 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
   const homepage = local
     ? { term: plan.main_term }
     : { term: [...heads].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1) || compareText(a.term, b.term))[0]!.term };
-  const cityOffices = ranked
+  const cityOffices = ordered
     .map((entry) => ({ city: slugify(cityOf(entry.plan.read_place)), phrases: entry.phrases }))
     .filter((entry, index: number, all) => all.findIndex((other) => other.city === entry.city) === index);
   const codes = unique(plan.offices.map((office: PlanOffice) => office.ads_location_code));
@@ -1049,7 +1072,16 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
         ]
       : offices[0]!.services.map((service: ServicePhrase): Page => ({ page: `offering/${service.service}`, queries: [service.head_term] })))
   ];
-  return { area: plan.area, offices, homepage, market_regions: marketRegions, ...(local ? { main_keywords: plan.offerings.map(mainKeyword) } : {}), geo_areas: plan.geo_areas, pages };
+  return {
+    area: plan.area,
+    offices,
+    homepage,
+    ...(homepageOnly ? { homepage_only: true } : {}),
+    market_regions: marketRegions,
+    ...(local ? { main_keywords: plan.offerings.map(mainKeyword) } : {}),
+    geo_areas: plan.geo_areas,
+    pages
+  };
 }
 
 export const readPhrases = (file: string): Phrases => PHRASES_SHAPE(readYamlFile(file), '', fieldInvalid(file));
@@ -1062,8 +1094,8 @@ export function requireMainKeywords(phrases: Phrases, file: string): ServiceTerm
 }
 
 // Lines the skill copies into its log (build-phrases entry point only).
-export function noteLines(groups: Groups): string[] {
-  return groups.unfit.map((entry) => `unfit: ${entry.term} (${entry.reason})`);
+export function noteLines(groups: Groups | null): string[] {
+  return (groups?.unfit ?? []).map((entry) => `unfit: ${entry.term} (${entry.reason})`);
 }
 
 // The one stdout line reporting the market region pick (seed decision #697): the winner and its reason,
@@ -1156,21 +1188,29 @@ export function mergeOffice(base: Phrases, office: string, entriesValue: Yaml, h
 
 // ---------- CLI ----------
 
-type Args<R extends string, O extends string> = Record<R, string> & Partial<Record<O, string>>;
+type Args<R extends string, O extends string, B extends string> = Record<R, string> & Partial<Record<O, string>> & Partial<Record<B, boolean>>;
 
-// Strict string flags. Exit 2 on bad usage, exit 1 with `<script>: <CODE>: <detail>` on a refusal.
-export function runCli<R extends string, O extends string>(
+// Strict string flags, plus bare boolean flags when given. Exit 2 on bad usage, exit 1 with `<script>: <CODE>: <detail>` on a refusal.
+export function runCli<R extends string, O extends string, B extends string = never>(
   script: string,
   required: readonly R[],
   optionalFlags: readonly O[],
-  main: (args: Args<R, O>, usage: (message: string) => never) => string[]
+  main: (args: Args<R, O, B>, usage: (message: string) => never) => string[],
+  booleanFlags: readonly B[] = [] as const
 ): void {
   const usage = (message: string): never => {
-    const expected = [...required.map((name: R) => `--${name} <value>`), ...optionalFlags.map((name: O) => `[--${name} <value>]`)].join(' ');
+    const expected = [
+      ...required.map((name: R) => `--${name} <value>`),
+      ...optionalFlags.map((name: O) => `[--${name} <value>]`),
+      ...booleanFlags.map((name: B) => `[--${name}]`)
+    ].join(' ');
     console.error(`${script}: usage: ${message}; expected ${expected}`);
     process.exit(2);
   };
-  const options = Object.fromEntries([...required, ...optionalFlags].map((name: string) => [name, { type: 'string' as const }]));
+  const options = Object.fromEntries([
+    ...[...required, ...optionalFlags].map((name: string) => [name, { type: 'string' as const }]),
+    ...booleanFlags.map((name: string) => [name, { type: 'boolean' as const }])
+  ]);
   const values = ((): Record<string, string | boolean | (string | boolean)[] | undefined> => {
     try {
       return parseArgs({ options, strict: true }).values;
@@ -1181,7 +1221,7 @@ export function runCli<R extends string, O extends string>(
   })();
   const missing = required.find((name: R) => typeof values[name] !== 'string');
   if (missing !== undefined) usage(`missing --${missing}`);
-  const args = Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === 'string')) as Args<R, O>;
+  const args = Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === 'string' || value === true)) as Args<R, O, B>;
   try {
     const lines = main(args, usage);
     if (lines.length > 0) console.log(lines.join('\n'));

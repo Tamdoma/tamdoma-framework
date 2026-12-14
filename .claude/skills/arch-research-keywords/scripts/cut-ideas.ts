@@ -2,6 +2,7 @@
 //
 // Usage: bun cut-ideas.ts --plan <file> --answers <dir> --out <dir>
 // Writes <out>/candidates.yaml {terms} and <out>/volume-tasks.json ([] when no search-volume call is needed).
+// A homepage_only plan writes terms: [] and volume tasks for the region phrases only.
 // Prints `candidates: N` and `volume tasks: N`.
 // Exit 1 `cut-ideas: ANSWER_MISSING: ...` when a planned ideas task has no saved answer. Exit 2 on bad usage.
 import * as path from 'path';
@@ -10,7 +11,9 @@ import { cutIdeas, readAnswers, readPlan, readSettings, runCli, toYaml, writeAto
 
 if (import.meta.main) {
   runCli('cut-ideas', ['plan', 'answers', 'out'] as const, [] as const, (args) => {
-    const cut = cutIdeas(readPlan(resolveRepoPathField(args.plan)), readAnswers(path.resolve(resolveRepoPathField(args.answers))), readSettings());
+    const plan = readPlan(resolveRepoPathField(args.plan));
+    const answers = plan.homepage_only === true ? [] : readAnswers(path.resolve(resolveRepoPathField(args.answers)));
+    const cut = cutIdeas(plan, answers, readSettings());
     const out = path.resolve(resolveRepoPathField(args.out));
     writeAtomic(path.join(out, 'candidates.yaml'), toYaml(cut.candidates));
     writeAtomic(path.join(out, 'volume-tasks.json'), `${JSON.stringify(cut.volumeTasks, null, 2)}\n`);

@@ -6,6 +6,8 @@ Assign each candidate term to the one offering a searcher typing it wants, or ma
 
 ## Procedure
 
+When `<run>/plan.yaml` holds `homepage_only: true`, this step is skipped: no grouping runs, no `groups.yaml` is written and no check runs. Continue to `output/write-phrases`.
+
 1. Read `<run>/plan.yaml` (offerings with `service`, `name` and `record_phrase`) and `<run>/candidates.yaml` (`terms`).
 2. When `<run>/groups.yaml` already exists, run the step-5 check command on it. When it prints `ok`, keep the file unchanged and skip the grouping. Otherwise group and write as follows.
 3. Write `<run>/groups.yaml`:
@@ -63,4 +65,4 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-research-keywords/scri
 
 ## Output
 
-`<run>/groups.yaml` with the check printing `ok`.
+`<run>/groups.yaml` with the check printing `ok`. In homepage-only mode: no `groups.yaml`.
