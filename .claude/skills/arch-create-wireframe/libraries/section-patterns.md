@@ -19,6 +19,8 @@ Common section names for physical location businesses (PLB) and service area bus
 | `service-benefits` | Service page | Highlight key benefits |
 | `process-steps` | Service page | Step-by-step process explanation |
 
+On a local landing or home page, `services-grid` lists every service, copied from the spec's `section: services-grid` rows in order: a plain row is `[name](href)` and a featured row is `[name](href): one short line`. Grouped rows sit under an H3 carrying the row's `group`; ungrouped rows beside grouped ones sit last under a "More services" heading. A page with no groups carries one flat list.
+
 ## Trust & Social Proof
 
 | Section ID | Best For | Purpose |

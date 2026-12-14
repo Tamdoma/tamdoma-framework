@@ -202,6 +202,10 @@ Pattern `local-area` asks for nearby towns, neighbourhoods, landmarks and local 
 
 On a page whose route facts hold `area`, assembly appends one topic, `Local facts about <area>, this page's own area`, at the end of that page brief's `local-area` `required_topics`. Its source is the section's own page source. Pages without `area` and the stem brief get no such topic.
 
+## Services Grid
+
+Every stem holding a `gbp_landing_page` or `home` page on the local route holds `services-grid`, else the gate fails `SERVICES_SECTION_MISSING`. National and e-commerce stems are unchanged.
+
 ## Geo Pages
 
 A geo page (`SERVICE-AREA`) or geo service page (`SERVICE-AREA-COMBO`) resolves to its `BASE_STEMS` stem, `service-area` or `service-area-combo`. It is facts-only: its `evidence` is `{kind: facts_only, reason: no_read}`, it is never a unit, and its page brief carries no card `call`.

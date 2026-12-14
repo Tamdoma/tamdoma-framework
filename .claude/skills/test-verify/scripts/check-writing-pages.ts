@@ -8,7 +8,7 @@ import { ValidatorHalt } from '../../_shared/libraries/humanizer-validator/scrip
 import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNounSources, type ProperNounSpec } from './proper-noun-core';
 
-export type WritingPageCheck = 'authoring-label-leak' | 'structure' | 'section-missing' | 'proper-noun-source';
+export type WritingPageCheck = 'authoring-label-leak' | 'structure' | 'section-missing' | 'proper-noun-source' | 'services-links';
 export type WritingPageFinding =
   | ({ page: string; unit_id: string } & PageIssue)
   | ({ page: string; section: string; producer: string } & PageIssue);
@@ -43,8 +43,9 @@ type WriteHandoff = {
   outputs?: { deliverable_dir?: string };
 };
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
-type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null; reviews?: unknown } };
-type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[]; carried: string[] };
+type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null; reviews?: unknown; internal_links?: unknown } };
+type ServicesRow = { href: string | undefined; featured: boolean };
+type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[]; carried: string[]; servicesRows: ServicesRow[] };
 type PageReview = { reviewer: string; stars: number; quote: string } & (
   { source: string } | { source?: undefined; age: string; topic: string }
 );
@@ -122,6 +123,7 @@ function manifestFindings(input: ManifestPagesInput): WritingPageFinding[] {
   const allowlist = requiresProperNounEvidence(files, input.contentRoot, specIndex) ? buildProperNounAllowlist(input.properNounEvidencePath) : [];
   return pages.flatMap(({ unit, file, source, spec }) => [
     ...structureIssues(source, unit.route, spec.sections),
+    ...servicesLinksIssues(source, spec.servicesRows),
     ...validateRenderReadyFields(file).map((violation): PageIssue => ({ check: 'authoring-label-leak', kind: 'violations', detail: `line ${violation.line}: ${violation.paragraph_excerpt}` })),
     ...validateProperNounSources(file, input.contentRoot, allowlist, specIndex).map((violation): PageIssue => ({ check: 'proper-noun-source', kind: 'violations', detail: `line ${violation.line}: ${violation.evidence}` }))
   ].map((issue): WritingPageFinding => ({ page: unit.path, unit_id: unit.unit_id, ...issue })));
@@ -323,7 +325,7 @@ function readSpec(specPath: string): WritingSpec {
   if (origin !== undefined && origin !== 'authored' && origin !== 'preserved') {
     throw new WritingPagesInputError('content_origin', specPath, `must be authored or preserved, got ${origin}`);
   }
-  return { content_origin: origin ?? 'unknown', sections, carried: carriedReviews(spec?.inputs?.reviews, specPath) };
+  return { content_origin: origin ?? 'unknown', sections, carried: carriedReviews(spec?.inputs?.reviews, specPath), servicesRows: servicesRowsOf(spec?.inputs?.internal_links, specPath) };
 }
 
 // An absent inputs.reviews key carries nothing, so the page is scanned whole.
@@ -335,6 +337,39 @@ function carriedReviews(reviews: unknown, specPath: string): string[] {
     // Older specs carry age and topic instead of a source. Keep scanning their text as before.
     return row.source === undefined ? [] : [row.quote, row.reviewer];
   });
+}
+
+function servicesRowsOf(links: unknown, specPath: string): ServicesRow[] {
+  if (links === undefined) return [];
+  if (!Array.isArray(links)) throw new WritingPagesInputError('inputs.internal_links', specPath, 'must be a list of link rows');
+  return links.flatMap((row: unknown, index: number): ServicesRow[] => {
+    if (typeof row !== 'object' || row === null) throw new WritingPagesInputError('inputs.internal_links', specPath, `row ${index} must be a mapping`);
+    const fields = row as Record<string, unknown>;
+    if (fields.section !== 'services-grid') return [];
+    return [{ href: typeof fields.href === 'string' ? fields.href : undefined, featured: fields.featured === true }];
+  });
+}
+
+const servicesLinks = (detail: string): PageIssue => ({ check: 'services-links', kind: 'violations', detail });
+
+function servicesLinksIssues(source: string, rows: readonly ServicesRow[]): PageIssue[] {
+  if (rows.length === 0) return [];
+  const body: string = splitSections(source.replace(/\r\n/g, '\n')).find((section) => section.id === 'services-grid')?.body ?? '';
+  const links = [...body.matchAll(/\[[^\]]*\]\(([^)]*)\)/g)].map((match) => ({
+    href: match[1],
+    suffix: body.slice(match.index + match[0].length).split('\n', 1)[0]!
+  }));
+  const hrefOrder = (values: readonly (string | undefined)[]): string => values.map((value) => value ?? '').join(', ');
+  return [
+    ...(hrefOrder(links.map((link) => link.href)) === hrefOrder(rows.map((row) => row.href)) ? [] : [servicesLinks(`services-grid links ${hrefOrder(links.map((link) => link.href))} do not match spec rows ${hrefOrder(rows.map((row) => row.href))} in order`)]),
+    ...rows.flatMap((row: ServicesRow, index: number): PageIssue[] => {
+      const link = links[index];
+      if (link === undefined || link.href !== row.href) return [];
+      if (row.featured && !/^:[ \t]*\S/.test(link.suffix)) return [servicesLinks(`services-grid link ${row.href} is a featured row with no one short line after it`)];
+      if (!row.featured && link.suffix.trim() !== '') return [servicesLinks(`services-grid link ${row.href} is a plain row with a line after it`)];
+      return [];
+    })
+  ];
 }
 
 function isPageReview(row: unknown): row is PageReview {

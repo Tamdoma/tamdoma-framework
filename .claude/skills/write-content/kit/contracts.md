@@ -233,6 +233,8 @@ inputs:
 
 A `child-links` section lists its `section: child-links` rows from `inputs.internal_links`. Outside that section the writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level), and `has_child_pages` controls overview framing copy only.
 
+A `services-grid` section lists its `section: services-grid` rows from `inputs.internal_links`, in spec order, with the same hrefs. A plain row is `[name](href)` with nothing after the link. A row with `featured: true` is `[name](href): one short line`, the line the writer writes for that service. Rows sit under an H3 carrying the row's `group` when it has one; ungrouped rows beside grouped ones come last under a "More services" heading; a page with no groups carries one flat list. No other service links appear in the section.
+
 ### Tool-Use Budget (Diagnostic)
 
 Targets are diagnostic guardrails, not hard caps:
