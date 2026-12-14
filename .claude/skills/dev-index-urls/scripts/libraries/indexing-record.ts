@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, mkdirSync as ensureDir } from "node:fs";
+import { dlopen, FFIType } from "bun:ffi";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { IndexerHalt } from "./indexer-transport";
 
@@ -77,7 +78,7 @@ export const loadRecord = (recordPath: string): IndexingRecord => {
 
 // Atomic write: temp file beside the record, then rename over it.
 export const saveRecord = (recordPath: string, record: IndexingRecord): void => {
-  ensureDir(dirname(recordPath), { recursive: true });
+  mkdirSync(dirname(recordPath), { recursive: true });
   const tempPath = join(dirname(recordPath), `.indexing-record-${process.pid}-${Math.floor(Math.random() * 1e9)}.tmp`);
   writeFileSync(tempPath, `${JSON.stringify(record, null, 2)}\n`, "utf8");
   renameSync(tempPath, recordPath);
@@ -86,24 +87,23 @@ export const saveRecord = (recordPath: string, record: IndexingRecord): void => 
 const lockAttempts = 50;
 const lockRetryMs = 100;
 
-// Exclusive lock directory held across the network I/O a claim covers, so
-// two concurrent paid runs on one record make one POST. Bounded: a lock
-// that cannot be taken halts naming the lock instead of waiting forever.
+const { symbols } = dlopen("libc.so.6", {
+  flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+});
+
+// Lock a stable inode across record renames. Closing the descriptor (including
+// on process death) releases the lock without unlinking another writer's lock.
 export const acquireRecordLock = async (recordPath: string): Promise<() => void> => {
-  const lockPath = `${recordPath}.lock`;
-  ensureDir(dirname(recordPath), { recursive: true });
+  const lockPath = recordPath + ".lock";
+  mkdirSync(dirname(recordPath), { recursive: true });
+  const fd = openSync(lockPath, "a", 0o600);
+  const exclusiveNonblocking = 2 | 4;
   for (let attempt = 0; attempt < lockAttempts; attempt += 1) {
-    try {
-      mkdirSync(lockPath);
-      return () => rmSync(lockPath, { recursive: true, force: true });
-    } catch {
-      if (attempt === lockAttempts - 1) {
-        throw new IndexerHalt("LOCK_TIMEOUT", null, `record lock ${lockPath} could not be taken`, { method: "GET", path: "/record" });
-      }
-      await Bun.sleep(lockRetryMs);
-    }
+    if (symbols.flock(fd, exclusiveNonblocking) === 0) return () => closeSync(fd);
+    await Bun.sleep(lockRetryMs);
   }
-  throw new Error("Unreachable: lock loop exhausted without returning");
+  closeSync(fd);
+  throw new IndexerHalt("LOCK_TIMEOUT", null, "Could not lock " + lockPath, { method: "GET", path: "/record" });
 };
 
 export const sentBatchOf = (record: IndexingRecord): IndexingBatch | null =>

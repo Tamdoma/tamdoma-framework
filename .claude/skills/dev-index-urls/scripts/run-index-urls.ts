@@ -166,7 +166,7 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
   try {
     const record = loadRecord(request.record_path);
     const sent = sentBatchOf(record);
-    if (sent !== null) return sentStop("quote", request.record_path, sent);
+    if (sent !== null) return await sentStop("quote", request.record_path, sent);
 
     const indexer = request.indexer;
     if (indexer !== "prime" && indexer !== "monkey" && indexer !== "none") {
@@ -278,7 +278,7 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
   try {
     const record = loadRecord(request.record_path);
     const sent = sentBatchOf(record);
-    if (sent !== null) return sentStop("submit", request.record_path, sent);
+    if (sent !== null) return await sentStop("submit", request.record_path, sent);
 
     const approved = record.direct
       ? request.approved_quote_id
