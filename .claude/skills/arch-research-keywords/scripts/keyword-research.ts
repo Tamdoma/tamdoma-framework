@@ -299,7 +299,8 @@ function namedOfferings(business: string, route: Route, settings: Settings): Nam
     const record = items.find((item: Named) => item.name.toLowerCase() === entry.name.toLowerCase());
     return record === undefined ? entry : { ...record, category: entry.category };
   });
-  const all = [...grouped, ...items, ...listed];
+  const groupedNames = new Set(grouped.map((entry: Named) => entry.name.toLowerCase()));
+  const all = [...[...items, ...listed].filter((entry: Named) => !groupedNames.has(entry.name.toLowerCase())), ...grouped];
   const named = all.filter((entry: Named, index: number) => all.findIndex((other: Named) => other.name.toLowerCase() === entry.name.toLowerCase()) === index);
   if (named.length === 0) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `no offering records under ${folders.join(', ')}`);
   return named;
