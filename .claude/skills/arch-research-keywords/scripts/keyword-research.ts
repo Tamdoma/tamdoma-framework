@@ -295,7 +295,11 @@ function namedOfferings(business: string, route: Route, settings: Settings): Nam
       ).filter((entry: Named) => isText(entry.name));
     })
   );
-  const all = [...items, ...listed];
+  const grouped = listed.filter((entry: Named) => entry.category !== undefined).map((entry: Named): Named => {
+    const record = items.find((item: Named) => item.name.toLowerCase() === entry.name.toLowerCase());
+    return record === undefined ? entry : { ...record, category: entry.category };
+  });
+  const all = [...grouped, ...items, ...listed];
   const named = all.filter((entry: Named, index: number) => all.findIndex((other: Named) => other.name.toLowerCase() === entry.name.toLowerCase()) === index);
   if (named.length === 0) throw new BusinessFactsError('MISSING_BUSINESS_DATA', `no offering records under ${folders.join(', ')}`);
   return named;
