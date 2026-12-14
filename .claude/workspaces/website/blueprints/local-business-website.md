@@ -322,10 +322,21 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
+  - name: url-indexing-quote
+    skill: dev-index-urls
+    checkpoint: true
+    approval_required: true
+    scope: quote
+    route: index-from-sitemap
+    inputs:
+      record_path: /.spec/workspaces/[workspace]/deliverables/development/[project]/url-indexing/indexing-record.json
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
-    route: index-from-sitemap
+    scope: submit
+    route: submit-indexing
+    inputs:
+      record_path: /.spec/workspaces/[workspace]/deliverables/development/[project]/url-indexing/indexing-record.json
 extension_points:
   - after_phase: info-gathering-research
     extension_ids:
@@ -660,6 +671,7 @@ content-writing (no checkpoint)
 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
 | `seo-audit-offer` | manual | user | Yes |
 | `seo-audit-call` | manual | system | Yes |
+| `url-indexing-quote` | dev-index-urls | skill | Yes |
 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
@@ -1740,14 +1752,16 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 - `canonical_domain` resolved from the production domain confirmed during `deployment-go-live`
 - `sitemap_url` when the deployed site uses a non-default sitemap location
 - Accept path evidence from `seo-audit-call` when the Technical SEO Audit excursion runs
-- Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing`
+- Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing-quote`
 
 **Validation criteria:**
 - The production canonical host is known before indexing
 - `canonical_domain` is present for `phases/index-from-sitemap`
-- Both terminal handoff paths reach `url-indexing`: `seo-audit-call` through `PCC-LBW-915` and `seo-audit-offer` through `PCC-LBW-916`
+- Both terminal handoff paths reach `url-indexing-quote`: `seo-audit-call` through `PCC-LBW-915` and `seo-audit-offer` through `PCC-LBW-916`
 
 **Failure action:** block
+
+Before dispatching `url-indexing-quote`, ask the operator to choose `prime`, `monkey` or `none` and pass the choice as `indexer`. Both the completed audit via `seo-audit-call` and the declined audit via `seo-audit-offer` pass the production `canonical_domain` from `deployment-go-live` and any `sitemap_url` override to the quote. The checkpoint approves the resulting quote.
 
 ## User Checkpoints
 
@@ -1758,7 +1772,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 5. **After Phase 6-prep (Deployment Prep):** Approve publishing the prepared outputs to the production branch for Workers bring-up
 6. **After Phase 6r (Site Client Review):** Relay annotations-done for each fix round, then relay client approval to leave the loop
 7. **After `seo-audit-offer` (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-8. **After `url-indexing` (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
+8. **After `url-indexing-quote` (URL Indexing Quote):** Approve the free quote (new pages, already-paid pages, cost, balance, chosen indexer) to spend `indexer: prime | monkey | none`; `none` quotes no pages and the paid step then ends with no call. SKIP is refused.
+9. **After `url-indexing` (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 

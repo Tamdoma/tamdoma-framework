@@ -90,11 +90,22 @@ phases:
     inputs:
       deploy_mode: satellite-network
     route: per-network
+  - name: url-indexing-quote
+    skill: dev-index-urls
+    checkpoint: true
+    approval_required: true
+    scope: quote
+    route: index-from-csv
+  - name: url-indexing
+    skill: dev-index-urls
+    checkpoint: true
+    scope: submit
+    route: submit-indexing
 ---
 
 # Satellite Network v2
 
-End-to-end workflow for taking a **client satellite network** from config to deploy in a linear route: init, research, plan, content, copy review, photo gate, build, rendered review, one human gate, domain purchase, deploy. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, copy review, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
+End-to-end workflow for taking a **client satellite network** from config to deploy in a linear route: init, research, plan, content, copy review, photo gate, build, rendered review, one human gate, domain purchase, deploy, then the URL indexing quote and paid send. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, copy review, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
 
 ## Entry
 
@@ -105,20 +116,22 @@ Every v2 handoff carries `network_id` from `blueprint_bindings`; each phase deri
 ## Workflow
 
 ```text
-foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-review -> content-verify -> network-photo-gate -> network-homepage-design -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
+foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-review -> content-verify -> network-photo-gate -> network-homepage-design -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy -> url-indexing-quote -> url-indexing
 ```
 
 ## Dispatch
 
 Each phase's `route:` key names the skill's `routes:` entry; phases on skills with a `routes:` map must carry `route:`. `network-photo-gate` collects operator-supplied photos before `network-homepage-design`; `network-homepage-design` writes each site's saved homepage design (`05-design-system/homepage-design/`) from the network plan's per-site directions; its lane runs `design-prep.ts`, then the `network-plan` handoff, then the site handoffs (see the skill's Phase lane section). Tokens and image assets are produced inside `network-build`; there is no separate audit phase.
 
+Before dispatching `url-indexing-quote`, ask the operator for `indexer` (prime, monkey or none). Pass the latest live `network-deploy` execution log as `deploy_log_path` for a paid provider. The checkpoint approves the resulting quote.
+
 ## Close Branches
 
-Execution phases close on their completion record. `parallelizable` phases close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <batch-manifest>`. Gate phases (`repairs_with`) close through `advance-phase --from <phase> --gate-handoff <handoff>` after their gate script accepts with an empty `repairs` list; a repair round runs inside the gate phase and re-dispatches the `repairs_with` worker. When the gate halts `VERIFY_COPY_REVIEW_DUE`, the walk dispatches `write-review-copy` scoped to the printed `unit_ids` inside `content-verify` and reruns the gate after the review's completion. `network-human-gate` is the only checkpoint and advances on operator approval.
+Execution phases close on their completion record. `parallelizable` phases close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <batch-manifest>`. Gate phases (`repairs_with`) close through `advance-phase --from <phase> --gate-handoff <handoff>` after their gate script accepts with an empty `repairs` list; a repair round runs inside the gate phase and re-dispatches the `repairs_with` worker. When the gate halts `VERIFY_COPY_REVIEW_DUE`, the walk dispatches `write-review-copy` scoped to the printed `unit_ids` inside `content-verify` and reruns the gate after the review's completion. `network-human-gate` is the only checkpoint before deploy and advances on operator approval; after `network-deploy`, `url-indexing-quote` is an `approval_required` checkpoint (SKIP refused) and `url-indexing` keeps today's after-run review checkpoint.
 
 ## Human Gate
 
-`network-review-verify` writes the pre-gate STATUS as part of its gate run, including each site's planned domain name and assigned account. `/satellite-approve` resolves the checkpoint and records the purchase approval (planned names, assigned accounts, and the operator's spend caps). Nothing follows the gate except `per-site-domain-purchase` and `network-deploy`.
+`network-review-verify` writes the pre-gate STATUS as part of its gate run, including each site's planned domain name and assigned account. `/satellite-approve` resolves the checkpoint and records the purchase approval (planned names, assigned accounts, and the operator's spend caps). Nothing follows the gate except `per-site-domain-purchase`, `network-deploy`, and the `url-indexing-quote` / `url-indexing` pair that indexes the deployed network.
 
 ## Domain Artifacts
 

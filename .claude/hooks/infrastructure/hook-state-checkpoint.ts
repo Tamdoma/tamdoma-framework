@@ -9,7 +9,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError, normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
-import { activeWorkspace, normalizeRepoRelative, rootSpecPath } from './paths';
+import { activeWorkspace, normalizeRepoRelative, resolveRepoPathField, rootSpecPath } from './paths';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { parseHandoffFile } from './handoff';
 import { sameBlueprintIdentity } from './blueprint-resolution';
@@ -625,6 +625,12 @@ function resolveGateTransition(
     // deleted: candidates come from the latest completed record's frozen
     // list, with unproven holds when no frozen list proves ownership.
     const commitEntry = latestCompletedPhaseRecord(state, phaseResolution.blueprint, liveGate.phase);
+    const quoteLog = liveGate.phase === 'url-indexing-quote' && outcome === 'approved'
+      ? commitEntry?.handoff.outputs?.log_path
+      : undefined;
+    const quoteId = typeof quoteLog === 'string'
+      ? fs.readFileSync(resolveRepoPathField(quoteLog), 'utf8').match(/^quote_id: (q-[\da-f-]+)\r?$/m)?.[1]
+      : undefined;
     const sources = commitSourcesFor(
       commitEntry?.record ?? null,
       commitEntry === null ? [] : resolveStepOutputs(commitEntry.handoff));
@@ -648,6 +654,7 @@ function resolveGateTransition(
     const outcomeKey = `${phaseResolution.blueprint}:${liveGate.phaseIndex}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
     state.checkpoint_outcomes = state.checkpoint_outcomes ?? {};
     state.checkpoint_outcomes[outcomeKey] = {
+      ...(quoteId === undefined ? {} : { quote_id: quoteId }),
       blueprint: phaseResolution.blueprint,
       phase: liveGate.phase,
       phaseIndex: liveGate.phaseIndex,

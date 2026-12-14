@@ -296,10 +296,21 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
+  - name: url-indexing-quote
+    skill: dev-index-urls
+    checkpoint: true
+    approval_required: true
+    scope: quote
+    route: index-from-sitemap
+    inputs:
+      record_path: /.spec/workspaces/[workspace]/deliverables/development/[project]/url-indexing/indexing-record.json
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
-    route: index-from-sitemap
+    scope: submit
+    route: submit-indexing
+    inputs:
+      record_path: /.spec/workspaces/[workspace]/deliverables/development/[project]/url-indexing/indexing-record.json
 extension_points:
   - after_phase: info-gathering
     extension_ids:
@@ -627,7 +638,8 @@ content-writing (no checkpoint)
 | 6-go-live | deployment-go-live | dev-cf-workers-deploy (go_live) | single dispatch | deliverable | No |
 | 6c | seo-audit-offer | manual | user | checkpoint | Yes |
 | 6d | seo-audit-call | manual | system | blueprint call | Yes |
-| 6e | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
+| 6e | url-indexing-quote | dev-index-urls | single dispatch | free quote + approval checkpoint | Yes |
+| 6f | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `keyword-research`, making phase 1r→1k a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -1641,6 +1653,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 
 **Failure action:** block on missing integrations/config or elected API apply without credentials. Allow explicitly declined runs
 
+Before dispatching `url-indexing-quote`, ask the operator to choose `prime`, `monkey` or `none` and pass the choice as `indexer`. Both the completed audit via `seo-audit-call` and the declined audit via `seo-audit-offer` pass the production `canonical_domain` from `deployment-go-live` and any `sitemap_url` override to the quote. The checkpoint approves the resulting quote.
+
 ## User Checkpoints
 
 1. **After Phase 1 (Info Gathering):** Confirm all business and product info provided
@@ -1649,7 +1663,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 4. **After Phase 4e-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
 6. **After Phase 6c (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-7. **After Phase 6e (URL Indexing):** Confirm canonical URLs were accepted for indexing, or waive at the checkpoint; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
+7. **After Phase 6e (URL Indexing Quote):** Approve the free quote (new pages, already-paid pages, cost, balance, chosen indexer) to spend `indexer: prime | monkey | none`; `none` quotes no pages and the paid step then ends with no call. SKIP is refused.
+8. **After Phase 6f (URL Indexing):** Confirm canonical URLs were accepted for indexing, or waive at the checkpoint; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
