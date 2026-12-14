@@ -26,6 +26,7 @@
  * case deviates from its expected shape (--all still runs every case).
  */
 
+import { writeBatchParent } from './lib/batch-parent';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -917,11 +918,11 @@ function assignmentsYaml(batches: { batch_id: number; unit_ids: string[] }[]): s
     .join('\n') + '\n';
 }
 
-function batchLaneFit(manifestRel: string, assignmentsRel: string, objectiveRel: string): SpawnResult {
+function batchLaneFit(manifestRel: string, assignmentsRel: string, objectiveRel: string, parent: string): SpawnResult {
   return spawnBun(['.claude/skills/_shared/scripts/batch-lane.ts', 'fit',
     manifestRel, assignmentsRel, 'dev-extract-batch',
     '--objective', objectiveRel, '--log-dir', '/.spec/development/logs/dev-extract-batch',
-    '--phase', 'development-data-extraction', '--id-prefix', 'ctxacc', '--round', '1'], CONSUMER);
+    '--parent', parent, '--id-prefix', 'ctxacc', '--round', '1'], CONSUMER);
 }
 
 function prepareBatchSlot(): Record<string, unknown> {
@@ -951,7 +952,8 @@ function prepareBatchSlot(): Record<string, unknown> {
   // context-over-limit or the scenario did not exercise regrouping.
   const beforeRel = '.temp/context-acceptance/batch-slot/assignments-before.yaml';
   writeText(path.join(CONSUMER, beforeRel), assignmentsYaml([{ batch_id: 1, unit_ids: unitIds }]));
-  const fitBefore = batchLaneFit(manifestRel, beforeRel, objectiveRel);
+  const parent = writeBatchParent(CONSUMER, 'website/local-business-website', 'development-data-extraction');
+  const fitBefore = batchLaneFit(manifestRel, beforeRel, objectiveRel, parent);
   let regroupLog = '$ batch-lane fit (before)\n' + fitBefore.stdout + fitBefore.stderr;
   if (fitBefore.code === 0 || !/context-over-limit/.test(fitBefore.stdout + fitBefore.stderr)) {
     throw new Error('batch-lane fit did not refuse the 24-unit batch with context-over-limit:\n' + regroupLog.slice(0, 800));
@@ -964,7 +966,7 @@ function prepareBatchSlot(): Record<string, unknown> {
     { batch_id: 1, unit_ids: unitIds.slice(0, BATCH_UNIT_COUNT / 2) },
     { batch_id: 2, unit_ids: unitIds.slice(BATCH_UNIT_COUNT / 2) },
   ]));
-  const fitAfter = batchLaneFit(manifestRel, afterRel, objectiveRel);
+  const fitAfter = batchLaneFit(manifestRel, afterRel, objectiveRel, parent);
   regroupLog += '$ batch-lane fit (after)\n' + fitAfter.stdout + fitAfter.stderr;
   if (fitAfter.code !== 0) {
     throw new Error('batch-lane fit refused the regrouped partition:\n' + regroupLog.slice(-800));
@@ -976,7 +978,7 @@ function prepareBatchSlot(): Record<string, unknown> {
   const out = Bun.spawnSync(['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
     manifestRel, afterRel, '.temp/context-acceptance/batch-slot/handoffs',
     'ctxacc', '1', objectiveRel,
-    '/.spec/development/logs/dev-extract-batch', 'development-data-extraction', 'dev-extract-batch'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
+    '/.spec/development/logs/dev-extract-batch', parent, 'dev-extract-batch'], { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' });
   if (out.exitCode !== 0) {
     throw new Error('batch-lane create refused: ' + out.stderr.toString().slice(0, 800));
   }

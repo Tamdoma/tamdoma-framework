@@ -40,6 +40,7 @@
  * and writes run-ledger.jsonl plus trial-receipt.json; see USAGE.
  */
 
+import { writeBatchParent } from './lib/batch-parent';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -1921,7 +1922,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       '2',
       path.join(paths.controlRoot, 'content-handoffs', 'round-1', 'objective.md'),
       path.join(consumer.root, CONTENT_LOG_DIR),
-      'content-writing',
+      writeBatchParent(consumer.root, BLUEPRINT, 'content-writing'),
       WRITE_BATCH_SKILL,
       repoRel(consumer.root, failedGate.handoffAbs),
     ], consumer.root, 'batch-lane repair');

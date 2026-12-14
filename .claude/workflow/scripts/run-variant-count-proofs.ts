@@ -35,6 +35,7 @@
  *   bun .claude/workflow/scripts/run-variant-count-proofs.ts --help
  */
 
+import { writeBatchParent } from './lib/batch-parent';
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
@@ -593,7 +594,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
     ['bun', '.claude/skills/_shared/scripts/batch-lane.ts', 'create',
       `/${OUT_REL}/manifest.yaml`, `/${OUT_REL}/_batch-assignments.yaml`,
       `/${HANDOFF_DIR_REL}`, `${prefix}-mockups`, '1', objectiveRel,
-      `/${WS_REL}/logs/design/design-variant-batch`, 'mockups', 'design-variant-batch'],
+      `/${WS_REL}/logs/design/design-variant-batch`, writeBatchParent(CONSUMER, BLUEPRINT, 'mockups'), 'design-variant-batch'],
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
   if (create.exitCode !== 0) throw new Error(caseName + ': batch-lane create failed: ' + create.stderr.toString());

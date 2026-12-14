@@ -28,6 +28,7 @@
  * consumer and trust keys.
  */
 
+import { writeBatchParent } from './lib/batch-parent';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -520,7 +521,7 @@ function emitCreateRound(consumer: ReplayConsumer, paths: ConsumerPaths, round: 
   runBun([
     BATCH_LANE, 'create', manifestAbs, assignmentsAbs, roundDir,
     'content-' + NETWORK_ID, String(round), objectiveAbs, logDir,
-    'content-writing', 'write-satellite-batch',
+    writeBatchParent(consumer.root, BLUEPRINT, 'content-writing'), 'write-satellite-batch',
   ], consumer.root, 'batch-lane create round-' + round);
   return fs.readdirSync(roundDir).filter((file) => file.endsWith('.json')).sort().map((file) => path.join(roundDir, file));
 }
@@ -948,7 +949,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
       'content-' + NETWORK_ID, String(repairRound),
       path.join(paths.controlRoot, 'content-handoffs', 'round-2', 'objective.md'),
       path.join(consumer.root, CONTENT_LOG_DIR),
-      'content-writing', 'write-satellite-batch',
+      writeBatchParent(consumer.root, BLUEPRINT, 'content-writing'), 'write-satellite-batch',
       repoRel(consumer.root, path.join(paths.handoffDir, gateId + '.json')),
     ], consumer.root, 'batch-lane repair');
     const repairFiles = out.stdout.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));

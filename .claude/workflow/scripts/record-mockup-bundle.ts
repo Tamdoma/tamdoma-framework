@@ -28,6 +28,7 @@
  *   bun .claude/workflow/scripts/record-mockup-bundle.ts
  */
 
+import { writeBatchParent } from './lib/batch-parent';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
@@ -696,18 +697,18 @@ function writeFinalizeHandoff(): string {
   return rel;
 }
 
-function runFit(stageDir: string): void {
+function runFit(stageDir: string, parent: string): void {
   const out = runBunOrFail([
     '.claude/skills/_shared/scripts/batch-lane.ts', 'fit',
     '/' + OUTPUT_REL + '/manifest.yaml',
     '/' + OUTPUT_REL + '/_batch-assignments.yaml',
-    BATCH_SKILL,
+    BATCH_SKILL, '--parent', parent,
   ], CONSUMER, 'batch-lane fit');
   writeText(path.join(stageDir, 'artifacts', 'fit.txt'), out);
   if (/reason=\S+/.test(out)) fail('batch-lane fit refused the published assignments: ' + out.trim());
 }
 
-function runCreate(stageDir: string): string[] {
+function runCreate(stageDir: string, parent: string): string[] {
   fs.mkdirSync(path.join(CONSUMER, LOG_DIR_REL, BATCH_SKILL), { recursive: true });
   writeText(path.join(CONSUMER, SCRATCH_REL, 'objective.md'), [
     '# Objective',
@@ -724,7 +725,7 @@ function runCreate(stageDir: string): string[] {
     '1',
     '/' + SCRATCH_REL + '/objective.md',
     '/' + LOG_DIR_REL + '/' + BATCH_SKILL,
-    'mockups',
+    parent,
     BATCH_SKILL,
   ], CONSUMER, 'batch-lane create');
   writeText(path.join(stageDir, 'artifacts', 'create.txt'), out);
@@ -867,8 +868,9 @@ async function runWalk(): Promise<WalkResult> {
 
   // --- batch lane: fit then create over the published assignments ---
   const batchDir = path.join(RECORDINGS_ROOT, 'recordings', 'mockups');
-  runFit(batchDir);
-  const handoffFiles = runCreate(batchDir);
+  const parent = writeBatchParent(CONSUMER, 'local-business-website', 'mockups');
+  runFit(batchDir, parent);
+  const handoffFiles = runCreate(batchDir, parent);
   if (handoffFiles.length !== 2) fail('batch-lane create emitted ' + handoffFiles.length + ' handoffs; expected 2');
   log('create: ' + handoffFiles.length + ' batch handoffs');
 

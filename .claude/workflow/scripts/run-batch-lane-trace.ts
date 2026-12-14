@@ -660,7 +660,7 @@ async function main(): Promise<void> {
   // --- batch-lane create ----------------------------------------------------
   const createOut = runBun([
     BATCH_LANE, 'create', manifestRel, assignmentsRel, '/' + HANDOFF_DIR_REL, 'trace-content-writing', '1',
-    '/' + WS_REL + '/context/writing/' + PROJECT + '/objective.md', logDirBatch, PHASE, 'write-batch',
+    '/' + WS_REL + '/context/writing/' + PROJECT + '/objective.md', logDirBatch, prepHandoffRel, 'write-batch',
   ], consumer);
   const batchFiles = createOut.split('\n')
     .map((line) => line.trim())
@@ -873,7 +873,7 @@ async function main(): Promise<void> {
   const mutatedGateHandoffRel = '/' + HANDOFF_DIR_REL + '/trace-gate-mutated-001.json';
   const repairOut = runBun([
     BATCH_LANE, 'repair', repoRel(consumer, mutatedGate.repairsPath), '/' + HANDOFF_DIR_REL, 'trace-content-writing', '2',
-    '/' + WS_REL + '/context/writing/' + PROJECT + '/objective.md', logDirBatch, PHASE, 'write-batch', mutatedGateHandoffRel,
+    '/' + WS_REL + '/context/writing/' + PROJECT + '/objective.md', logDirBatch, prepHandoffRel, 'write-batch', mutatedGateHandoffRel,
   ], consumer);
   const repairFiles = repairOut.split('\n')
     .map((line) => line.trim())
