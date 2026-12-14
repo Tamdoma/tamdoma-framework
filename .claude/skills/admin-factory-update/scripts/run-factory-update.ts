@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { SHARED_ROOT_PATHS, buildStagedLock, planSharedRoot } from "./root-files";
 import type { SharedResult, SharedPlan, SharedStop } from "./root-files";
+import { RESERVED_DEV_PATHS } from "./reserved-dev-paths";
 const SHARED_SET: ReadonlySet<string> = new Set<string>(SHARED_ROOT_PATHS);
 const CANONICAL_FETCH_URL: string = "https://github.com/Tamdoma/tamdoma-framework.git";
 const PUSH_BLOCK_URL: string = "no_push://tamdomasource";
@@ -376,6 +377,11 @@ const isProtected = (p: string, excluded: ReadonlySet<string>): boolean => {
   const top: string = topSegment(p);
   return RESERVED_PATHS.indexOf(top) !== -1 || excluded.has(p);
 };
+// Reserved dev path match (D2): equal to an entry or under it at a slash
+// boundary. Near misses such as a sibling directory or a `.bak` suffix
+// never match.
+const isReservedDevPath = (p: string): boolean =>
+  RESERVED_DEV_PATHS.some((d: string): boolean => p === d || p.startsWith(d + "/"));
 const reservedPaths = (tree: Tree): Set<string> => {
   const found: Set<string> = new Set<string>();
   for (const p of tree.keys()) {
@@ -437,8 +443,23 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
   }
   const operations: Operation[] = [];
   const localEdits: string[] = [];
+  // Reserved dev paths resolve first, in one pass (D3): every tracked HEAD
+  // path under a reserved entry that incoming does not ship is removed
+  // once, whatever its provenance, and stays out of the owned loop, of
+  // localEdits and of unmatched-overlap refusals. A reserved path incoming
+  // still ships keeps today's owned behaviour below.
+  const reservedRemovals: Set<string> = new Set<string>();
+  for (const p of [...input.head.keys()].sort()) {
+    if (isReservedDevPath(p) && !input.incoming.has(p) && !isProtected(p, input.excluded)) {
+      reservedRemovals.add(p);
+      operations.push({ kind: "remove", path: p });
+    }
+  }
   const paths: string[] = [...owned].sort();
   for (const p of paths) {
+    if (reservedRemovals.has(p)) {
+      continue;
+    }
     const h: TreeEntry | undefined = input.head.get(p);
     const n: TreeEntry | undefined = input.incoming.get(p);
     const i: TreeEntry | undefined = input.installed === null ? undefined : input.installed.get(p);
@@ -491,7 +512,7 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
   const unresolvedRetired: string[] = [];
   const shippedPaths: Set<string> = new Set<string>(input.shipped === null ? [] : [...input.shipped].map((tuple: string): string => tuple.slice(0, tuple.indexOf(NUL))));
   for (const p of [...input.head.keys()].sort()) {
-    if (owned.has(p) || isProtected(p, input.excluded) || !shippedPaths.has(p)) {
+    if (owned.has(p) || reservedRemovals.has(p) || isProtected(p, input.excluded) || !shippedPaths.has(p)) {
       continue;
     }
     const h: TreeEntry = input.head.get(p) as TreeEntry;
@@ -1055,6 +1076,8 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   // Provenance (D2, R6, R7, #255): one walk over the retired candidates
   // union, on markerless runs, the differing incoming paths; every
   // walked tuple blob is read once via the cache and deduped per path.
+  // Reserved dev paths absent from incoming skip the walk entirely: the
+  // planner removes them with no shipped lookup and no shipped tuples.
   // Identical shared entries need no provenance (R5), and shipped
   // tuples are the sole filter: a verbatim old-release file at HEAD is a
   // shipped tuple, so adoption survives while a never-shipped blob has
@@ -1063,7 +1086,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   {
     const owned: Set<string> = ownedPaths({ installed: installedTree, head: headTree, incoming: incomingTree, excluded: SHARED_SET });
     for (const p of headTree.keys()) {
-      if (!owned.has(p) && !isProtected(p, SHARED_SET)) {
+      if (!owned.has(p) && !isProtected(p, SHARED_SET) && !(isReservedDevPath(p) && !incomingTree.has(p))) {
         retiredCandidates.add(p);
       }
     }
