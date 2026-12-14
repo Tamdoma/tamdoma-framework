@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { z } from "zod";
 import { readFileSync } from "node:fs";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import { readHookState } from "../../../hooks/infrastructure/hook-state";
@@ -19,18 +20,26 @@ import { createMonkeyIndexerRestClient, MonkeyIndexerRestClient } from "./librar
 import { fetchSitemapPageUrls, readCsvUrls } from "./libraries/page-sources";
 import { createPrimeIndexerRestClient, PrimeIndexerRestClient } from "./libraries/prime-indexer-rest";
 
-export type IndexRequest = {
-  action: "quote" | "submit" | "resolve";
-  record_path: string;
-  indexer?: string;
-  source?:
-    | { kind: "sitemap"; canonical_domain: string; sitemap_url?: string }
-    | { kind: "csv"; network_id: string; deploy_log_path: string }
-    | { kind: "urls"; urls: string[] };
-  approved_quote_id?: string;
-  include_paid?: boolean;
-  resolution?: { batch_id: string; answer: string; urls?: string[]; projectId?: string; tracking_ids?: string[] };
-};
+const nonblank = z.string().trim().min(1);
+const recordPath = nonblank.transform(resolveRepoPathField);
+const sourceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("sitemap"), canonical_domain: nonblank, sitemap_url: nonblank.optional() }),
+  z.object({ kind: z.literal("csv"), network_id: z.string().regex(/^[a-zA-Z0-9_-]+$/), deploy_log_path: nonblank }),
+  z.object({ kind: z.literal("urls"), urls: z.array(nonblank) }),
+]);
+const resolutionSchema = z.discriminatedUnion("answer", [
+  z.strictObject({ batch_id: nonblank, answer: z.literal("charged"), projectId: nonblank.optional(), tracking_ids: z.array(nonblank).optional() }),
+  z.object({ batch_id: nonblank, answer: z.literal("not charged") }),
+  z.object({ batch_id: nonblank, answer: z.literal("confirmed_subset"), urls: z.array(nonblank).min(1) }),
+]);
+const requestSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("quote"), record_path: recordPath, indexer: z.string().optional(), source: sourceSchema.optional(), include_paid: z.boolean().optional() }),
+  z.object({ action: z.literal("submit"), record_path: recordPath, approved_quote_id: nonblank.optional() }),
+  z.object({ action: z.literal("resolve"), record_path: recordPath, resolution: resolutionSchema }),
+]);
+
+export type IndexRequest = z.infer<typeof requestSchema>;
+type QuoteRequest = Extract<IndexRequest, { action: "quote" }>;
 
 export type RunnerHalt = {
   code: IndexerHaltCode;
@@ -154,7 +163,7 @@ const supersedeQuoted = (record: IndexingRecord): number => {
   return count;
 };
 
-const resolveSourceUrls = async (request: IndexRequest): Promise<string[]> => {
+const resolveSourceUrls = async (request: QuoteRequest): Promise<string[]> => {
   const source = request.source;
   if (source === undefined) throw new IndexerHalt("INVALID_INPUT", null, "quote requires a source", { method: "GET", path: "/quote" });
   if (source.kind === "urls") return source.urls;
@@ -162,7 +171,7 @@ const resolveSourceUrls = async (request: IndexRequest): Promise<string[]> => {
   return readCsvUrls(source.network_id, source.deploy_log_path, request.record_path);
 };
 
-const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
+const runQuote = async (request: QuoteRequest): Promise<RunnerOutput> => {
   const release = await acquireRecordLock(request.record_path);
   try {
     const record = loadRecord(request.record_path);
@@ -201,6 +210,8 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
     }
 
     const pageUrls = await resolveSourceUrls(request);
+    if (pageUrls.length === 0) return halted("quote", plainHalt("EMPTY_URL_LIST", "urls must be non-empty"));
+    if (!record.direct && request.include_paid) return halted("quote", plainHalt("INVALID_INPUT", "include_paid is Direct Mode only"));
     const distinct = [...new Set(pageUrls)];
     const confirmed = confirmedUrlsOf(record);
     const alreadyConfirmed = distinct.filter((url) => confirmed.has(url));
@@ -275,7 +286,7 @@ const dispositionOf = (batch: IndexingBatch): BatchDisposition => ({
   ...(batch.operator_confirmed === true ? { operator_confirmed: true } : {}),
 });
 
-const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
+const runSubmit = async (request: Extract<IndexRequest, { action: "submit" }>): Promise<RunnerOutput> => {
   const release = await acquireRecordLock(request.record_path);
   try {
     const record = loadRecord(request.record_path);
@@ -414,11 +425,8 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
   }
 };
 
-const runResolve = async (request: IndexRequest): Promise<RunnerOutput> => {
+const runResolve = async (request: Extract<IndexRequest, { action: "resolve" }>): Promise<RunnerOutput> => {
   const resolution = request.resolution;
-  if (resolution === undefined) {
-    return halted("resolve", plainHalt("INVALID_INPUT", "resolve requires resolution {batch_id, answer}"), { record_path: request.record_path });
-  }
   const release = await acquireRecordLock(request.record_path);
   try {
     const record = loadRecord(request.record_path);
@@ -428,9 +436,9 @@ const runResolve = async (request: IndexRequest): Promise<RunnerOutput> => {
     }
 
     if (resolution.answer === "charged") {
-      if (resolution.projectId !== undefined && batch.indexer === "prime") {
+      if (resolution.projectId !== undefined && resolution.tracking_ids === undefined && batch.indexer === "prime") {
         batch.projectId = resolution.projectId;
-      } else if (resolution.tracking_ids !== undefined && batch.indexer === "monkey" && resolution.tracking_ids.length === batch.urls.length) {
+      } else if (resolution.projectId === undefined && resolution.tracking_ids !== undefined && batch.indexer === "monkey" && resolution.tracking_ids.length === batch.urls.length) {
         batch.tracking_ids = resolution.tracking_ids;
       } else if (resolution.projectId !== undefined || resolution.tracking_ids !== undefined) {
         return halted("resolve", plainHalt("INVALID_INPUT", "Provider IDs must match the sent batch"));
@@ -447,45 +455,38 @@ const runResolve = async (request: IndexRequest): Promise<RunnerOutput> => {
       saveRecord(request.record_path, record);
       return { status: "ok", action: "resolve", halt: null, record_path: request.record_path, batch_id: batch.id, state: batch.state, batches: [dispositionOf(batch)] };
     }
-    if (resolution.answer === "confirmed_subset") {
-      if (batch.indexer !== "monkey") {
-        return halted("resolve", plainHalt("INVALID_INPUT", "a confirmed subset resolves a Monkey batch only"), { record_path: request.record_path });
-      }
-      const subset = resolution.urls ?? [];
-      if (subset.length === 0 || !subset.every((url) => batch.urls.includes(url))) {
-        return halted("resolve", plainHalt("INVALID_INPUT", "confirmed subset must name pages of the sent batch"), { record_path: request.record_path });
-      }
-      const complement = batch.urls.filter((url) => !subset.includes(url));
-      const remainder: IndexingBatch = {
-        id: `${batch.id}-r1`,
-        indexer: batch.indexer,
-        state: "quoted",
-        urls: complement,
-        quote_id: batch.quote_id,
-        balance_before: null,
-      };
-      batch.urls = [...subset];
-      batch.state = "confirmed";
-      batch.operator_confirmed = true;
-      if (complement.length > 0) record.batches.push(remainder);
-      saveRecord(request.record_path, record);
-      return {
-        status: "ok",
-        action: "resolve",
-        halt: null,
-        record_path: request.record_path,
-        batch_id: batch.id,
-        state: batch.state,
-        confirmed_urls: [...subset],
-        returned_urls: complement,
-        batches: [dispositionOf(batch), ...(complement.length > 0 ? [dispositionOf(remainder)] : [])],
-      };
+    if (batch.indexer !== "monkey") {
+      return halted("resolve", plainHalt("INVALID_INPUT", "a confirmed subset resolves a Monkey batch only"), { record_path: request.record_path });
     }
-    return halted(
-      "resolve",
-      plainHalt("INVALID_INPUT", `answer must be charged, not charged or confirmed_subset; got ${resolution.answer}`),
-      { record_path: request.record_path },
-    );
+    const subset = resolution.urls;
+    if (new Set(subset).size !== subset.length || !subset.every((url) => batch.urls.includes(url))) {
+      return halted("resolve", plainHalt("INVALID_INPUT", "confirmed subset must name pages of the sent batch"), { record_path: request.record_path });
+    }
+    const complement = batch.urls.filter((url) => !subset.includes(url));
+    const remainder: IndexingBatch = {
+      id: `${batch.id}-r1`,
+      indexer: batch.indexer,
+      state: "quoted",
+      urls: complement,
+      quote_id: batch.quote_id,
+      balance_before: null,
+    };
+    batch.urls = [...subset];
+    batch.state = "confirmed";
+    batch.operator_confirmed = true;
+    if (complement.length > 0) record.batches.push(remainder);
+    saveRecord(request.record_path, record);
+    return {
+      status: "ok",
+      action: "resolve",
+      halt: null,
+      record_path: request.record_path,
+      batch_id: batch.id,
+      state: batch.state,
+      confirmed_urls: [...subset],
+      returned_urls: complement,
+      batches: [dispositionOf(batch), ...(complement.length > 0 ? [dispositionOf(remainder)] : [])],
+    };
   } finally {
     release();
   }
@@ -495,24 +496,6 @@ export const runIndexRequest = async (request: IndexRequest): Promise<RunnerOutp
   if (request.action === "quote") return runQuote(request);
   if (request.action === "submit") return runSubmit(request);
   return runResolve(request);
-};
-
-type ParsedRequest = { request: IndexRequest } | { halt: RunnerOutput };
-
-const parseRequest = (value: unknown): ParsedRequest => {
-  const invalid = (message: string): ParsedRequest => ({
-    halt: halted("unknown", plainHalt("INVALID_INPUT", message)),
-  });
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return invalid("request must be a JSON object");
-  const record = value as Record<string, unknown>;
-  const action = record.action;
-  if (action !== "quote" && action !== "submit" && action !== "resolve") {
-    return { halt: halted("unknown", plainHalt("INVALID_INPUT", `action must be quote, submit or resolve; got ${String(action ?? "missing")}`)) };
-  }
-  if (typeof record.record_path !== "string" || record.record_path.length === 0) {
-    return { halt: halted(action, plainHalt("INVALID_INPUT", "record_path is required")) };
-  }
-  return { request: { ...(value as IndexRequest), record_path: resolveRepoPathField(record.record_path) } };
 };
 
 export const main = async (args = process.argv.slice(2)): Promise<number> => {
@@ -528,12 +511,15 @@ export const main = async (args = process.argv.slice(2)): Promise<number> => {
     } catch {
       throw new IndexerHalt("INVALID_INPUT", null, `request file ${requestPath} cannot be read or parsed`, { method: "GET", path: "/request" });
     }
-    const parsed = parseRequest(raw);
-    if ("halt" in parsed) {
-      output = parsed.halt;
+    const parsed = requestSchema.safeParse(raw);
+    if (!parsed.success) {
+      const problem = parsed.error.issues[0];
+      output = halted(action, problem.path[0] === "indexer"
+        ? plainHalt("INVALID_INDEXER", "indexer must be one of prime, monkey, none")
+        : plainHalt("INVALID_INPUT", problem.path.join(".") + " " + problem.message));
     } else {
-      action = parsed.request.action;
-      output = await runIndexRequest(parsed.request);
+      action = parsed.data.action;
+      output = await runIndexRequest(parsed.data);
     }
   } catch (error) {
     if (error instanceof IndexerHalt || error instanceof SecretHalt) {
