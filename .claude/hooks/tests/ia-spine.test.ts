@@ -4445,7 +4445,11 @@ function writeSidecars(set: WfSet, split: WfSplit | null = null): void {
       sections: [
         section('hero', 'default', 'hero'),
         topics.length > 0 ? section('service-intro', 'consensus', `${reads[0]}#${topics[0]}`, topics) : section('service-intro', 'default', 'service-intro'),
-        ...(offered.length > 0 ? [section('services-grid', 'lock', offered[0]!, offered)] : []),
+        ...(offered.length > 0
+          ? [section('services-grid', 'lock', offered[0]!, offered)]
+          : members.some((page: WfPage) => page.page_role === 'home' || page.page_role === 'gbp_landing_page')
+            ? [section('services-grid', 'default', 'services-grid')]
+            : []),
         ...(members.some((page: WfPage) => page.page_role === 'city_service' || page.area !== undefined) ? [section('local-area', 'client_fact', 'locations/buffalo-ny/geo-areas.md')] : []),
         section('faq', 'default', 'faq'),
         section('cta-banner', 'default', 'cta-banner')
@@ -4904,7 +4908,8 @@ describe('stage 6: wireframes', () => {
     const landing = pageBrief(set, '/locations/buffalo-ny');
     expect(landing.locks).toContainEqual({ key: LOCK_OFFERED, dropped: { reason: 'operator', section_id: 'services-grid' } });
     const gate = gateRun(set);
-    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(0);
+    expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(1);
+    expect(gateOf(gate).codes, 'an operator-prohibited services-grid still fails the local landing gate').toEqual(['SERVICES_SECTION_MISSING']);
 
     const before = snapshot(path.join(set.wireframes, 'wireframes'));
     for (const stale of [{ 'no-such-stem': { prohibited_sections: ['faq'] } }, { [cityStem]: { prohibited_sections: ['no-such-section'] } }]) {
@@ -6133,7 +6138,7 @@ function wcpSpecs(set: WfSet, meta: string, plan: string): string {
 }
 
 const carry = (set: WfSet, meta: string, plan: string, specs: string, units: string[]): Run =>
-  run(CARRY, ['--wireframes', set.wireframes, '--meta-mapping', path.join(meta, SEO_FILES.meta), '--page-plan', plan, '--specs', specs, ...units]);
+  run(CARRY, ['--wireframes', set.wireframes, '--meta-mapping', path.join(meta, SEO_FILES.meta), '--page-plan', plan, '--specs', specs, '--business', set.business, ...units]);
 
 // child-links-from-the-tree: the hand set with a second geo page appended after Amherst (plan order is not route order),
 // Amherst's parent link on the landing page's kept lock, and child-links enabled on every stem but the service-location stem.
@@ -6428,7 +6433,10 @@ describe('stage 8: write-content prep', () => {
     expectOk(carry(set, meta, set.scope, specs, units), 'carry without child-links');
     const spec: WcpSpec = wcpRead(specs, CL_LANDING);
     expect(spec.inputs.sections).not.toContain(CL);
-    expect({ briefPresent: Object.hasOwn(spec.sections!, CL), links: spec.inputs.internal_links }).toEqual({ briefPresent: false, links: [ordinaryLink] });
+    expect(Object.hasOwn(spec.sections!, CL), 'child-links framing cleared').toBe(false);
+    expect(spec.inputs.internal_links, 'only the ordinary link and the services-grid row remain').toHaveLength(2);
+    expect(spec.inputs.internal_links).toContainEqual(ordinaryLink);
+    expect(spec.inputs.internal_links).toContainEqual(expect.objectContaining({ to_route: '/ants/buffalo-ny', href: '/ants/buffalo-ny', section: 'services-grid' }));
   });
 
   test('[clt-c4] the carried child-links section brief is the pattern purpose', () => {
