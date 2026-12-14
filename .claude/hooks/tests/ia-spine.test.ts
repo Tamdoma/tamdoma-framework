@@ -1217,6 +1217,28 @@ describe('stage 2: phrases', () => {
     expect(missing.stderr).toContain('volume-tasks.json');
   });
 
+  test('geo-areas-halt: a missing geo-areas.md halts plan-keywords on the local route before any write, and an empty file plans with no geo areas', async () => {
+    const lists = await saveLists();
+    const business = oneOfficeBusiness('buffalo-ny');
+    const geoAreas = path.join(business, 'locations', 'buffalo-ny', 'geo-areas.md');
+    fs.rmSync(geoAreas);
+    const missing = plan(business, 'local', lists);
+    expect(missing.run.status, missing.run.stderr).toBe(1);
+    expect(missing.run.stdout.trim(), 'nothing on stdout').toBe('');
+    expect(missing.run.stderr).toContain('plan-keywords: GEO_AREAS_MISSING:');
+    expect(missing.run.stderr).toContain('locations/buffalo-ny/geo-areas.md');
+    expect(missing.run.stderr).not.toContain(business);
+    expect(missing.run.stderr).toContain('admin-amend-business-records');
+    expect(missing.run.stderr).toMatch(/one town per line/);
+    expect(missing.run.stderr).toMatch(/empty file means no towns/);
+    expect(fs.readdirSync(missing.out), 'no plan file written').toEqual([]);
+
+    fs.writeFileSync(geoAreas, '', 'utf8');
+    const empty = plan(business, 'local', lists);
+    expect(empty.run.status, empty.run.stderr).toBe(0);
+    expect(readYaml<Plan>(path.join(empty.out, 'plan.yaml')).geo_areas).toEqual([]);
+  });
+
   test('Buffalo recording: one city/<city> home read page per office city, the main office shares the home read [kig-c6]', async () => {
     const built = await replayCase('buffalo');
     const cities = built.phrases.offices.map((office: OfficePhrases) => slug(OFFICE_CITY[office.office]!));
