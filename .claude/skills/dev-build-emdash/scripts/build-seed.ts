@@ -453,7 +453,9 @@ async function main(): Promise<void> {
       for (const route of bucket.routes) {
         if (route.dataFile === null) continue;
         const doc = JSON.parse(readFileSync(path.join(projectDir, route.dataFile), "utf8")) as Record<string, unknown>;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, doc, route.slug, "templates/" + rawType + ".json", null, bucket.collection, noindexed.has(route.route));
+        const sections = doc["sections"];
+        const dataSections = typeof sections === "object" && sections !== null && !Array.isArray(sections) ? (sections as Record<string, unknown>) : doc;
+        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, dataSections, route.slug, "templates/" + rawType + ".json", null, bucket.collection, noindexed.has(route.route));
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -473,7 +475,9 @@ async function main(): Promise<void> {
         const doc = JSON.parse(readFileSync(path.join(dataDir, dataFile), "utf8")) as Record<string, unknown>;
         const dataRel = "src/data/" + name + "/" + dataFile;
         const route = routeByDataFile.get(dataRel);
-        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, doc, slug, file, null, bucket.collection, route === undefined ? false : noindexed.has(route));
+        const sections = doc["sections"];
+        const dataSections = typeof sections === "object" && sections !== null && !Array.isArray(sections) ? (sections as Record<string, unknown>) : doc;
+        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, dataSections, slug, file, null, bucket.collection, route === undefined ? false : noindexed.has(route));
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
