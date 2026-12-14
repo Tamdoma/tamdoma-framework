@@ -1,3 +1,5 @@
+import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { z } from "zod";
 import { resolveRepoPathField } from "../../../_shared/libraries/repo-paths";
 import { validSidecarFacts, UnresolvedLogFacts, sidecarPathFor } from "../../../../hooks/infrastructure/log-facts";
 import { networkArtifactRoot, networkConfigPath, networkLedgerPath } from "../../../../workspaces/seo/satellite-network/lib/network-paths";
@@ -49,35 +51,45 @@ const assertGuarded = (urls: string[], host: string, sourceUrl: string): void =>
     } catch {
       throw sitemapHalt(sourceUrl, `sitemap ${sourceUrl} holds a relative or invalid URL: ${url}`);
     }
-    if (parsed.hostname.toLowerCase() !== host) {
+    if (!["https:", "http:"].includes(parsed.protocol) || parsed.hostname.toLowerCase() !== host) {
       throw sitemapHalt(sourceUrl, `sitemap ${sourceUrl} holds a URL off the canonical host ${host}: ${url}`);
     }
   }
 };
 
-// Today's canonical-host guard, in the script: every page URL must be
-// absolute and on the canonical host. A sitemap index expands one level to
-// its leaf sitemaps (same guard), so only page URLs are quoted.
+const locations = z.array(z.object({ loc: z.string().trim().min(1) })).min(1);
+const sitemap = z.union([
+  z.object({ urlset: z.object({ url: locations }) }),
+  z.object({ sitemapindex: z.object({ sitemap: locations }) }),
+]);
+
+const readSitemap = async (url: string, host: string) => {
+  assertGuarded([url], host, url);
+  const xml = await fetchSitemapXml(url);
+  if (XMLValidator.validate(xml) !== true) throw sitemapHalt(url, "Invalid sitemap XML");
+  const parser = new XMLParser({
+    parseTagValue: false,
+    isArray: (name) => name === "url" || name === "sitemap",
+  });
+  const result = sitemap.safeParse(parser.parse(xml));
+  if (!result.success) throw sitemapHalt(url, "Missing or empty sitemap entries");
+  const doc = result.data;
+  const index = "sitemapindex" in doc;
+  const entries = (index ? doc.sitemapindex.sitemap : doc.urlset.url).map(({ loc }) => loc);
+  assertGuarded(entries, host, url);
+  return { index, entries };
+};
+
 export const fetchSitemapPageUrls = async (canonicalDomain: string, sitemapUrl?: string): Promise<string[]> => {
   const host = canonicalHostOf(canonicalDomain);
-  const url = sitemapUrl ?? `https://${host}/sitemap.xml`;
-  const xml = await fetchSitemapXml(url);
-  const entries = locsOf(xml);
-  if (entries.length === 0) throw sitemapHalt(url, `sitemap ${url} has no entries`);
-  if (!/<sitemapindex[\s>]/i.test(xml)) {
-    assertGuarded(entries, host, url);
-    return entries;
-  }
-  assertGuarded(entries, host, url);
+  const root = await readSitemap(sitemapUrl ?? "https://" + host + "/sitemap.xml", host);
+  if (!root.index) return root.entries;
   const pages: string[] = [];
-  for (const leafUrl of entries) {
-    const leafXml = await fetchSitemapXml(leafUrl);
-    const leafEntries = locsOf(leafXml);
-    if (leafEntries.length === 0) throw sitemapHalt(leafUrl, `sitemap ${leafUrl} has no entries`);
-    assertGuarded(leafEntries, host, leafUrl);
-    pages.push(...leafEntries);
+  for (const leafUrl of root.entries) {
+    const leaf = await readSitemap(leafUrl, host);
+    if (leaf.index) throw sitemapHalt(leafUrl, "Expected a page sitemap, found a nested index");
+    pages.push(...leaf.entries);
   }
-  if (pages.length === 0) throw sitemapHalt(url, `sitemap index ${url} holds no page URLs`);
   return pages;
 };
 
