@@ -124,6 +124,7 @@ Classifier rules:
 | --- | --- | --- | --- | --- | --- | --- |
 | PLB\|SAB | Any | SERVICE | comp-section-client-gallery | data-display | `["client-gallery"]` | libraries/canonical-sections/client-gallery.md |
 | PLB\|SAB | plumbing\|hvac\|electrical\|roofing | SERVICE | comp-section-service-area-grid | data-display | `["service-area-grid"]` | libraries/canonical-sections/service-area-grid.md |
+| PLB\|SAB | Any | SERVICE | comp-section-services-directory | data-display | `["child-listing"]` | libraries/canonical-sections/services-directory.md |
 
 **HALT condition:** `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the local-business trigger preconditions are satisfied but the gap table omits one or more required component IDs.
 
