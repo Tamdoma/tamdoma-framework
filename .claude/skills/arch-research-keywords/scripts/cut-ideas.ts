@@ -11,7 +11,9 @@ import { cutIdeas, readAnswers, readPlan, readSettings, runCli, toYaml, writeAto
 
 if (import.meta.main) {
   runCli('cut-ideas', ['plan', 'answers', 'out'] as const, [] as const, (args) => {
-    const cut = cutIdeas(readPlan(resolveRepoPathField(args.plan)), readAnswers(path.resolve(resolveRepoPathField(args.answers))), readSettings());
+    const plan = readPlan(resolveRepoPathField(args.plan));
+    const answers = plan.homepage_only === true ? [] : readAnswers(path.resolve(resolveRepoPathField(args.answers)));
+    const cut = cutIdeas(plan, answers, readSettings());
     const out = path.resolve(resolveRepoPathField(args.out));
     writeAtomic(path.join(out, 'candidates.yaml'), toYaml(cut.candidates));
     writeAtomic(path.join(out, 'volume-tasks.json'), `${JSON.stringify(cut.volumeTasks, null, 2)}\n`);
