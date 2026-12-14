@@ -20,8 +20,8 @@ Copies Google result pages for competition research through the operator's Chrom
 - Run only the scripts the skill names.
 - Use one tab and one page at a time, doing exactly the step a script prints.
 - Stop at the first CAPTCHA or unusual-traffic page. Never solve, retry or bypass it.
-- Never use proxies or change browser settings.
-- Never read browser profile files.
+- Never use proxies or change browser settings, except running the skill's `emulate-mobile.ts` helper before the first read: it is the one allowed browser-settings change, and it puts the reads tab in iPhone 16 emulation.
+- Never read browser profile files, except `DevToolsActivePort`, the one profile file `emulate-mobile.ts` reads to find Chrome's DevTools endpoint.
 - Visit no site other than www.google.com.
 
 ## Skills

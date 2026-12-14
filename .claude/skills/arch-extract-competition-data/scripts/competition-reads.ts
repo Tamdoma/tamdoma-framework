@@ -40,7 +40,8 @@ export type CompetitionReadsCode =
   | 'READ_INVALID'
   | 'PLAN_INVALID'
   | 'STOP_INVALID'
-  | 'REPORT_INVALID';
+  | 'REPORT_INVALID'
+  | 'NOT_MOBILE';
 
 export class CompetitionReadsError extends Error {
   constructor(
@@ -117,7 +118,7 @@ const REPORT_SHAPE = object({
   reads: list(object({ id: text, file: text, status: choice(['ok', 'failed'] as const), failure: optional(choice(FAILURES)), pages: list(text) }))
 });
 // Page output is the extension's, so extra keys pass.
-const RAW_SHAPE = openObject({ r: list(linkTitle), f: optional(str) });
+const RAW_SHAPE = openObject({ r: list(linkTitle), f: optional(str), w: optional(num) });
 
 export type PlannedRead = Out<typeof PLANNED_READ_SHAPE>;
 export type UnreadRead = Out<typeof UNREAD_SHAPE>;
@@ -310,8 +311,8 @@ export function nextStep(run: string): string {
 
 // ---------- raw pages (D9, D10) ----------
 
-export type Raw = { type: 'blocked' } | { type: 'mismatch' } | { type: 'invalid'; detail: string } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
-export type PageOutcome = { type: 'blocked' } | { type: 'mismatch' } | { type: 'failed'; failure: Failure } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
+export type Raw = { type: 'blocked' } | { type: 'mismatch' } | { type: 'invalid'; detail: string } | { type: 'page'; results: LinkTitle[]; footer: string | undefined; width: number | undefined };
+export type PageOutcome = { type: 'blocked' } | { type: 'mismatch' } | { type: 'desktop'; width: number | undefined } | { type: 'failed'; failure: Failure } | { type: 'page'; results: LinkTitle[]; footer: string | undefined };
 
 class RawShapeError extends Error {}
 
@@ -341,7 +342,7 @@ export function parseRaw(raw: string): Raw {
     const parts = outputs.map((output: Yaml, index: number) => RAW_SHAPE(output, `line ${index + 1}`, bad));
     const stray = parts.findIndex((part, index: number) => index > 0 && part.f !== undefined);
     if (stray !== -1) return bad(`line ${stray + 1}.f`, 'the footer rides on line 1 only');
-    return { type: 'page', results: parts.flatMap((part) => part.r), footer: parts[0]!.f };
+    return { type: 'page', results: parts.flatMap((part) => part.r), footer: parts[0]!.f, width: parts[0]!.w };
   } catch (error) {
     if (!(error instanceof SyntaxError) && !(error instanceof RawShapeError)) throw error;
     return { type: 'invalid', detail: error.message };
@@ -356,14 +357,18 @@ export function footerNamesPlace(footer: string, place: string): boolean {
   return hasWord(footer, cityOf(place)) && [state, ...codes].some((name: string) => hasWord(footer, name));
 }
 
+const MOBILE_MAX_WIDTH = 500;
+
 export function pageOutcome(kind: ReadKind, place: string, page: 1 | 2, raw: string): PageOutcome {
   const parsed = parseRaw(raw);
   if (parsed.type === 'invalid') return { type: 'failed', failure: 'RAW_INVALID' };
   if (parsed.type !== 'page') return parsed;
+  // Reads run as an iPhone 16 (393 px); a wider page means the tab lost its mobile emulation.
+  if (parsed.width === undefined || parsed.width > MOBILE_MAX_WIDTH) return { type: 'desktop', width: parsed.width };
   if ((kind === 'area') !== (parsed.footer === undefined)) return { type: 'failed', failure: 'RAW_INVALID' };
   if (page === 1 && parsed.results.length === 0) return { type: 'failed', failure: 'EMPTY' };
   if (parsed.footer !== undefined && !footerNamesPlace(parsed.footer, place)) return { type: 'failed', failure: 'FOOTER_MISMATCH' };
-  return parsed;
+  return { type: 'page', results: parsed.results, footer: parsed.footer };
 }
 
 export type ReadOutcome = { status: 'ok'; footer: string | undefined; pages: [LinkTitle[], LinkTitle[]] } | { status: 'failed'; failure: Failure };
