@@ -298,10 +298,10 @@ const runSubmit = async (request: Extract<IndexRequest, { action: "submit" }>): 
       : Object.values(readHookState(true).checkpoint_outcomes ?? {}).find((entry) =>
           entry.phase === "url-indexing-quote" && entry.outcome === "approved" && entry.quote_id === record.current_quote_id
         )?.quote_id;
-    if (typeof approved !== "string" || approved !== record.current_quote_id) {
+    if ((!record.direct && request.approved_quote_id !== undefined) || typeof approved !== "string" || approved !== record.current_quote_id) {
       return halted(
         "submit",
-        plainHalt("APPROVAL_MISMATCH", `approved quote ${approved ?? "missing"} is not the record's current quote ${record.current_quote_id ?? "none"}`),
+        plainHalt("APPROVAL_MISMATCH", "Submit requires approval of the current quote through its original route"),
         { record_path: request.record_path, current_quote_id: record.current_quote_id },
       );
     }
