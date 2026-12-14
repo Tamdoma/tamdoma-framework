@@ -14,8 +14,8 @@
 // offering parser) then record order, ungrouped last. The target is the page-plan entry holding
 // city/<page city>/<service> for the route's own entry, else the entry holding service/<service>; a service with
 // neither stops the carry with SERVICE_ROUTE_MISSING naming it. A route holding several services emits one row, at
-// its first service in that order, with that service's group and featured state. featured: true holds exactly when
-// the service is in the route's own page-plan entry landing_services. Earlier rows tagged services-grid and rows
+// its first service in that order, with that service's group. featured: true holds when any service
+// targeting the row is in the current page's landing_services. Earlier rows tagged services-grid and rows
 // to a target a new row names are dropped first. The category read needs --business <business_data_path>.
 // inputs.office_type is the office_type of the gbp_landing_page offices[] entry naming the page brief's office, absent
 // when the page brief holds no office.
@@ -182,16 +182,18 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
     const city: string | undefined = (planEntry.pages ?? []).find((page: string) => /^city\/[^/]+$/.test(page))?.slice('city/'.length);
     const byPage = (key: string): StampedEntry | undefined => [...plan.entries.values()].find((entry: StampedEntry) => (entry.pages ?? []).includes(key));
     const landing = new Set(planEntry.landing_services ?? []);
-    const rows: YamlRecord[] = [];
-    const seen = new Set<string>();
+    const rows = new Map<string, YamlRecord>();
     for (const service of services) {
       const target: StampedEntry | undefined = (city === undefined ? undefined : byPage(`city/${city}/${service}`)) ?? byPage(`service/${service}`);
       if (target === undefined)
         throw new CarryError('SERVICE_ROUTE_MISSING', `${route}: no page-plan entry holds ${city === undefined ? `service/${service}` : `city/${city}/${service} or service/${service}`} for service ${service}`);
-      if (seen.has(target.route)) continue;
-      seen.add(target.route);
+      const existing = rows.get(target.route);
+      if (existing !== undefined) {
+        if (landing.has(service)) rows.set(target.route, { ...existing, featured: true });
+        continue;
+      }
       const category: string | undefined = offerings.get(service)?.category;
-      rows.push({
+      rows.set(target.route, {
         to_route: target.route,
         href: target.route,
         anchor_text: target.name,
@@ -201,7 +203,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
         ...(landing.has(service) ? { featured: true } : {})
       });
     }
-    return [...childLinks.filter((link: YamlRecord) => String(link.to_route) === parentRoute || !seen.has(String(link.to_route))), ...rows];
+    return [...childLinks.filter((link: YamlRecord) => String(link.to_route) === parentRoute || !rows.has(String(link.to_route))), ...rows.values()];
   })();
 
   const shoppingRecords = ((): { record_paths?: string[] } => {
