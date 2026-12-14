@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { readFileSync } from "node:fs";
+import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import { SecretHalt } from "../../_shared/libraries/secret-env";
 import { IndexerHalt, IndexerHaltCode, RequestSummary } from "./libraries/indexer-transport";
 import {
@@ -488,7 +489,7 @@ const parseRequest = (value: unknown): ParsedRequest => {
   if (typeof record.record_path !== "string" || record.record_path.length === 0) {
     return { halt: halted(action, plainHalt("INVALID_INPUT", "record_path is required")) };
   }
-  return { request: value as unknown as IndexRequest };
+  return { request: { ...(value as IndexRequest), record_path: resolveRepoPathField(record.record_path) } };
 };
 
 export const main = async (args = process.argv.slice(2)): Promise<number> => {
