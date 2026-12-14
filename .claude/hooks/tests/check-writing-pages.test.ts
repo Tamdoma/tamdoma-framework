@@ -181,6 +181,52 @@ describe('structure and section coverage', () => {
   });
 });
 
+describe('services-links (services-section criterion 4)', () => {
+  // The lbw page with a services-grid section listing the spec's two services-grid rows: wasps featured, bees plain.
+  function servicesFixture(): Fixture {
+    const fx = fixture('lbw');
+    editFile(fx.specFile, (spec) =>
+      spec
+        .replace('    - cta\n', '    - services-grid\n    - cta\n')
+        .replace(
+          '  sections:\n',
+          '  internal_links:\n    - { to_route: "/wasps/", href: "/wasps/", anchor_text: "Wasps", section: "services-grid", featured: true }\n    - { to_route: "/bees/", href: "/bees/", anchor_text: "Bees", section: "services-grid" }\n  sections:\n'
+        )
+    );
+    editFile(fx.pageFile, (page) =>
+      page.replace('<!-- section: cta -->', '<!-- section: services-grid -->\n## Services\n\n- [Wasps](/wasps/): Gentle wasp removal.\n- [Bees](/bees/)\n\n<!-- section: cta -->')
+    );
+    return fx;
+  }
+  const svcFindings = (fx: Fixture): WritingPageFinding[] => checkWritingPages(fx.input).filter((finding) => finding.check === 'services-links');
+
+  test('[svc-c4] a page listing the spec rows with the same hrefs in the same order passes, anchor wording is never compared, and a page with no such rows gets no finding', () => {
+    expect(checkWritingPages(fixture('lbw').input)).toEqual([]);
+    const fx = servicesFixture();
+    expect(checkWritingPages(fx.input)).toEqual([]);
+    editFile(fx.pageFile, (page) => page.replace('[Wasps](/wasps/)', '[All wasp services](/wasps/)'));
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
+  test('[svc-c4] rows out of order, a missing href, a featured row with no line and a plain row with a line are services-links findings', () => {
+    const swapped = servicesFixture();
+    editFile(swapped.pageFile, (page) => page.replace('- [Wasps](/wasps/): Gentle wasp removal.\n- [Bees](/bees/)', '- [Bees](/bees/)\n- [Wasps](/wasps/): Gentle wasp removal.'));
+    expect(svcFindings(swapped).length, 'swapped order').toBeGreaterThan(0);
+
+    const wrongHref = servicesFixture();
+    editFile(wrongHref.pageFile, (page) => page.replace('[Bees](/bees/)', '[Bees](/other-bees/)'));
+    expect(svcFindings(wrongHref).length, 'href differs from the spec row').toBeGreaterThan(0);
+
+    const bare = servicesFixture();
+    editFile(bare.pageFile, (page) => page.replace('[Wasps](/wasps/): Gentle wasp removal.', '[Wasps](/wasps/)'));
+    expect(svcFindings(bare).length, 'featured row has no one short line').toBeGreaterThan(0);
+
+    const lined = servicesFixture();
+    editFile(lined.pageFile, (page) => page.replace('- [Bees](/bees/)\n', '- [Bees](/bees/): Busy bees.\n'));
+    expect(svcFindings(lined).length, 'plain row carries a line').toBeGreaterThan(0);
+  });
+});
+
 describe('proper-noun-source', () => {
   test('an authored page naming a person with no evidence record fails, then passes once the record exists', () => {
     const fx: Fixture = fixture('lbw');

@@ -80,7 +80,8 @@ import { fingerprintTask, setDataforseoRuntimeForTests } from '../../../integrat
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 import { validateSectionContract } from '../validation/validate-section-contract';
-import { cutIdeas, readAnswers, readSettings, type Plan as KwPlan } from '../../skills/arch-research-keywords/scripts/keyword-research';
+import { cutIdeas, offerings, readAnswers, readSettings, type Plan as KwPlan } from '../../skills/arch-research-keywords/scripts/keyword-research';
+import { readServicesFacts } from '../../skills/admin-add-business-records/scripts/business-facts';
 import { sectionPatterns } from '../../skills/arch-create-wireframe/scripts/wireframe-scripts';
 import { scopeFile, scopeOf } from './fixtures/ia-spine/scripts/cut-scope';
 import { joinRoute, readWireframes, sectionBriefs, WireframeError, type RouteView, type Wireframes } from '../../skills/_shared/libraries/wireframe/wireframe';
@@ -476,7 +477,7 @@ const SEARCH_VOLUME_ENDPOINT = 'keywords_data/google_ads/search_volume/live';
 type Route = 'local' | 'national' | 'ecommerce';
 type CaseName = 'buffalo' | 'national' | 'ecommerce';
 type Area = { name: string; ads_location_code: number; location_honored: boolean };
-type Offering = { service: string; name: string; record_phrase: string; seeds: string[] };
+type Offering = { service: string; name: string; record_phrase: string; seeds: string[]; category?: string };
 type ServiceTerm = { service: string; term: string };
 type PlanOffice = { office: string; read_place: string; ads_location_code: number; uule?: string; city_phrases: ServiceTerm[] };
 type PlanGeo = { office: string; area: string };
@@ -1920,6 +1921,22 @@ describe('stage 2: phrases', () => {
       expect(byName.get(title), `${title} reaches the plan unchanged`).toBeDefined();
       expect(byName.get(title)!.seeds, `${title} seed`).toContain(title.toLowerCase());
     }
+  });
+
+  test('[svc-c3] a service bullet under a ## heading carries that heading as its category with the leading number and trailing parenthesis removed, and a service with no heading has none (services-section criterion 3)', () => {
+    const business = path.join(tempDir('svc-category'), 'business');
+    fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+    fs.writeFileSync(
+      path.join(business, 'services', 'categories.md'),
+      ['# Services', '', '## 1. Stinging (Buffalo area only)', '', '- Wasps', '- Bees', '', '## Crawling pests', '', '- Ants', '- Bed bugs', ''].join('\n'),
+      'utf8'
+    );
+    const byService = new Map(offerings(business, 'local', readSettings(), readServicesFacts(business), []).map((entry) => [entry.service, entry]));
+    expect(byService.get('wasps')?.category).toBe('Stinging');
+    expect(byService.get('bees')?.category).toBe('Stinging');
+    expect(byService.get('ants')?.category).toBe('Crawling pests');
+    expect(byService.get('bed-bugs')?.category).toBe('Crawling pests');
+    expect(byService.get('rats')?.category, 'rats has no list bullet under a heading').toBeUndefined();
   });
 });
 
@@ -5443,6 +5460,48 @@ describe('stage 6: wireframes', () => {
     expect(gateOf(gate).details.some((detail: string) => detail.startsWith(`AREA_SECTION_MISSING: ${areaStem} sections:`)), gateOf(gate).details.join('\n')).toBe(true);
   });
 
+  test('[svc-c1] a local stem holding a gbp_landing_page or home page without services-grid fails the gate SERVICES_SECTION_MISSING naming the stem and passes with it, and the national and ecommerce gates stay green (services-section criterion 1)', () => {
+    const set = handFinal(['ants', 'wasps']);
+    const landingStem = factOf(set, '/locations/buffalo-ny').stem;
+    const homeStem = factOf(set, '/').stem;
+    const withGrid = (target: WfSet, stem: string): void =>
+      editYaml<WfSidecar>(wfPaths(target.wireframes).sidecar(stem), (sidecar) =>
+        sidecar.sections.some((section: WfSidecarSection) => section.id === 'services-grid')
+          ? sidecar
+          : { ...sidecar, sections: [...sidecar.sections, { id: 'services-grid', source_tier: 'default', source_name: 'services-grid', topics: [], resolution_brief: 'List every service with its link.' }] }
+      );
+    withGrid(set, homeStem);
+    expectOk(assemble(set), 'assemble with services-grid on the home stem');
+    const pass = gateRun(set);
+    expect(pass.status, `${pass.stdout}\n${pass.stderr}`).toBe(0);
+    const dropGrid = (copy: WfSet, stem: string): void => {
+      const listFile = wfPaths(copy.wireframes).stemList(stem);
+      let n = 0;
+      const lines = fs.readFileSync(listFile, 'utf8').split('\n').flatMap((line: string) => {
+        const item = /^\d+\. ([a-z0-9-]+)\s*$/.exec(line);
+        if (item === null) return [line];
+        if (item[1] === 'services-grid') return [];
+        n += 1;
+        return [`${n}. ${item[1]}`];
+      });
+      fs.writeFileSync(listFile, lines.join('\n'), 'utf8');
+      editYaml<WfStemBrief>(wfPaths(copy.wireframes).stemBrief(stem), (brief) => ({ ...brief, required_sections: brief.required_sections.filter((section: WfSection) => section.section_id !== 'services-grid') }));
+      editYaml<WfSidecar>(wfPaths(copy.wireframes).sidecar(stem), (sidecar) => ({ ...sidecar, sections: sidecar.sections.filter((section: WfSidecarSection) => section.id !== 'services-grid') }));
+      for (const page of routeFacts(copy).filter((entry: WfPage) => entry.stem === stem))
+        editYaml<WfPageBrief>(pageBriefFile(copy.wireframes, page.route), (brief) => ({ ...brief, required_sections: brief.required_sections.filter((section: WfSection) => section.section_id !== 'services-grid') }));
+    };
+    for (const stem of [landingStem, homeStem]) {
+      const copy = copySet(set);
+      dropGrid(copy, stem);
+      const gate = gateRun(copy);
+      expect(gate.status, `${gate.stdout}\n${gate.stderr}`).toBe(1);
+      expect(gateOf(gate).codes, stem).toContain('SERVICES_SECTION_MISSING');
+      expect(gateOf(gate).details.some((detail: string) => detail.startsWith(`SERVICES_SECTION_MISSING: ${stem} `)), gateOf(gate).details.join('\n')).toBe(true);
+    }
+    expectReplayPasses('national');
+    expectReplayPasses('ecommerce');
+  });
+
   test('[wf-c1] the recorded Buffalo run replays: lists pass the hook, home exists, every page has one brief, locks are hosted or waived, gate passes', () => {
     const set = expectReplayPasses('buffalo');
     const w = wfPaths(set.wireframes);
@@ -6078,7 +6137,7 @@ const carry = (set: WfSet, meta: string, plan: string, specs: string, units: str
 
 // child-links-from-the-tree: the hand set with a second geo page appended after Amherst (plan order is not route order),
 // Amherst's parent link on the landing page's kept lock, and child-links enabled on every stem but the service-location stem.
-type ClLink = WcpLink & { keyword?: string; section?: string; rel?: string };
+type ClLink = WcpLink & { keyword?: string; section?: string; rel?: string; group?: string; featured?: boolean };
 type ClEntry = PlanEntry & { name: string; keyword: string; tree_parent?: string };
 type ClInputs = WcpSpec['inputs'] & { office_type?: string };
 const CL = 'child-links';
@@ -6200,6 +6259,112 @@ describe('stage 8: write-content prep', () => {
     expect(only.status, `${only.stdout}\n${only.stderr}`).toBe(0);
     const after = wcpSnapshot(rewrite);
     expect(Object.keys(after).filter((file: string) => after[file] !== rewriteBefore[file])).toEqual([`${wcpUnitId(kept!)}.yaml`]);
+  });
+
+  const svcCategories = (business: string): void =>
+    fs.writeFileSync(
+      path.join(business, 'services', 'categories.md'),
+      ['# Services', '', '## 1. Stinging (Buffalo area only)', '', '- Wasps', '- Bees', '', '## Crawling pests', '', '- Ants', '- Bed bugs', ''].join('\n'),
+      'utf8'
+    );
+  const svcGridOnHome = (set: WfSet): void => {
+    const homeStem = factOf(set, '/').stem;
+    editYaml<WfSidecar>(wfPaths(set.wireframes).sidecar(homeStem), (sidecar) =>
+      sidecar.sections.some((section: WfSidecarSection) => section.id === 'services-grid')
+        ? sidecar
+        : { ...sidecar, sections: [...sidecar.sections, { id: 'services-grid', source_tier: 'default', source_name: 'services-grid', topics: [], resolution_brief: 'List every service with its link.' }] }
+    );
+    expectOk(assemble(set), 'assemble with services-grid on the home stem');
+  };
+  const svcPlan = (set: WfSet, change: (routes: PlanEntry[]) => PlanEntry[]): string => {
+    const plan = path.join(tempDir('svc-plan'), 'page-plan.yaml');
+    fs.writeFileSync(plan, dump({ routes: change(readYaml<PagePlan>(set.scope).routes) }), 'utf8');
+    return plan;
+  };
+  const svcRows = (specs: string, route: string): ClLink[] => clLinks(specs, route).filter((link: ClLink) => link.section === 'services-grid');
+
+  test('[svc-c2] carry writes one services-grid row per distinct service route on the landing and home specs of a several-city plan: city targets on the landing page and service targets at home, ordered by category heading then record order, group set from the heading, featured exactly for the landing entry landing_services, a merged route once and no duplicate of an earlier row to the same target (services-section criterion 2)', () => {
+    const set = handFinal(['ants', 'bees', 'wasps', 'mosquitoes', 'bed-bugs']);
+    svcCategories(set.business);
+    svcGridOnHome(set);
+    const plan = svcPlan(
+      set,
+      (routes) =>
+        routes
+          .filter((entry: PlanEntry) => entry.route !== '/bees/buffalo-ny')
+          .map((entry: PlanEntry) =>
+            entry.route === '/locations/buffalo-ny'
+              ? { ...entry, landing_services: ['wasps'] }
+              : entry.route === '/ants/buffalo-ny'
+                ? { ...entry, pages: ['city/buffalo/ants', 'city/buffalo/bees'], services: ['ants', 'bees'] }
+                : entry
+          )
+    );
+    const specs = wcpSpecs(set, seoOut('buffalo'), plan);
+    editYaml<WcpSpec>(wcpSpecFile(specs, '/locations/buffalo-ny'), (spec) => ({
+      ...spec,
+      inputs: { ...spec.inputs, internal_links: [...spec.inputs.internal_links, { to_route: '/wasps/buffalo-ny', anchor_text: 'Stale wasps', section: 'services-grid' }] }
+    }));
+    expectOk(carry(set, seoOut('buffalo'), plan, specs, [wcpUnitId('/locations/buffalo-ny'), wcpUnitId('/')]), 'carry services-grid rows');
+
+    const landing = svcRows(specs, '/locations/buffalo-ny');
+    expect(landing.map((row: ClLink) => row.to_route), 'landing rows in category heading order, then record order').toEqual([
+      '/wasps/buffalo-ny',
+      '/ants/buffalo-ny',
+      '/bed-bugs/buffalo-ny',
+      '/mosquitoes/buffalo-ny'
+    ]);
+    expect(landing.map((row: ClLink) => row.href)).toEqual(landing.map((row: ClLink) => row.to_route));
+    expect(landing[0], 'wasps').toMatchObject({ group: 'Stinging', featured: true });
+    expect(landing[1], 'the merged ants and bees route, once, at the bees slot').toMatchObject({ group: 'Stinging' });
+    expect(landing[1]?.featured).not.toBe(true);
+    expect(landing.filter((row: ClLink) => row.to_route === '/ants/buffalo-ny')).toHaveLength(1);
+    expect(landing[2], 'bed bugs').toMatchObject({ group: 'Crawling pests' });
+    expect(landing[3]?.group, 'mosquitoes has no heading').toBeUndefined();
+    expect(landing.filter((row: ClLink) => row.to_route === '/wasps/buffalo-ny'), 'the stale row to the wasps target is replaced, not duplicated').toHaveLength(1);
+
+    const home = svcRows(specs, '/');
+    expect(home.map((row: ClLink) => row.to_route), 'home rows target the service pages on a several-city plan').toEqual(['/wasps', '/bees', '/ants', '/bed-bugs', '/mosquitoes']);
+    expect(home.every((row: ClLink) => row.featured !== true), 'the several-town home page features none').toBe(true);
+    expect(home[0]).toMatchObject({ group: 'Stinging' });
+    expect(home[2]).toMatchObject({ group: 'Crawling pests' });
+    expect(home[4]?.group, 'mosquitoes has no heading').toBeUndefined();
+  });
+
+  test('[svc-c2b] on a one-city plan / is the landing page and gets the featured row, and a service with no planned target stops carry with SERVICE_ROUTE_MISSING naming it and writes nothing (services-section criterion 2)', () => {
+    const set = handFinal(['ants', 'wasps']);
+    svcCategories(set.business);
+    svcGridOnHome(set);
+    const oneCity = svcPlan(
+      set,
+      (routes) =>
+        routes
+          .filter((entry: PlanEntry) => entry.route !== '/locations/buffalo-ny')
+          .map((entry: PlanEntry) =>
+            entry.route === '/'
+              ? { ...entry, page_role: 'gbp_landing_page', pages: ['city/buffalo'], landing_services: ['wasps'], offices: [{ office: 'buffalo-ny', office_type: 'plb' }] }
+              : entry
+          )
+    );
+    const specs = wcpSpecs(set, seoOut('buffalo'), oneCity);
+    expectOk(carry(set, seoOut('buffalo'), oneCity, specs, [wcpUnitId('/')]), 'carry one-city services-grid rows');
+    const home = svcRows(specs, '/');
+    expect(home.map((row: ClLink) => row.to_route)).toEqual(['/wasps/buffalo-ny', '/ants/buffalo-ny']);
+    expect(home[0], 'wasps on the one-city landing page').toMatchObject({ group: 'Stinging', featured: true });
+    expect(home[1]?.featured).not.toBe(true);
+    expect(home[1]).toMatchObject({ group: 'Crawling pests' });
+
+    const missingPlan = svcPlan(
+      set,
+      (routes) => routes.filter((entry: PlanEntry) => entry.route !== '/wasps/buffalo-ny' && entry.route !== '/wasps')
+    );
+    const missingSpecs = wcpSpecs(set, seoOut('buffalo'), missingPlan);
+    const before = wcpSnapshot(missingSpecs);
+    const refused = carry(set, seoOut('buffalo'), missingPlan, missingSpecs, [wcpUnitId('/locations/buffalo-ny')]);
+    expect(refused.status, `${refused.stdout}\n${refused.stderr}`).toBe(1);
+    expect(`${refused.stdout}\n${refused.stderr}`).toContain('SERVICE_ROUTE_MISSING');
+    expect(`${refused.stdout}\n${refused.stderr}`).toContain('wasps');
+    expect(wcpSnapshot(missingSpecs), 'a refused carry writes no spec').toEqual(before);
   });
 
   test('[clt-c1] child-links ends every enabled stem list and page brief; a stem without the entry has no such section', () => {
