@@ -60,6 +60,7 @@ export type RunnerOutput = {
   indexer?: string | null;
   new_pages?: number;
   already_confirmed?: number;
+  already_confirmed_urls?: string[];
   requoted_paid?: number;
   duplicates_dropped?: number;
   superseded_quoted?: number;
@@ -206,6 +207,13 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
     const requoted = request.include_paid === true ? alreadyConfirmed : [];
     const toSubmit = request.include_paid === true ? distinct : distinct.filter((url) => !confirmed.has(url));
 
+    const counts = {
+      new_pages: toSubmit.length - requoted.length,
+      already_confirmed: alreadyConfirmed.length,
+      ...(record.direct ? { already_confirmed_urls: alreadyConfirmed } : {}),
+      requoted_paid: requoted.length,
+      duplicates_dropped: pageUrls.length - distinct.length,
+    };
     const balance = await balanceOf(indexer);
     const cost = toSubmit.length;
     if (cost > balance) {
@@ -220,10 +228,7 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
         {
           record_path: request.record_path,
           indexer,
-          new_pages: cost,
-          already_confirmed: alreadyConfirmed.length,
-          requoted_paid: requoted.length,
-          duplicates_dropped: pageUrls.length - distinct.length,
+          ...counts,
           superseded_quoted: superseded,
           cost,
           balance,
@@ -250,10 +255,7 @@ const runQuote = async (request: IndexRequest): Promise<RunnerOutput> => {
       record_path: request.record_path,
       quote_id: quoteId,
       indexer,
-      new_pages: toSubmit.length - requoted.length,
-      already_confirmed: alreadyConfirmed.length,
-      requoted_paid: requoted.length,
-      duplicates_dropped: pageUrls.length - distinct.length,
+      ...counts,
       superseded_quoted: superseded,
       cost,
       balance,

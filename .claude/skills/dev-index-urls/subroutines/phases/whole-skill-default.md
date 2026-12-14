@@ -12,14 +12,14 @@ Quote an operator-provided URL list against a named record, show the quote, and 
 
 ## Procedure
 1. Read the handoff JSON before doing any work. A forked skill cannot wait for chat: this run ends after printing the quote; the orchestrator shows it to the operator.
-2. Write a quote request JSON file with the full URL list, the named record path, the indexer and the include-paid flag:
+2. Write a quote request JSON file with the full URL list, the named record path, the indexer and the include-paid flag. Set it to true only on explicit request. Show the operator `already_confirmed_urls` alongside the new page count.
 
 ```json
 {
   "action": "quote",
   "record_path": "<record_path>",
   "indexer": "<indexer>",
-  "include_paid": true,
+  "include_paid": false,
   "source": { "kind": "urls", "urls": ["<url-1>", "<url-2>"] }
 }
 ```
