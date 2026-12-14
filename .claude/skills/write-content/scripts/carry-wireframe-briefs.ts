@@ -6,7 +6,7 @@
 // route, in plan order: {to_route, href, anchor_text: <name>, keyword, section: child-links}. A route with no children gets
 // its tree parent's row instead, also tagged rel: parent, with the lock fragment when the lock parent is that route; a
 // root with no children gets none. Rows to those targets or tagged section: child-links are dropped first.
-// A route whose sections hold services-grid on a local plan (one holding a gbp_landing_page entry) gets one
+// A local gbp_landing_page or home entry whose sections hold services-grid gets one
 // inputs.internal_links row per distinct service route:
 // {to_route, href: to_route, anchor_text: <target name>, keyword, section: services-grid, group?, featured?: true}.
 // Services are the distinct services named by the wireframe page briefs, ordered by category heading order (the
@@ -164,7 +164,7 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
   })();
 
   const withServices = ((): YamlRecord[] => {
-    if (!view.sections.includes(SERVICES_GRID) || !plan.localPlan) return childLinks;
+    if (!plan.localPlan || (planEntry?.page_role !== 'gbp_landing_page' && planEntry?.page_role !== 'home') || !view.sections.includes(SERVICES_GRID)) return childLinks;
     if (plan.offerings === null) throw new CarryError('BUSINESS_MISSING', `${route}: services-grid rows need --business <business_data_path>`);
     const offerings = plan.offerings;
     const universe: string[] = [...new Set([...set.stems.values()].flatMap((stem) => [...stem.pages.values()].flatMap((page) => page.services ?? [])))];
@@ -179,9 +179,9 @@ function carrySpec(file: string, set: Wireframes, rows: Map<string, MetaRecord>,
       const orderOf = (service: string): number => offerings.get(service)?.order ?? offerings.size + 1;
       return rankOf(a) - rankOf(b) || orderOf(a) - orderOf(b) || universe.indexOf(a) - universe.indexOf(b);
     });
-    const city: string | undefined = (planEntry?.pages ?? []).find((page: string) => /^city\/[^/]+$/.test(page))?.slice('city/'.length);
+    const city: string | undefined = (planEntry.pages ?? []).find((page: string) => /^city\/[^/]+$/.test(page))?.slice('city/'.length);
     const byPage = (key: string): StampedEntry | undefined => [...plan.entries.values()].find((entry: StampedEntry) => (entry.pages ?? []).includes(key));
-    const landing = new Set(planEntry?.landing_services ?? []);
+    const landing = new Set(planEntry.landing_services ?? []);
     const rows: YamlRecord[] = [];
     const seen = new Set<string>();
     for (const service of services) {
