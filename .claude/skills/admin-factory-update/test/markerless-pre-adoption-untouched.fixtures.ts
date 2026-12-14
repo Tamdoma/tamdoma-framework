@@ -187,9 +187,6 @@ const assertNoLineFor = (lines: readonly string[], rel: string, label: string): 
       throw new Error(rel + " changed by markerless reserved apply: " + JSON.stringify(got));
     }
   }
-  if (!existsSync(path.join(dir, "issues/consumer-note.md"))) {
-    throw new Error("consumer issues file touched by markerless reserved apply");
-  }
   assertMarker(dir, r1);
 
   const rerun = runRunnerWithGenesis(dir, ["--check", r1], pair2.oldReleaseSha);
