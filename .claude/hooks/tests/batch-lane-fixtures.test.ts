@@ -744,6 +744,78 @@ units:
   expect(fs.readFileSync(manifestAbs, 'utf8') === before, 'file must be unchanged after refusal').toBe(true);
 });
 
+test('direct parent: repair accepts an envelope with no blueprint and emits a direct handoff', () => {
+  writeFixture('wb/out/service-pages/u1.md', '# u1 needs repair\n');
+  const parent = writeFixture('direct-parent.json', JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-direct-1', mode: 'direct', skill: 'write-content',
+    inputs: {}, outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' },
+  }, null, 2) + '\n');
+  writeFixture('gate-fixture-1/repairs-direct.yaml', `output_dir: ${envRef('wb/out')}
+units_per_batch: 2
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: wbrd1
+  unit_type: service-page
+  path: service-pages/u1.md
+  spec_path: ${rootRef('wb/specs/u1.yaml')}
+  source_paths: []
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
+`);
+  const dir = path.join(fixtureRoot, 'wb/handoffs-repair-direct');
+  const r = run(['bun', batchLane, 'repair', '.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-direct.yaml',
+    rel(dir), 'wbrd', '2', rel(path.join(fixtureRoot, 'objective.txt')),
+    '.spec/testing/logs/write-batch', rel(parent), 'write-batch',
+    '.temp/batch-lane-fixtures-test/gate-handoff.json']);
+  expect(r.code === 0, 'direct repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const h = firstHandoff(dir);
+  expect(h.mode).toBe('direct');
+  expect('blueprint' in h).toBe(false);
+  expect('phase' in h).toBe(false);
+  for (const f of emittedIn(dir)) expectValid('write-batch', path.join(dir, f));
+});
+
+test('direct parent: fit measures a direct candidate smaller than the blueprint candidate', () => {
+  writeFixture('fd/specs/u1.yaml', 'unit_id: fd1\n');
+  writeFixture('fd/manifest.yaml', `output_dir: out
+units:
+- unit_id: fd1
+  unit_type: service-page
+  path: service-pages/u1.md
+  spec_path: ${rootRef('fd/specs/u1.yaml')}
+  source_paths: []
+  status: pending
+`);
+  writeFixture('fd/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [fd1]
+`);
+  const directParent = writeFixture('fd/parent-direct.json', JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-direct-1', mode: 'direct', skill: 'write-content',
+    inputs: {}, outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' },
+  }, null, 2) + '\n');
+  const blueprintParent = writeFixture('fd/parent-blueprint.json', JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+    blueprint: 'test-blueprint', phase: 'fixture-phase',
+    inputs: {}, outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' },
+  }, null, 2) + '\n');
+  const fitWith = (parentAbs: string): RunResult => run(['bun', batchLane, 'fit',
+    '.temp/batch-lane-fixtures-test/fd/manifest.yaml', '.temp/batch-lane-fixtures-test/fd/assignments.yaml', 'write-batch',
+    '--objective', rel(path.join(fixtureRoot, 'objective.txt')), '--parent', rel(parentAbs)]);
+  const size = (out: string): number => {
+    const m = out.match(/size=(\d+)/);
+    expect(m !== null, 'fit prints a size: ' + out).toBe(true);
+    return parseInt(m![1], 10);
+  };
+  const d = fitWith(directParent);
+  expect(d.code === 0, 'fit under a direct parent exited ' + d.code + ': ' + d.stderr).toBe(true);
+  const b = fitWith(blueprintParent);
+  expect(b.code === 0, 'fit under a blueprint parent exited ' + b.code + ': ' + b.stderr).toBe(true);
+  expect(size(d.stdout) < size(b.stdout), 'direct candidate size ' + size(d.stdout) + ' must be smaller than blueprint candidate size ' + size(b.stdout)).toBe(true);
+});
+
 const SCHEMA_FACTS = {
   route: '/',
   template: 'local-page',

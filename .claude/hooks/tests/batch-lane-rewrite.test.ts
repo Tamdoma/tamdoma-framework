@@ -410,4 +410,23 @@ test('8: sync --units refuses dangling, duplicate and empty ids without writing 
     expect(fs.readFileSync(f.manifestAbs, 'utf8'), name).toBe(stale);
   }
 });
+test('9: rewrite under a direct parent emits direct handoffs with no blueprint or phase', () => {
+  const f = buildFixture('direct-parent');
+  const parentAbs = path.join(f.dir, 'parent-direct.json');
+  fs.writeFileSync(parentAbs, JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-direct-1', mode: 'direct', skill: 'write-content',
+    inputs: { manifest_path: f.manifestAbs }, outputs: { log_path: path.join(f.dir, 'parent.md') },
+  }, null, 2) + '\n');
+  const r = run(['bun', batchLane, 'rewrite', f.manifestRel, rel(path.join(f.dir, 'assignments.yaml')),
+    rel(path.join(f.dir, 'h-direct')), 'direct-r', '1', rel(path.join(f.dir, 'objective.txt')),
+    LOG_DIR, rel(parentAbs), SKILL, '--units', 'sports-injury']);
+  expect(r.code, r.stderr).toBe(0);
+  const files = emitted(f, 'h-direct');
+  expect(files.length).toBe(1);
+  const h = JSON.parse(fs.readFileSync(path.join(f.dir, 'h-direct', files[0]), 'utf8')) as Record<string, unknown>;
+  expect(h.mode).toBe('direct');
+  expect('blueprint' in h).toBe(false);
+  expect('phase' in h).toBe(false);
+});
+
 afterAll(() => scratch.cleanup());
