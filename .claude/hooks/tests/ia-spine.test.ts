@@ -1987,28 +1987,29 @@ const cr = (script: string, args: string[], input = ''): Run => {
 };
 // The page scripts' checksum, loaded at call time so a missing export fails only the tests that build raw pages.
 const checksum = (text: string): string => (require(path.join(CR_SCRIPTS, 'serp-js.ts')) as SerpJs).checksum(text);
-// One page load's raw output: the 4 page-script lines (results 1-3, 4-6, 7-9, 10), each {"r": [[host+path, title], ...], "c": checksum of the rest}; a city footer rides on line 1.
-const rawPage = (results: [string, string][], footer?: string, extra: Record<string, number> = {}): string =>
+// One page load's raw output: the 4 page-script lines (results 1-3, 4-6, 7-9, 10), each {"r": [[host+path, title], ...], "c": checksum of the rest}; a city footer and the page width ride on line 1.
+const rawPage = (results: [string, string][], footer?: string, extra: Record<string, number> = {}, width: number | undefined = 393): string =>
   [0, 3, 6, 9]
     .map((start: number) => {
-      const line = { r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...extra };
+      const line = { r: results.slice(start, start === 9 ? 10 : start + 3), ...(start === 0 && footer !== undefined ? { f: footer } : {}), ...(start === 0 && width !== undefined ? { w: width } : {}), ...extra };
       return JSON.stringify({ ...line, c: checksum(JSON.stringify(line)) });
     })
     .join('\n');
 const BLOCKED = [1, 2, 3, 4].map(() => JSON.stringify({ b: 1 })).join('\n');
 const pageResults = (tag: string, page: number): [string, string][] =>
   [1, 2, 3, 4].map((n: number): [string, string] => [`www.${tag}-${page}-${n}.com/path-${n}`, `${tag} result ${page}-${n}`]);
-// Runs one printed page script on a stub results page: each result is an <h3> inside an <a>, and #footcnt holds the footer lines.
-const runPageScript = (js: string, results: [string, string][], footer: string): string => {
+// Runs one printed page script on a stub results page: each result is a heading inside an <a>, #sfooter (#footcnt on the old markup) holds the footer lines, and innerWidth is the emulated phone width. The vm has no top-level await, so a leading await is stripped and the script's promise awaited here.
+const runPageScript = async (js: string, results: [string, string][], footer: string): Promise<string> => {
   const heading = ([link, title]: [string, string]) => ({
     innerText: title,
     closest: () => ({ hostname: link.slice(0, link.indexOf('/')), pathname: link.slice(link.indexOf('/')) })
   });
   const document = {
-    querySelector: (selector: string) => (selector === '#footcnt' ? { innerText: `United States\n${footer}\nHelp` } : null),
+    readyState: 'complete',
+    querySelector: (selector: string) => (selector === '#footcnt' || selector === '#sfooter' ? { innerText: `United States\n${footer}\nHelp` } : null),
     querySelectorAll: () => results.map(heading)
   };
-  return String(vm.runInNewContext(js, { document, location: { pathname: '/search' } }));
+  return String(await vm.runInNewContext(js.replace(/^await\s+/, ''), { document, location: { pathname: '/search' }, innerWidth: 393, setTimeout }));
 };
 const placeFooter = (place: string): string => `${place.split(',')[0]}, ${place.split(',')[1]} - Based on your past activity`;
 const readPath = (runDir: string, id: string): string => path.join(runDir, 'reads', `${id}.yaml`);
@@ -2229,17 +2230,19 @@ describe('stage 3: reads', () => {
     expect(cr('plan-reads.ts', ['--phrases', phrasesOf('national'), '--kind', 'city', '--run', tempDir('mismatch')]).stderr).toContain('ROUTE_MISMATCH');
   });
 
-  test('a page output that differs from what its page script printed (one result path changed, the footer dropped, the checksum dropped) is refused by save-page.ts with RAW_INVALID naming the read and page and nothing saved for that page; the unchanged output saves ok, with the footer non-breaking spaces typed as spaces (criterion 11)', () => {
+  test('a page output that differs from what its page script printed (one result path changed, the footer dropped, the checksum dropped) is refused by save-page.ts with RAW_INVALID naming the read and page and nothing saved for that page; the unchanged output saves ok, with the footer non-breaking spaces typed as spaces (criterion 11)', async () => {
     const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
     const read = plan.reads[0]!;
     // Google's footer separates place and source with non-breaking spaces; the reader types them as spaces (Capture 16: 65 of 65 footers).
     const footer = placeFooter(read.place).replaceAll(' - ', '\u00a0-\u00a0');
-    const printed = (page: 1 | 2): string[] => {
+    const printed = async (page: 1 | 2): Promise<string[]> => {
       const step = cr('next-read.ts', ['--run', runDir]);
       expect(step.stdout.startsWith(`read ${read.id} page ${page}`), step.stdout + step.stderr).toBe(true);
       const scripts = step.stdout.split('\n').filter((line: string) => /^js\d /.test(line)).map((line: string) => line.slice(4));
       expect(scripts.length).toBe(4);
-      return scripts.map((js: string) => runPageScript(js, pageResults(read.id, page), footer));
+      const outputs: string[] = [];
+      for (const js of scripts) outputs.push(await runPageScript(js, pageResults(read.id, page), footer));
+      return outputs;
     };
     const pasted = (outputs: string[]): string => outputs.join('\n').replaceAll('\u00a0', ' ');
     const edited = (outputs: string[], index: number, edit: (line: Record<string, unknown>) => Record<string, unknown>): string[] =>
@@ -2254,20 +2257,66 @@ describe('stage 3: reads', () => {
       expect(fs.existsSync(path.join(runDir, 'pending', `${read.id}.json`)), `${label}: pending page 1`).toBe(page === 2);
     };
 
-    const first = printed(1);
+    const first = await printed(1);
     refused(1, pasted(edited(first, 1, (line) => ({ ...line, r: [[`www.${read.id}-1-4.com/changed-path`, `${read.id} result 1-4`]] }))), 'page 1 path changed');
     refused(1, pasted(edited(first, 0, without('f'))), 'page 1 footer dropped');
     refused(1, pasted(edited(first, 2, without('c'))), 'page 1 checksum dropped');
     const savedFirst = savePage(runDir, read.id, 1, pasted(first));
     expect(savedFirst.status, savedFirst.stderr).toBe(0);
 
-    const second = printed(2);
+    const second = await printed(2);
     refused(2, pasted(edited(second, 0, (line) => ({ ...line, r: [[`www.${read.id}-2-1.com/path-9`, `${read.id} result 2-1`]] }))), 'page 2 path changed');
     const savedSecond = savePage(runDir, read.id, 2, pasted(second));
     expect(savedSecond.status, savedSecond.stderr).toBe(0);
     const saved = readYaml<SavedRead>(readPath(runDir, read.id));
     expect(saved.status).toBe('ok');
     expect(saved.results.map((result) => `${result.host}${result.path}`)).toEqual([...pageResults(read.id, 1), ...pageResults(read.id, 2)].map(([link]) => link.replace(/^www\./, '')));
+  });
+
+  test('[mobile-c2] a page whose width is missing or over 500 is refused NOT_MOBILE with nothing saved, a mobile page saves with no w, and page 2 drops links already on page 1 numbered on with no gaps (mobile-reads criterion 2)', () => {
+    const { run: runDir, plan } = planRun(phrasesOf('buffalo'), 'city');
+    const read = plan.reads[0]!;
+    const footer = placeFooter(read.place);
+    const nothingSaved = (label: string): void => {
+      expect(fs.existsSync(readPath(runDir, read.id)), `${label}: no read file`).toBe(false);
+      expect(fs.existsSync(path.join(runDir, 'pending', `${read.id}.json`)), `${label}: no pending page 1`).toBe(false);
+    };
+    const refusedMobile = (page: 1 | 2, raw: string, width: string, label: string): void => {
+      const saved = savePage(runDir, read.id, page, raw);
+      expect(saved.status, `${label}: ${saved.stdout}`).toBe(1);
+      expect(saved.stderr, label).toContain(`NOT_MOBILE: ${read.id} page ${page}: page width ${width}`);
+    };
+    refusedMobile(1, rawPage(pageResults('a', 1), footer, {}, 1280), '1280', 'page 1 desktop width');
+    nothingSaved('page 1 desktop width');
+    refusedMobile(1, rawPage(pageResults('a', 1), footer, {}, undefined), 'missing', 'page 1 missing width');
+    nothingSaved('page 1 missing width');
+
+    const { run: areaDir, plan: areaPlan } = planRun(phrasesOf('national'), 'area');
+    const areaRead = areaPlan.reads[0]!;
+    const areaRefused = savePage(areaDir, areaRead.id, 1, rawPage(pageResults('n', 1), undefined, {}, undefined));
+    expect(areaRefused.status, areaRefused.stderr).toBe(1);
+    expect(areaRefused.stderr).toContain(`NOT_MOBILE: ${areaRead.id} page 1: page width missing`);
+    expect(fs.existsSync(readPath(areaDir, areaRead.id)), 'area missing width: no read file').toBe(false);
+    expect(fs.existsSync(path.join(areaDir, 'pending', `${areaRead.id}.json`)), 'area missing width: no pending page 1').toBe(false);
+
+    expect(savePage(runDir, read.id, 1, rawPage(pageResults('a', 1), footer)).status).toBe(0);
+    expect(fs.existsSync(path.join(runDir, 'pending', `${read.id}.json`)), 'mobile page 1 waits pending').toBe(true);
+    expect(fs.existsSync(readPath(runDir, read.id)), 'mobile page 1 alone writes no read').toBe(false);
+
+    refusedMobile(2, rawPage(pageResults('a', 2), footer, {}, 1280), '1280', 'page 2 desktop width');
+    expect(fs.existsSync(readPath(runDir, read.id)), 'page 2 desktop width: no read file').toBe(false);
+    expect(fs.existsSync(path.join(runDir, 'pending', `${read.id}.json`)), 'page 2 desktop width: pending page 1 kept').toBe(true);
+
+    const firstPage = pageResults('a', 1);
+    const secondPage: [string, string][] = [firstPage[0]!, ['www.keep-2-1.com/path-1', 'keep 2-1'], firstPage[2]!, ['www.keep-2-2.com/path-2', 'keep 2-2']];
+    expect(savePage(runDir, read.id, 2, rawPage(secondPage, footer)).status).toBe(0);
+    const saved = readYaml<SavedRead>(readPath(runDir, read.id));
+    expect(saved.status).toBe('ok');
+    expect('w' in saved, 'saved read carries no w').toBe(false);
+    expect(saved.results.map((result) => `${result.host}${result.path}`)).toEqual([...firstPage.map(([link]: [string, string]) => link.replace(/^www\./, '')), 'keep-2-1.com/path-1', 'keep-2-2.com/path-2']);
+    expect(saved.results.map((result) => result.position)).toEqual([1, 2, 3, 4, 11, 12]);
+    expect(saved.results.map((result) => result.page)).toEqual([1, 1, 1, 1, 2, 2]);
+    expect(saved.titles).toEqual([...firstPage.map(([, title]: [string, string]) => title), 'keep 2-1', 'keep 2-2']);
   });
 
   test('a superseded read file is ignored by the report and the targeted plan; report.yaml lists the current reads and a built date; one unknown key in a saved read, reads plan or report is refused naming competition reads; an fbb9743a0c read without titles and raw output with an extra key parse (criterion 10)', async () => {
