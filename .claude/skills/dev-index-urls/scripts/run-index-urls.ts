@@ -377,20 +377,24 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
           );
         }
         const acceptedUrls = batch.urls.filter((url) => !submitted.invalid_urls.includes(url));
-        const remainder: IndexingBatch = {
-          id: `${batch.id}-r1`,
-          indexer: batch.indexer,
-          state: "quoted",
-          urls: [...submitted.invalid_urls],
-          quote_id: batch.quote_id,
-          balance_before: null,
-        };
-        batch.urls = acceptedUrls;
-        batch.state = "confirmed";
-        batch.tracking_ids = submitted.tracking_ids;
-        record.batches.push(remainder);
-        saveRecord(request.record_path, record);
-        dispositions.push(dispositionOf(batch), dispositionOf(remainder));
+        if (acceptedUrls.length > 0) {
+          const accepted: IndexingBatch = {
+            ...batch,
+            id: batch.id + "-accepted",
+            urls: acceptedUrls,
+            state: "confirmed",
+            tracking_ids: submitted.tracking_ids,
+          };
+          record.batches.push(accepted);
+          batch.urls = submitted.invalid_urls;
+          saveRecord(request.record_path, record);
+          dispositions.push(dispositionOf(accepted));
+        }
+        return halted(
+          "submit",
+          plainHalt("PARTIAL_REJECT", "Resolve the rejected pages before continuing", { method: "POST", path: "/submit" }),
+          { record_path: request.record_path, quote_id: approved, batches: [...dispositions, dispositionOf(batch)] },
+        );
       } catch (error) {
         if (error instanceof IndexerHalt || error instanceof SecretHalt) {
           return halted("submit", haltFromError(error), { record_path: request.record_path, quote_id: approved, batches: dispositions });

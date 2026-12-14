@@ -82,7 +82,7 @@ Recorded success reply (note: no `errors` field):
 
 `submitted` and `rejected` are counts. `invalid_urls` and `tracking_ids` are URL and tracking-ID arrays.
 
-A batch is confirmed when `rejected` is 0, `invalid_urls` is empty, and `submitted` and `tracking_ids` both equal the batch size. A mixed reply confirms a subset only when `invalid_urls` lists exactly the rejected pages and `submitted` and `tracking_ids` both equal the batch size minus `rejected`; the rejected pages return to `quoted`. Otherwise the whole batch stays `sent` for the resolution command.
+A batch is confirmed when `rejected` is 0, `invalid_urls` is empty, and `submitted` and `tracking_ids` both equal the batch size. A mixed reply confirms a subset only when `invalid_urls` lists exactly the rejected pages and `submitted` and `tracking_ids` both equal the batch size minus `rejected`; the rejected pages stay `sent` until the operator resolves them. Otherwise the whole batch stays `sent` for the resolution command.
 
 ## Status Mapping
 
