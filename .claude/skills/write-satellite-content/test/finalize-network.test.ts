@@ -764,7 +764,7 @@ describe('finalize-network', () => {
     expect(argv[3]).toBe('content-' + NETWORK_ID);
     const objectivePath = argv[5];
     expect(objectivePath).toBe(path.join(handoffDir, 'objective.md'));
-    expect(argv[7]).toBe(path.join(handoffDir, 'parent.json'));
+    expect(argv[7]).toBe(handoffDir + '-parent.json');
     expect(argv[8]).toBe('write-satellite-batch');
     expect(argv[9]).toBe('--units');
     expect(argv[10].split(',')).toEqual(['site-1/page-01']);
@@ -772,13 +772,14 @@ describe('finalize-network', () => {
     // The recovery run: the published assignments and the new round's
     // objective exist, the printed command emits the rewrite handoffs.
     writeFile(assignmentsPath, yaml.dump({ batches: [{ batch_id: 1, unit_ids: ['site-1/page-01'] }] }));
+    writeFile(argv[7], JSON.stringify({ mode: 'blueprint', blueprint: 'satellite-network-v2', phase: 'content-writing' }));
     writeFile(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
     const dispatch = await runMain(batchLaneMain, ['rewrite', ...argv], {
       repoRoot: repo.root,
       specRoot: specRoot(repo)
     });
     expectOk(dispatch);
-    const handoffFile = fs.readdirSync(handoffDir).find((name) => name.startsWith('content-') && name.endsWith('.json'));
+    const handoffFile = fs.readdirSync(handoffDir).find((name) => name.endsWith('.json'));
     expect(handoffFile, 'rewrite emits one handoff').toBeDefined();
     const handoffPath = path.join(handoffDir, handoffFile!);
     const handoff = JSON.parse(fs.readFileSync(handoffPath, 'utf8')) as {
