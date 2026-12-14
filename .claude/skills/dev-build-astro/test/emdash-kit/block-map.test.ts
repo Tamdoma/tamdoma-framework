@@ -236,9 +236,28 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "intro", type: "text", required: false, markdown: true },
-      { name: "title", type: "string", required: true },
-      { name: "content", type: "text", required: true, markdown: true },
+      {
+        name: "items",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "href", type: "string", required: false },
+        ],
+      },
       { name: "outro", type: "text", required: false, markdown: true },
+      {
+        name: "groups",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "href", type: "string", required: false },
+          { name: "heading", type: "text", required: false },
+        ],
+      },
     ],
   },
   {

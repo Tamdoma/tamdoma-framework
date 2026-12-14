@@ -495,3 +495,101 @@ test("round trip: contract -> generated map -> seed-shaped stored values -> sect
     ).toContain(key);
   }
 });
+
+test("child_listing unpacks flat items and packed groups, keeping adjacent equal headings as two groups", () => {
+  const props = blockToSectionProps({
+    _type: "child_listing",
+    _key: "child_listing-services-1",
+    heading: "Services",
+    intro: "Intro.",
+    items: [
+      { title: "Featured", content: "Featured copy.", href: "/featured" },
+      { title: "Pill", href: "/pill" },
+    ],
+    groups: [
+      { heading: "More services", title: "Ants", content: "Ants copy.", href: "/ants" },
+      { title: "Bees", href: "/bees" },
+      { heading: "More services", title: "Cats", href: "/cats" },
+      { title: "Dogs", content: "Dogs copy.", href: "/dogs" },
+    ],
+    outro: "Outro.",
+  });
+  expect(props).toEqual({
+    heading: "Services",
+    intro: "Intro.",
+    items: [
+      { title: "Featured", content: "Featured copy.", href: "/featured" },
+      { title: "Pill", href: "/pill" },
+    ],
+    groups: [
+      {
+        heading: "More services",
+        items: [
+          { title: "Ants", content: "Ants copy.", href: "/ants" },
+          { title: "Bees", href: "/bees" },
+        ],
+      },
+      {
+        heading: "More services",
+        items: [
+          { title: "Cats", href: "/cats" },
+          { title: "Dogs", content: "Dogs copy.", href: "/dogs" },
+        ],
+      },
+    ],
+    outro: "Outro.",
+  });
+});
+
+test("offer-prefixed child_listing unpacks only for its own collection slug", () => {
+  const block = {
+    _type: "spring_sale_child_listing",
+    _key: "spring_sale_child_listing-spring-sale-1",
+    heading: "Services",
+    groups: [
+      { heading: "Group", title: "Ants", href: "/ants" },
+      { title: "Bees", href: "/bees" },
+    ],
+  };
+  expect(blockToSectionProps(block, "spring_sale")["groups"]).toEqual([
+    {
+      heading: "Group",
+      items: [
+        { title: "Ants", href: "/ants" },
+        { title: "Bees", href: "/bees" },
+      ],
+    },
+  ]);
+  expect(blockToSectionProps(block, "other_sale")["groups"]).toEqual(block.groups);
+  expect(blockToSectionProps(block)["groups"]).toEqual(block.groups);
+});
+
+test("a non-child-listing block keeps its groups repeater rows unchanged", () => {
+  const rows = [
+    { heading: "Group", title: "Ants", href: "/ants" },
+    { title: "Bees", href: "/bees" },
+  ];
+  expect(
+    blockToSectionProps({ _type: "regional_child_listing", heading: "Areas", groups: rows }, "spring_sale")["groups"],
+  ).toEqual(rows);
+  expect(
+    blockToSectionProps({ _type: "regional_child_listing", heading: "Areas", groups: rows })["groups"],
+  ).toEqual(rows);
+});
+
+test("a child_listing whose first groups row has no heading fails naming the block as invalid", () => {
+  expect(() =>
+    blockToSectionProps({
+      _type: "child_listing",
+      heading: "Services",
+      groups: [{ title: "Ants", href: "/ants" }],
+    }),
+  ).toThrow(/invalid.*child_listing|child_listing.*invalid/i);
+  expect(() =>
+    blockToSectionProps({
+      _type: "spring_sale_child_listing",
+      heading: "Services",
+      groups: [{ heading: "", title: "Ants", href: "/ants" }],
+    }, "spring_sale"),
+  ).toThrow(/invalid.*child_listing|child_listing.*invalid/i);
+});

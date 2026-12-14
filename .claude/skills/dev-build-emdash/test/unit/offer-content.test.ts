@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { BlockMapRow } from "../../scripts/lib/block-mapping";
+import { mapSectionsToSchema, type BlockMapRow, type CollectionSchemaPlan } from "../../scripts/lib/block-mapping";
 import { loadLabelCatalog } from "../../scripts/lib/labels";
 import {
   buildOfferEntry,
+  buildPageEntry,
   offerMediaPlan,
   planOfferCollection,
   type Boundary,
@@ -54,6 +55,37 @@ const planFor = (sections: CompositionSection[]) =>
     labels,
   });
 
+const childListingPlan = (grouped: boolean): CollectionSchemaPlan =>
+  grouped
+    ? planOfferCollection({ offerSlug: SLUG, sections: [{ id: FILE + ":0", role: "child-listing" }], blockMap, labels })
+    : mapSectionsToSchema({
+        collection: "pages",
+        urlPattern: "/{slug}",
+        group: null,
+        sections: [{ id: FILE + ":0", role: "child-listing" }],
+        blockMap,
+        labels,
+      });
+
+const childListingBlock = (plan: CollectionSchemaPlan, sectionData: Record<string, unknown>): Record<string, unknown> => {
+  const ctx = contextFor(LANDING);
+  const entry = buildPageEntry(
+    ctx,
+    plan,
+    [{ order: 1, component: "comp-child-listing", shape: "child-listing", content_source: "services" }],
+    {},
+    { services: sectionData },
+    "services",
+    FILE,
+    null,
+    plan.collection.slug,
+    false,
+  );
+  const blocks = entry.data["blocks"] as Array<Record<string, unknown>>;
+  expect(blocks.length).toBe(1);
+  return blocks[0] as Record<string, unknown>;
+};
+
 
 test("entry: landing offer has the hero fields and one block", () => {
   const ctx = contextFor(LANDING);
@@ -98,4 +130,54 @@ test("media plan lists the offer hero image with its alt", async () => {
   expect(images[0]?.alt).toBe("Spring hero");
   expect(images[0]?.sha1.length).toBe(40);
   expect(images[0]?.usages.length).toBe(1);
+});
+
+test("pack: flat child-listing items keep title, href and content only where present, bare and prefixed", () => {
+  const sectionData = {
+    heading: "Services",
+    items: [
+      { title: "Featured", content: "Featured copy.", href: "/featured" },
+      { title: "Pill", href: "/pill" },
+    ],
+  };
+  const bare = childListingBlock(childListingPlan(false), sectionData);
+  expect(bare["_type"]).toBe("child_listing");
+  expect(bare["heading"]).toBe("Services");
+  expect(bare["items"]).toEqual(sectionData.items);
+  expect(bare["title"]).toBeUndefined();
+  expect(bare["content"]).toBeUndefined();
+  const prefixed = childListingBlock(childListingPlan(true), sectionData);
+  expect(prefixed["_type"]).toBe("spring_sale_child_listing");
+  expect(prefixed["items"]).toEqual(sectionData.items);
+});
+
+test("pack: groups write the heading on each group's first row only, beside flat items", () => {
+  const block = childListingBlock(childListingPlan(true), {
+    heading: "Services",
+    items: [{ title: "Flat", href: "/flat" }],
+    groups: [
+      {
+        heading: "More services",
+        items: [
+          { title: "Ants", content: "Ants copy.", href: "/ants" },
+          { title: "Bees", href: "/bees" },
+        ],
+      },
+      {
+        heading: "More services",
+        items: [
+          { title: "Cats", href: "/cats" },
+          { title: "Dogs", content: "Dogs copy.", href: "/dogs" },
+        ],
+      },
+    ],
+  });
+  expect(block["_type"]).toBe("spring_sale_child_listing");
+  expect(block["items"]).toEqual([{ title: "Flat", href: "/flat" }]);
+  expect(block["groups"]).toEqual([
+    { heading: "More services", title: "Ants", content: "Ants copy.", href: "/ants" },
+    { title: "Bees", href: "/bees" },
+    { heading: "More services", title: "Cats", href: "/cats" },
+    { title: "Dogs", content: "Dogs copy.", href: "/dogs" },
+  ]);
 });
