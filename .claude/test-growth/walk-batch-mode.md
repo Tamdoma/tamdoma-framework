@@ -1,5 +1,5 @@
-# walk-batch-mode — test census reason
+# walk-batch-mode test census
 
-Areas touched: `.claude/hooks`.
+The tests in `.claude/hooks`, `.claude/skills/test-verify` and `.claude/skills/write-satellite-content` now supply parent handoffs to batch commands under plan D1. The satellite recovery fixture drafts the parent alongside the round during recovery so a halt writes nothing and only worker handoffs enter the round.
 
-walk-batch-mode changes the batch-lane signature (plan D1): create, rewrite and repair take a parent handoff instead of a phase string, and fit takes a required `--parent`. Every kept test caller therefore writes a parent handoff fixture and passes its path where the phase string stood; the direct-parent criteria steps (rewrite, repair, fit) were added at planning under the plan's keep reason. No expectation changed. Total `.claude/hooks` test growth +221 lines since the base. Every touched file runs its cases in seconds except the batch-scripts spine, which stays under its existing timeouts.
+The direct rewrite, repair and fit cases cover the missing parent-mode checks in the existing blueprint fixtures. They catch a forced blueprint dispatch, rejection of a blueprint-free repair envelope and sizing a direct batch as a blueprint batch.
