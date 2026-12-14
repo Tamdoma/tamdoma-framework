@@ -4,8 +4,10 @@
  *
  * Renders an entry's blocks field: each item's _type is looked up in the
  * generated src/emdash/block-registry.ts and rendered with
- * blockToSectionProps(block). An unknown _type throws during rendering —
- * an unmapped block must fail loudly, not render nothing.
+ * blockToSectionProps(block, collectionSlug). An unknown _type throws
+ * during rendering — an unmapped block must fail loudly, not render
+ * nothing. Offer routes pass their collection slug so offer-prefixed
+ * child_listing blocks unpack; other callers omit it.
  *
  * When the hero prop is set (page fields, hero role has no blockType),
  * the registry's "hero" entry renders it.
@@ -20,9 +22,10 @@ import registry from "../emdash/block-registry";
 interface Props {
   blocks?: StoredBlockValue[];
   hero?: HeroProps;
+  collectionSlug?: string;
 }
 
-const { blocks = [], hero } = Astro.props;
+const { blocks = [], hero, collectionSlug } = Astro.props;
 
 const rendererFor = (type: string): AstroComponentFactory => {
   const component = (registry as Record<string, AstroComponentFactory>)[type];
@@ -39,6 +42,6 @@ const Hero = hero === undefined ? undefined : rendererFor("hero");
 {
   blocks.map((block) => {
     const Component = rendererFor(block._type);
-    return <Component {...blockToSectionProps(block)} />;
+    return <Component {...blockToSectionProps(block, collectionSlug)} />;
   })
 }

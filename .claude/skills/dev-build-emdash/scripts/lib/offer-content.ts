@@ -149,10 +149,40 @@ function mapRepeaterItems(ctx: ContentContext, field: BlockMapField, items: unkn
   });
 }
 
+/**
+ * Packs a child-listing section's nested `groups[].items[]` into flat
+ * `groups` repeater rows for storage (EmDash repeaters cannot nest): each
+ * group's heading rides on its first row only, continuations carry no
+ * `heading` key. Keyed on the row role; project rows cannot reuse a kit
+ * role, so no project repeater of this shape is rewritten. Runs before
+ * mapRepeaterItems so every packed leaf passes the same per-leaf checks.
+ */
+function packChildListingGroups(raw: unknown, where: string): unknown[] {
+  if (!Array.isArray(raw)) return raw as unknown[];
+  return raw.flatMap((group: unknown, groupIndex: number): unknown[] => {
+    if (typeof group !== "object" || group === null || Array.isArray(group)) {
+      throw new CodedError("CONTENT_SHAPE_INVALID", where + " repeater groups[" + String(groupIndex) + "] is not an object");
+    }
+    const record = group as Record<string, unknown>;
+    if (!Array.isArray(record["items"])) {
+      throw new CodedError("CONTENT_SHAPE_INVALID", where + " repeater groups[" + String(groupIndex) + "].items is not an array");
+    }
+    return (record["items"] as unknown[]).map((item: unknown, itemIndex: number): unknown => {
+      if (typeof item !== "object" || item === null || Array.isArray(item)) return item;
+      const heading = itemIndex === 0 ? record["heading"] : undefined;
+      return heading === undefined ? item : { heading, ...(item as Record<string, unknown>) };
+    });
+  });
+}
+
 function mapRowFields(ctx: ContentContext, row: BlockMapRow, data: Record<string, unknown>, where: string): Record<string, unknown> {
+  const packed =
+    row.role === "child-listing" && data["groups"] !== undefined
+      ? { ...data, groups: packChildListingGroups(data["groups"], where) }
+      : data;
   const out: Record<string, unknown> = {};
   for (const field of row.fields) {
-    const raw = data[field.name];
+    const raw = packed[field.name];
     if (raw === undefined) continue;
     const key = toFieldSlug(field.name);
     const at = where + "." + field.name;
@@ -162,7 +192,7 @@ function mapRowFields(ctx: ContentContext, row: BlockMapRow, data: Record<string
       checkMetadataBoundary(raw, at, ctx.boundary);
       if (field.markdown === true) assertMarkdownRoundTrip(raw, at);
       if (field.type === "image") {
-        const altRaw = data[field.name + "_alt"];
+        const altRaw = packed[field.name + "_alt"];
         trackImage(ctx, raw, typeof altRaw === "string" ? altRaw : null, at);
         if (typeof altRaw === "string") out[key + "_alt"] = altRaw;
       }
