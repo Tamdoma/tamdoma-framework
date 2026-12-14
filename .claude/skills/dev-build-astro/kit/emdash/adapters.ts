@@ -261,9 +261,49 @@ const foldFields = (source: Record<string, unknown>): SectionProps => {
   return props;
 };
 
-/** One block's props for its registry component (see foldFields). */
-export function blockToSectionProps(block: Record<string, unknown>): SectionProps {
-  return foldFields(block);
+/**
+ * Unpacks a child-listing block's flat `groups` rows back into the static
+ * `groups[{heading, items[]}]` shape, by order: a non-empty heading starts
+ * a group (adjacent equal headings stay separate groups), a blank or
+ * missing heading continues the current one, and the start marker is
+ * stripped from child rows. A first row with no heading is an invalid
+ * listing and throws instead of rendering a partial list.
+ */
+const unpackChildListingGroups = (type: string, rows: unknown[]): Array<Record<string, unknown>> => {
+  const groups: Array<Record<string, unknown>> = [];
+  for (const row of rows) {
+    if (!isRecord(row)) {
+      throw new Error(`invalid child_listing listing in block "${type}": groups row is not an object`);
+    }
+    const { heading, ...item } = row;
+    if (typeof heading === "string" && heading.trim().length > 0) {
+      groups.push({ heading, items: [item] });
+      continue;
+    }
+    const current = groups[groups.length - 1];
+    if (current === undefined) {
+      throw new Error(`invalid child_listing listing in block "${type}": first groups row has no heading`);
+    }
+    (current["items"] as Array<Record<string, unknown>>).push(item);
+  }
+  return groups;
+};
+
+/**
+ * One block's props for its registry component (see foldFields). For a
+ * child-listing block type — bare `child_listing`, or exactly
+ * `<offerCollectionSlug>_child_listing` when an offer route passes its
+ * collection slug — `groups` rows unpack into nested groups. Every other
+ * block keeps its folded props unchanged, groups repeater included.
+ */
+export function blockToSectionProps(block: Record<string, unknown>, offerCollectionSlug?: string): SectionProps {
+  const type = typeof block["_type"] === "string" ? block["_type"] : "";
+  const props = foldFields(block);
+  const childListing =
+    type === "child_listing" || (offerCollectionSlug !== undefined && type === `${offerCollectionSlug}_child_listing`);
+  if (!childListing || !Array.isArray(props["groups"])) return props;
+  props["groups"] = unpackChildListingGroups(type, props["groups"] as unknown[]);
+  return props;
 }
 
 const HERO_FIELDS = [

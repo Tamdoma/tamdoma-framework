@@ -90,5 +90,5 @@ const blocks = entry.data.blocks as StoredBlockValue[] | undefined;
 ---
 
 <Layout seo={seo} siteName={settings.values.title ?? ""} nav={nav} footerNav={footerNav} chrome={chrome}>
-  <Sections hero={hero} blocks={blocks} />
+  <Sections hero={hero} blocks={blocks} collectionSlug={collectionSlug} />
 </Layout>

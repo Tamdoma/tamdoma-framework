@@ -24,12 +24,20 @@
  * formTitle, submitLabel, subhead }) are { type: "string" }; every
  * other leaf is { type: "text" } (heading, eyebrow, caption).
  *
- * Carve-out (locked text-only scope): `related-links`, `child-listing` and
+ * Carve-out (locked text-only scope): `related-links` and
  * `service-area-grid` flatten each collection prop's item leaves into the
  * same flat text/string field list as scalar props — no repeater fields —
  * because their list data arrives from menus, collections or code
- * (`related-links` drops `*href`, `child-listing` drops `*href`,
- * `service-area-grid` drops `*links`).
+ * (`related-links` drops `*href`, `service-area-grid` drops `*links`).
+ *
+ * Child-listing: heading, intro, an optional `items` repeater (title,
+ * content, href), outro and an optional `groups` repeater (title, content,
+ * href, heading). EmDash repeaters cannot nest, so conversion packs
+ * `groups[].items[]` into flat `groups` rows with the heading on each
+ * group's first row only, and the runtime unpacks by order. Every field
+ * and sub-field is optional here: the static contract's `required_fields:
+ * ['items']` must not make `items` or its leaves required, because
+ * groups-only pages are valid.
  *
  * Notes: drop patterns match the leaf name by suffix (`*href` = leaf ends
  * with `href`, case-insensitive); first field under a given leaf name wins.
@@ -122,10 +130,9 @@ const toField = (leaf: string, required: boolean): BlockMapSubField => {
 const leafRequired = (propRequired: boolean, spec: CollectionSpec, leaf: string): boolean =>
   propRequired || (spec.required ?? []).includes(leaf);
 
-const TEXT_ONLY_ROLES = new Set(['related-links', 'child-listing', 'service-area-grid']);
+const TEXT_ONLY_ROLES = new Set(['related-links', 'service-area-grid']);
 const ROLE_LEAF_DROPS: Record<string, readonly string[]> = {
   'related-links': ['*href'],
-  'child-listing': ['*href'],
   'service-area-grid': ['*links'],
 };
 
@@ -159,11 +166,22 @@ const roleFields = (entry: SectionShapeEntry): BlockMapField[] => {
       }
       continue;
     }
+    const childListing = entry.role === 'child-listing' && (prop === 'items' || prop === 'groups');
+    const items = collectionItems(spec, childListing ? false : propRequired);
     fields.push({
       name: prop,
       type: 'repeater',
-      required: propRequired,
-      items: collectionItems(spec, propRequired),
+      required: childListing ? false : propRequired,
+      // groups puts heading after the item leaves (title, content, href last
+      // among leaves before it), unlike the generic walk which emits a
+      // group's own heading first.
+      items:
+        entry.role === 'child-listing' && prop === 'groups'
+          ? [
+              ...items.filter((item) => item.name !== 'heading'),
+              ...items.filter((item) => item.name === 'heading'),
+            ]
+          : items,
     });
   }
   return fields;
