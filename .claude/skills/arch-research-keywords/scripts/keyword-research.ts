@@ -1078,7 +1078,7 @@ export function buildPhrases(plan: Plan, groups: Groups | null, volumes: Volumes
     homepage,
     ...(homepageOnly ? { homepage_only: true } : {}),
     market_regions: marketRegions,
-    ...(local ? { main_keywords: plan.offerings.map((offering: Offering): ServiceTerm => (homepageOnly ? { service: offering.service, term: offering.record_phrase } : mainKeyword(offering))) } : {}),
+    ...(local ? { main_keywords: plan.offerings.map(mainKeyword) } : {}),
     geo_areas: plan.geo_areas,
     pages
   };
