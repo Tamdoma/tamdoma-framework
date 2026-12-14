@@ -4,7 +4,7 @@
 Quote a satellite network's `indexable-urls.csv` for indexing. The CSV is accepted only when it matches the derivation from the bound network's latest live (non-dry) DONE deploy; the script re-derives the expected lines from the ledger, config and each live site's on-disk sitemap and halts on any mismatch. This phase spends nothing.
 
 ## Inputs
-- `network_id` from blueprint bindings and `deploy_log_path` from the latest live network-deploy handoff's outputs.log_path. Its DONE sidecar and INDEXABLE_URLS line must match the network CSV.
+- `network_id` from blueprint bindings and `deploy_log_path` from the latest live network-deploy handoff's outputs.log_path. Omit the log field for `none`. For a paid provider its DONE sidecar and INDEXABLE_URLS line must match the network CSV.
 - `indexer`: `prime | monkey | none`, chosen by the operator before quote dispatch. No default.
 - `handoff.outputs.log_path`: required execution log path.
 

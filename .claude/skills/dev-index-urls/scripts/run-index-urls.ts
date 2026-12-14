@@ -24,7 +24,7 @@ const nonblank = z.string().trim().min(1);
 const recordPath = nonblank.transform(resolveRepoPathField);
 const sourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("sitemap"), canonical_domain: nonblank, sitemap_url: nonblank.optional() }),
-  z.object({ kind: z.literal("csv"), network_id: z.string().regex(/^[a-zA-Z0-9_-]+$/), deploy_log_path: nonblank }),
+  z.object({ kind: z.literal("csv"), network_id: z.string().regex(/^[a-zA-Z0-9_-]+$/), deploy_log_path: nonblank.optional() }),
   z.object({ kind: z.literal("urls"), urls: z.array(nonblank) }),
 ]);
 const resolutionSchema = z.discriminatedUnion("answer", [
@@ -168,6 +168,7 @@ const resolveSourceUrls = async (request: QuoteRequest): Promise<string[]> => {
   if (source === undefined) throw new IndexerHalt("INVALID_INPUT", null, "quote requires a source", { method: "GET", path: "/quote" });
   if (source.kind === "urls") return source.urls;
   if (source.kind === "sitemap") return fetchSitemapPageUrls(source.canonical_domain, source.sitemap_url);
+  if (!source.deploy_log_path) throw new IndexerHalt("INVALID_INPUT", null, "CSV quote requires deploy_log_path", { method: "GET", path: "/csv" });
   return readCsvUrls(source.network_id, source.deploy_log_path, request.record_path);
 };
 
