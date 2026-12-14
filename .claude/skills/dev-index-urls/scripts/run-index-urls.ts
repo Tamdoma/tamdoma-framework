@@ -29,7 +29,7 @@ export type IndexRequest = {
     | { kind: "urls"; urls: string[] };
   approved_quote_id?: string;
   include_paid?: boolean;
-  resolution?: { batch_id: string; answer: string; urls?: string[] };
+  resolution?: { batch_id: string; answer: string; urls?: string[]; projectId?: string; tracking_ids?: string[] };
 };
 
 export type RunnerHalt = {
@@ -44,6 +44,8 @@ export type BatchDisposition = {
   id: string;
   state: string;
   url_count: number;
+  credits_remaining?: number;
+  rejected_urls?: string[];
   projectId?: string;
   tracking_ids?: string[];
   operator_confirmed?: boolean;
@@ -67,7 +69,7 @@ export type RunnerOutput = {
   batch_id?: string;
   state?: string;
   current_quote_id?: string | null;
-  sent_batch?: { id: string; indexer: string; url_count: number; balance_before: number | null; current_balance: number };
+  sent_batch?: { id: string; indexer: string; urls: string[]; url_count: number; balance_before: number | null; current_balance: number };
   confirmed_urls?: string[];
   returned_urls?: string[];
 };
@@ -131,6 +133,7 @@ const sentStop = async (action: string, recordPath: string, batch: IndexingBatch
       sent_batch: {
         id: batch.id,
         indexer: batch.indexer,
+        urls: batch.urls,
         url_count: batch.urls.length,
         balance_before: batch.balance_before,
         current_balance: currentBalance,
@@ -337,7 +340,7 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
           batch.state = "confirmed";
           batch.projectId = created.projectId;
           saveRecord(request.record_path, record);
-          dispositions.push(dispositionOf(batch));
+          dispositions.push({ ...dispositionOf(batch), credits_remaining: balance - created.creditsDeducted });
           continue;
         }
         const submitted = await monkeyClient().submit(batch.urls);
@@ -356,7 +359,7 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
           batch.state = "confirmed";
           batch.tracking_ids = submitted.tracking_ids;
           saveRecord(request.record_path, record);
-          dispositions.push(dispositionOf(batch));
+          dispositions.push({ ...dispositionOf(batch), credits_remaining: submitted.credits_remaining });
           continue;
         }
         const agrees =
@@ -380,7 +383,7 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
         if (acceptedUrls.length > 0) {
           const accepted: IndexingBatch = {
             ...batch,
-            id: batch.id + "-accepted",
+            id: batch.id + "-accepted-" + crypto.randomUUID(),
             urls: acceptedUrls,
             state: "confirmed",
             tracking_ids: submitted.tracking_ids,
@@ -393,7 +396,7 @@ const runSubmit = async (request: IndexRequest): Promise<RunnerOutput> => {
         return halted(
           "submit",
           plainHalt("PARTIAL_REJECT", "Resolve the rejected pages before continuing", { method: "POST", path: "/submit" }),
-          { record_path: request.record_path, quote_id: approved, batches: [...dispositions, dispositionOf(batch)] },
+          { record_path: request.record_path, quote_id: approved, batches: [...dispositions, { ...dispositionOf(batch), rejected_urls: batch.urls, credits_remaining: submitted.credits_remaining }] },
         );
       } catch (error) {
         if (error instanceof IndexerHalt || error instanceof SecretHalt) {
@@ -423,8 +426,16 @@ const runResolve = async (request: IndexRequest): Promise<RunnerOutput> => {
     }
 
     if (resolution.answer === "charged") {
+      if (resolution.projectId !== undefined && batch.indexer === "prime") {
+        batch.projectId = resolution.projectId;
+      } else if (resolution.tracking_ids !== undefined && batch.indexer === "monkey" && resolution.tracking_ids.length === batch.urls.length) {
+        batch.tracking_ids = resolution.tracking_ids;
+      } else if (resolution.projectId !== undefined || resolution.tracking_ids !== undefined) {
+        return halted("resolve", plainHalt("INVALID_INPUT", "Provider IDs must match the sent batch"));
+      } else {
+        batch.operator_confirmed = true;
+      }
       batch.state = "confirmed";
-      if (batch.projectId === undefined && batch.tracking_ids === undefined) batch.operator_confirmed = true;
       saveRecord(request.record_path, record);
       return { status: "ok", action: "resolve", halt: null, record_path: request.record_path, batch_id: batch.id, state: batch.state, batches: [dispositionOf(batch)] };
     }
