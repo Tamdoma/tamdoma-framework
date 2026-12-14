@@ -31,7 +31,8 @@ export type KeywordResearchCode =
   | 'MAIN_KEYWORD_REFUSED'
   | 'MAIN_KEYWORD_MISSING'
   | 'OFFICE_PAGES_REFUSED'
-  | 'KEYWORD_REFUSED';
+  | 'KEYWORD_REFUSED'
+  | 'GEO_AREAS_MISSING';
 
 export class KeywordResearchError extends Error {
   constructor(readonly code: KeywordResearchCode, readonly detail: string) {
@@ -419,7 +420,12 @@ function geoAreaTexts(content: string): string[] {
 // Each geo-areas.md row as {office, area}: a trailing USPS (or non-US two-letter) code and parentheses are stripped.
 export function officeTowns(business: string, office: string, readPlace: string): Geo[] {
   const file = path.join(business, 'locations', office, 'geo-areas.md');
-  if (!existsSync(file)) return [];
+  if (!existsSync(file)) {
+    throw new KeywordResearchError(
+      'GEO_AREAS_MISSING',
+      `locations/${office}/geo-areas.md: create it with one town per line using admin-amend-business-records; an empty file means no towns`
+    );
+  }
   const country = countryOf(readPlace);
   return geoAreaTexts(readFileSync(file, 'utf8')).map((entry: string): Geo => {
     const code = /, ([A-Z]{2})$/.exec(entry)?.[1];

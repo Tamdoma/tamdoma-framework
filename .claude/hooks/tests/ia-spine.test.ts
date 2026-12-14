@@ -1748,6 +1748,8 @@ describe('stage 2: phrases', () => {
     const profilesFile = path.join(sameCityBusiness, 'facts', 'gbp-profiles.yaml');
     const profiles = readYaml<GbpProfiles>(profilesFile);
     fs.writeFileSync(profilesFile, dump({ ...profiles, offices: [...profiles.offices, { ...profiles.offices[0]!, name: 'buffalo-second' }] }), 'utf8');
+    fs.mkdirSync(path.join(sameCityBusiness, 'locations', 'buffalo-second'), { recursive: true });
+    fs.writeFileSync(path.join(sameCityBusiness, 'locations', 'buffalo-second', 'geo-areas.md'), '', 'utf8');
     const emptyOverrides = writeJson(path.join(tempDir('opl-empty'), 'overrides.yaml'), { pins: {}, office_pages: [] });
     const twoOneCity = plan(sameCityBusiness, 'local', lists, ['--overrides', emptyOverrides]);
     expect(fs.existsSync(path.join(twoOneCity.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
