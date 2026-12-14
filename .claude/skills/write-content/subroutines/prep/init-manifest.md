@@ -185,7 +185,7 @@ Write to `[output_path]/manifest.yaml`
 
 ### Step 4.5: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [batch_assignments_path] write-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `[batch_assignments_path]` names the staged candidate `_batch-assignments.candidate.yaml`, not the canonical file.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [batch_assignments_path] write-batch --parent [parent-handoff-path]` (check only, writes nothing; pass `--objective`, `--log-dir`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `[batch_assignments_path]` names the staged candidate `_batch-assignments.candidate.yaml`, not the canonical file.
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish by renaming the candidate to `_batch-assignments.yaml`; the published file is final and becomes immutable.
 - `reason=context-over-limit batch=<id>`: split that batch's same-type units into more batches, rewrite `_batch-assignments.candidate.yaml` (this subroutine reads it and owns it until the check passes), refresh the manifest batch fields, re-run `fit`.

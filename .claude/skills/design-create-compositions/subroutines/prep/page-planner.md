@@ -307,7 +307,7 @@ Legal pages get no unit: they use the declared boilerplate layout and appear onl
 
 ## Check Batch Fit
 
-After staging `_batch-assignments.candidate.yaml` and writing `manifest.yaml`, run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-compose-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
+After staging `_batch-assignments.candidate.yaml` and writing `manifest.yaml`, run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-compose-batch --parent [parent-handoff-path]` (check only, writes nothing; pass `--objective`, `--log-dir`, `--id-prefix`, `--round` when the subroutine already knows the create-time values).
 
 `members` entries serialize into `work.items`, so a large family enlarges its unit and can trip `fit`. An oversized family is refused or split by `fit` with its named reason — never trim `members` to samples to pass.
 

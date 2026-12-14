@@ -106,11 +106,11 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to `output_dir`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Check reports land beside the QA report dir; unit `path` values like `checks/universal.md` stay unchanged.
+`batch-lane.ts create` takes mode, blueprint and phase from the parent phase handoff (the `--parent` above), not from the manifest; keep copying `blueprint` from the running handoff's `blueprint` field for the manifest record. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to `output_dir`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Check reports land beside the QA report dir; unit `path` values like `checks/universal.md` stay unchanged.
 
 ### Step 4.5: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [candidate_assignments] test-check-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). Manifest and assignments both live at `context/testing/[project]/unit-specs/`; the candidate is the `_batch-assignments.candidate.yaml` staged in Step 4.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest_path] [candidate_assignments] test-check-batch --parent [parent-handoff-path]` (check only, writes nothing; pass `--objective`, `--log-dir`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). Manifest and assignments both live at `context/testing/[project]/unit-specs/`; the candidate is the `_batch-assignments.candidate.yaml` staged in Step 4.
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_batch-assignments.candidate.yaml` to `_batch-assignments.yaml`; the published file is final.
 - `reason=context-over-limit batch=<id>`: split that batch's check-category units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.

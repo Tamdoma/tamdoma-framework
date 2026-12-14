@@ -27,15 +27,15 @@ import { logBasename } from '../../../hooks/infrastructure/skill-registry';
 export { logBasename };
 
 // Everything emitHandoffs needs to serialize one batch handoff besides the
-// batch identity itself.
-export interface HandoffFields {
+// batch identity itself. The mode arm comes from the parent phase handoff:
+// a direct parent emits no blueprint or phase keys at all, a blueprint
+// parent carries both.
+interface HandoffFieldsBase {
   idPrefix: string;
   round: string;
   objective: string;
   logDirRel: string;
-  phase: string;
   skill: string;
-  blueprint: string;
   manifestRel: string;
   assignmentsRel: string;
   outdirRel: string;
@@ -43,6 +43,9 @@ export interface HandoffFields {
   subject_identity?: unknown;
   schema_recommendations_path?: unknown;
 }
+
+export type HandoffFields = HandoffFieldsBase &
+  ({ mode: 'direct' } | { mode: 'blueprint'; blueprint: string; phase: string });
 
 // Handoff blueprint is a name (handoff-schema), but plan manifests record the
 // repo path and batch-lane copies it across. Normalize the path form to the
@@ -67,11 +70,12 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
   const handoff = {
     '$schema': 'handoff-v1',
     id,
-    mode: 'blueprint',
+    mode: f.mode,
     skill: f.skill,
     objective: f.objective,
-    blueprint: normalizeHandoffBlueprint(f.blueprint),
-    phase: f.phase,
+    ...(f.mode === 'blueprint'
+      ? { blueprint: normalizeHandoffBlueprint(f.blueprint), phase: f.phase }
+      : {}),
     inputs: {
       batch_id: bidJson,
       manifest_path: f.manifestRel,

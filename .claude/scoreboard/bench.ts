@@ -558,6 +558,11 @@ function buildPrepInput(out: string): void {
       rounds: [{ round_number: 1, batch_ids: manifest.units.map((_, index) => index + 1), units_in_round: manifest.units.length }],
     };
     fs.writeFileSync(path.join(scratch, SPEC_REL, '_batch-assignments.yaml'), yaml.stringify(assignments));
+    fs.writeFileSync(path.join(scratch, SPEC_REL, 'parent.json'), JSON.stringify({
+      '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-content',
+      blueprint: PREP_TARGET.blueprint, phase: 'content-writing',
+      inputs: {}, outputs: { log_path: '/parent.md' },
+    }, null, 2) + '\n');
 
     const create = Bun.spawnSync(
       [
@@ -569,7 +574,7 @@ function buildPrepInput(out: string): void {
         '1',
         '/.temp/website-inputs/writer-objective.md',
         '/.spec/workspaces/website/logs/writing/write-batch',
-        'content-writing',
+        '/' + SPEC_REL + '/parent.json',
         'write-batch',
       ],
       { cwd: scratch },

@@ -923,6 +923,12 @@ async function runPrepareRenderedReview(
 
   const objectivePath = path.join(reviewDir, "review-objective.md");
   await writeFile(objectivePath, objectiveText(networkId, siteIds));
+  const parentPath = path.join(reviewDir, "parent.json");
+  await writeFile(parentPath, JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'test-audit-satellite-network',
+    blueprint: "satellite-network-v2", phase: "network-rendered-review",
+    inputs: {}, outputs: { log_path: '/parent.md' },
+  }, null, 2) + '\n');
 
   batches = fitRegroup(
     [
@@ -935,8 +941,8 @@ async function runPrepareRenderedReview(
       repoRooted(objectivePath),
       "--log-dir",
       LOG_DIR,
-      "--phase",
-      "network-rendered-review",
+      "--parent",
+      repoRooted(parentPath),
       "--id-prefix",
       idPrefix,
       "--round",
@@ -959,7 +965,7 @@ async function runPrepareRenderedReview(
       round,
       repoRooted(objectivePath),
       LOG_DIR,
-      "network-rendered-review",
+      repoRooted(parentPath),
       "test-rendered-satellite-batch",
     ],
     { encoding: "utf8" },

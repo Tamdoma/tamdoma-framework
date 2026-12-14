@@ -1088,6 +1088,12 @@ export async function main(args: string[]): Promise<number> {
   const round = nextRound(handoffsRoot);
   const roundDir = join(handoffsRoot, 'round-' + round);
   mkdirSync(roundDir, { recursive: true });
+  const parentPath = join(roundDir, 'parent-blueprint.json');
+  writeFileSync(parentPath, JSON.stringify({
+    '$schema': 'handoff-v1', id: 'parent-blueprint-' + networkId, mode: 'blueprint', skill: 'write-satellite-content',
+    blueprint: BLUEPRINT, phase: PHASE,
+    inputs: {}, outputs: { log_path: '/parent.md' },
+  }, null, 2) + '\n');
   const objectivePath = join(roundDir, 'objective.md');
   writeFileSync(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
   const logDir = join(rootSpecDir(), 'writing', 'logs', SKILL);
@@ -1100,7 +1106,7 @@ export async function main(args: string[]): Promise<number> {
       SKILL,
       '--objective', objectivePath,
       '--log-dir', logDir,
-      '--phase', PHASE,
+      '--parent', parentPath,
       '--id-prefix', 'content-' + networkId,
       '--round', String(round),
     ],
@@ -1120,7 +1126,7 @@ export async function main(args: string[]): Promise<number> {
     String(round),
     objectivePath,
     logDir,
-    PHASE,
+    parentPath,
     SKILL,
   ]));
   if (res.code !== 0) {

@@ -361,7 +361,7 @@ batches:
 
 ### Step 13.5: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-variant-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). One-unit batches still run `fit` — a single variant's slot render can exceed the page bound on its own.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [output_path]/manifest.yaml [output_path]/_batch-assignments.candidate.yaml design-variant-batch --parent [parent-handoff-path]` (check only, writes nothing; pass `--objective`, `--log-dir`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). One-unit batches still run `fit` — a single variant's slot render can exceed the page bound on its own.
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming the candidate to `[output_path]/_batch-assignments.yaml`; the published file is final.
 - `reason=context-over-limit batch=<id>`: split that batch's variant units into more batches, rewrite `_batch-assignments.candidate.yaml`, re-run `fit`.

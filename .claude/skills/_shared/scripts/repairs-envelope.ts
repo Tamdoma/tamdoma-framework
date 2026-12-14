@@ -17,7 +17,9 @@ export interface RepairEntry {
 }
 
 export interface RepairsEnvelope {
-  blueprint: string;
+  // Absent, empty or null reads as null: a direct parent handoff supplies
+  // the batch mode, so the envelope needs no blueprint then.
+  blueprint: string | null;
   output_dir: string;
   units_per_batch: number;
   gate_handoff_id: string;
@@ -67,7 +69,12 @@ export const parseRepairsEnvelope = (
   if (!isRecord(doc)) invalid(path);
   const raw: Unit = doc;
 
-  const blueprint = nonEmpty(raw.blueprint) ? raw.blueprint : invalid('blueprint');
+  const blueprint: string | null =
+    raw.blueprint === undefined || raw.blueprint === null || raw.blueprint === ''
+      ? null
+      : nonEmpty(raw.blueprint)
+        ? raw.blueprint
+        : invalid('blueprint');
   const gate_handoff_id = nonEmpty(raw.gate_handoff_id) ? raw.gate_handoff_id : invalid('gate_handoff_id');
 
   // output_dir absent, '' or null normalizes to ''; present-but-wrong-typed is rejected.

@@ -494,6 +494,15 @@ export async function main(args: string[]): Promise<number> {
       : [];
     const round = rounds.length === 0 ? 1 : Math.max(...rounds) + 1;
     const handoffDir = join(handoffsRoot, 'round-' + round);
+    const parentPath = join(handoffDir, 'parent.json');
+    if (rewriteUnits.length > 0) {
+      mkdirSync(handoffDir, { recursive: true });
+      writeFileSync(parentPath, JSON.stringify({
+        '$schema': 'handoff-v1', id: 'parent-blueprint-1', mode: 'blueprint', skill: 'write-satellite-content',
+        blueprint: 'satellite-network-v2', phase: 'content-writing',
+        inputs: {}, outputs: { log_path: '/parent.md' },
+      }, null, 2) + '\n');
+    }
     const detail = ['EVIDENCE_UNSTAMPED:'];
     if (rewriteUnits.length > 0) {
       detail.push(
@@ -508,7 +517,7 @@ export async function main(args: string[]): Promise<number> {
             String(round),
             join(handoffDir, 'objective.md'),
             join(rootSpecDir(), 'writing', 'logs', 'write-satellite-batch'),
-            'content-writing',
+            parentPath,
             'write-satellite-batch',
             '--units ' + rewriteUnits.map((entry) => entry.unit).join(','),
           ].join(' ')
