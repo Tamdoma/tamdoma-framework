@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.repository == 'Tamdoma/tamdoma-framework'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
