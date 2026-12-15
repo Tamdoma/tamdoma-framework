@@ -1,0 +1,47 @@
+slug: services-section
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by:
+  - landing-signal
+sources:
+  - "Tamdoma/tamdoma-framework#936"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd535b7fd20c73d2dc0d0b8b6acb5b1
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t69g
+  B:
+    session: infra
+    address: t69j
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T18:07:37.030Z
+frozen:
+  .claude/hooks/tests/check-writing-pages.test.ts: be5c830763c09ca3f157dc55526b192f248c7230
+  .claude/hooks/tests/ia-spine.test.ts: 6bfdbc53005e4f26fe005197fa08c22f9a7657f8
+frozen_cited: []

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: EmDash 1.0.1 validateBlockFields on the planned child-listing block type (criterion 6 key part)
+    command: bun /tmp/claude-1000/s/369168946289/scratchpad/proof-child-listing.ts
+    identity: none (in-process)
+    target: installed node_modules/emdash 1.0.1 via dev-build-emdash/scripts/lib/block-mapping.ts mapSectionsToSchema
+    version: emdash 1.0.1, framework main c42e7ae519
+    date: '2026-12-14'
+    result: child_listing and spring_sale_child_listing valid with heading:text, intro:text, items:repeater, outro:text, groups:repeater
+    cleanup: scratch script deleted after the chart
+    limits: no live EmDash block-type registration, stored-version comparison or admin rendering
+    record: issues/chart/emdash-listing-links/forks/groups-encoding.md
+  - operation: today's loss through the real conversion chain (criteria 2-3 red-before key part)
+    command: in-memory loadMergedBlockMap -> mapSectionsToSchema -> buildPageEntry -> blockToSectionProps with a grouped and a flat child-listing section
+    identity: local, consultant seat B (signposts research)
+    target: framework main
+    version: main c42e7ae519
+    date: '2026-12-14'
+    result: both emitted a child_listing block with only heading; no names, links, group headings or featured rows
+    cleanup: none (in memory)
+    limits: replay script not kept; no rendered page
+    record: issues/chart/update-dropped-paths/slots/signposts-research-B.md

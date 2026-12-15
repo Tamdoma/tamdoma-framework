@@ -128,3 +128,13 @@ Read by A on main dbd03702d5, 2026-12-10:
 - A web search found no public Prime Indexer documentation, as #1053 says.
 - #1052's list will be `seo/satellite-network/<network_id>/indexable-urls.csv` (issues/chart/url-indexing), one URL per line, no header: the input for a satellite submit.
 - No tracked file outside `.claude/skills/dev-index-urls/`, the three website blueprints, `.env.example`, `verify-secret-env-index.ts` and `package.json` names the indexer, apart from tests and recordings.
+
+## Source: operator door message 2026-12-13 (needs answers, 2026-12-13T08:35:30Z)
+
+n1 - done | n2 - https://tamdoma.ai | n6 - no, make it an option still. We can choose between the two | n3 yes | n4a | n4b | n7 yes |
+
+## Source: operator door message 2026-12-14 (needs answers and continue)
+
+a1 allow in chrome | a2 you do it yourself | a3 I put them all in the .env (both primeindexer and monkeyindexer | o2
+
+ok, go

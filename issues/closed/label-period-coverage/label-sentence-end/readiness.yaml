@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: shared matcher under the new rule (key part of criteria 1 to 4)
+    command: bun t6.ts in the session scratch folder, importing the real normalizer and splitter and a scratch copy of matcher.ts with only the rule replaced
+    identity: local, no credential
+    target: framework main
+    version: main 4b52ec7220
+    date: '2026-12-15'
+    result: 42 cases over both paths; every reported name form matches with both parts present and misses with a part gone; plain, quoted and plan A. wrong-price cases stay MISSING in the render path; base gives MISSING for the reported names
+    cleanup: scratch only
+    limits: calls the functions directly, not the command or a built site
+    record: issues/chart/label-period-coverage/forks/label-rule.md
+  - operation: kept command test and render cases exist to extend (criteria 1 to 4)
+    command: read mockup-paragraph-coverage/scripts/verify-fixtures.test.ts and .claude/hooks/tests/composition-spine.test.ts
+    identity: local read
+    target: framework main
+    version: main 4b52ec7220
+    date: '2026-12-15'
+    result: the split-label-body command test runs the real command; stage 12 holds one passing and one failing label-body value against a built page
+    cleanup: none
+    limits: read only, not run
+    record: issues/chart/label-period-coverage/slots/merged/map.md

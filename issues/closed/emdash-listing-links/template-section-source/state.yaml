@@ -1,0 +1,44 @@
+slug: template-section-source
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1064"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka4c62a979d8b3655d753ed634f0b93
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t69z
+  B:
+    session: infra
+    address: t6b1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T19:22:04.586Z
+frozen: {}
+frozen_cited: []

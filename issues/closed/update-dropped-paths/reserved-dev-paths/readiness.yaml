@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read the pinned trees for the recorded run (criterion 6)
+    command: printf '%s\n' e47a8577eb f8ffd00413 cc876206c6 | git cat-file --batch-check='%(objectname) %(objecttype)'
+    identity: local git, registered root
+    target: /home/ivan/Work/infra/tamdoma/framework object store
+    version: main c42e7ae519
+    date: '2026-12-14'
+    result: commit for each
+    cleanup: none
+    limits: proves the trees are readable, nothing about the plan
+    record: issues/chart/update-dropped-paths/forks/removal-set.md
+  - operation: clean release typecheck control (criterion 6 key part)
+    command: in-memory planUpdate replay of e47a8577eb -> f8ffd00413, then TypeScript no-emit over tsconfig.hooks.json inputs
+    identity: local, consultant seat B of the chart
+    target: release f8ffd00413 files with installed dependencies
+    version: main c42e7ae519
+    date: '2026-12-14'
+    result: 0 diagnostics on the release alone, 6 with all 47 leftovers, 1 with the 37 silent ones
+    cleanup: none (in memory)
+    limits: no install or checkout; the survivor set with release-branch.yml was inferred, not run; replay script not kept
+    record: issues/chart/update-dropped-paths/forks/removal-set.md

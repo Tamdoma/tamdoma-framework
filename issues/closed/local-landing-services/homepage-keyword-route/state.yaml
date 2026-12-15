@@ -1,0 +1,55 @@
+slug: homepage-keyword-route
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by:
+  - services-section
+sources:
+  - "Tamdoma/tamdoma-framework#936"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak645661145c285968b9b45124cb052e
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t69k
+  B:
+    session: infra
+    address: t69p
+prompted:
+  B:
+    turn: 2
+    address: t69p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T18:21:26.140Z
+broadcast:
+  kind: issue
+  name: local-landing-services
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/local-landing-services
+  pushed: 1fc4205b5ca2c1a1a64fe2f1fa2301b63cfad5aa
+  sources:
+    - "Tamdoma/tamdoma-framework#936"
+frozen: {}
+frozen_cited: []

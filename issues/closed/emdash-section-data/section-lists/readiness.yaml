@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: installed EmDash 1.0.1 block value check on the proposed keys and rows (P1)
+    command: in-memory bun script through normalizeBlocksData and blockToSectionProps
+    identity: none (in-process)
+    target: node_modules/emdash 1.0.1 and dev-build-astro/kit/emdash/adapters.ts
+    version: emdash 1.0.1, framework main 4b52ec7220
+    date: '2026-12-15'
+    result: both link row forms and town rows keep their values, false included; a repeated block key, a missing href and an array under a string sub-field are refused with the path
+    cleanup: scratch scripts deleted after the chart
+    limits: no live EmDash instance, admin screen or rendered page
+    record: issues/chart/emdash-section-data/forks/section-data.md
+  - operation: P2 lost-link rule on the same inputs (criterion 7 key part)
+    command: in-memory bun script through mapSectionsToSchema and buildPageEntry in a scratch copy with the rule applied
+    identity: none (in-process)
+    target: committed dev-build-emdash and extraction fixtures, and six pages of two local client sites
+    version: framework main 3ba1df6bcf
+    date: '2026-12-15'
+    result: no missing section, no duplicate key and no false stop; two real dropped buttons were reported on client pages
+    cleanup: scratch copy deleted after the chart
+    limits: client pages with legacy compositions could not be mapped and prove nothing
+    record: issues/chart/emdash-section-data/forks/section-data.md
+  - operation: real seed script on the committed fixture, offline (P3)
+    command: bun .claude/skills/dev-build-emdash/scripts/build-seed.ts --project <scratch copy of test/fixture> --composition-maps <copy>/inputs/composition-maps
+    identity: none (local process)
+    target: dev-build-emdash/scripts/build-seed.ts and the installed emdash seed --validate
+    version: emdash 1.0.1, framework main ae591244de
+    date: '2026-12-15'
+    result: "build-seed: ok, seed files for pages, locations and site written"
+    cleanup: scratch copy deleted after the chart
+    limits: no fill, live EmDash or rendered page
+    record: issues/chart/emdash-section-data/forks/section-data.md

@@ -1,0 +1,45 @@
+slug: landing-signal
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#936"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak37469304423cd03875b5f96b42ce85
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t697
+  B:
+    session: infra
+    address: t69d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T17:43:20.756Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: f1956b635eb558e3921a3b5ec27ae6ff9661bf5f
+frozen_cited: []

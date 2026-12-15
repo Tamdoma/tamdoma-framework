@@ -1,0 +1,61 @@
+slug: section-lists
+phase: merged
+created: 2026-12-15
+repo: framework
+blocked-by:
+  - section-identity
+sources:
+  - "Tamdoma/tamdoma-framework#1068"
+  - "Tamdoma/tamdoma-framework#1069"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb7fb25190b862c20acda3391e4c798
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6f5
+  B:
+    session: infra
+    address: t6f9
+prompted:
+  B:
+    turn: 2
+    address: t6f9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T11:14:32.198Z
+broadcast:
+  kind: issue
+  name: emdash-section-data
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-section-data
+  pushed: 8f877dccaab92f13868ff601615a915437883a8d
+  sources:
+    - "Tamdoma/tamdoma-framework#1068"
+    - "Tamdoma/tamdoma-framework#1069"
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts: 87ea48d70e3cbadd31d2a405f11fce491a3dda93
+  .claude/skills/dev-build-astro/test/emdash-kit/block-map.test.ts: 3f7562ae0b200f03e3d887a1c025ade81bd6c103
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: f3ce0ddc01fa9af1077d5e1adf388ad7c74300a5
+  .claude/skills/dev-build-emdash/test/unit/offer-content.test.ts: 75aeaf9566e6606987d0f985cd126a21dcd2edd8
+frozen_cited: []

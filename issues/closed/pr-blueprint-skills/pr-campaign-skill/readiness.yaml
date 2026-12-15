@@ -1,0 +1,65 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: PCC-DLPR-003 approval check across blueprint identity forms
+    command: akrogon run-check --name approval-identity-probe -- bun .claude/hooks/scripts/validate-handoff.ts blepsis <handoff> (three handoffs differing only in blueprint)
+    identity: local operator shell, no credential
+    target: .claude/hooks/validation/validate-handoff-schema.ts
+    version: main c8c7639cab
+    date: '2026-12-13'
+    result: file-path blueprint gives four PCC-DLPR-003 errors; seo/data-led-pr-campaign and data-led-pr-campaign give none
+    cleanup: scratch handoffs outside the repo only
+    limits: no active workspace; proves the identity miss, not a live Skill dispatch
+    record: issues/chart/pr-blueprint-skills/forks/phase-owner.md
+  - operation: blepsis CLI operations the blueprint names
+    command: akrogon run-check --name blepsis-ops -- sh -c 'blepsis --version; blepsis --help'
+    identity: local operator shell, no credential
+    target: blepsis CLI
+    version: blepsis 0.1.0
+    date: '2026-12-13'
+    result: lists type, click, press_key, wait_for_selector, snapshot, html, eval and stop
+    cleanup: none
+    limits: proves the commands exist on this machine, not a ChatGPT drive
+    record: issues/chart/pr-blueprint-skills/forks/phase-owner.md
+  - operation: kept phase-route check (test (c)) over enumerated blueprints
+    command: akrogon run-check --name phase-split -- bun test ./.claude/hooks/tests/blueprint-phase-split.test.ts
+    identity: local operator shell, no credential
+    target: .claude/hooks/tests/blueprint-phase-split.test.ts
+    version: main c8c7639cab
+    date: '2026-12-13'
+    result: 9 pass, 0 fail
+    cleanup: none
+    limits: this blueprint is not yet enumerated, so the run proves the checker works, not this blueprint
+    record: issues/chart/pr-blueprint-skills/forks/phase-owner.md
+  - operation: existing PCC-DLPR-003 cases (phase-name validation)
+    command: akrogon run-check --name pcc-cases -- bun test ./.claude/hooks/tests/validate-handoff-schema.test.ts -t 'PCC-DLPR-003|data-led'
+    identity: local operator shell, no credential
+    target: .claude/hooks/tests/validate-handoff-schema.test.ts
+    version: main c8c7639cab
+    date: '2026-12-13'
+    result: 3 pass (prompt-intake, research-build validate; research-build blocks without approval inputs)
+    cleanup: none
+    limits: cases use skill blepsis and the file-path blueprint; calls the validator, not the Skill pre-hook
+    record: issues/chart/pr-blueprint-skills/forks/phase-owner.md
+  - operation: existing blueprint walk driver over a real blueprint
+    command: akrogon run-check --name walk-tsa -- bun test ./.claude/hooks/tests/blueprint-walk/technical-seo-audit.spec.ts
+    identity: local operator shell, no credential
+    target: .claude/hooks/tests/blueprint-walk/driver.ts
+    version: main c8c7639cab
+    date: '2026-12-13'
+    result: 1 pass, 33 expect() calls
+    cleanup: none
+    limits: another blueprint; proves the driver walks registered skill phases and checkpoints offline, not this blueprint
+    record: issues/chart/pr-blueprint-skills/forks/phase-owner.md
+  - operation: handoff route override resolution with real phase context
+    command: offline validateHandoffSchema over a real foundation-init handoff of satellite-network-v2 with resolved phases (seat B, notes batch 1)
+    identity: local seat shell, no credential
+    target: .claude/hooks/validation/validate-handoff-schema.ts (validateRouteContracts, resolveRouteEntries)
+    version: main c8c7639cab
+    date: '2026-12-13'
+    result: inherited route init and sibling override plan validated; an unknown route failed
+    cleanup: none
+    limits: another skill and blueprint; proves override selection, not a PR dispatch
+    record: issues/chart/pr-blueprint-skills/slots/merged/phase-owner-notes-1.md

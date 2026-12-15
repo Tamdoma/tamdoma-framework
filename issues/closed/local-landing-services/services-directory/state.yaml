@@ -1,0 +1,46 @@
+slug: services-directory
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by:
+  - services-section
+sources:
+  - "Tamdoma/tamdoma-framework#936"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak521835b62a660151a3f741a449ce6d
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t69m
+  B:
+    session: infra
+    address: t69n
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T18:18:02.430Z
+frozen:
+  .claude/hooks/tests/extract-template-family-spine.test.ts: 5945716dc6fce486b03de6b8cca9879a60a909f1
+frozen_cited: []

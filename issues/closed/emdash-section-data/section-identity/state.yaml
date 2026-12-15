@@ -1,0 +1,47 @@
+slug: section-identity
+phase: merged
+created: 2026-12-15
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1068"
+  - "Tamdoma/tamdoma-framework#1069"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akac101a71968da28ab31a706bd4852d
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6f2
+  B:
+    session: infra
+    address: t6f3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T10:55:30.899Z
+frozen:
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: 7d22ace7e7bab9e1e976c92cf97a2714b49e9595
+  .claude/skills/dev-build-emdash/test/unit/offer-content.test.ts: 4908e17a93db036a759ba6d3931ead76fe0cc708
+frozen_cited: []

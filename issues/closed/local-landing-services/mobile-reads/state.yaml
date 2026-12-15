@@ -1,0 +1,45 @@
+slug: mobile-reads
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#936"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak64e57bf7bac0b660762c19df90792f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t699
+  B:
+    session: infra
+    address: t69f
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T17:47:18.365Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 24e07459a49f7677dbbfa6ee80b85467a7a6d631
+frozen_cited: []

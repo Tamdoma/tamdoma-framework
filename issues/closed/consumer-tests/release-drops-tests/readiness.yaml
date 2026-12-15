@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: factory update removes an unedited installed copy of a path the release stops shipping
+    command: bun .claude/skills/admin-factory-update/test/run-one.ts <abs>/release-strip.fixtures.ts <abs>/root-check.fixtures.ts
+    identity: local user, no account
+    target: temp git repos the fixtures create
+    version: framework main a3650fb276, bun 1.4.5
+    date: '2026-12-13'
+    result: PASS release-strip, workflow-shape, builder-check, installed-copy-removed, hand-deleted-copy; root-check six cases ok; exit 0
+    cleanup: the fixtures remove their temp repos; git status of .claude unchanged
+    limits: the fixture drops one small file, not thousands; the client-edited stop is read from run-factory-update.ts planUpdate, not run here
+    record: issues/chart/consumer-tests/forks/release-contents.md
+  - operation: planSharedRoot on package.json scripts and CLAUDE.md, update and first adoption
+    command: bun <scratch>/plan.ts and bun <scratch>/first.ts, each importing root-files.ts planSharedRoot by absolute path with in-memory head, installed and incoming texts
+    identity: local user, no account
+    target: in-memory inputs only
+    version: framework main a3650fb276, bun 1.4.5
+    date: '2026-12-13'
+    result: on update package.json removed scripts.hooks:verify, kept contracts:verify and the client's own client:own script, no stops, CLAUDE.md block-replaced keeping client text, release text below the end marker not written. On first adoption (installed null, no client CLAUDE.md) block-adopted writes the whole release CLAUDE.md, text below the end marker included
+    cleanup: scratch scripts deleted
+    limits: pure planner only, no write to a real client; bun.lock planning not looked at
+    record: issues/chart/consumer-tests/forks/release-contents.md
+  - operation: contracts-verify.ts import graph
+    command: bun build .claude/workflow/scripts/contracts-verify.ts --target bun --external js-yaml, then grep of the bundle's module comments for hooks/tests
+    identity: local user, no account
+    target: framework main checkout, bundle in scratch
+    version: framework main a3650fb276, bun 1.4.5
+    date: '2026-12-13'
+    result: 38 framework modules bundled, 0 under .claude/hooks/tests
+    cleanup: bundle deleted
+    limits: static imports only; does not show contracts:verify exits 0 in a release tree, which is criterion 3's own proof
+    record: issues/chart/consumer-tests/forks/release-contents.md

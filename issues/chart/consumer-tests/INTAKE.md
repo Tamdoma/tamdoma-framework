@@ -166,3 +166,7 @@ Related reports: Tamdoma/tamdoma-framework#356 (spaces in paths, closed), Tamdom
 - The Shopify blueprints the report calls shipped are the client's own: none was ever tracked in this repository. Their missing routes are real defects in that client's files.
 - Already fixed on main by chart verify-signal: the `CLAUDECODE` leak, the offer-lane byte-freeze test, the fetch-trap preload path. `test:wiring-checks` is gone from `hooks:verify:core`.
 - Fork notes: ../consumer-install/slots/consumer-install-merged.md `## 2`, rebuttals beside it.
+
+## Source: operator door message 2026-12-13 (needs answers, 2026-12-13T08:35:30Z)
+
+n1 - done | n2 - https://tamdoma.ai | n6 - no, make it an option still. We can choose between the two | n3 yes | n4a | n4b | n7 yes |

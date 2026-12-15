@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: register a plain manual checkpoint extension phase and compose it after info-gathering in ecommerce-website
+    command: akrogon run-check --holder issues/chart/shopify-extension/direct --name shopify-ext-probe -- bun /tmp/claude-1000/s/504028557939/scratchpad/probe/shopify-ext-probe.ts
+    identity: local user, no credentials
+    target: framework readExtensionRegistry and composeEffectivePhases on a throwaway registry and the real ecommerce-website.md
+    version: framework 5da5558ba7
+    date: '2026-12-13'
+    result: 'registry findings: [] ; selected first4 project-init, info-gathering, shopify-store-facts, info-gathering-research, count 52 of baseline 51 ; empty selection count 51 unchanged'
+    cleanup: throwaway registry root removed, absence read back
+    limits: does not prove the orchestrator shows checklist text for the phase, and does not run framework:verify
+    record: issues/chart/shopify-extension/forks/launch-shape.md
+  - operation: selection is final once info-gathering completes
+    command: read .claude/skills/admin-select-extensions/SKILL.md Boundary Check
+    identity: none
+    target: admin-select-extensions skill text
+    version: framework 5da5558ba7
+    date: '2026-12-13'
+    result: add and remove refused terminally once the attach point's after_phase is phase-complete
+    cleanup: none
+    limits: skill text executed by a model; no run
+    record: issues/chart/shopify-extension/forks/launch-shape.md

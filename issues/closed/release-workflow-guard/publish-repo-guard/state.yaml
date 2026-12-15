@@ -1,0 +1,55 @@
+slug: publish-repo-guard
+phase: merged
+created: 2026-12-15
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1067"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akcf6272962890cde056e17257ebd1ca
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6dx
+  B:
+    session: infra
+    address: t6dz
+prompted:
+  B:
+    turn: 1
+    address: t6dz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T10:23:50.132Z
+broadcast:
+  kind: issue
+  name: release-workflow-guard
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/release-workflow-guard
+  pushed: 3ba1df6bcf4fb63ddd799c42c74081e67881ae6a
+  sources:
+    - "Tamdoma/tamdoma-framework#1067"
+frozen:
+  .claude/skills/admin-factory-update/test/release-strip.fixtures.ts: abe1a9c86e80f04ae6eae7c02d917f011a6f402d
+frozen_cited: []

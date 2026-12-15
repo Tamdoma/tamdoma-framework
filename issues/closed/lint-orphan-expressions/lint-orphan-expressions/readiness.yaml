@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: biome suspicious/noUnusedExpressions verdict on an orphaned test.each callback
+    command: npx --no-install biome lint --only=suspicious/noUnusedExpressions <temp orphan file>; npx --no-install biome lint --diagnostic-level=error .claude integrations shared with the rule at error, with and without .claude/**/*.test.mjs
+    identity: local checkout, no credentials
+    target: '@biomejs/biome 2.5.13 with the repo biome.json'
+    version: main 3a145c8fd0
+    date: '2026-12-13'
+    result: diagnostic at the orphan; 1968 files exit 0; 1972 files with .test.mjs exit 0
+    cleanup: temp file removed; biome.json restored and diff empty
+    limits: local Biome verdicts on the checkout and planted temp files; the leaf head is proven by its own recorded run
+    record: issues/chart/reachable-lessons/forks/lint-orphan-rule.md

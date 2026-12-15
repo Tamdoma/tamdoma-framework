@@ -1,0 +1,54 @@
+slug: shopify-launch-extension
+phase: merged
+created: 2026-12-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1011"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6db870efc6485405294d45449a4ed6
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t67n
+  B:
+    session: infra
+    address: t67p
+prompted:
+  B:
+    turn: 1
+    address: t67p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T09:40:37.389Z
+broadcast:
+  kind: issue
+  name: shopify-launch
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/shopify-launch
+  pushed: 6134ca6351db8699f70eefaaf774cd9c7e3b3035
+  sources:
+    - "Tamdoma/tamdoma-framework#1011"
+frozen: {}
+frozen_cited: []

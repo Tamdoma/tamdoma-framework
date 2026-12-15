@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing upgrade test harness and its recovery-point check
+    command: bun test ./.claude/skills/dev-build-emdash/test/upgrade.test.ts
+    identity: local checkout, fakes only
+    target: dev-build-emdash upgrade run
+    version: main 3a145c8fd0
+    date: '2026-12-13'
+    result: 28 pass, 0 fail
+    cleanup: none
+    limits: fakes only; says nothing about active_worker_version
+    record: issues/chart/reachable-lessons/forks/upgrade-serving-version.md

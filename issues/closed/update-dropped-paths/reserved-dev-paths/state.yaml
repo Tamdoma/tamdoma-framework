@@ -1,0 +1,57 @@
+slug: reserved-dev-paths
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1065"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak38794a60ac290e009ba54eac1736ee
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t69t
+  B:
+    session: infra
+    address: t69x
+prompted:
+  B:
+    turn: 2
+    address: t69x
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T19:11:43.957Z
+broadcast:
+  kind: issue
+  name: update-dropped-paths
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/update-dropped-paths
+  pushed: 12d12a29713a1505b88196347ff1aa65f2d47f30
+  sources:
+    - "Tamdoma/tamdoma-framework#1065"
+frozen:
+  .claude/skills/admin-factory-update/test/markerless-pre-adoption-untouched.fixtures.ts: ccc616953c99e011ef7ef412f98a0c779d00aaa7
+  .claude/skills/admin-factory-update/test/release-strip.fixtures.ts: e975a4efe9ef1a921eb77e64a314c587461bf1db
+  .claude/skills/admin-factory-update/test/retired-unresolved.fixtures.ts: 9534d540b67f5387626ac7c0c405d9c9d51c8c84
+frozen_cited: []

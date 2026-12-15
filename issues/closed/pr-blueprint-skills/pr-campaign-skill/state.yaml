@@ -1,0 +1,56 @@
+slug: pr-campaign-skill
+phase: merged
+created: 2026-12-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1042"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9a317517f45a954abe03726b2d15cd
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t678
+  B:
+    session: infra
+    address: t67b
+prompted:
+  B:
+    turn: 3
+    address: t67b
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T08:45:38.942Z
+broadcast:
+  kind: issue
+  name: pr-blueprint-skills
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pr-blueprint-skills
+  pushed: 5da5558ba7e542f3989bfdeaa16966ff0a5c252f
+  sources:
+    - "Tamdoma/tamdoma-framework#1042"
+frozen:
+  .claude/hooks/tests/blueprint-phase-split.test.ts: a642edca576d896e05b15b7bcbe23e7e375c2f9b
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 44629b45c8f3b2c88b2fcc84622f41391376081f
+frozen_cited: []

@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GitHub Actions evaluates the job condition on github.repository (key part of criterion 1)
+    command: bun guard.ts in the session scratch folder, using GitHub's published evaluator @actions/expressions
+    identity: local, no credential
+    target: the condition text with four repository names
+    version: '@actions/expressions 0.3.62'
+    date: '2026-12-15'
+    result: true for Tamdoma/tamdoma-framework; false for Tamdoma/client-site, someone/tamdoma-framework and someone/client-site
+    cleanup: scratch only
+    limits: the expression alone, not a hosted run; GitHub's docs state that a false job condition skips the job
+    record: issues/chart/release-workflow-guard/forks/guard-shape.md
+  - operation: the framework repository's full name as GitHub reports it (key part of criterion 1)
+    command: gh api repos/Tamdoma/tamdoma-framework and gh run view 49373283047 --log
+    identity: logged-in gh account, read only
+    target: Tamdoma/tamdoma-framework
+    version: main 4b52ec7220
+    date: '2026-12-15'
+    result: full_name Tamdoma/tamdoma-framework; the run logs repository Tamdoma/tamdoma-framework and job publish success
+    cleanup: none
+    limits: today's name only
+    record: issues/chart/release-workflow-guard/forks/guard-shape.md
+  - operation: the kept check reads the live workflow file (key part of criterion 2)
+    command: bun .claude/skills/admin-factory-update/test/release-strip.fixtures.ts
+    identity: local, no credential
+    target: framework main
+    version: main 4b52ec7220
+    date: '2026-12-15'
+    result: six sections pass in 0.4 s, workflow-shape included
+    cleanup: the fixture removes its own temp folders
+    limits: does not show the new assertion
+    record: issues/chart/release-workflow-guard/forks/guard-shape.md

@@ -1,0 +1,54 @@
+slug: release-drops-tests
+phase: merged
+created: 2026-12-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1037"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9063612eb3c10c79f350d904ac353f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t67g
+  B:
+    session: infra
+    address: t67m
+prompted:
+  B:
+    turn: 3
+    address: t67m
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T09:31:41.588Z
+broadcast:
+  kind: issue
+  name: consumer-tests
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/consumer-tests
+  pushed: ac4dcb3059bcb9bba87d0e855b5087364b1f2d5a
+  sources:
+    - "Tamdoma/tamdoma-framework#1037"
+frozen: {}
+frozen_cited: []

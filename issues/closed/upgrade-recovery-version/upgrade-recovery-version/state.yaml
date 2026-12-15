@@ -1,0 +1,54 @@
+slug: upgrade-recovery-version
+phase: merged
+created: 2026-12-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1063"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak737fa951f830508b26ad83dfd7cf9a
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t670
+  B:
+    session: infra
+    address: t673
+prompted:
+  B:
+    turn: 1
+    address: t673
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T08:11:33.956Z
+broadcast:
+  kind: issue
+  name: upgrade-recovery-version
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/upgrade-recovery-version
+  pushed: c8c7639cabeba77f88c24621c11ab1d3038c0cde
+  sources:
+    - "Tamdoma/tamdoma-framework#1063"
+frozen: {}
+frozen_cited: []

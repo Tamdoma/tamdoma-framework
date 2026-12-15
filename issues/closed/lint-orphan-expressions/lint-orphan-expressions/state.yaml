@@ -1,0 +1,54 @@
+slug: lint-orphan-expressions
+phase: merged
+created: 2026-12-13
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1062"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak942928ae54e3a549fa809f3967c513
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t675
+  B:
+    session: infra
+    address: t676
+prompted:
+  B:
+    turn: 1
+    address: t676
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T08:19:06.994Z
+broadcast:
+  kind: issue
+  name: lint-orphan-expressions
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lint-orphan-expressions
+  pushed: a3650fb276f2681f70acedfbb1b4632df95eb476
+  sources:
+    - "Tamdoma/tamdoma-framework#1062"
+frozen: {}
+frozen_cited: []

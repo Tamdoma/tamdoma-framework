@@ -1,0 +1,45 @@
+slug: geo-areas-halt
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#936"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak3d359781b4e1a55d5021fba8f21103
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t698
+  B:
+    session: infra
+    address: t69c
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T17:38:16.281Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 3792bc54f4cbbeb115ccce5f3cd853242aa02075
+frozen_cited: []

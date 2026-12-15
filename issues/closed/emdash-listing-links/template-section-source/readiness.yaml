@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: sections-form template data shape (criterion 1 key part)
+    command: read .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-groups/expected/src/data/locations/harrison.json and build-seed.ts template loops
+    identity: local read, registered root
+    target: framework main
+    version: main c42e7ae519
+    date: '2026-12-14'
+    result: sections sit under "sections" keyed by section id; both template loops pass the document root as dataSections; a replay of the fixture through buildPageEntry gave no blocks from the root and heading/outro blocks from sections (consultant B, map batch)
+    cleanup: none
+    limits: does not prove a real site's seed output; the replay script was not kept
+    record: issues/chart/emdash-listing-links/slots/merged/map.md
+  - operation: root-form template data shape (criterion 2 key part)
+    command: read .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/services/ants.json
+    identity: local read, registered root
+    target: framework main
+    version: main c42e7ae519
+    date: '2026-12-14'
+    result: sections (hero, story) sit at the document root with no "sections" key
+    cleanup: none
+    limits: shape only
+    record: issues/chart/emdash-listing-links/slots/merged/map.md
+  - operation: route mode of the two kept fixture projects (criterion 1 key part, both call sites)
+    command: scanRouteFamilies on .claude/skills/dev-build-emdash/test/fixture-root-routes and test/fixture
+    identity: local, consultant seat B (leaf review 1)
+    target: framework main
+    version: main c42e7ae519
+    date: '2026-12-14'
+    result: fixture-root-routes ruleBuilt true with routes in every template bucket (routed-template loop); fixture ruleBuilt false with an empty locations route list (data-dir loop)
+    cleanup: none
+    limits: route classification only, no seed run
+    record: issues/chart/emdash-listing-links/slots/leaf-review-1-B.md

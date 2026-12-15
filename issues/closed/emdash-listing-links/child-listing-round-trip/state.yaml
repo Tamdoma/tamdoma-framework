@@ -1,0 +1,57 @@
+slug: child-listing-round-trip
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1064"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak89f1f725f34a99637eb01b3974aa05
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6b0
+  B:
+    session: infra
+    address: t6b2
+prompted:
+  B:
+    turn: 2
+    address: t6b2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T19:27:58.899Z
+broadcast:
+  kind: issue
+  name: emdash-listing-links
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-listing-links
+  pushed: 4b52ec722031375af2ad37439643599850e8c64a
+  sources:
+    - "Tamdoma/tamdoma-framework#1064"
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts: 35f87b50a007cee16935b6709e532555db0bc435
+  .claude/skills/dev-build-astro/test/emdash-kit/block-map.test.ts: 9bfe8df199325efbff5cce559a926f77a066b576
+  .claude/skills/dev-build-emdash/test/unit/offer-content.test.ts: 3b1aba32ef7f130abe10412fb36e98f66379de3b
+frozen_cited: []

@@ -1,0 +1,56 @@
+slug: url-indexing-providers
+phase: merged
+created: 2026-12-14
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1053"
+  - "Tamdoma/tamdoma-framework#1013"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd7c0d0c5675f4ac004f9db9e831e0b
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t68j
+  B:
+    session: infra
+    address: t68p
+prompted:
+  B:
+    turn: 2
+    address: t68p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T08:46:52.001Z
+broadcast:
+  kind: issue
+  name: prime-indexer
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/prime-indexer
+  pushed: cc876206c68dc0774bd67d15e17d5f9cfe946a71
+  sources:
+    - "Tamdoma/tamdoma-framework#1053"
+    - "Tamdoma/tamdoma-framework#1013"
+frozen: {}
+frozen_cited: []

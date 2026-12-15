@@ -1,0 +1,62 @@
+slug: label-sentence-end
+phase: merged
+created: 2026-12-15
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1066"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak3e35fdf99130c7513bc050501e358c
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6dw
+  B:
+    session: infra
+    address: t6f0
+prompted:
+  B:
+    turn: 2
+    address: t6f0
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T10:30:27.404Z
+broadcast:
+  kind: issue
+  name: label-period-coverage
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/label-period-coverage
+  pushed: ae591244de065b64a0f1bae62917378931c1cc03
+  sources:
+    - "Tamdoma/tamdoma-framework#1066"
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: 3f2a87ffe584c0d596c6f64eb83bd5bc3f753e8c
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/content/sample.md: acea4ace5507324eb02d0c2e1456c5ba31211227
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/expected.json: 8254952372e3baa0b3eccd812439515592b01548
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-01-split.html: d9d466db7f4b812a18ea6404c6f5d603beb6debf
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-02-bodyless.html: 940796121794b2092d85030529dc2847b55bace3
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-03-page-end.html: 1baa314c711d2c5093bc39d0caa765d06e2a787f
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-04-page-end-name.html: 7262dce356c5638f3da36ab25411fb5bfac425e5
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts: 1b4e83fe863be0d372182ac60e42aa911514dd49
+frozen_cited: []

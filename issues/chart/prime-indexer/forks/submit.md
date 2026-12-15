@@ -48,3 +48,7 @@ Google only, no Bing, no drip. The script reads the sitemap, not the agent. One 
 A's reading of seed decision #1053: "refine" lets the Bing and drip options of the local helper go. The other reading: keep every option.
 
 Dissent: B would split into two leaves, keep Bing and drip with the record keyed per engine, recheck cost and balance before paying, and use STOP to decline. C would let a network enter at the quote phase without a redeploy; A leaves it out, Direct Mode covers it.
+
+Correction 2026-12-13T08:35:30Z, operator words (N6) verbatim: "n6 - no, make it an option still. We can choose between the two". Monkey Indexer is not removed; it stays an option beside Prime Indexer, and the operator chooses between the two. Any part of 1a, 2a or 3a that removes or replaces Monkey Indexer is reshaped by the next A.
+
+Correction 2026-12-13 (A, under the N6 correction): 1a is superseded by [provider-choice.md](provider-choice.md) `## Taken`. 2a's "don't index" input becomes `indexer: prime | monkey | none`. 3a applies to both providers; its resolution command may also record a confirmed subset of a mixed Monkey batch.
