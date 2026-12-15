@@ -12,22 +12,35 @@ export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): M
     return { status: 'MATCHED', matched_file: corpus.file };
   }
   const pair = labelBodyPair(sentence.normalized);
-  if (pair !== undefined && corpus.normalized_text.includes(pair[0]) && corpus.normalized_text.includes(pair[1])) {
+  if (pair !== undefined && labelRendered(pair[0], corpus.normalized_text) && corpus.normalized_text.includes(pair[1])) {
     return { status: 'MATCHED', matched_file: corpus.file };
   }
   return { status: 'MISSING' };
 }
 
+// The page text loses its closing punctuation at its end (normalizeText),
+// so a label that is the last text on the page counts as rendered only when
+// the page text ends with the label stripped of that punctuation.
+function labelRendered(label: string, corpusText: string): boolean {
+  if (corpusText.includes(label)) return true;
+  const pageEndLabel = label.replace(/[^\p{L}\p{N}]+$/u, '');
+  return pageEndLabel.length > 0 && corpusText.endsWith(pageEndLabel);
+}
+
 // A value shaped "label: body" renders as two elements in some components;
 // the pair is derived from the normalized sentence so writer markup never
-// hides the split, and both sides must render.
+// hides the split, and both sides must render. A real sentence end in the
+// label refuses the pair: any `!` or `?`, or a period followed by whitespace
+// (closing quotes or brackets between them allowed), except a period after
+// dr, mr, mrs, ms or prof. A period just before the colon has no following
+// whitespace in the label, so it never refuses the pair.
 function labelBodyPair(normalized: string): [string, string] | undefined {
   const first = normalized.indexOf(': ');
   if (first === -1 || normalized.indexOf(': ', first + 1) !== -1) return undefined;
   const label = normalized.slice(0, first).trim();
   const body = normalized.slice(first + 2).trim();
   if (label.length === 0 || body.length === 0) return undefined;
-  if (label.length > 80 || /[.!?]/.test(label)) return undefined;
+  if (label.length > 80 || /[!?]|(?<!(?:^|\s)(?:dr|mr|mrs|ms|prof))\.[^\p{L}\p{N}]*\s/u.test(label)) return undefined;
   return [label, body];
 }
 
