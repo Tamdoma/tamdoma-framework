@@ -37,7 +37,7 @@ import {
   rewriteChrome,
   staticDistDir,
 } from "./convert-shared";
-import { CodedError, type CompositionSection, sectionRole } from "./offer-content";
+import { CodedError, dataSourceProjection, type CompositionSection, sectionRole } from "./offer-content";
 import { OVERLAY_NAMES, overlayDataImportSpecifier, scanLayoutOverlays } from "./overlay-bindings";
 import { scanRouteFamilies, type RouteFamilyScan } from "./route-families";
 import { fileURLToPath } from "node:url";
@@ -435,6 +435,12 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
         findings.push(compositionInvalidFinding(compositionPath, label + " section " + String(index + 1) + " has no shape role"));
         return;
       }
+      const dataSourceFinding = (projection: string): FitFinding => ({
+        code: "DATASOURCE_SECTION_REFUSED",
+        path: compositionPath,
+        detail: label + " section " + String(index + 1) + " role " + JSON.stringify(role.value) + " dataSource projection " + JSON.stringify(projection) + " is refused: a dataSource section never reads page section data",
+        fix: "replace the dataSource section with projection " + projection + " with page section data, or drop the section; conversion refuses dataSource sections",
+      });
       let registryKey: string | null = null;
       if (role.value !== "hero") {
         const row = rows.get(role.value);
@@ -447,11 +453,21 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
           });
           return;
         }
+        const projection = dataSourceProjection(section);
+        if (projection !== null) {
+          findings.push(dataSourceFinding(projection));
+          return;
+        }
         if (row.blockType !== null) {
           const base = toSchemaSlug(row.blockType);
           registryKey = isOffer && offerPrefix !== null ? offerPrefix + "_" + base : base;
         }
       } else {
+        const projection = dataSourceProjection(section);
+        if (projection !== null) {
+          findings.push(dataSourceFinding(projection));
+          return;
+        }
         registryKey = "hero";
       }
       const component = section.component;

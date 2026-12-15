@@ -36,8 +36,41 @@ export interface CompositionSection {
   order?: number;
   component?: string;
   shape?: string;
-  content_source?: string;
-  content_mapping?: string;
+  content_source?: string | string[];
+  content_mapping?: string | string[];
+  consumer?: string;
+  conditional?: boolean;
+  binding?: { consumer_id?: string };
+  dataSource?: { kind?: string; source?: string; projection?: string; variant?: string };
+}
+
+function singleSource(value: string | string[] | undefined): string | null {
+  if (typeof value === "string") return value.length > 0 ? value : null;
+  if (Array.isArray(value) && value.length === 1 && typeof value[0] === "string" && value[0].length > 0) return value[0];
+  return null;
+}
+
+/** The one data key a section reads: binding, then consumer, then a single declared source. The role is never a key. */
+function sectionDataKey(section: CompositionSection): string | null {
+  const bound = section.binding?.consumer_id;
+  if (typeof bound === "string" && bound.length > 0) return bound;
+  if (typeof section.consumer === "string" && section.consumer.length > 0) return section.consumer;
+  return singleSource(section.content_source) ?? singleSource(section.content_mapping);
+}
+
+/** The single declared writer source, for slice-key prefixes; a list counts only when it holds one source. */
+function declaredSource(section: CompositionSection): string | null {
+  return singleSource(section.content_source) ?? singleSource(section.content_mapping);
+}
+
+/** The projection of a dataSource section, or null when the section reads page data. In this leaf every dataSource section is refused. */
+export function dataSourceProjection(section: CompositionSection): string | null {
+  if (section.dataSource === undefined || section.dataSource === null) return null;
+  return typeof section.dataSource.projection === "string" && section.dataSource.projection.length > 0 ? section.dataSource.projection : "unknown";
+}
+
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export interface CustomComposition {
@@ -261,32 +294,71 @@ export function buildPageEntry(
   const heroSection = sections.find((s) => sectionRole(s, file) === "hero");
   let heroData: Record<string, unknown> | null = null;
   const fields: Record<string, unknown> = {};
-  if (heroSection !== undefined && heroRow !== undefined) {
-    const source = heroSection.content_source ?? heroSection.content_mapping ?? "hero";
-    const raw = dataSections[source];
-    if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
-      heroData = raw as Record<string, unknown>;
+  const claimedKeys = new Set<string>();
+  for (const section of sections) {
+    const claimed = sectionDataKey(section);
+    if (claimed !== null) claimedKeys.add(claimed);
+  }
+  if (heroSection !== undefined) {
+    const heroProjection = dataSourceProjection(heroSection);
+    if (heroProjection !== null) {
+      throw new CodedError("DATASOURCE_SECTION_REFUSED", file + " page " + slug + " role hero dataSource projection " + heroProjection + " is refused: a dataSource section never reads page section data");
+    }
+    const heroKey = sectionDataKey(heroSection);
+    if (heroKey === null) {
+      throw new CodedError("SECTION_ID_MISSING", file + " page " + slug + " role hero section has no resolvable id (binding.consumer_id, consumer, or a single content_source/content_mapping)");
+    }
+    const heroRaw = dataSections[heroKey];
+    if (heroRaw === undefined) {
+      throw new CodedError("SECTION_DATA_MISSING", file + " page " + slug + " role hero section data missing for key " + heroKey);
+    }
+    if (!isRecordValue(heroRaw)) {
+      throw new CodedError("SECTION_DATA_MISSING", file + " page " + slug + " role hero section data for key " + heroKey + " is not an object");
+    }
+    if (heroRow !== undefined) {
+      heroData = heroRaw;
       Object.assign(fields, mapRowFields(ctx, heroRow, heroData, plan.collection.slug + "/" + slug + ".hero"));
     }
   }
   const blocks: Record<string, unknown>[] = [];
-  let ordinal = 0;
   for (const section of sections) {
     const role = sectionRole(section, file);
     if (role === "hero") continue;
     const row = ctx.rows.get(role);
     if (row === undefined) throw new CodedError("ROLE_UNMAPPED", file + " role " + JSON.stringify(role) + " has no block map row");
+    const projection = dataSourceProjection(section);
+    if (projection !== null) {
+      throw new CodedError("DATASOURCE_SECTION_REFUSED", file + " page " + slug + " role " + role + " dataSource projection " + projection + " is refused: a dataSource section never reads page section data");
+    }
     const slugFor = blockSlugFor(plan.collection.slug, plan.collection.group, row);
     if (slugFor === null) continue;
-    const source = section.content_source ?? section.content_mapping ?? role;
-    const raw = dataSections[source];
-    if (raw === undefined) continue;
-    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) continue;
-    ordinal++;
+    const key = sectionDataKey(section);
+    if (key === null) {
+      if (section.conditional === true) continue;
+      throw new CodedError("SECTION_ID_MISSING", file + " page " + slug + " role " + role + " section has no resolvable id (binding.consumer_id, consumer, or a single content_source/content_mapping)");
+    }
+    if (key === "hero") {
+      throw new CodedError("SECTION_ID_INVALID", file + " page " + slug + " role " + role + " section id hero is invalid for a block: hero addresses the page fields");
+    }
+    const raw = dataSections[key];
+    if (raw === undefined) {
+      if (section.conditional === true) {
+        const source = declaredSource(section);
+        const sliceKey = source === null ? undefined : Object.keys(dataSections).find((candidate) => candidate.startsWith(source + "--") && candidate !== key && !claimedKeys.has(candidate));
+        if (sliceKey !== undefined) {
+          throw new CodedError("SECTION_DATA_MISSING", file + " page " + slug + " role " + role + " section data missing for key " + key + " and unclaimed slice key " + sliceKey + " is present");
+        }
+        continue;
+      }
+      throw new CodedError("SECTION_DATA_MISSING", file + " page " + slug + " role " + role + " section data missing for key " + key);
+    }
+    if (!isRecordValue(raw)) {
+      throw new CodedError("SECTION_DATA_MISSING", file + " page " + slug + " role " + role + " section data for key " + key + " is not an object");
+    }
     blocks.push({
-      _key: slugFor + "-" + slug + "-" + String(ordinal),
+      _key: key,
       _type: slugFor,
-      ...mapRowFields(ctx, row, raw as Record<string, unknown>, plan.collection.slug + "/" + slug + "." + source),
+      ...mapRowFields(ctx, row, raw, plan.collection.slug + "/" + slug + "." + key),
     });
   }
   const title = heroTitle(data, heroData, slug);
@@ -298,6 +370,17 @@ export function buildPageEntry(
     slug,
     data: { title, ...fields, ...(kind === null ? {} : { kind }), blocks },
   };
+}
+
+/** Entry-map records for live blocks: each block pairs with its own `_key`; a block without a string `_key` stops instead of guessing a pair. */
+export function entryMapBlocks(blocks: readonly unknown[]): Array<{ key: string; section_id: string }> {
+  return blocks.map((block: unknown, index: number): { key: string; section_id: string } => {
+    if (!isRecordValue(block) || typeof block["_key"] !== "string" || (block["_key"] as string).length === 0) {
+      throw new CodedError("SECTION_KEY_MISSING", "entry-map block at index " + String(index) + " has no string _key");
+    }
+    const key = block["_key"] as string;
+    return { key, section_id: key };
+  });
 }
 
 export interface OfferCollectionInput {

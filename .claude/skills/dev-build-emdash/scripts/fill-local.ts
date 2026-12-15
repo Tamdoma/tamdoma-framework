@@ -44,6 +44,7 @@ import net from "node:net";
 import path from "node:path";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
+import { entryMapBlocks } from "./lib/offer-content";
 import { recordStep } from "./lib/step-record";
 
 const SITE_ENTRY_ID = "site:main";
@@ -242,32 +243,6 @@ function setPath(root: Record<string, unknown>, segments: Array<string | number>
   } else {
     (node as Record<string, unknown>)[last] = value;
   }
-}
-
-function collectSectionIds(dataFileAbs: string): string[] {
-  const doc = JSON.parse(readFileSync(dataFileAbs, "utf8")) as unknown;
-  if (!isRecord(doc)) return [];
-  const sections = doc["sections"];
-  if (isRecord(sections)) {
-    const ids: string[] = [];
-    for (const key of Object.keys(sections)) {
-      if (key === "hero") continue;
-      const section = (sections as Record<string, unknown>)[key];
-      if (!isRecord(section)) continue;
-      const sid = section["sectionId"];
-      ids.push(typeof sid === "string" && sid !== "" ? sid : key);
-    }
-    return ids;
-  }
-  const ids: string[] = [];
-  for (const key of Object.keys(doc)) {
-    const value = (doc as Record<string, unknown>)[key];
-    if (!isRecord(value)) continue;
-    const sid = value["sectionId"];
-    if (typeof sid !== "string" || sid === "" || sid === "hero") continue;
-    ids.push(sid);
-  }
-  return ids;
 }
 
 async function main(): Promise<void> {
@@ -541,15 +516,9 @@ async function main(): Promise<void> {
       }
       const entryId = slugToId.get(collection)?.get(slug);
       if (entryId === undefined) throw new CodedError("FILL_LOCAL_FAILED", "no " + collection + "/" + slug + " entry for route " + entry.route);
-      const sectionIds = collectSectionIds(path.join(projectPath, dataFile));
       const live = entryDataById.get(entryId);
       const liveBlocks = live !== undefined && Array.isArray(live["blocks"]) ? (live["blocks"] as unknown[]) : [];
-      const blocks = liveBlocks.map((block: unknown, index: number) => {
-        const key = isRecord(block) && typeof block["_key"] === "string" ? (block["_key"] as string) : "block-" + String(index + 1);
-        const fallback = isRecord(block) && typeof block["_type"] === "string" ? (block["_type"] as string) : key;
-        return { key, section_id: sectionIds[index] ?? fallback };
-      });
-      records.push({ route: entry.route, data_file: dataFile, collection, entry_id: entryId, blocks });
+      records.push({ route: entry.route, data_file: dataFile, collection, entry_id: entryId, blocks: entryMapBlocks(liveBlocks) });
     }
     for (const collection of collections) {
       if (collection.group !== OFFER_GROUP) continue;
@@ -561,12 +530,7 @@ async function main(): Promise<void> {
       const route = "/" + offerSlug;
       if (records.some((record) => record.route === route)) continue;
       const dataFile = "src/offers/" + offerSlug + "/data/pages/" + offerSlug + ".json";
-      const blocks = liveBlocks.map((block: unknown, index: number) => {
-        const key = isRecord(block) && typeof block["_key"] === "string" ? (block["_key"] as string) : "block-" + String(index + 1);
-        const fallback = isRecord(block) && typeof block["_type"] === "string" ? (block["_type"] as string) : key;
-        return { key, section_id: fallback };
-      });
-      records.push({ route, data_file: dataFile, collection: collection.slug, entry_id: entryId, blocks });
+      records.push({ route, data_file: dataFile, collection: collection.slug, entry_id: entryId, blocks: entryMapBlocks(liveBlocks) });
     }
     records.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
     const pageMapJson = JSON.stringify(records, null, 2) + "\n";
