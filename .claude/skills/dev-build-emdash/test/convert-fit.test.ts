@@ -131,6 +131,28 @@ test("a .ts module under src/data is a replaced-file finding while a .json impor
   expect(extras.some((finding) => finding.detail.includes("home.json"))).toBe(false);
 });
 
+// section-identity criterion 7 (fit-check half): a dataSource section is a
+// read-only fit finding naming role and projection, before any write.
+test("identity: a dataSource section is a fit finding naming role and projection before any write", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  await withComponent(projectDir, "comp-related-links");
+  await withSections(projectDir, "canonical.json", [
+    {
+      order: 1,
+      component: "comp-related-links",
+      shape: "related-links",
+      dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes" },
+    },
+  ]);
+  const finding = collect(projectDir).find((entry) => entry.code === "DATASOURCE_SECTION_REFUSED");
+  expect(finding).toBeDefined();
+  expect(finding?.detail).toContain("related-links");
+  expect(finding?.detail).toContain("related-page-routes");
+  expect(finding?.fix).toContain("related-page-routes");
+  expect(finding?.path).toContain("canonical.json");
+});
+
 test("a role shared between a page component and the grouped offer is not a fork", async () => {
   const projectDir = await copyFixture("fixture", os.tmpdir());
   scratchParents.push(path.dirname(projectDir));
