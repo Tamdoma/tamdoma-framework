@@ -468,6 +468,12 @@ test("lists: a related-links dataSource section takes the rows of its own route 
     { id: "services-painting", slug: "painting", label: "Painting", href: "/services/painting", isFeatured: false },
     { id: "services-tiling", slug: "tiling", label: "Tiling", href: "/services/tiling" },
   ];
+  // Stored rows carry schema slugs, so isFeatured is stored as is_featured.
+  const storedPlumbingRows = [
+    { id: "services-roofing", slug: "roofing", label: "Roofing", href: "/services/roofing", is_featured: true },
+    { id: "services-painting", slug: "painting", label: "Painting", href: "/services/painting", is_featured: false },
+    { id: "services-tiling", slug: "tiling", label: "Tiling", href: "/services/tiling" },
+  ];
   await writeDataset(projectDir, "src/data/shared/related-page-routes--services-plumbing.json", plumbingRows);
   await writeDataset(projectDir, "src/data/shared/related-page-routes--plumbing.json", [
     { id: "decoy-row", slug: "decoy", label: "Decoy", href: "/decoy" },
@@ -485,15 +491,15 @@ test("lists: a related-links dataSource section takes the rows of its own route 
   expect(block["heading"]).toBe("Plumbing framing");
   expect(block["intro"]).toBe("Plumbing intro");
   expect(block["undeclaredProp"]).toBeUndefined();
-  expect(block["items"]).toEqual(plumbingRows);
+  expect(block["items"]).toEqual(storedPlumbingRows);
   const roofingRows = [{ id: "services-plumbing", slug: "plumbing", label: "Plumbing", href: "/services/plumbing", isFeatured: false }];
   await writeDataset(projectDir, "src/data/shared/related-page-routes--services-roofing.json", roofingRows);
   const second = blocksOf(pagesEntryFor([section], {}, "roofing", FILE, "/services/roofing", projectDir))[0] as Record<string, unknown>;
-  expect(second["items"]).toEqual(roofingRows);
+  expect(second["items"]).toEqual([{ id: "services-plumbing", slug: "plumbing", label: "Plumbing", href: "/services/plumbing", is_featured: false }]);
   const bound: CompositionSection = { ...section, binding: { consumer_id: "rel-canonical" } };
   const boundBlock = blocksOf(pagesEntryFor([bound], {}, "plumbing", FILE, "/services/plumbing", projectDir))[0] as Record<string, unknown>;
   expect(boundBlock["_key"]).toBe("rel-canonical");
-  expect(boundBlock["items"]).toEqual(plumbingRows);
+  expect(boundBlock["items"]).toEqual(storedPlumbingRows);
   const heroBlock = thrownCode(() =>
     pagesEntryFor([{ ...section, binding: { consumer_id: "hero" } }], {}, "plumbing", FILE, "/services/plumbing", projectDir),
   );
@@ -515,7 +521,7 @@ test("lists: a related-links dataSource section takes the rows of its own route 
   expect(offerBlock).toBeDefined();
   expect(offerBlock["_key"]).toBe("related-page-routes");
   expect(offerBlock["heading"]).toBe("Offer framing");
-  expect(offerBlock["items"]).toEqual(offerRows);
+  expect(offerBlock["items"]).toEqual([{ id: "offer-deal", slug: "deal", label: "Deal", href: "/spring-sale/deal", is_featured: false }]);
 });
 
 // section-lists criterion 5: a missing or malformed related-page-routes
