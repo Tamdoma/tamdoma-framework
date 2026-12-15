@@ -54,6 +54,7 @@ export interface CompositionSection {
   consumer?: string;
   conditional?: boolean;
   binding?: { consumer_id?: string };
+  props?: Record<string, unknown>;
   dataSource?: { kind?: string; source?: string; projection?: string; variant?: string };
 }
 
@@ -331,27 +332,6 @@ function readRelatedPageRoutes(
   return parsed as Array<Record<string, unknown>>;
 }
 
-const DATA_SOURCE_STRUCTURAL_KEYS = new Set([
-  "order",
-  "component",
-  "shape",
-  "content_source",
-  "content_mapping",
-  "consumer",
-  "conditional",
-  "binding",
-  "dataSource",
-]);
-
-/** A dataSource section's literal framing props: every key that is not composition structure. */
-function dataSourceFraming(section: CompositionSection): Record<string, unknown> {
-  const framing: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(section)) {
-    if (!DATA_SOURCE_STRUCTURAL_KEYS.has(key)) framing[key] = value;
-  }
-  return framing;
-}
-
 function blockSlugFor(collectionSlug: string, group: string | null, row: BlockMapRow): string | null {
   if (row.blockType === null) return null;
   const base = toSchemaSlug(row.blockType);
@@ -461,7 +441,7 @@ export function buildPageEntry(
         throw new CodedError("SECTION_ID_INVALID", file + " page " + slug + " role " + role + " section id hero is invalid for a block: hero addresses the page fields");
       }
       const items = readRelatedPageRoutes(ctx, file, slug, pageRoute, offerSlug);
-      const raw = { ...dataSourceFraming(section), items };
+      const raw = { ...section.props, items };
       const mapped = mapRowFields(ctx, row, raw, plan.collection.slug + "/" + slug + "." + key);
       assertNoLostLink(raw, mapped, file, slug, key);
       blocks.push({ _key: key, _type: slugFor, ...mapped });
