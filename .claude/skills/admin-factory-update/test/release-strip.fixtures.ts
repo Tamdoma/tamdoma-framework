@@ -7,8 +7,9 @@
 // holding the release workflow, issues/ and one other workflow file
 // drops the first two, keeps the third, leaves the checkout unchanged.
 // Criterion 2 (workflow-shape): in a framework checkout the publish
-// step's `run` line in the live workflow file is exactly the shared
-// builder invocation; in an installed consumer the section skips.
+// job carries `if: github.repository == 'Tamdoma/tamdoma-framework'`
+// and the publish step's `run` line in the live workflow file is exactly
+// the shared builder invocation; in an installed consumer the section skips.
 // Criterion 2b (builder-check): the shared builder invocation produces
 // a correct release in a package-free repo with a bare origin.
 // Criterion 3 (installed-copy-removed, hand-deleted-copy): a consumer
@@ -45,9 +46,10 @@ const BOT_NAME = "github-actions[bot]";
 const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const NOOP_LINE = "release already matches main without issues/";
 const EXPECTED_RUN = "bun " + BUILDER_REL;
+const EXPECTED_IF = "github.repository == 'Tamdoma/tamdoma-framework'";
 
 type WorkflowStep = { name?: string; uses?: string; run?: string; env?: Record<string, string> };
-type WorkflowDoc = { jobs?: { publish?: { steps?: WorkflowStep[] } } };
+type WorkflowDoc = { jobs?: { publish?: { if?: string; steps?: WorkflowStep[] } } };
 
 class SectionSkip extends Error {
   constructor(message: string) {
@@ -136,6 +138,8 @@ const workflowShape = (): void => {
     throw new Error(WORKFLOW_REL + " missing in a framework checkout");
   }
   const doc = yamlLoad(readFileSync(workflowAbs, "utf8")) as WorkflowDoc;
+  const jobIf: string | undefined = doc.jobs === undefined ? undefined : doc.jobs.publish === undefined ? undefined : doc.jobs.publish.if;
+  assert(jobIf === EXPECTED_IF, "publish job condition is not exactly `" + EXPECTED_IF + "`: " + JSON.stringify(jobIf));
   const steps: WorkflowStep[] = (doc.jobs === undefined ? undefined : doc.jobs.publish === undefined ? undefined : doc.jobs.publish.steps) ?? [];
   const step = steps.find((s) => s.run !== undefined && s.run.includes("Publish") === false && (s.name ?? "").startsWith("Publish"));
   assert(step !== undefined && step.run !== undefined, "publish step with a run command not found in " + WORKFLOW_REL);
