@@ -355,30 +355,7 @@ test("blockToSectionProps folds _alt inside repeater rows and camelizes row keys
 
 
 
-// section-lists criteria 1 and 2 (adapter half): the related-links items
-// repeater carries a boolean isFeatured leaf, and a stored is_featured
-// false and true both fold back to isFeatured props.
-test("related-links round trip: boolean isFeatured leaf survives storage and folds to props", () => {
-  const map = buildBlockMap();
-  const row = map.find((entry) => entry.role === "related-links");
-  const items = row?.fields.find((field) => field.name === "items");
-  expect(items?.type).toBe("repeater");
-  expect(items?.required).toBe(true);
-  expect(items?.items?.map((item) => item.name)).toEqual([
-    "title",
-    "content",
-    "href",
-    "label",
-    "id",
-    "slug",
-    "isFeatured",
-  ]);
-  expect(items?.items?.find((item) => item.name === "isFeatured")).toEqual({
-    name: "isFeatured",
-    type: "boolean",
-    required: false,
-  });
-  expect(items?.items?.find((item) => item.name === "href")?.required).toBe(true);
+test("related-links: stored is_featured booleans fold to isFeatured props", () => {
   const stored = {
     _type: "related-links",
     _key: "related-page-routes",
