@@ -155,6 +155,7 @@ function loadNavigationSpec(specPath) {
 module.exports = {
   NAVIGATION_ACTIONS,
   normalizeRouteHref,
+  pageRouteSlug,
   projectRelatedPageRoutes,
   loadNavigationSpec
 };

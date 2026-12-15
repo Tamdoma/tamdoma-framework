@@ -37,7 +37,7 @@ import {
   rewriteChrome,
   staticDistDir,
 } from "./convert-shared";
-import { CodedError, dataSourceProjection, type CompositionSection, sectionRole } from "./offer-content";
+import { CodedError, dataSourceProjection, isSupportedDataSourcePair, type CompositionSection, sectionRole } from "./offer-content";
 import { OVERLAY_NAMES, overlayDataImportSpecifier, scanLayoutOverlays } from "./overlay-bindings";
 import { scanRouteFamilies, type RouteFamilyScan } from "./route-families";
 import { fileURLToPath } from "node:url";
@@ -454,7 +454,7 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
           return;
         }
         const projection = dataSourceProjection(section);
-        if (projection !== null) {
+        if (projection !== null && !isSupportedDataSourcePair(role.value, projection)) {
           findings.push(dataSourceFinding(projection));
           return;
         }
@@ -464,7 +464,7 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
         }
       } else {
         const projection = dataSourceProjection(section);
-        if (projection !== null) {
+        if (projection !== null && !isSupportedDataSourcePair(role.value, projection)) {
           findings.push(dataSourceFinding(projection));
           return;
         }
