@@ -130,6 +130,18 @@ const toField = (leaf: string, required: boolean): BlockMapSubField => {
   return field;
 };
 
+/** Scalar props keep the top-level field types; a boolean leaf is a repeater sub-field only. */
+const toScalarField = (leaf: string, required: boolean): BlockMapField => {
+  const { type, ...rest } = toField(leaf, required);
+  if (type === 'boolean') throw new Error('scalar boolean prop ' + leaf + ' has no top-level boolean field type');
+  return {
+    name: rest.name,
+    type,
+    required: rest.required,
+    ...(rest.markdown === true ? { markdown: true as const } : {}),
+  };
+};
+
 const leafRequired = (propRequired: boolean, spec: CollectionSpec, leaf: string): boolean =>
   spec.required === undefined ? propRequired : spec.required.includes(leaf);
 
@@ -146,7 +158,7 @@ const roleFields = (entry: SectionShapeEntry): BlockMapField[] => {
   for (const [prop, spec] of Object.entries(entry.component_props)) {
     const propRequired = required.includes(prop);
     if (typeof spec === 'string') {
-      if (fields.every((field) => field.name !== prop)) fields.push(toField(prop, propRequired));
+      if (fields.every((field) => field.name !== prop)) fields.push(toScalarField(prop, propRequired));
       continue;
     }
     const childListing = entry.role === 'child-listing' && (prop === 'items' || prop === 'groups');
