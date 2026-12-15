@@ -1,4 +1,5 @@
 export const MIN_PROSE_CHARS = 12;
+export const TRAILING_PUNCTUATION: RegExp = /[\s"'`.,;:!?()[\]{}<>-]+$/;
 
 export function normalizeText(text: string): string {
   return stripOuterPunctuation(stripMarkdown(text).replace(/\s+/g, ' ').trim().toLowerCase());
@@ -18,5 +19,5 @@ function stripMarkdown(text: string): string {
 }
 
 function stripOuterPunctuation(text: string): string {
-  return text.replace(/^[\s"'`.,;:!?()[\]{}<>-]+/, '').replace(/[\s"'`.,;:!?()[\]{}<>-]+$/, '');
+  return text.replace(/^[\s"'`.,;:!?()[\]{}<>-]+/, '').replace(TRAILING_PUNCTUATION, '');
 }

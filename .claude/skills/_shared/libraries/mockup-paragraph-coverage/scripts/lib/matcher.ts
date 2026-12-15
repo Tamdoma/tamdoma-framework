@@ -1,4 +1,4 @@
-import { MIN_PROSE_CHARS } from './normalizer';
+import { MIN_PROSE_CHARS, TRAILING_PUNCTUATION } from './normalizer';
 import type { MatchVerdict, MockupCorpus, SentenceReport, WriterSentence } from './types';
 
 export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): MatchVerdict {
@@ -23,7 +23,7 @@ export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): M
 // the page text ends with the label stripped of that punctuation.
 function labelRendered(label: string, corpusText: string): boolean {
   if (corpusText.includes(label)) return true;
-  const pageEndLabel = label.replace(/[^\p{L}\p{N}]+$/u, '');
+  const pageEndLabel = label.replace(TRAILING_PUNCTUATION, '');
   return pageEndLabel.length > 0 && corpusText.endsWith(pageEndLabel);
 }
 
