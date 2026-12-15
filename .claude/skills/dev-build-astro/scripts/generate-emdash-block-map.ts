@@ -12,23 +12,22 @@
  * (bare kind string) emits one leaf field. A collection prop (object spec
  * with item_fields) emits one repeater field whose items are the item_fields
  * leaves; EmDash repeaters forbid nesting, so a nested spec (groups.items)
- * flattens its member leaves into the same repeater. A field or sub-field is
- * required iff the prop's top-level name is in the role's required_fields or
- * the leaf is named in the collection spec's required list.
+ * flattens its member leaves into the same repeater. A top-level field is
+ * required iff its name is in the role's required_fields. A sub-field is
+ * required iff the collection spec declares a required list naming the leaf;
+ * a spec declaring none inherits its prop's requirement.
  *
  * Leaf typing: leaves in { body, content, intro, outro, answer } are
  * { type: "text", markdown: true }; short scalar leaves ({ label, title,
  * headline, text, ctaText, ctaHref, href, phoneHref, quote, attribution,
  * question, county, value, links, src, alt, width, height, candidates, name,
  * address, phone, hours, rating, author, source, detail, linkText,
- * formTitle, submitLabel, subhead }) are { type: "string" }; every
- * other leaf is { type: "text" } (heading, eyebrow, caption).
+ * formTitle, submitLabel, subhead, id, slug }) are { type: "string" };
+ * `isFeatured` is { type: "boolean" }; every other leaf is { type: "text" }
+ * (heading, eyebrow, caption).
  *
- * Carve-out (locked text-only scope): `related-links` and
- * `service-area-grid` flatten each collection prop's item leaves into the
- * same flat text/string field list as scalar props — no repeater fields —
- * because their list data arrives from menus, collections or code
- * (`related-links` drops `*href`, `service-area-grid` drops `*links`).
+ * `related-links` and `service-area-grid` carry an `items` repeater like
+ * every other list role, so their rows keep their links.
  *
  * Child-listing: heading, intro, an optional `items` repeater (title,
  * content, href), outro and an optional `groups` repeater (title, content,
@@ -39,8 +38,7 @@
  * ['items']` must not make `items` or its leaves required, because
  * groups-only pages are valid.
  *
- * Notes: drop patterns match the leaf name by suffix (`*href` = leaf ends
- * with `href`, case-insensitive); first field under a given leaf name wins.
+ * Notes: first field under a given leaf name wins.
  * hero gets blockType: null, pageFields as the string name list, and
  * the full field defs in fields; every other role keeps the plain role
  * string as blockType (N1) with pageFields: null. No slug derivation here —
@@ -56,7 +54,7 @@ import {
 
 export interface BlockMapSubField {
   name: string;
-  type: 'text' | 'string' | 'image';
+  type: 'text' | 'string' | 'image' | 'boolean';
   required: boolean;
   markdown?: true;
 }
@@ -113,13 +111,18 @@ const SHORT_LEAVES = new Set([
   'shape',
   'slot',
   'media_path_alt',
+  'id',
+  'slug',
 ]);
+
+const BOOLEAN_LEAVES = new Set(['isFeatured']);
 
 // media_path leaves carry a public/ image file path; the image type is what
 // engages conversion-time media tracking (trackImage in offer-content).
 const IMAGE_LEAVES = new Set(['media_path']);
 
 const toField = (leaf: string, required: boolean): BlockMapSubField => {
+  if (BOOLEAN_LEAVES.has(leaf)) return { name: leaf, type: 'boolean', required };
   if (IMAGE_LEAVES.has(leaf)) return { name: leaf, type: 'image', required };
   if (SHORT_LEAVES.has(leaf)) return { name: leaf, type: 'string', required };
   const field: BlockMapSubField = { name: leaf, type: 'text', required };
@@ -127,19 +130,20 @@ const toField = (leaf: string, required: boolean): BlockMapSubField => {
   return field;
 };
 
-const leafRequired = (propRequired: boolean, spec: CollectionSpec, leaf: string): boolean =>
-  propRequired || (spec.required ?? []).includes(leaf);
-
-const TEXT_ONLY_ROLES = new Set(['related-links', 'service-area-grid']);
-const ROLE_LEAF_DROPS: Record<string, readonly string[]> = {
-  'related-links': ['*href'],
-  'service-area-grid': ['*links'],
+/** Scalar props keep the top-level field types; a boolean leaf is a repeater sub-field only. */
+const toScalarField = (leaf: string, required: boolean): BlockMapField => {
+  const { type, ...rest } = toField(leaf, required);
+  if (type === 'boolean') throw new Error('scalar boolean prop ' + leaf + ' has no top-level boolean field type');
+  return {
+    name: rest.name,
+    type,
+    required: rest.required,
+    ...(rest.markdown === true ? { markdown: true as const } : {}),
+  };
 };
 
-const dropsLeaf = (role: string, leaf: string): boolean =>
-  (ROLE_LEAF_DROPS[role] ?? []).some((pattern) =>
-    leaf.toLowerCase().endsWith(pattern.slice(1).toLowerCase())
-  );
+const leafRequired = (propRequired: boolean, spec: CollectionSpec, leaf: string): boolean =>
+  spec.required === undefined ? propRequired : spec.required.includes(leaf);
 
 /** Emits the repeater items for a collection spec: its own item_fields plus
  * any nested spec's items flattened into the same one-level list. */
@@ -151,19 +155,10 @@ const collectionItems = (spec: CollectionSpec, propRequired: boolean): BlockMapS
 const roleFields = (entry: SectionShapeEntry): BlockMapField[] => {
   const required = entry.required_fields as readonly string[];
   const fields: BlockMapField[] = [];
-  const textOnly = TEXT_ONLY_ROLES.has(entry.role);
   for (const [prop, spec] of Object.entries(entry.component_props)) {
     const propRequired = required.includes(prop);
     if (typeof spec === 'string') {
-      if (fields.every((field) => field.name !== prop)) fields.push(toField(prop, propRequired));
-      continue;
-    }
-    if (textOnly) {
-      for (const leaf of collectionItems(spec, propRequired)) {
-        if (dropsLeaf(entry.role, leaf.name)) continue;
-        if (fields.some((field) => field.name === leaf.name)) continue;
-        fields.push(leaf);
-      }
+      if (fields.every((field) => field.name !== prop)) fields.push(toScalarField(prop, propRequired));
       continue;
     }
     const childListing = entry.role === 'child-listing' && (prop === 'items' || prop === 'groups');

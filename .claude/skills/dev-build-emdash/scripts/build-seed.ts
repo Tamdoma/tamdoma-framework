@@ -421,7 +421,7 @@ async function main(): Promise<void> {
     const doc = pageDataDocs.get(comp.page) as Record<string, unknown>;
     const dataSections = (doc["sections"] ?? {}) as Record<string, unknown>;
     const kindRaw = doc["kind"];
-    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection, noindexed.has(comp.page));
+    const entry = buildPageEntry(ctx, pagePlan, comp.sections, doc, dataSections, slug, "custom/" + file, typeof kindRaw === "string" ? kindRaw : labelFor(labels, "kind-standard"), pageCollection, noindexed.has(comp.page), comp.page);
     if (kindRaw !== undefined && typeof kindRaw !== "string") {
       (entry.data as Record<string, unknown>)["kind"] = kindRaw;
     }
@@ -455,7 +455,7 @@ async function main(): Promise<void> {
         const doc = JSON.parse(readFileSync(path.join(projectDir, route.dataFile), "utf8")) as Record<string, unknown>;
         const sections = doc["sections"];
         const dataSections = typeof sections === "object" && sections !== null && !Array.isArray(sections) ? (sections as Record<string, unknown>) : doc;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, dataSections, route.slug, "templates/" + rawType + ".json", null, bucket.collection, noindexed.has(route.route));
+        const entry = buildPageEntry(ctx, plan, sectionsForType(rawType), doc, dataSections, route.slug, "templates/" + rawType + ".json", null, bucket.collection, noindexed.has(route.route), route.route);
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }
@@ -477,7 +477,7 @@ async function main(): Promise<void> {
         const route = routeByDataFile.get(dataRel);
         const sections = doc["sections"];
         const dataSections = typeof sections === "object" && sections !== null && !Array.isArray(sections) ? (sections as Record<string, unknown>) : doc;
-        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, dataSections, slug, file, null, bucket.collection, route === undefined ? false : noindexed.has(route));
+        const entry = buildPageEntry(ctx, plan, sectionsForType(name), doc, dataSections, slug, file, null, bucket.collection, route === undefined ? false : noindexed.has(route), route ?? null);
         entries.push({ id: entry.id, slug: entry.slug, status: "published", data: entry.data });
       }
     }

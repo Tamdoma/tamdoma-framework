@@ -36,7 +36,7 @@ export interface SectionSpec {
 
 export interface BlockMapSubField {
   name: string;
-  type: "text" | "string" | "image";
+  type: "text" | "string" | "image" | "boolean";
   required: boolean;
   markdown?: true;
 }
@@ -111,7 +111,7 @@ const subFieldSchema: SchemaObject = {
   required: ["name", "type", "required"],
   properties: {
     name: { type: "string", pattern: "^[a-z][a-zA-Z0-9_-]*$" },
-    type: { enum: ["text", "string", "image"] },
+    type: { enum: ["text", "string", "image", "boolean"] },
     required: { type: "boolean" },
     markdown: { const: true },
   },

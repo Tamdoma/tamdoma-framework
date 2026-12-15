@@ -315,13 +315,27 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'related-links',
     shape_kind: 'bullets',
-    fields: ['heading', 'intro', 'items[].title', 'items[].content', 'items[].href'],
+    fields: [
+      'heading',
+      'intro',
+      'items[].title',
+      'items[].content',
+      'items[].href',
+      'items[].label',
+      'items[].id',
+      'items[].slug',
+      'items[].isFeatured'
+    ],
     field_roles: {
       heading: 'copy',
       intro: 'copy',
       'items[].title': 'copy',
       'items[].content': 'copy',
-      'items[].href': 'link'
+      'items[].href': 'link',
+      'items[].label': 'copy',
+      'items[].id': 'copy',
+      'items[].slug': 'copy',
+      'items[].isFeatured': 'copy'
     } as Record<string, SectionFieldRole>,
     required_fields: ['items'],
     writer_pattern: 'H3 plus unordered list of links',
@@ -330,7 +344,7 @@ export const SECTION_SHAPE_VOCABULARY = [
       intro: 'lead',
       items: {
         kind: 'links',
-        item_fields: ['title', 'content', 'href'],
+        item_fields: ['title', 'content', 'href', 'label', 'id', 'slug', 'isFeatured'],
         required: ['href']
       }
     } as Record<string, PropSpec>,
@@ -466,11 +480,13 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'service-area-grid',
     shape_kind: 'card-grid',
-    fields: ['eyebrow', 'headline', 'subhead', 'items[].county', 'items[].links'],
+    fields: ['eyebrow', 'headline', 'subhead', 'items[].title', 'items[].href', 'items[].county', 'items[].links'],
     field_roles: {
       eyebrow: 'copy',
       headline: 'copy',
       subhead: 'copy',
+      'items[].title': 'copy',
+      'items[].href': 'link',
       'items[].county': 'copy',
       'items[].links': 'link'
     } as Record<string, SectionFieldRole>,
@@ -480,7 +496,7 @@ export const SECTION_SHAPE_VOCABULARY = [
       eyebrow: 'lead',
       headline: 'heading',
       subhead: 'lead',
-      items: { kind: 'collection', item_fields: ['county', 'links'] }
+      items: { kind: 'collection', item_fields: ['title', 'href', 'county', 'links'] }
     } as Record<string, PropSpec>,
     allows_absent_when: 'canonical projection is conditional and absent'
   }
