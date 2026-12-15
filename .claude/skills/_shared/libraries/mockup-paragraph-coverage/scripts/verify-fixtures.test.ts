@@ -244,12 +244,13 @@ test('cli prints one-line coverage summary and writes report under deliverable d
   }
 });
 
-// matcher-owns-label-pair criterion 1: the CLI, run as the real process on the
+// label-sentence-end criteria 1-2: the CLI, run as the real process on the
 // fixture, reports MATCHED for both spellings in the split mockup and MISSING
-// for the bodyless one (criterion 2). The verdicts are read from the report
-// the CLI writes, keyed by mockup file, so the split outcome and the bodyless
-// outcome are never aggregated away.
-test('cli matches a label-body item split across elements in both spellings and misses a bodyless render', () => {
+// for the bodyless one, MATCHED for a period label split across elements and
+// at page end, and MISSING for a bodyless period label and a longer page-end
+// name. The verdicts are read from the report the CLI writes, keyed by mockup
+// file, so no outcome is aggregated away.
+test('cli matches a split period label and a page-end label and misses bodyless and wrong-name renders', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'mockup-coverage-split-cli-'));
   const path = join(scratch, 'split-label-body');
   try {
@@ -260,16 +261,16 @@ test('cli matches a label-body item split across elements in both spellings and 
     if (result.status !== 1) {
       throw new Error(`expected exit 1 (variant-02 misses its body), got exit ${result.status}: stdout "${result.stdout.trim()}" stderr "${result.stderr.trim()}"`);
     }
-    if (!/^COVERAGE fail matched=\d+ missing=2 invented=\d+$/.test(result.stdout.trim())) {
-      throw new Error(`stdout "${result.stdout.trim()}" does not report exactly the two bodyless sentences missing`);
+    if (!/^COVERAGE fail matched=\d+ missing=4 invented=\d+$/.test(result.stdout.trim())) {
+      throw new Error(`stdout "${result.stdout.trim()}" does not report exactly the four missing sentences`);
     }
     if (!existsSync(reportPath)) throw new Error(`missing report file ${reportPath}`);
     const report = JSON.parse(readFileSync(reportPath, 'utf8')) as CoverageReport;
-    const itemStatuses = (mockupName: string): string[] => {
+    const itemStatuses = (mockupName: string, needle: string): string[] => {
       const fileReport = report.reports.find((candidate) => candidate.mockup_file.endsWith(mockupName));
       if (fileReport === undefined) throw new Error(`no report for ${mockupName}`);
       return fileReport.sentences
-        .filter((sentence) => sentence.text.includes('Meridian booking note'))
+        .filter((sentence) => sentence.text.includes(needle))
         .map((sentence) => `${sentence.text} => ${sentence.status}`)
         .sort();
     };
@@ -277,7 +278,7 @@ test('cli matches a label-body item split across elements in both spellings and 
       '**Meridian booking note:** rooms open at nine => MATCHED',
       'Meridian booking note: rooms open at nine => MATCHED',
     ];
-    const splitStatuses = itemStatuses('variant-01-split.html');
+    const splitStatuses = itemStatuses('variant-01-split.html', 'Meridian booking note');
     if (JSON.stringify(splitStatuses) !== JSON.stringify(wantedSplit)) {
       throw new Error(`split mockup verdicts [${splitStatuses.join(', ')}] != wanted [${wantedSplit.join(', ')}]: both spellings must match when label and body render in separate elements`);
     }
@@ -285,9 +286,26 @@ test('cli matches a label-body item split across elements in both spellings and 
       '**Meridian booking note:** rooms open at nine => MISSING',
       'Meridian booking note: rooms open at nine => MISSING',
     ];
-    const bodylessStatuses = itemStatuses('variant-02-bodyless.html');
+    const bodylessStatuses = itemStatuses('variant-02-bodyless.html', 'Meridian booking note');
     if (JSON.stringify(bodylessStatuses) !== JSON.stringify(wantedBodyless)) {
       throw new Error(`bodyless mockup verdicts [${bodylessStatuses.join(', ')}] != wanted [${wantedBodyless.join(', ')}]: a render keeping the label but dropping the body must miss`);
+    }
+    const marine = '**Marine G.:** Registered Nurse with decades of care';
+    const marineSplit = itemStatuses('variant-01-split.html', 'Marine G.');
+    if (JSON.stringify(marineSplit) !== JSON.stringify([`${marine} => MATCHED`])) {
+      throw new Error(`split mockup Marine verdicts [${marineSplit.join(', ')}]: a period label rendered as its own element with other words between must match`);
+    }
+    const marineBodyless = itemStatuses('variant-02-bodyless.html', 'Marine G.');
+    if (JSON.stringify(marineBodyless) !== JSON.stringify([`${marine} => MISSING`])) {
+      throw new Error(`bodyless mockup Marine verdicts [${marineBodyless.join(', ')}]: a render keeping the period label but dropping its text must miss`);
+    }
+    const marinePageEnd = itemStatuses('variant-03-page-end.html', 'Marine G.');
+    if (JSON.stringify(marinePageEnd) !== JSON.stringify([`${marine} => MATCHED`])) {
+      throw new Error(`page-end mockup Marine verdicts [${marinePageEnd.join(', ')}]: a period label that is the last text on the page must match`);
+    }
+    const marineWrongName = itemStatuses('variant-04-page-end-name.html', 'Marine G.');
+    if (JSON.stringify(marineWrongName) !== JSON.stringify([`${marine} => MISSING`])) {
+      throw new Error(`page-end-name mockup Marine verdicts [${marineWrongName.join(', ')}]: a page ending in a longer name must miss`);
     }
   } finally {
     rmSync(scratch, { force: true, recursive: true });

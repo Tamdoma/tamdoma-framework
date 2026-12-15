@@ -1817,6 +1817,66 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(missing.some((text) => text.includes('parts stocked'))).toBe(true);
   });
 
+  // label-sentence-end criterion 3: a title period (Dr.) is not a sentence
+  // end, so a titled label-body value rendered as two elements with other
+  // words between them passes. The other words keep the adjacent-word run
+  // from matching, so only the split pair can pass it.
+  test('synthetic: a titled label-body value rendered as two elements with other words between passes', () => {
+    const report = spineCoverage(spineVariant((project, dist) => {
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      const body = data.sections['service-body'] as { items: Array<Record<string, string>> };
+      body.items.push({ service: 'Same-day service', price: 'Dr. Smith: same-day appointments available' });
+      writeJsonFile(dataFile, data);
+      insertBeforeBodyEnd(plumbingHtmlPath(dist),
+        '<ul><li><span>Same-day service</span><span><span>Dr. Smith</span><span>Appointments book quickly</span><span>same-day appointments available</span></span></li></ul>');
+    }));
+    expect(report.status).toBe('pass');
+    expect(report.failed_routes).toEqual([]);
+  });
+
+  test('synthetic: a titled label-body value showing only the surname still fails', () => {
+    const report = spineCoverage(spineVariant((project, dist) => {
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      const body = data.sections['service-body'] as { items: Array<Record<string, string>> };
+      body.items.push({ service: 'Same-day service', price: 'Dr. Smith: same-day appointments available' });
+      writeJsonFile(dataFile, data);
+      insertBeforeBodyEnd(plumbingHtmlPath(dist),
+        '<ul><li><span>Same-day service</span><span><span>Smith</span><span>Appointments book quickly</span><span>same-day appointments available</span></span></li></ul>');
+    }));
+    expect(report.status).toBe('fail');
+    const missing = report.reports.flatMap((route) =>
+      route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
+    expect(missing.some((text) => text.includes('same-day appointments available'))).toBe(true);
+  });
+
+  // label-sentence-end criterion 4: a real sentence end inside the label
+  // (plain, quoted, or after a single letter) refuses the split, so parts
+  // that appear only in different statements with the wrong price in the
+  // label statement stay MISSING. Each value gets its own page, as briefed.
+  test('synthetic: a real sentence end before the colon still fails when its parts appear in different statements', () => {
+    const cases = [
+      { value: 'Adults only. Price: $49', fragment: '<p>Adults only.</p><p>Price $79</p><p>Child price $49</p>' },
+      { value: '“Adults only.” Price: $49', fragment: '<p>“Adults only.”</p><p>Price $79</p><p>Child price $49</p>' },
+      { value: 'Valid for plan A. Price: $49', fragment: '<p>Valid for plan A.</p><p>Price $79</p><p>Child price $49</p>' },
+    ];
+    for (const { value, fragment } of cases) {
+      const report = spineCoverage(spineVariant((project, dist) => {
+        const dataFile = plumbingDataPath(project);
+        const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+        const body = data.sections['service-body'] as { items: Array<Record<string, string>> };
+        body.items.push({ service: 'Same-day service', price: value });
+        writeJsonFile(dataFile, data);
+        insertBeforeBodyEnd(plumbingHtmlPath(dist), '<ul><li><span>Same-day service</span>' + fragment + '</li></ul>');
+      }));
+      expect(report.status, value).toBe('fail');
+      const missing = report.reports.flatMap((route) =>
+        route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
+      expect(missing.some((text) => text.includes(value)), value).toBe(true);
+    }
+  });
+
   // Synthetic variation (criterion 4): a component-specific prop the
   // composition records as shown under a noncanonical name is expected copy
   // through the composition layer even though no vocabulary path names it.

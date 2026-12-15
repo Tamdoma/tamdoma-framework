@@ -1,13 +1,23 @@
 {
   "status": "fail",
   "mode": "variant-fan-out",
-  "failed_files": ["variant-02-bodyless.html"],
+  "failed_files": ["variant-02-bodyless.html", "variant-04-page-end-name.html"],
   "expected_sentences": [
     {"text": "A homepage fixture for the split label-body rule.", "status": "MATCHED"},
     {"text": "Meridian booking note: rooms open at nine", "status": "MATCHED"},
     {"text": "**Meridian booking note:** rooms open at nine", "status": "MATCHED"},
+    {"text": "**Marine G.:** Registered Nurse with decades of care", "status": "MATCHED"},
     {"text": "A homepage fixture for the split label-body rule.", "status": "MATCHED"},
     {"text": "Meridian booking note: rooms open at nine", "status": "MISSING"},
-    {"text": "**Meridian booking note:** rooms open at nine", "status": "MISSING"}
+    {"text": "**Meridian booking note:** rooms open at nine", "status": "MISSING"},
+    {"text": "**Marine G.:** Registered Nurse with decades of care", "status": "MISSING"},
+    {"text": "A homepage fixture for the split label-body rule.", "status": "MATCHED"},
+    {"text": "Meridian booking note: rooms open at nine", "status": "MATCHED"},
+    {"text": "**Meridian booking note:** rooms open at nine", "status": "MATCHED"},
+    {"text": "**Marine G.:** Registered Nurse with decades of care", "status": "MATCHED"},
+    {"text": "A homepage fixture for the split label-body rule.", "status": "MATCHED"},
+    {"text": "Meridian booking note: rooms open at nine", "status": "MATCHED"},
+    {"text": "**Meridian booking note:** rooms open at nine", "status": "MATCHED"},
+    {"text": "**Marine G.:** Registered Nurse with decades of care", "status": "MISSING"}
   ]
 }
