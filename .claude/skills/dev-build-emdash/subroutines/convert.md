@@ -62,7 +62,7 @@ bun .claude/skills/dev-build-emdash/scripts/write-profile.ts \
 
 write-profile runs the same read-only fit check launch-preflight runs, because this route can run without preflight. Any finding prints one `CONVERT_UNFIT` error listing every finding and exits 1 before any write and before the step records reset.
 
-Block types come from the kit block map plus a site-owned rows file `<composition_maps_path>/block-map.project.json` when present. A project row uses the kit `BlockMapRow` shape and adds a block type the kit does not carry; the same file refusals apply everywhere the map is read (`write-profile`, `build-seed`, `add-offer`). Sections whose `content_source` key does not exist in the page data are skipped silently at seed time, so the key must exist.
+Block types come from the kit block map plus a site-owned rows file `<composition_maps_path>/block-map.project.json` when present. A project row uses the kit `BlockMapRow` shape and adds a block type the kit does not carry; the same file refusals apply everywhere the map is read (`write-profile`, `build-seed`, `add-offer`). A section's data key resolves from `binding.consumer_id`, else `consumer`, else a single `content_source`/`content_mapping` item. The role is never a data key. Missing or non-object section data stops seed building, naming file, page, role and key, except a conditional block section with no data, which is left out unless an unclaimed `<source>--<slug>` slice key is present. A block's `_key` is its section's data key, and a `dataSource` section stops conversion.
 
 | Finding code | What trips it | Fix |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ Block types come from the kit block map plus a site-owned rows file `<compositio
 | `REPLACED_FILE_EXTRA` | a file the kit replaces imports something the replacement drops | move the component or behaviour off that file |
 | `CHROME_DATA_OUTSIDE_REWRITE` | a component other than Header, MobileNav, Footer reads `src/data/shared` | move the read into those files or pass the value as a prop |
 | `ROLE_UNMAPPED` | a section role has no row in the kit block map or the project rows file | add a row to `block-map.project.json` (or the kit map for framework-wide roles) or rename the composition shape |
+| `DATASOURCE_SECTION_REFUSED` | a section declares a canonical `dataSource` projection | replace it with page section data or drop the section; a `dataSource` section never reads page sections |
 | `BLOCK_MAP_INVALID` | `block-map.project.json` reuses a kit role, duplicates a project role, collides with another block slug after `toSchemaSlug`, holds a row with a null `blockType`, or is malformed | fix the project rows file; project rows add block types only |
 | `ROLE_COMPONENT_FORK` | two different components draw the same registry key (one role, or the `hero` key for two hero designs) | see the stop-and-ask rule below |
 | `BLOCK_RENDERER_MISSING` | a mapped section has no `src/components/<name>.astro` | add the component file |
