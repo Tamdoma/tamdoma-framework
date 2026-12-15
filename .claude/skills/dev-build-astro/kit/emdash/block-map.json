@@ -522,15 +522,47 @@
         "markdown": true
       },
       {
-        "name": "title",
-        "type": "string",
-        "required": true
-      },
-      {
-        "name": "content",
-        "type": "text",
+        "name": "items",
+        "type": "repeater",
         "required": true,
-        "markdown": true
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "slug",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "isFeatured",
+            "type": "boolean",
+            "required": false
+          }
+        ]
       }
     ]
   },
@@ -769,9 +801,31 @@
         "required": false
       },
       {
-        "name": "county",
-        "type": "string",
-        "required": false
+        "name": "items",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "county",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "links",
+            "type": "string",
+            "required": false
+          }
+        ]
       }
     ]
   }
