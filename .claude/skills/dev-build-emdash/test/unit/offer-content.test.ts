@@ -447,7 +447,7 @@ test("lists: a static service-area-grid section keeps its title and href rows as
   expect(block["items"]).toEqual(rows);
 });
 
-const relatedSource = { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes" };
+const relatedSource = { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes", variant: "services-plumbing" };
 
 async function writeDataset(projectDir: string, rel: string, value: unknown): Promise<string> {
   const target = path.join(projectDir, rel);
@@ -483,11 +483,11 @@ test("lists: a related-links dataSource section takes the rows of its own route 
     order: 1,
     component: "comp-related-links",
     shape: "related-links",
-    ...framing,
+    props: framing,
     dataSource: relatedSource,
   };
   const block = blocksOf(pagesEntryFor([section], {}, "plumbing", FILE, "/services/plumbing", projectDir))[0] as Record<string, unknown>;
-  expect(block["_key"]).toBe("related-page-routes");
+  expect(block["_key"]).toBe("related-page-routes--services-plumbing");
   expect(block["heading"]).toBe("Plumbing framing");
   expect(block["intro"]).toBe("Plumbing intro");
   expect(block["undeclaredProp"]).toBeUndefined();
@@ -508,7 +508,7 @@ test("lists: a related-links dataSource section takes the rows of its own route 
   await writeDataset(projectDir, "src/offers/spring-sale/data/related-page-routes--spring-sale.json", offerRows);
   const offerSections: CompositionSection[] = [
     ...landingSections,
-    { order: 3, component: "comp-related-links", shape: "related-links", heading: "Offer framing", dataSource: relatedSource },
+    { order: 3, component: "comp-related-links", shape: "related-links", props: { heading: "Offer framing" }, dataSource: { ...relatedSource, variant: SLUG } },
   ];
   const offerEntry = buildOfferEntry({
     ctx: contextFor(projectDir),
@@ -519,7 +519,7 @@ test("lists: a related-links dataSource section takes the rows of its own route 
   });
   const offerBlock = blocksOf(offerEntry).find((b) => b["_type"] === "spring_sale_related_links") as Record<string, unknown>;
   expect(offerBlock).toBeDefined();
-  expect(offerBlock["_key"]).toBe("related-page-routes");
+  expect(offerBlock["_key"]).toBe("related-page-routes--spring-sale");
   expect(offerBlock["heading"]).toBe("Offer framing");
   expect(offerBlock["items"]).toEqual([{ id: "offer-deal", slug: "deal", label: "Deal", href: "/spring-sale/deal", is_featured: false }]);
 });
