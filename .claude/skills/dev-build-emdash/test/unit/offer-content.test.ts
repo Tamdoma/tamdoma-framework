@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { mapSectionsToSchema, type BlockMapRow, type CollectionSchemaPlan } from "../../scripts/lib/block-mapping";
@@ -78,6 +78,27 @@ function blocksOf(entry: BuiltData): Array<Record<string, unknown>> {
 function entryFor(sections: CompositionSection[], dataSections: Record<string, unknown>, slug: string, file: string = FILE): BuiltData {
   const ctx = contextFor(LANDING);
   return buildPageEntry(ctx, planFor(sections), sections, {}, dataSections, slug, file, null, "pages", false);
+}
+
+function pagesEntryFor(
+  sections: CompositionSection[],
+  dataSections: Record<string, unknown>,
+  slug: string,
+  file: string = FILE,
+  pageRoute: string | null = null,
+  projectDir: string = LANDING,
+  offerSlug: string | null = null,
+): BuiltData {
+  const ctx = contextFor(projectDir);
+  const plan = mapSectionsToSchema({
+    collection: "pages",
+    urlPattern: "/{slug}",
+    group: null,
+    sections: sections.map((s, i) => ({ id: file + ":" + String(i), role: s.shape as string })),
+    blockMap,
+    labels,
+  });
+  return buildPageEntry(ctx, plan, sections, {}, dataSections, slug, file, null, "pages", false, pageRoute, offerSlug);
 }
 
 function thrownCode(run: () => unknown): CodedError {
@@ -370,18 +391,225 @@ test("identity: entry map pairs each live block with its own key in returned ord
   expect(thrownCode(() => entryMapBlocks([{ _key: 7 }])).code).toBe("SECTION_KEY_MISSING");
 });
 
-// section-identity criterion 7 (conversion half): a dataSource section stops
-// conversion naming role and projection, even when the page data holds an
-// entry under the role's name; a dataSource hero stops the same way.
-test("identity: a dataSource section stops conversion naming role and projection even when page data holds the role entry", () => {
+// section-identity criterion 7 (conversion half), as replaced by
+// section-lists: a dataSource hero still stops conversion naming role and
+// projection. The related-links block half is deleted here because
+// section-lists supports related-links with related-page-routes; the
+// lists criterion 4 and 6 steps below are its survivors.
+test("identity: a dataSource hero stops conversion naming role and projection even when page data holds the hero entry", () => {
   const dataSource = { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes" };
-  const block = thrownCode(() =>
-    entryFor([{ order: 1, component: "comp-related-links", shape: "related-links", dataSource }], { "related-links": { heading: "Local heading" } }, "about"),
-  );
-  expect(block.code).toBe("DATASOURCE_SECTION_REFUSED");
-  expect(block.message).toContain("related-links");
-  expect(block.message).toContain("related-page-routes");
   const hero = thrownCode(() => entryFor([{ order: 1, component: "comp-hero", shape: "hero", dataSource }], { hero: { heading: "Hero heading" } }, "about"));
   expect(hero.code).toBe("DATASOURCE_SECTION_REFUSED");
+  expect(hero.message).toContain("hero");
   expect(hero.message).toContain("related-page-routes");
+});
+
+// section-lists criterion 2: a static related-links section keeps its rows
+// as an items repeater, in order, on the pages plan and the offer plan; a
+// row without content stays without it.
+test("lists: a static related-links section keeps its writer rows as items on pages and offer plans", () => {
+  const sections: CompositionSection[] = [
+    { order: 1, component: "comp-related-links", shape: "related-links", content_source: "rel" },
+  ];
+  const rows = [
+    { title: "Alpha title", content: "Alpha copy.", href: "/alpha" },
+    { title: "Beta title", href: "/beta" },
+  ];
+  const data = { rel: { heading: "Rel heading", intro: "Rel intro", items: rows } };
+  const pagesBlock = blocksOf(pagesEntryFor(sections, data, "about"))[0] as Record<string, unknown>;
+  expect(pagesBlock["_type"]).toBe("related_links");
+  expect(pagesBlock["heading"]).toBe("Rel heading");
+  expect(pagesBlock["intro"]).toBe("Rel intro");
+  expect(pagesBlock["items"]).toEqual(rows);
+  const offerBlock = blocksOf(entryFor(sections, data, "about"))[0] as Record<string, unknown>;
+  expect(offerBlock["_type"]).toBe("spring_sale_related_links");
+  expect(offerBlock["items"]).toEqual(rows);
+});
+
+// section-lists criterion 3: a static service-area-grid section keeps its
+// title and href rows as an items repeater, equal to the static rows.
+test("lists: a static service-area-grid section keeps its title and href rows as items", () => {
+  const sections: CompositionSection[] = [
+    { order: 1, component: "comp-service-area-grid", shape: "service-area-grid", content_source: "areas" },
+  ];
+  const rows = [
+    { title: "North town", href: "/areas/north", county: "North County", links: "North towns" },
+    { county: "South County", links: "South towns" },
+  ];
+  const data = {
+    areas: { eyebrow: "Areas eyebrow", headline: "Areas headline", subhead: "Areas subhead", items: rows },
+  };
+  const block = blocksOf(pagesEntryFor(sections, data, "about"))[0] as Record<string, unknown>;
+  expect(block["_type"]).toBe("service_area_grid");
+  expect(block["eyebrow"]).toBe("Areas eyebrow");
+  expect(block["headline"]).toBe("Areas headline");
+  expect(block["subhead"]).toBe("Areas subhead");
+  expect(block["items"]).toEqual(rows);
+});
+
+const relatedSource = { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes" };
+
+async function writeDataset(projectDir: string, rel: string, value: unknown): Promise<string> {
+  const target = path.join(projectDir, rel);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, JSON.stringify(value, null, 2));
+  return target;
+}
+
+// section-lists criterion 4: a related-links dataSource section converts
+// with the dataset of its own route, not its slug, framing from the
+// composition kept, on two pages of one nested template route and for an
+// offer from its own data folder.
+test("lists: a related-links dataSource section takes the rows of its own route dataset, framing kept, for pages, a second page, a bound id and an offer", async () => {
+  const projectDir = await copyFixture("landing", os.tmpdir());
+  scratch.push(projectDir);
+  const plumbingRows = [
+    { id: "services-roofing", slug: "roofing", label: "Roofing", href: "/services/roofing", isFeatured: true },
+    { id: "services-painting", slug: "painting", label: "Painting", href: "/services/painting", isFeatured: false },
+    { id: "services-tiling", slug: "tiling", label: "Tiling", href: "/services/tiling" },
+  ];
+  await writeDataset(projectDir, "src/data/shared/related-page-routes--services-plumbing.json", plumbingRows);
+  await writeDataset(projectDir, "src/data/shared/related-page-routes--plumbing.json", [
+    { id: "decoy-row", slug: "decoy", label: "Decoy", href: "/decoy" },
+  ]);
+  const framing = { heading: "Plumbing framing", intro: "Plumbing intro", undeclaredProp: "drop me" };
+  const section: CompositionSection = {
+    order: 1,
+    component: "comp-related-links",
+    shape: "related-links",
+    ...framing,
+    dataSource: relatedSource,
+  };
+  const block = blocksOf(pagesEntryFor([section], {}, "plumbing", FILE, "/services/plumbing", projectDir))[0] as Record<string, unknown>;
+  expect(block["_key"]).toBe("related-page-routes");
+  expect(block["heading"]).toBe("Plumbing framing");
+  expect(block["intro"]).toBe("Plumbing intro");
+  expect(block["undeclaredProp"]).toBeUndefined();
+  expect(block["items"]).toEqual(plumbingRows);
+  const roofingRows = [{ id: "services-plumbing", slug: "plumbing", label: "Plumbing", href: "/services/plumbing", isFeatured: false }];
+  await writeDataset(projectDir, "src/data/shared/related-page-routes--services-roofing.json", roofingRows);
+  const second = blocksOf(pagesEntryFor([section], {}, "roofing", FILE, "/services/roofing", projectDir))[0] as Record<string, unknown>;
+  expect(second["items"]).toEqual(roofingRows);
+  const bound: CompositionSection = { ...section, binding: { consumer_id: "rel-canonical" } };
+  const boundBlock = blocksOf(pagesEntryFor([bound], {}, "plumbing", FILE, "/services/plumbing", projectDir))[0] as Record<string, unknown>;
+  expect(boundBlock["_key"]).toBe("rel-canonical");
+  expect(boundBlock["items"]).toEqual(plumbingRows);
+  const heroBlock = thrownCode(() =>
+    pagesEntryFor([{ ...section, binding: { consumer_id: "hero" } }], {}, "plumbing", FILE, "/services/plumbing", projectDir),
+  );
+  expect(heroBlock.code).toBe("SECTION_ID_INVALID");
+  const offerRows = [{ id: "offer-deal", slug: "deal", label: "Deal", href: "/spring-sale/deal", isFeatured: false }];
+  await writeDataset(projectDir, "src/offers/spring-sale/data/related-page-routes--spring-sale.json", offerRows);
+  const offerSections: CompositionSection[] = [
+    ...landingSections,
+    { order: 3, component: "comp-related-links", shape: "related-links", heading: "Offer framing", dataSource: relatedSource },
+  ];
+  const offerEntry = buildOfferEntry({
+    ctx: contextFor(projectDir),
+    plan: planFor(offerSections),
+    offerSlug: SLUG,
+    sections: offerSections,
+    file: FILE,
+  });
+  const offerBlock = blocksOf(offerEntry).find((b) => b["_type"] === "spring_sale_related_links") as Record<string, unknown>;
+  expect(offerBlock).toBeDefined();
+  expect(offerBlock["_key"]).toBe("related-page-routes");
+  expect(offerBlock["heading"]).toBe("Offer framing");
+  expect(offerBlock["items"]).toEqual(offerRows);
+});
+
+// section-lists criterion 5: a missing or malformed related-page-routes
+// dataset stops conversion naming page, projection and file.
+test("lists: a missing or malformed related-page-routes dataset stops naming page, projection and file", async () => {
+  const projectDir = await copyFixture("landing", os.tmpdir());
+  scratch.push(projectDir);
+  const rel = "src/data/shared/related-page-routes--services-plumbing.json";
+  const section: CompositionSection = { order: 1, component: "comp-related-links", shape: "related-links", dataSource: relatedSource };
+  const call = (pageRoute: string | null = "/services/plumbing") => () =>
+    pagesEntryFor([section], {}, "plumbing", FILE, pageRoute, projectDir);
+  const cases: Array<{ name: string; value: unknown }> = [
+    { name: "not an array", value: { id: "x" } },
+    { name: "empty array", value: [] },
+    { name: "row without id", value: [{ slug: "roofing", label: "Roofing", href: "/services/roofing" }] },
+    { name: "row with numeric slug", value: [{ id: "services-roofing", slug: 42, label: "Roofing", href: "/services/roofing" }] },
+    { name: "row without label", value: [{ id: "services-roofing", slug: "roofing", href: "/services/roofing" }] },
+    { name: "row with null href", value: [{ id: "services-roofing", slug: "roofing", label: "Roofing", href: null }] },
+    { name: "row with non-boolean isFeatured", value: [{ id: "services-roofing", slug: "roofing", label: "Roofing", href: "/services/roofing", isFeatured: "yes" }] },
+    { name: "non-object row", value: ["plain text"] },
+  ];
+  for (const entry of cases) {
+    await writeDataset(projectDir, rel, entry.value);
+    const error = thrownCode(call());
+    expect(error.code, entry.name).toBe("RELATED_PAGE_ROUTES_INVALID");
+    for (const needle of ["plumbing", "related-page-routes", "related-page-routes--services-plumbing.json"]) {
+      expect(error.message, entry.name + " names " + needle).toContain(needle);
+    }
+  }
+  await rm(path.join(projectDir, rel), { force: true });
+  const missing = thrownCode(call());
+  expect(missing.code).toBe("RELATED_PAGE_ROUTES_INVALID");
+  for (const needle of ["plumbing", "related-page-routes", "related-page-routes--services-plumbing.json"]) expect(missing.message).toContain(needle);
+  const noRoute = thrownCode(call(null));
+  expect(noRoute.code).toBe("RELATED_PAGE_ROUTES_INVALID");
+  expect(noRoute.message).toContain("plumbing");
+  expect(noRoute.message).toContain("related-page-routes");
+});
+
+// section-lists criterion 6 (conversion half): every pair other than
+// related-links with related-page-routes still stops by name, including
+// related-page-routes on another role and county-grouped-cities on the grid.
+test("lists: unsupported role and projection pairs still stop conversion naming role and projection", () => {
+  const cases: Array<{ section: CompositionSection; role: string; projection: string }> = [
+    { section: { order: 1, component: "comp-section-body", shape: "body-prose", dataSource: relatedSource }, role: "body-prose", projection: "related-page-routes" },
+    { section: { order: 1, component: "comp-service-area-grid", shape: "service-area-grid", dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "county-grouped-cities" } }, role: "service-area-grid", projection: "county-grouped-cities" },
+    { section: { order: 1, component: "comp-related-links", shape: "related-links", dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "service-family-routes" } }, role: "related-links", projection: "service-family-routes" },
+  ];
+  for (const entry of cases) {
+    const error = thrownCode(() => entryFor([entry.section], { [entry.role]: { heading: "Local heading" } }, "about"));
+    expect(error.code, entry.role + " " + entry.projection).toBe("DATASOURCE_SECTION_REFUSED");
+    expect(error.message).toContain(entry.role);
+    expect(error.message).toContain(entry.projection);
+  }
+});
+
+// section-lists criterion 7: a link in a section's static data that is not
+// in the mapped fields stops conversion, counting repeats, for blocks and
+// the hero; the error names page, section id and the lost link.
+test("lists: a static link outside the mapped fields stops conversion naming page, section id and link", () => {
+  const county = thrownCode(() =>
+    entryFor(
+      [{ order: 1, component: "comp-service-area-grid", shape: "service-area-grid", content_source: "areas" }],
+      { areas: { headline: "Areas", items: [{ county: "North County", links: "North towns", cities: [{ title: "Town", href: "/town" }] }] } },
+      "about",
+    ),
+  );
+  expect(county.code).toBe("SECTION_LINK_LOST");
+  for (const needle of ["about", "areas", "/town"]) expect(county.message).toContain(needle);
+  const repeated = thrownCode(() =>
+    entryFor(
+      [{ order: 1, component: "comp-related-links", shape: "related-links", content_source: "rel" }],
+      { rel: { heading: "Rel", items: [{ title: "A", href: "/town" }], towns: [{ title: "T", href: "/town" }] } },
+      "about",
+    ),
+  );
+  expect(repeated.code).toBe("SECTION_LINK_LOST");
+  for (const needle of ["about", "rel", "/town"]) expect(repeated.message).toContain(needle);
+  const gridCta = thrownCode(() =>
+    entryFor(
+      [{ order: 1, component: "comp-service-area-grid", shape: "service-area-grid", content_source: "areas" }],
+      { areas: { headline: "Areas", ctaHref: "/grid-cta", items: [{ county: "North County", href: "/county" }] } },
+      "about",
+    ),
+  );
+  expect(gridCta.code).toBe("SECTION_LINK_LOST");
+  for (const needle of ["about", "areas", "/grid-cta"]) expect(gridCta.message).toContain(needle);
+  const hero = thrownCode(() =>
+    entryFor(
+      [{ order: 1, component: "comp-hero", shape: "hero", content_source: "hero" }],
+      { hero: { heading: "Hero heading", ctaHref: "/hero-cta", mysteryHref: "/lost-hero" } },
+      "about",
+    ),
+  );
+  expect(hero.code).toBe("SECTION_LINK_LOST");
+  for (const needle of ["about", "hero", "/lost-hero"]) expect(hero.message).toContain(needle);
 });

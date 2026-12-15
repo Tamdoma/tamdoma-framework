@@ -131,12 +131,16 @@ test("a .ts module under src/data is a replaced-file finding while a .json impor
   expect(extras.some((finding) => finding.detail.includes("home.json"))).toBe(false);
 });
 
-// section-identity criterion 7 (fit-check half): a dataSource section is a
-// read-only fit finding naming role and projection, before any write.
-test("identity: a dataSource section is a fit finding naming role and projection before any write", async () => {
+// section-lists criterion 6 (fit-check half), replacing section-identity
+// criterion 7 (fit-check half): only unsupported role and projection pairs
+// are read-only fit findings naming role and projection, before any write.
+// related-links with related-page-routes is supported and is no finding;
+// that pair is the survivor of the deleted identity expectation.
+test("lists: only unsupported dataSource pairs are fit findings naming role and projection before any write", async () => {
   const projectDir = await copyFixture("fixture", os.tmpdir());
   scratchParents.push(path.dirname(projectDir));
   await withComponent(projectDir, "comp-related-links");
+  await withComponent(projectDir, "comp-service-area-grid");
   await withSections(projectDir, "canonical.json", [
     {
       order: 1,
@@ -144,13 +148,32 @@ test("identity: a dataSource section is a fit finding naming role and projection
       shape: "related-links",
       dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes" },
     },
+    {
+      order: 2,
+      component: "comp-section-body",
+      shape: "body-prose",
+      dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "related-page-routes" },
+    },
+    {
+      order: 3,
+      component: "comp-service-area-grid",
+      shape: "service-area-grid",
+      dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "county-grouped-cities" },
+    },
   ]);
-  const finding = collect(projectDir).find((entry) => entry.code === "DATASOURCE_SECTION_REFUSED");
-  expect(finding).toBeDefined();
-  expect(finding?.detail).toContain("related-links");
-  expect(finding?.detail).toContain("related-page-routes");
-  expect(finding?.fix).toContain("related-page-routes");
-  expect(finding?.path).toContain("canonical.json");
+  const findings = collect(projectDir).filter(
+    (entry) => entry.code === "DATASOURCE_SECTION_REFUSED" && entry.path.includes("canonical.json"),
+  );
+  expect(findings.some((entry) => entry.detail.includes("related-links"))).toBe(false);
+  expect(findings.length).toBe(2);
+  const body = findings.find((entry) => entry.detail.includes("body-prose"));
+  expect(body).toBeDefined();
+  expect(body?.detail).toContain("related-page-routes");
+  expect(body?.fix).toContain("related-page-routes");
+  const grid = findings.find((entry) => entry.detail.includes("service-area-grid"));
+  expect(grid).toBeDefined();
+  expect(grid?.detail).toContain("county-grouped-cities");
+  expect(grid?.fix).toContain("county-grouped-cities");
 });
 
 test("a role shared between a page component and the grouped offer is not a fork", async () => {

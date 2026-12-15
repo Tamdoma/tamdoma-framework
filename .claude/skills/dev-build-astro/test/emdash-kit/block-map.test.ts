@@ -225,8 +225,20 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "intro", type: "text", required: false, markdown: true },
-      { name: "title", type: "string", required: true },
-      { name: "content", type: "text", required: true, markdown: true },
+      {
+        name: "items",
+        type: "repeater",
+        required: true,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "content", type: "text", required: false, markdown: true },
+          { name: "href", type: "string", required: true },
+          { name: "label", type: "string", required: false },
+          { name: "id", type: "string", required: false },
+          { name: "slug", type: "string", required: false },
+          { name: "isFeatured", type: "boolean", required: false },
+        ],
+      },
     ],
   },
   {
@@ -335,7 +347,17 @@ const EXPECTED_MAP: BlockMapRow[] = [
       { name: "eyebrow", type: "text", required: false },
       { name: "headline", type: "string", required: false },
       { name: "subhead", type: "string", required: false },
-      { name: "county", type: "string", required: false },
+      {
+        name: "items",
+        type: "repeater",
+        required: false,
+        items: [
+          { name: "title", type: "string", required: false },
+          { name: "href", type: "string", required: false },
+          { name: "county", type: "string", required: false },
+          { name: "links", type: "string", required: false },
+        ],
+      },
     ],
   },
 ];
