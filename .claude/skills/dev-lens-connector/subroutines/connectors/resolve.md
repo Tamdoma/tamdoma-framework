@@ -81,7 +81,7 @@ For a mockup review, append `--content-dir "<content_dir>"` when the handoff set
 
 `annotations_path` is the durable `<subject-review-dir>/round-NNN/annotations.json` copy-out that `connectors/pull` writes. Never pass `.temp/integrations/lens/<project-id>/annotations.latest.json`: the runner overwrites it on every run, so round N-1's snapshot is already destroyed by the time this subroutine reads it.
 
-Record the per-id outcome (`resolved` with the runner-returned `proofReference` for an edit-proof closure, or the runner-returned `operatorReason` for a reason closure, or the failure's `LensHttpError` status/code/message) and CONTINUE through failures — a mid-batch failure (expired token, transient 5xx) must not leave the remainder undispatched and Lens half-resolved silently.
+Record each id's outcome. On success record `resolved` and the returned `proofReference` for edit closures. On failure record the error status, code and message. For every reason closure, include the confirmed input reason as `operatorReason` on both success and failure. Continue through failures so a mid-batch error leaves no remaining id undispatched.
 
 The runner returns a typed halt code when evidence is missing or fails validation. Use the code and its detail to choose the remedy.
 
@@ -104,7 +104,7 @@ Appending a round leaves the rejected round in the manifest. Restart from round 
 
 ### Step 4: Per-Id Outcomes Write
 
-Through the review-state variant's round-artifact writer, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes including each successful runner-returned `proofReference` or `operatorReason`, and the counts. Reference `applied_annotations_path` when the handoff supplies it; never duplicate the manifest's dispositions outside those proof references. Atomic write; no secret values.
+Through the review-state variant's round-artifact writer, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes including each successful edit’s `proofReference` and each reason closure’s `operatorReason` even on failure, and the counts. Reference `applied_annotations_path` when the handoff supplies it; never duplicate the manifest's dispositions outside those proof references. Atomic write; no secret values.
 
 ### Step 5: Terminal HALT On Partial Failure
 
