@@ -423,7 +423,7 @@ if (import.meta.main) {
     }
   }
   if (variantFiles.length === 0) {
-    console.error(`No variant HTML files found in ${variantsDir}`);
+    console.error(`No variant HTML files found in ${variantsDir}; a round after a recorded pick publishes final.html`);
     process.exit(1);
   }
   let presentation: GalleryPresentation;

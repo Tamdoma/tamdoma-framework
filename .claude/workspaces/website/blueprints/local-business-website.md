@@ -1034,7 +1034,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - **Skill:** dev-lens-connector
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Publish the audited variant set (round 1) or the refined canon (loop rounds) to the partner mockup host (Lens) for client annotation, and carry the client's decisions back into the walk
+- **Purpose:** Publish the audited variant set, or `final.html` after round 1 with a recorded pick, to the partner mockup host (Lens) for client annotation, and carry the client's decisions back into the walk
 
 **Subroutines (ordered):**
 - `connectors/doctor`
@@ -1042,7 +1042,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - `connectors/publish`
 
 **Input:**
-- `variants_dir`: audited variants directory (round 1) or the directory holding the refined canon (loop rounds)
+- `variants_dir`: audited variants directory, or the directory holding `final.html` after round 1 with a recorded pick
 - `deliverable_dir`: the mockups deliverable directory (owns `_lens-review/` round state)
 - Partner identity at `.spec/shared/infrastructure/partner.yaml` (doctor halts `MISSING_PARTNER_IDENTITY` without it)
 - `gallery_presentation`: object whose `brand_tokens` hold six values — `accent`, `on_accent`, `background`, `surface`, `text`, `font_family` — resolved by the handoff writer from the project's design-system `tokens.yaml`, each value's source token path written to the execution log; `font_delivery` carries the design system's recorded font note (`{assets_root, fonts[]}`) whenever `font_family` names a non-system family
@@ -1051,23 +1051,23 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - Shareable client review link (reported to the operator)
 - `_lens-review/round-NNN/publish.json` round state
 
-**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant in plain words and (b) edits-done. The orchestrator resolves the relayed pick against the active round's `_lens-review/round-NNN/publish.json` set — the published path and hash — and refuses the relay when it names anything else; a resolvable pick is recorded with `select-mockup.ts` (see Selection machine). A failed `pull` later keeps the recorded pick — the selection fields are independent of pull state. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. When the operator relays a presentation restyle, the orchestrator dispatches `dev-lens-connector` to `lens-client-review` with `route: restyle` on the handoff — a same-phase dispatch, legal while this gate is pending — which repaints the active round's gallery in place and reports the recorded review link. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the recorded selection's `selected_artifact_path` on round 1, `final.html` on round N) and `annotations_path` (pull's reported path). At relay, retain the resolved published path, SHA-256 hash, and publish round alongside the saved pick. Before dispatch, re-read the selection record and require both `selected_artifact_path` and `selected_artifact_hash` to equal that relay-time path and hash. Use the whole annotation snapshot pulled for the same publish round. If either selection field or the snapshot round differs, refuse dispatch until the matching selection and snapshot are established. Derive `chosen_variant_path` from that verified record (round 1) or `final.html` (round N); refuse any differing caller-supplied value.
+**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant in plain words, (b) keep-these for several variants, and (c) edits-done. The orchestrator resolves the relayed pick against the active round's `_lens-review/round-NNN/publish.json` set — the published path and hash — and refuses the relay when it names anything else; a resolvable pick is recorded with `select-mockup.ts` (see Selection machine). A failed `pull` later keeps the recorded pick — the selection fields are independent of pull state. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. When the operator relays a presentation restyle, the orchestrator dispatches `dev-lens-connector` to `lens-client-review` with `route: restyle` on the handoff — a same-phase dispatch, legal while this gate is pending — which repaints the active round's gallery in place and reports the recorded review link. On a one-pick relay, the checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the recorded selection's `selected_artifact_path` when a pick is recorded, `final.html` only when the active round published it) and `annotations_path` (pull's reported path). On a keep-these relay, follow `.claude/workflow/protocols/kept-variants-round.md` while this checkpoint waits instead of spawning refine. At relay, retain the resolved published path, SHA-256 hash, and publish round alongside the saved pick. Before dispatch, re-read the selection record and require both `selected_artifact_path` and `selected_artifact_hash` to equal that relay-time path and hash. Use the whole annotation snapshot pulled for the same publish round. If either selection field or the snapshot round differs, refuse dispatch until the matching selection and snapshot are established. Derive `chosen_variant_path` from that verified record when a pick is recorded, or `final.html` only when the active round published it; the round number does not decide it. Refuse any differing caller-supplied value.
 
 **Selection machine:** A recorded pick lives on the workspace `orchestrator/state.md` frontmatter as `selected_artifact_path`, `selected_artifact_hash`, and `selection_log[]`. `.claude/workflow/scripts/select-mockup.ts` is the single writer of those keys — the Write/Edit guard refuses every other caller — and the mockup count is whatever the variant plan declared (default 3). The operator states the pick in plain words; the orchestrator runs:
 
 ```bash
-bun .claude/workflow/scripts/select-mockup.ts select <artifact-path> --words "<verbatim>" [--variants-dir <dir>]
+bun .claude/workflow/scripts/select-mockup.ts select <artifact-path>... --words "<verbatim>" [--variants-dir <dir>]
 ```
 
-`select` accepts a planned variant or an operator-made file already under the mockups dir (the log row records `source: planned|operator`). To pick a design that lives elsewhere, `import` stages the file plus its full local dependency closure — `src`/`href`/`poster`/`action`, `srcset` candidates, `url()` in HTML and copied CSS, static `import`/`src` in copied JS — into `imported/<slug>-<hash8>/` under the mockups dir, then records `source: 'imported'`. It refuses paths already under the variants dir, and one unresolved local reference aborts the import with the prior selection untouched:
+`select` accepts a planned variant or an operator-made file already under the mockups dir (the log row records `source: planned|operator`). Several paths keep those planned variants: distinct files the variant plan names, the rest retire to `retired_designs`, the operator's words are logged, and no pick is recorded. A repeated or unplanned path is refused by name and changes nothing. To pick a design that lives elsewhere, `import` stages the file plus its full local dependency closure — `src`/`href`/`poster`/`action`, `srcset` candidates, `url()` in HTML and copied CSS, static `import`/`src` in copied JS — into `imported/<slug>-<hash8>/` under the mockups dir, then records `source: 'imported'`. It refuses paths already under the variants dir, and one unresolved local reference aborts the import with the prior selection untouched:
 
 ```bash
 bun .claude/workflow/scripts/select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]
 ```
 
-Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no recorded selection means the full declared plan, a recorded selection means only the selected artifact. Before `mockups-refine` applies annotations it re-verifies the chosen artifact and its local assets against the accepted review (`check-refine-freshness.ts`); changed bytes refuse with `REVIEW_EVIDENCE_STALE` and require a fresh review — `final.html` (round N canon) is exempt. Blueprint re-entry clears all three selection fields.
+Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no recorded selection means the live set (the declared plan minus `retired_designs`), a recorded selection means only the selected artifact. Before `mockups-refine` applies annotations it re-verifies the chosen artifact and its local assets against the accepted review (`check-refine-freshness.ts`); changed bytes refuse with `REVIEW_EVIDENCE_STALE` and require a fresh review — `final.html` the active round published is exempt. Blueprint re-entry clears all three selection fields and `retired_designs`.
 
-**Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
+**Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent. On re-entry, publish `final.html` with a recorded pick or the live variants without one. Never hand-pick individual subroutines on re-entry.
 
 **Dependency:** `connectors/publish` halts typed with `UPLOAD_COMMAND_UNAVAILABLE` until the Lens upload command ships; there is no fallback transport. The phase is wired structurally now; a live publish walk is gated on that command.
 
@@ -1080,7 +1080,7 @@ Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a
 - **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus the content edits the writer syncs into the writer deliverable
 
 **Input:**
-- `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
+- `chosen_variant_path`: the recorded selection's `selected_artifact_path` when a pick is recorded (including after kept rounds), or `final.html` only when the active round published it; the round number does not decide it
 - `annotations_path`: the pulled Lens annotation snapshot reported by `connectors/pull`
 - `content_path`, `design_system_path`, `output_path`: today's mockup content/design-system/output paths
 
@@ -1613,7 +1613,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 
 ### Phase 4b-r → Phase 4b-f (Mockups Refine)
 **Context to pass:**
-- `chosen_variant_path`: the recorded selection's `selected_artifact_path` (round 1) or the prior `final.html` (round N)
+- `chosen_variant_path`: the recorded selection's `selected_artifact_path` when a pick is recorded (including after kept rounds), or `final.html` only when the active round published it; the round number does not decide it
 - `annotations_path`: the snapshot path reported by `connectors/pull`
 - `content_path`, `design_system_path`, `output_path`
 - Explicit `phase: mockups-refine` discriminator

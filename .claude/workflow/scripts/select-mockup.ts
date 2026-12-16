@@ -5,12 +5,14 @@
  *
  *   selected_artifact_path, selected_artifact_hash, selection_log
  *
- *   select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]
+ *   select-mockup.ts select <artifact-path>... --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]
  *   select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]
  *
  * select records the pick inside withProgression so the state.md rewrite is a
  * single locked write; source defaults to planned when the artifact names a
- * _variant-assignments.yaml entry, operator otherwise.
+ * _variant-assignments.yaml entry, operator otherwise. Several artifacts keep
+ * those planned variants as the candidates: the rest retire and no design is
+ * selected.
  *
  * import stages the outside file's local dependency closure (mkdtemp + rename
  * via lib/mockup-import.ts) into <mockups>/imported/<slug>-<hash8>/, then runs
@@ -35,13 +37,13 @@ import { MockupDependencyError, mockupDependencyFiles } from '../../skills/_shar
 import { MockupsLayoutError, isFlatMockupsDir } from '../../skills/_shared/scripts/active-set';
 
 const USAGE =
-  'usage: select-mockup.ts select <artifact-path> --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]\n' +
+  'usage: select-mockup.ts select <artifact-path>... --words "<verbatim>" [--source planned|operator] [--variants-dir <dir>]\n' +
   '       select-mockup.ts import <outside-path> --source-root <dir> --words "<verbatim>" [--variants-dir <dir>]';
 
 type SelectionSource = 'planned' | 'operator' | 'imported';
 
 interface SelectArgs {
-  artifact: string;
+  artifacts: string[];
   words: string | null;
   source: SelectionSource | null;
   variantsDir: string | null;
@@ -56,8 +58,8 @@ interface ImportArgs {
 
 interface SelectResult {
   status: 'selected' | 'refused';
-  path?: string;
-  hash?: string;
+  paths?: string[];
+  hash?: string | null;
   source?: SelectionSource;
   message?: string;
 }
@@ -76,7 +78,7 @@ function takeValue(argv: string[], index: number, flag: string): string {
 }
 
 function parseSelectArgs(argv: string[]): SelectArgs {
-  let artifact: string | null = null;
+  const artifacts: string[] = [];
   let words: string | null = null;
   let source: SelectionSource | null = null;
   let variantsDir: string | null = null;
@@ -92,16 +94,16 @@ function parseSelectArgs(argv: string[]): SelectArgs {
       source = value;
     } else if (arg === '--variants-dir') {
       variantsDir = takeValue(argv, i++, '--variants-dir');
-    } else if (!arg.startsWith('-') && artifact === null) {
-      artifact = arg;
+    } else if (!arg.startsWith('-')) {
+      artifacts.push(arg);
     } else {
       throw new Error(USAGE);
     }
   }
-  if (artifact === null) {
+  if (artifacts.length === 0) {
     throw new Error(USAGE);
   }
-  return { artifact, words, source, variantsDir };
+  return { artifacts, words, source, variantsDir };
 }
 
 function parseImportArgs(argv: string[]): ImportArgs {
@@ -218,17 +220,17 @@ function artifactNamesPlanEntry(artifactAbs: string, variantsDir: string): boole
 
 /**
  * Repo-relative paths of the declared plan entries the selection retires:
- * every plan entry except the selected artifact. No plan file means
+ * every plan entry except the selected artifacts. No plan file means
  * nothing to retire.
  */
-function retiredPlanEntries(artifactAbs: string, variantsDir: string): string[] {
-  const plan = findPlanFile(artifactAbs, variantsDir);
+function retiredPlanEntries(artifactsAbs: string[], variantsDir: string): string[] {
+  const plan = findPlanFile(artifactsAbs[0], variantsDir);
   if (plan === undefined) {
     return [];
   }
   return parsePlanVariantPaths(plan.path)
     .map((name) => path.resolve(plan.variantsDir, name))
-    .filter((entryAbs) => entryAbs !== artifactAbs)
+    .filter((entryAbs) => !artifactsAbs.includes(entryAbs))
     .map((entryAbs) => normalizeRepoRelative(entryAbs));
 }
 
@@ -351,13 +353,15 @@ function requireWorkspaceState(): string {
 }
 
 /**
- * Shared admit tail: hash the artifact, append one selection_log row, record
- * the retired designs, and write the selection fields inside the locked
- * withProgression write.
+ * Shared admit tail: append one selection_log row, record the retired designs,
+ * and write the selection fields inside the locked withProgression write. One
+ * artifact is the selection and is hashed; several leave no design selected.
  */
-function admitSelected(artifactAbs: string, words: string, source: SelectionSource, variantsDir: string): SelectResult {
-  const hash = createHash('sha256').update(fs.readFileSync(artifactAbs)).digest('hex');
-  const artifactRepoRelative = normalizeRepoRelative(artifactAbs);
+function admitSelected(artifactsAbs: string[], words: string, source: SelectionSource, variantsDir: string): SelectResult {
+  const [only, ...others] = artifactsAbs;
+  const picked = others.length === 0
+    ? { path: normalizeRepoRelative(only), hash: createHash('sha256').update(fs.readFileSync(only)).digest('hex') }
+    : { path: null, hash: null };
   const stateMdPath = requireWorkspaceState();
   const row: Record<string, unknown> = { words, date: new Date().toISOString(), source };
   return withLeaseLock(null, () => withProgression<SelectResult>((state, snapshot, content): ProgressionOutcome<SelectResult> => {
@@ -374,15 +378,15 @@ function admitSelected(artifactAbs: string, words: string, source: SelectionSour
       : [];
     const rows = [...prior, row];
     const retiredAt = new Date().toISOString();
-    const retired = retiredPlanEntries(artifactAbs, variantsDir)
+    const retired = retiredPlanEntries(artifactsAbs, variantsDir)
       .map((entry) => ({ path: entry, retired_at: retiredAt }));
     migrateRetiredSignals(state, new Set(retired.map((row) => normalizeRepoRelative(row.path))), retiredAt);
     return {
-      result: { status: 'selected', path: artifactRepoRelative, hash, source },
+      result: { status: 'selected', paths: artifactsAbs.map((artifact) => normalizeRepoRelative(artifact)), hash: picked.hash, source },
       write: (c: string) => {
         const rewritten = rewriteFrontmatter(c, (fm) => {
-          let next = upsertField(fm, 'selected_artifact_path', JSON.stringify(artifactRepoRelative));
-          next = upsertField(next, 'selected_artifact_hash', JSON.stringify(hash));
+          let next = upsertField(fm, 'selected_artifact_path', JSON.stringify(picked.path));
+          next = upsertField(next, 'selected_artifact_hash', JSON.stringify(picked.hash));
           next = upsertField(next, 'selection_log', renderSelectionLog(rows));
           next = upsertField(next, 'retired_designs', renderRetiredList(retired));
           return next;
@@ -398,18 +402,30 @@ function runSelect(args: SelectArgs): SelectResult {
     refuse('SELECT_MOCKUP_WORDS_REQUIRED', '--words "<verbatim>" is required');
   }
   const variantsDir = resolveVariantsDir(args.variantsDir);
-  const artifactAbs = path.isAbsolute(args.artifact)
-    ? path.resolve(args.artifact)
-    : path.resolve(variantsDir, args.artifact);
-  if (!isUnder(artifactAbs, variantsDir)) {
-    refuse('SELECT_MOCKUP_ARTIFACT_OUTSIDE', args.artifact + ' resolves outside the mockups dir ' + variantsDir);
+  const artifactsAbs = args.artifacts.map((artifact) => {
+    const artifactAbs = path.isAbsolute(artifact)
+      ? path.resolve(artifact)
+      : path.resolve(variantsDir, artifact);
+    if (!isUnder(artifactAbs, variantsDir)) {
+      refuse('SELECT_MOCKUP_ARTIFACT_OUTSIDE', artifact + ' resolves outside the mockups dir ' + variantsDir);
+    }
+    if (!fs.existsSync(artifactAbs) || !fs.statSync(artifactAbs).isFile()) {
+      refuse('SELECT_MOCKUP_ARTIFACT_MISSING', 'artifact not found: ' + artifactAbs);
+    }
+    mockupDependencyFiles(artifactAbs, variantsDir);
+    return artifactAbs;
+  });
+  const unplanned = artifactsAbs.find((artifactAbs) => !artifactNamesPlanEntry(artifactAbs, variantsDir));
+  if (artifactsAbs.length > 1) {
+    const plan = findPlanFile(artifactsAbs[0], variantsDir);
+    const planned = plan === undefined ? [] : parsePlanVariantPaths(plan.path).map((name) => path.resolve(plan.variantsDir, name));
+    const refused = artifactsAbs.find((artifactAbs, index) => !planned.includes(artifactAbs) || artifactsAbs.indexOf(artifactAbs) !== index);
+    if (refused !== undefined) {
+      refuse('SELECT_MOCKUP_ARTIFACT_UNPLANNED', refused + ' is repeated or not in the variant plan; keep distinct planned variants');
+    }
   }
-  if (!fs.existsSync(artifactAbs) || !fs.statSync(artifactAbs).isFile()) {
-    refuse('SELECT_MOCKUP_ARTIFACT_MISSING', 'artifact not found: ' + artifactAbs);
-  }
-  mockupDependencyFiles(artifactAbs, variantsDir);
-  const source = args.source ?? (artifactNamesPlanEntry(artifactAbs, variantsDir) ? 'planned' : 'operator');
-  return admitSelected(artifactAbs, args.words, source, variantsDir);
+  const source = args.source ?? (unplanned === undefined ? 'planned' : 'operator');
+  return admitSelected(artifactsAbs, args.words, source, variantsDir);
 }
 
 function runImport(args: ImportArgs): SelectResult {
@@ -419,7 +435,7 @@ function runImport(args: ImportArgs): SelectResult {
   const variantsDir = resolveVariantsDir(args.variantsDir);
   requireWorkspaceState();
   const staged = stageImport(args.outsidePath, args.sourceRoot as string, variantsDir);
-  return admitSelected(staged.artifactAbs, args.words, 'imported', variantsDir);
+  return admitSelected([staged.artifactAbs], args.words, 'imported', variantsDir);
 }
 
 function main(): void {
@@ -443,7 +459,7 @@ function main(): void {
     }
     if (result.status === 'selected') {
       process.stdout.write(
-        'select-mockup: selected ' + result.path + ' (sha256 ' + result.hash + ', source ' + result.source + ')\n'
+        'select-mockup: ' + (result.hash === null ? 'kept ' : 'selected ') + result.paths?.join(', ') + ' (sha256 ' + result.hash + ', source ' + result.source + ')\n'
       );
       process.exit(0);
     }
@@ -470,7 +486,7 @@ function main(): void {
     }
     if (result.status === 'selected') {
       process.stdout.write(
-        'select-mockup: selected ' + result.path + ' (sha256 ' + result.hash + ', source ' + result.source + ')\n'
+        'select-mockup: selected ' + result.paths?.join(', ') + ' (sha256 ' + result.hash + ', source ' + result.source + ')\n'
       );
       process.exit(0);
     }

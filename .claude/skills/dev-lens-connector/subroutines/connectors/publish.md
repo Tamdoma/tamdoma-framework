@@ -10,7 +10,7 @@ inputs:
   required:
     - key: variants_dir
       type: path
-      description: "Directory holding the audited variant HTML files (round 1) or the refined canon (loop rounds)."
+      description: "Directory holding the audited variant HTML files, or `final.html` after round 1 with a recorded pick."
     - key: deliverable_dir
       type: path
       description: "Mockup deliverable folder owning `_lens-review/` state."
@@ -23,7 +23,7 @@ inputs:
       description: "Human title for the generated gallery index; defaults to the project name from review state."
     - key: extra_pages
       type: array
-      description: "Loop-round-only list of `{root, served_prefix, pages}` published beside `final.html`; `served_prefix` is a non-empty relative dir with no `..`, no leading `/` or `_`; pages are relative `.html` paths under `root`. Serialized to `<deliverable_dir>/_lens-review/extra-pages.json` before generator dispatch."
+      description: "List of `{root, served_prefix, pages}` published beside `final.html` in a later round with a recorded pick; `served_prefix` is a non-empty relative dir with no `..`, no leading `/` or `_`; pages are relative `.html` paths under `root`. Serialized to `<deliverable_dir>/_lens-review/extra-pages.json` before generator dispatch."
 outputs:
   - key: review_url
     type: string
@@ -37,7 +37,7 @@ outputs:
 
 ## Purpose
 
-Publish the review surface: a deterministic gallery index linking the declared active set, the uploaded content under `/<client_slug>/` on the mockup host, and exactly one review link whose `start_url` is the gallery. Round 1 publishes the gallery plus the active set — the recorded selection's artifact when a selection exists, the full declared plan otherwise; loop rounds publish the refined canon (`final.html`). This is a leaf-static executable subroutine.
+Publish the review surface: a deterministic gallery index linking the declared active set, the uploaded content under `/<client_slug>/` on the mockup host, and exactly one review link whose `start_url` is the gallery. The publish holds what the recorded pick decides, not the round number alone: round 1, or no pick recorded, publishes the gallery plus the live variants (the recorded selection's artifact when a selection exists, the declared plan minus `retired_designs` otherwise); a pick after round 1 publishes the refined canon (`final.html`) plus extra pages, and a missing `final.html` stops the round. This is a leaf-static executable subroutine.
 
 ## Process
 
@@ -51,7 +51,7 @@ Read `<deliverable_dir>/_lens-review/session.json` via `scripts/libraries/review
 bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir "<variants_dir>" --title "<gallery_title>" --round "<round>" --presentation "<deliverable_dir>/_lens-review/gallery-presentation.json" [--extra-pages "<deliverable_dir>/_lens-review/extra-pages.json"]
 ```
 
-When the `extra_pages` input is present, serialize it verbatim to `<deliverable_dir>/_lens-review/extra-pages.json` — a loose working input like `gallery-presentation.json`, overwritten each publish — and append `--extra-pages <path>` to the generator command; when it is absent, delete `extra-pages.json` and pass no flag. The input names the complete extra set for that round: there is no carry-forward, so an omitted input unpublishes the previous round's extra pages. `extra_pages` is valid for loop rounds only (round > 1); the generator rejects it for round 1.
+When the `extra_pages` input is present, serialize it verbatim to `<deliverable_dir>/_lens-review/extra-pages.json` — a loose working input like `gallery-presentation.json`, overwritten each publish — and append `--extra-pages <path>` to the generator command; when it is absent, delete `extra-pages.json` and pass no flag. The input names the complete extra set for that round: there is no carry-forward, so an omitted input unpublishes the previous round's extra pages. `extra_pages` is valid only beside `final.html` in a later round with a recorded pick; the generator and stager reject it while the round holds variants.
 
 The required `gallery_presentation` input is serialized to `<deliverable_dir>/_lens-review/gallery-presentation.json` before every generator dispatch. This is a loose working input beside `session.json` and `review-link.latest.json`, overwritten on each publish, not a durable `round-NNN/` artifact. It must stay outside `<publish_dir>` so Step 3 cannot upload or prune it.
 
@@ -63,9 +63,9 @@ The generator is fixture-tested and deterministic: it links the declared active 
 bun .claude/skills/dev-lens-connector/scripts/stage-publish-set.ts --variants-dir "<variants_dir>" --round "<round>" --out "<deliverable_dir>/_lens-publish/round-NNN/" [--extra-pages "<deliverable_dir>/_lens-review/extra-pages.json"]
 ```
 
-Pass `--extra-pages` only when the `extra_pages` input is present for this round; the stager maps each entry's pages to their `served_prefix` alongside `final.html` and rejects the flag for round 1. The stager halts before copying, naming the offending path, on a missing or root-escaping page reference, a served-path collision with another entry or a `variants_dir` file, or an `.html` file entering the set only as a dependency.
+Pass `--extra-pages` only when the `extra_pages` input is present for this round; the stager maps each entry's pages to their `served_prefix` alongside `final.html` and rejects the flag while the round holds variants (round 1, or no recorded pick). The stager halts before copying, naming the offending path, on a missing or root-escaping page reference, a served-path collision with another entry or a `variants_dir` file, or an `.html` file entering the set only as a dependency.
 
-The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the active set; loop rounds: `final.html` plus each `extra_pages` entry's pages at their served prefixes), and only the local assets that HTML references — including `_font-delivery.json` as a staged member when the presentation carries `font_delivery`. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full declared plan otherwise, including missing planned outputs and excluding stray HTML. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
+The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1 or no recorded pick: the live variants; a recorded pick after round 1: `final.html` plus each `extra_pages` entry's pages at their served prefixes), and only the local assets that HTML references — including `_font-delivery.json` as a staged member when the presentation carries `font_delivery`. A round that holds variants stages the live set — only the selected artifact when a selection is recorded in workspace state, the declared plan minus `retired_designs` otherwise, including missing planned outputs and excluding stray HTML. The evidence rule reads the recorded pick, never the staged file names. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
 
 ### Step 2.6: Check Review Evidence
 
@@ -73,7 +73,7 @@ The staged directory is the complete intended serving set: the generated gallery
 bun .claude/skills/dev-lens-connector/scripts/check-review-evidence.ts --variants-dir "<variants_dir>" --publish-dir "<deliverable_dir>/_lens-publish/round-NNN/" --summary "<variants_dir>/_variant-review/summary.json" --round "<round>"
 ```
 
-Runs before anything uploads. Round 1 requires a present summary with `accepted: true` and every staged file's SHA-256 equal to the summary `files[]`; a missing summary ends `HALT: REVIEW_EVIDENCE_MISSING`, a mismatch or unaccepted summary ends `HALT: REVIEW_EVIDENCE_STALE`, and a staged set with no variant HTML fails. Loop rounds derive the intended page set from the staged gallery's card links: `final.html` must be among them, the linked set must equal the staged HTML set minus `index.html`, and any disagreement ends `HALT: REVIEW_EVIDENCE_STALE`. The printed `files[]` leads with the linked pages in card order, then the remaining staged files sorted by path, and records `review: none (refine round)`. Keep the printed hash list for Step 6.
+Runs before anything uploads. A round that holds variants (round 1, or no recorded pick) requires a present summary with `accepted: true` and every staged file's SHA-256 equal to the summary `files[]`; a missing summary ends `HALT: REVIEW_EVIDENCE_MISSING`, a mismatch or unaccepted summary ends `HALT: REVIEW_EVIDENCE_STALE`, and a staged set with no variant HTML fails. A later round with a recorded pick derives the intended page set from the staged gallery's card links: `final.html` must be among them, the linked set must equal the staged HTML set minus `index.html`, and any disagreement ends `HALT: REVIEW_EVIDENCE_STALE`. The printed `files[]` leads with the linked pages in card order, then the remaining staged files sorted by path, and records `review: none (refine round)`. Keep the printed hash list for Step 6.
 
 ### Step 2.9: Font Delivery Gate (BLOCKING)
 
@@ -87,7 +87,7 @@ On nonzero exit, end with the HALT literal matching the script's finding code �
 
 ### Step 3: Upload Composition Point
 
-Upload the staged publish set `<deliverable_dir>/_lens-publish/round-NNN/` — the gallery plus the active set (round 1) or the refined canon (loop rounds) — into `/<client_slug>/` on the mockup host through the upload command:
+Upload the staged publish set `<deliverable_dir>/_lens-publish/round-NNN/` — the gallery plus the live variants, or `final.html` after round 1 with a recorded pick — into `/<client_slug>/` on the mockup host through the upload command:
 
 ```bash
 bun run integration lens upload --dir "<publish_dir>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"

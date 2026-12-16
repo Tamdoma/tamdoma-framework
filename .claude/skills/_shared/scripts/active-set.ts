@@ -132,9 +132,12 @@ export function readActiveSet(args: { variantsDir: string; assignmentsPath?: str
   };
 
   if (selection === null) {
+    const retired = readRetiredPathSet({ statePath });
     return {
       selection: null,
-      artifacts: variants.map((variant) => toArtifact(variant.path, 'planned')),
+      artifacts: variants
+        .filter((variant) => !retired.has(normalizeRepoRelative(resolveArtifactAbs(variantsDir, variant.path))))
+        .map((variant) => toArtifact(variant.path, 'planned')),
     };
   }
 

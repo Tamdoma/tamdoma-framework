@@ -1172,15 +1172,16 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
     writeFileSync(join(refine.dir, 'final.html'), '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head><body>final</body></html>');
     // The loop round repaints the gallery for its own set before staging;
     // staging the round-1 cards would stage a gallery linking unstaged pages.
+    const statePath = writeHashedSelectionState(refine, refine.variantFiles[0]);
     const presentationPath = writeMinimalPresentation(refine.dir);
     const generated = runConnectorScript('generate-gallery.ts', [
-      '--variants-dir', refine.dir,
+      '--variants-dir', refine.dir, '--state', statePath,
       '--title', 'Fixture Gallery',
       '--round', '2',
       '--presentation', presentationPath
     ]);
-    const staged = stage(refine, 2);
-    const checked = evidence(refine, 2);
+    const staged = stage(refine, 2, statePath);
+    const checked = evidence(refine, 2, statePath);
     record('publish-evidence-refine-round', [
       ...failureIf(generated.status !== 0, 'refine gallery exited ' + String(generated.status) + ': ' + generated.stderr),
       ...failureIf(staged.status !== 0, 'refine staging exited ' + String(staged.status) + ': ' + staged.stderr),
@@ -1195,7 +1196,7 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
 
   const refineMissing = createPublishFixture();
   try {
-    const staged = stage(refineMissing, 2);
+    const staged = stage(refineMissing, 2, writeHashedSelectionState(refineMissing, refineMissing.variantFiles[0]));
     record('publish-staging-refine-missing-final', [
       ...failureIf(staged.status === 0 || staged.status === null, 'expected non-zero exit, got ' + String(staged.status)),
       ...failureIf(!staged.stderr.includes('final.html'), 'stderr missing final.html: ' + staged.stderr)
