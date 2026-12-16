@@ -86,10 +86,10 @@ Read the active set instead of taking a directory census:
 bun .claude/skills/_shared/scripts/active-set.ts --variants-dir "<output_path>"
 ```
 
-The reader is the source of truth for which artifacts exist to validate; a directory scan is not the set. With no recorded selection it returns the declared plan from `_variant-assignments.yaml` (one artifact per planned variant); with a recorded selection it returns only the selected artifact. Confirm:
+The reader is the source of truth for which artifacts exist to validate; a directory scan is not the set. With no recorded selection it returns the live set: the declared plan from `_variant-assignments.yaml` minus `retired_designs` (one artifact per live planned variant); with a recorded selection it returns only the selected artifact. Confirm:
 
-- Artifact count matches `meta.total_variants` when no selection is recorded; a recorded selection returns exactly one artifact
-- Each expected variant number (01 through N) has a corresponding artifact
+- Artifact count matches the live set when no selection is recorded (`meta.total_variants` minus the retired designs); a recorded selection returns exactly one artifact
+- Each live variant number has a corresponding artifact
 - Planned filenames follow the `variant-NN-[slug].html` pattern
 
 An artifact listed with `missing: true` is a validation failure naming that artifact, recorded in the execution log and carried into Step 6 — never skipped.

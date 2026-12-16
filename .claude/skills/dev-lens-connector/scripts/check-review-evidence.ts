@@ -91,7 +91,8 @@ if (import.meta.main) {
   const staged = stagedFiles(publishDir);
   const files = staged.map((path) => ({ path, sha256: sha256File(join(publishDir, path)) }));
 
-  if (round > 1) {
+  const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
+  if (round > 1 && selection !== null) {
     // The staged gallery is the authority for the intended page set: its card
     // links must equal the staged HTML pages (index.html itself is gallery
     // furniture), and files[] leads with those pages in card order so a later
@@ -138,7 +139,6 @@ if (import.meta.main) {
   } catch (error) {
     halt('REVIEW_EVIDENCE_MISSING', 'summary ' + summaryPath + ' is unreadable: ' + (error instanceof Error ? error.message : String(error)));
   }
-  const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
   const stagedHasReviewedHtml = staged.some((path) => /^variant-.*\.html$/i.test(path))
     || (selection !== null && staged.some((path) => path === artifacts[0]?.path));
   if (!stagedHasReviewedHtml) {

@@ -98,11 +98,11 @@ function readExtraPages(path: string): ExtraPageEntry[] {
 // pages at '<served_prefix>/<page>' in input order.
 export function publishPages(variantsDir: string, round: number, extraPagesPath?: string, statePath?: string): PublishPage[] {
   const root = resolve(variantsDir);
-  if (round === 1) {
+  const { selection, artifacts } = readActiveSet({ variantsDir, statePath });
+  if (round === 1 || selection === null) {
     if (extraPagesPath !== undefined) {
-      throw new PublishUsageError('--extra-pages names extra pages for loop rounds only; remove it for round 1');
+      throw new PublishUsageError('--extra-pages names extra pages beside final.html only; remove it while the round holds variants');
     }
-    const { artifacts } = readActiveSet({ variantsDir, statePath });
     return artifacts.map((artifact) => ({ sourceRoot: root, sourcePage: artifact.path, servedPath: artifact.path }));
   }
   if (!existsSync(join(root, 'final.html'))) return [];

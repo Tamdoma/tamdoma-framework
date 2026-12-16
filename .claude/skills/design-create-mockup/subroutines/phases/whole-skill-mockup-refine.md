@@ -9,7 +9,7 @@ inputs:
   required:
     - key: chosen_variant_path
       type: path
-      description: "Path to the client-chosen variant HTML (round 1) or the prior final.html (round N re-entry). On round 1 the caller resolves this from the selection record (selected_artifact_path in workspace state) when one is recorded; the subroutine receives the resolved path either way"
+      description: "Path to the client-chosen variant HTML, or the prior final.html only when the active round published it; the round number does not decide it. The caller resolves this from the selection record (selected_artifact_path in workspace state) when a pick is recorded; the subroutine receives the resolved path either way"
     - key: annotations_path
       type: path
       description: "Path to the pulled Lens annotation snapshot JSON (annotations.latest.json shape)"
@@ -148,6 +148,7 @@ For each in-scope annotation, diff against the ids recorded in prior manifest ro
 
 - Known id with any earlier `applied_design` or `applied_content` entry matching the current fingerprint, even if the client changed it and then restored it → disposition `already_applied`. Do not touch the HTML or content again.
 - Every other known id → disposition `needs_operator`, recording both the prior fingerprint (`previous_fingerprint`) and the new one when the fingerprint changed. This covers a comment an earlier round sent to the operator and pulled again unchanged, and one applied, then changed by the client, then pulled again with the changed text. Do not re-apply it, and never record it `already_applied`.
+- An id found in an earlier round's snapshot (`round-NNN/annotations.json` beside `annotations_path`) with no earlier applied entry for the same fingerprint → disposition `needs_operator`. Send it to the operator; do not apply it again by itself.
 - Unknown id → continue to classification.
 
 ### Step 5: Classification

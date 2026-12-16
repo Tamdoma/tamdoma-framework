@@ -1412,7 +1412,8 @@ export function enterBlueprintChecked(
     ['extension_selection_log', '[]'],
     ['selected_artifact_path', 'null'],
     ['selected_artifact_hash', 'null'],
-    ['selection_log', '[]']
+    ['selection_log', '[]'],
+    ['retired_designs', '[]']
   ];
 
   return {
