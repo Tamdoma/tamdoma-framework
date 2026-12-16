@@ -66,11 +66,13 @@ test('a system-font loop publish clears the previous gallery delivery note', ():
     expect(runScript(generate, ['--variants-dir', source, '--title', 'Gallery', '--round', '1', '--presentation', input]).status).toBe(0);
     expect(existsSync(join(source, '_font-delivery.json'))).toBe(true);
     cpSync(join(source, variants[0]), join(source, 'final.html'));
+    const state: string = join(root, 'state.md');
+    writeFileSync(state, `---\nselected_artifact_path: ${variants[0]}\n---\n`);
     writeFileSync(input, JSON.stringify({
       brand_tokens: { ...presentation.brand_tokens, font_family: 'ui-sans-serif, system-ui, sans-serif' }
     }));
-    expect(runScript(generate, ['--variants-dir', source, '--title', 'Gallery', '--round', '2', '--presentation', input]).status).toBe(0);
-    expect(runScript('.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts', ['--variants-dir', source, '--round', '2', '--out', staged]).status).toBe(0);
+    expect(runScript(generate, ['--variants-dir', source, '--title', 'Gallery', '--round', '2', '--state', state, '--presentation', input]).status).toBe(0);
+    expect(runScript('.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts', ['--variants-dir', source, '--round', '2', '--state', state, '--out', staged]).status).toBe(0);
     expect(runScript('.claude/skills/_shared/scripts/check-font-delivery.ts', ['--dir', staged]).status).toBe(0);
     expect(existsSync(join(source, '_font-delivery.json'))).toBe(false);
     expect(existsSync(join(staged, '_font-delivery.json'))).toBe(false);

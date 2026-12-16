@@ -123,7 +123,8 @@ test('import maps root-absolute HTML, CSS and module references into the isolate
 test('loop-round gallery retains final.html as the canonical artifact', (): void => {
   withFixture((root: string): void => {
     const variants: string = join(root, 'mockups');
-    const state: string = join(root, 'absent-state.md');
+    const state: string = join(root, 'state.md');
+    write(state, '---\nselected_artifact_path: variant-01-a.html\n---\n');
     write(join(variants, '_variant-assignments.yaml'), 'variants:\n  - {path: variant-01-a.html}\n');
     write(join(variants, 'variant-01-a.html'), '<html>original</html>');
     write(join(variants, 'final.html'), '<html>refined canon</html>');

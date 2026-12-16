@@ -64,6 +64,7 @@ function cardLinks(indexHtml: string): string[] {
 }
 
 interface LoopFixture {
+  state: string;
   variants: string;
   extraRoot: string;
   extraPagesJson: string;
@@ -97,14 +98,17 @@ function makeLoopFixture(root: string, opts: { fontNote?: boolean } = {}): LoopF
   write(join(variants, 'index.html'), '<!doctype html><html><body>gallery</body></html>');
   const extraPagesJson: string = join(root, 'extra-pages.json');
   write(extraPagesJson, JSON.stringify([{ root: extraRoot, served_prefix: 'pages', pages: ['zeta.html', 'alpha.html'] }]));
-  return { variants, extraRoot, extraPagesJson, presentation, out: join(root, 'out') };
+  const state: string = join(root, 'state.md');
+  write(join(variants, 'variant-01-a.html'), '<html>original</html>');
+  write(state, '---\nselected_artifact_path: variant-01-a.html\n---\n');
+  return { state, variants, extraRoot, extraPagesJson, presentation, out: join(root, 'out') };
 }
 
 function runLoopPipeline(f: LoopFixture, extraPages: string | undefined): { gallery: SpawnSyncReturns<string>; staged: SpawnSyncReturns<string>; index: string } {
-  const galleryArgs: string[] = ['--variants-dir', f.variants, '--title', 'Loop', '--round', '2', '--presentation', f.presentation];
+  const galleryArgs: string[] = ['--variants-dir', f.variants, '--state', f.state, '--title', 'Loop', '--round', '2', '--presentation', f.presentation];
   if (extraPages !== undefined) galleryArgs.push('--extra-pages', extraPages);
   const gallery: SpawnSyncReturns<string> = run(GENERATE, galleryArgs);
-  const stageArgs: string[] = ['--variants-dir', f.variants, '--round', '2', '--out', f.out];
+  const stageArgs: string[] = ['--variants-dir', f.variants, '--state', f.state, '--round', '2', '--out', f.out];
   if (extraPages !== undefined) stageArgs.push('--extra-pages', extraPages);
   const staged: SpawnSyncReturns<string> = run(STAGE, stageArgs);
   const indexPath: string = join(f.variants, 'index.html');
@@ -114,7 +118,7 @@ function runLoopPipeline(f: LoopFixture, extraPages: string | undefined): { gall
 function runEvidence(f: LoopFixture): SpawnSyncReturns<string> {
   const summary: string = join(dirname(f.out), 'summary.json');
   write(summary, '{}');
-  return run(EVIDENCE, ['--variants-dir', f.variants, '--publish-dir', f.out, '--summary', summary, '--round', '2']);
+  return run(EVIDENCE, ['--variants-dir', f.variants, '--state', f.state, '--publish-dir', f.out, '--summary', summary, '--round', '2']);
 }
 
 describe('criterion 1+2: loop round with extra_pages', (): void => {
@@ -274,7 +278,7 @@ describe('criterion 4: stager halts naming the path, before copying', (): void =
   function expectHalt(f: LoopFixture, extraPages: unknown[] | string, round: string, named: string): void {
     const extraPath: string = join(root_of(f), 'halt-extra.json');
     write(extraPath, JSON.stringify(extraPages));
-    const args: string[] = ['--variants-dir', f.variants, '--round', round, '--out', f.out, '--extra-pages', extraPath];
+    const args: string[] = ['--variants-dir', f.variants, '--state', f.state, '--round', round, '--out', f.out, '--extra-pages', extraPath];
     const staged: SpawnSyncReturns<string> = run(STAGE, args);
     expect(staged.status, staged.stdout + staged.stderr).not.toBe(0);
     expect(staged.stdout + staged.stderr).toContain(named);
