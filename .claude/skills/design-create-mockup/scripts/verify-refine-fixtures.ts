@@ -188,21 +188,18 @@ function verifyReentryRouting(rounds: ManifestRound[], failures: string[]): void
   for (const round of rounds) {
     for (const entry of round.entries) {
       const prior = seen.get(entry.id);
-      if (prior !== undefined) {
-        const wasApplied = applied.has(`${entry.id} ${entry.fingerprint}`);
-        if (!wasApplied && !['needs_operator', 'out_of_scope'].includes(entry.disposition)) {
-          failures.push(`round ${round.round} ${entry.id}: no earlier round applied this exact comment, so it must route to needs_operator, got ${entry.disposition}`);
+      const wasApplied = applied.has(`${entry.id} ${entry.fingerprint}`);
+      if (entry.disposition === 'already_applied' && !wasApplied) {
+        failures.push(`round ${round.round} ${entry.id}: no earlier round applied this exact comment`);
+      } else if (wasApplied && entry.disposition !== 'already_applied') {
+        failures.push(`round ${round.round} ${entry.id}: previously applied fingerprint must route to already_applied, got ${entry.disposition}`);
+      } else if (!wasApplied && prior !== undefined) {
+        const changed = entry.fingerprint !== prior;
+        if (entry.disposition !== 'needs_operator' && (changed || entry.disposition !== 'out_of_scope')) {
+          failures.push(`round ${round.round} ${entry.id}: known unapplied comment must route to needs_operator, got ${entry.disposition}`);
         }
-        if (wasApplied && entry.disposition !== 'already_applied') {
-          failures.push(`round ${round.round} ${entry.id}: identical fingerprint must route to already_applied, got ${entry.disposition}`);
-        }
-        if (entry.fingerprint !== prior) {
-          if (entry.disposition !== 'needs_operator') {
-            failures.push(`round ${round.round} ${entry.id}: changed fingerprint must route to needs_operator, got ${entry.disposition}`);
-          }
-          if (entry.previous_fingerprint !== prior) {
-            failures.push(`round ${round.round} ${entry.id}: previous_fingerprint ${entry.previous_fingerprint} != prior recorded fingerprint ${prior}`);
-          }
+        if (changed && entry.previous_fingerprint !== prior) {
+          failures.push(`round ${round.round} ${entry.id}: previous_fingerprint ${entry.previous_fingerprint} != prior recorded fingerprint ${prior}`);
         }
       }
       if (entry.disposition === 'applied_design' || entry.disposition === 'applied_content') applied.add(`${entry.id} ${entry.fingerprint}`);
