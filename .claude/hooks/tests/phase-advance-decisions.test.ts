@@ -1859,10 +1859,12 @@ test('offer-walk: re-entry clears the mockup selection while the route fields su
   seeded.selected_artifact_path = 'variant-01-bold.html';
   seeded.selected_artifact_hash = 'deadbeef';
   seeded.selection_log = [{ words: 'client picked variant one', date: new Date().toISOString(), source: 'planned' }];
+  seeded.retired_designs = [{ path: 'variant-02-bold.html', retired_at: new Date().toISOString() }];
   fs.writeFileSync(wsStatePath(), '---\n' + dumpYaml(seeded) + '---' + match[2]);
   const before = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
   expect(before.selected_artifact_path).toBe('variant-01-bold.html');
   expect(before.selection_log).toHaveLength(1);
+  expect(before.retired_designs).toHaveLength(1);
 
   const re = runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-b' } });
   expect(re.status).toBe('entered');
@@ -1870,6 +1872,7 @@ test('offer-walk: re-entry clears the mockup selection while the route fields su
   expect(after.selected_artifact_path).toBeNull();
   expect(after.selected_artifact_hash).toBeNull();
   expect(after.selection_log).toEqual([]);
+  expect(after.retired_designs).toEqual([]);
   expect(after.blueprint).toBe('test-adv-offer');
   expect(after.phase).toBe('u1');
   expect(after.current_phase_index).toBe(0);

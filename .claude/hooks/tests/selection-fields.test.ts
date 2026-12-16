@@ -344,6 +344,76 @@ test('publication: evidence accepts the real selection writer path and unchanged
   expect(result.status).toBe(0);
 });
 
+test('writer: keeping several planned variants retires the rest, publishes exactly the kept set, and a later single pick still records', (): void => {
+  fs.writeFileSync(path.join(MOCKUPS_DIR, 'variant-03-plain.html'), '<html><body>plain</body></html>');
+  fs.writeFileSync(path.join(UNIT_SPECS_DIR, '_variant-assignments.yaml'), [
+    'meta:',
+    '  project: "fixture-site"',
+    'variants:',
+    '  - id: variant-01',
+    '    path: variant-01-warm.html',
+    '  - id: variant-02',
+    '    path: variant-02-cold.html',
+    '  - id: variant-03',
+    '    path: variant-03-plain.html',
+    ''
+  ].join(String.fromCharCode(10)));
+
+  const repeatBefore: string = fs.readFileSync(WS_STATE, 'utf8');
+  const repeated = runScript(SELECT_CLI, ['select', 'variant-01-warm.html', './variant-01-warm.html', '--words', 'keep', '--variants-dir', MOCKUPS_DIR]);
+  expect(repeated.status).toBe(1);
+  expect(repeated.stderr + repeated.stdout).toContain('variant-01-warm.html');
+  expect(fs.readFileSync(WS_STATE, 'utf8')).toBe(repeatBefore);
+
+  fs.mkdirSync(path.join(MOCKUPS_DIR, 'other'), { recursive: true });
+  fs.copyFileSync(path.join(MOCKUPS_DIR, 'variant-01-warm.html'), path.join(MOCKUPS_DIR, 'other', 'variant-01-warm.html'));
+  try {
+    const copyBefore: string = fs.readFileSync(WS_STATE, 'utf8');
+    const copy = runScript(SELECT_CLI, ['select', 'other/variant-01-warm.html', 'variant-03-plain.html', '--words', 'keep', '--variants-dir', MOCKUPS_DIR]);
+    expect(copy.status).toBe(1);
+    expect(copy.stderr + copy.stdout).toContain('other/variant-01-warm.html');
+    expect(fs.readFileSync(WS_STATE, 'utf8')).toBe(copyBefore);
+  } finally {
+    fs.rmSync(path.join(MOCKUPS_DIR, 'other'), { recursive: true, force: true });
+  }
+
+  const kept = runScript(SELECT_CLI, ['select', 'variant-01-warm.html', 'variant-03-plain.html', '--words', 'keep 1 and 3', '--variants-dir', MOCKUPS_DIR]);
+  expect(kept.status, kept.stderr + kept.stdout).toBe(0);
+  const fmAfterKeep = stateFrontmatter();
+  expect(fmAfterKeep.selected_artifact_path).toBeNull();
+  expect(fmAfterKeep.selected_artifact_hash).toBeNull();
+  expect(fmAfterKeep.selection_log[fmAfterKeep.selection_log.length - 1].words).toBe('keep 1 and 3');
+  const retiredPaths = ((fmAfterKeep.retired_designs ?? []) as Array<{ path: string }>).map((row): string => row.path);
+  expect(retiredPaths.length).toBe(1);
+  expect(retiredPaths[0]).toContain('variant-02-cold.html');
+
+  fs.writeFileSync(path.join(MOCKUPS_DIR, 'final.html'), '<html><body>old refined page</body></html>');
+  fs.writeFileSync(path.join(MOCKUPS_DIR, 'index.html'), '<html>gallery</html>');
+  const published: string = path.join(TEMP_ROOT, 'published-kept');
+  expect(runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts'), ['--variants-dir', MOCKUPS_DIR, '--round', '2', '--out', published, '--state', WS_STATE]).status).toBe(0);
+  const staged: string[] = fs.readdirSync(published);
+  expect(staged).toContain('variant-01-warm.html');
+  expect(staged).toContain('variant-03-plain.html');
+  expect(staged).not.toContain('variant-02-cold.html');
+  expect(staged).not.toContain('final.html');
+
+  const summary: string = path.join(MOCKUPS_DIR, '_variant-review', 'summary.json');
+  fs.mkdirSync(path.dirname(summary), { recursive: true });
+  const keptFiles: Array<{ path: string; sha256: string }> = ['variant-01-warm.html', 'variant-03-plain.html'].map((name): { path: string; sha256: string } => ({
+    path: name,
+    sha256: createHash('sha256').update(fs.readFileSync(path.join(MOCKUPS_DIR, name))).digest('hex')
+  }));
+  fs.writeFileSync(summary, JSON.stringify({ accepted: true, variants: [{ files: keptFiles }] }));
+  const evidence = runScript(path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/scripts/check-review-evidence.ts'), ['--variants-dir', MOCKUPS_DIR, '--publish-dir', published, '--summary', summary, '--round', '2', '--state', WS_STATE]);
+  expect(evidence.status, evidence.stderr + evidence.stdout).toBe(0);
+
+  const single = runScript(SELECT_CLI, ['select', 'variant-01-warm.html', '--words', 'just 1', '--variants-dir', MOCKUPS_DIR]);
+  expect(single.status, single.stderr + single.stdout).toBe(0);
+  const fmAfterPick = stateFrontmatter();
+  expect(String(fmAfterPick.selected_artifact_path)).toContain('variant-01-warm.html');
+  expect(fmAfterPick.selected_artifact_hash).toBe(createHash('sha256').update(fs.readFileSync(path.join(MOCKUPS_DIR, 'variant-01-warm.html'))).digest('hex'));
+});
+
 test('writer: a flat-placed artifact with no plan halts naming mockups/<project>/ and leaves the selection unchanged', (): void => {
   const flatDir: string = path.dirname(MOCKUPS_DIR);
   const flatArtifact: string = path.join(flatDir, 'flat-pick.html');
