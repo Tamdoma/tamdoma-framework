@@ -146,8 +146,8 @@ Map each annotation's `pageUrl` to the page identity of the chosen base (from `c
 
 For each in-scope annotation, diff against the ids recorded in prior manifest rounds:
 
-- Known id + identical fingerprint → disposition `already_applied`. Do not touch the HTML or content again.
-- Known id + changed fingerprint → disposition `needs_operator`, recording both the prior fingerprint (`previous_fingerprint`) and the new one. Do not re-apply a changed annotation.
+- Known id with any earlier `applied_design` or `applied_content` entry matching the current fingerprint, even if the client changed it and then restored it → disposition `already_applied`. Do not touch the HTML or content again.
+- Every other known id → disposition `needs_operator`, recording both the prior fingerprint (`previous_fingerprint`) and the new one when the fingerprint changed. This covers a comment an earlier round sent to the operator and pulled again unchanged, and one applied, then changed by the client, then pulled again with the changed text. Do not re-apply it, and never record it `already_applied`.
 - Unknown id → continue to classification.
 
 ### Step 5: Classification
