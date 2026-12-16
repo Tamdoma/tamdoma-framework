@@ -1031,6 +1031,59 @@ describe('Lens resolve closure boundary', () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]!.url.endsWith('/v1/auth/token')).toBe(true);
   });
+
+  test('operator reason closes one canonical resolve through the runner and refuses the unknown-id, blank, and both-ways forms', async () => {
+    const requests = mockResolveRunnerFetch();
+    const fixtureDir = makeTempDir();
+    const snapshotArgument = repoRelative(writeSnapshot(undefined, fixtureDir));
+    const manifestArgument = repoRelative(writeManifest(manifestValue(), fixtureDir));
+    const handoffPath = path.join(fixtureDir, 'resolve-handoff.json');
+    fs.writeFileSync(handoffPath, JSON.stringify({
+      $schema: 'handoff-v1',
+      id: 'lens-closure-proof-operator-reason-resolve',
+      skill: 'dev-lens-connector',
+      mode: 'direct',
+      route: 'resolve',
+      inputs: {
+        annotations_path: snapshotArgument,
+        operator_closures: [{ id: 'ann_valid', reason: 'variant dropped' }]
+      },
+      outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
+    }));
+    const handoffArgument = repoRelative(handoffPath);
+    const runResolve = (args: string[]): Promise<Record<string, unknown>> => runIntegrationCli([
+      'lens', 'resolve', '--agent-acknowledged-write', 'true', '--connector-handoff', handoffArgument, ...args
+    ], { cwd: makeRunnerRepoRoot(), ambientEnv: runnerEnvironment });
+    const result = await runResolve([
+      '--id', 'ann_valid',
+      '--operator-reason', 'variant dropped',
+      '--annotations-snapshot', snapshotArgument
+    ]);
+    expect(result.ok).toBe(true);
+    expect(result.annotationId).toBe('ann_valid');
+    expect(result.operatorReason).toBe('variant dropped');
+    const patches = (): typeof requests => requests.filter((request) => request.method === 'PATCH');
+    expect(patches()).toHaveLength(1);
+    expect(JSON.parse(patches()[0]!.body!)).toEqual({ status: 'resolved' });
+
+    await captureClosureProofError(() => runResolve([
+      '--id', 'ann_missing',
+      '--operator-reason', 'variant dropped',
+      '--annotations-snapshot', snapshotArgument
+    ]));
+    await captureClosureProofError(() => runResolve([
+      '--id', 'ann_valid',
+      '--operator-reason', '  ',
+      '--annotations-snapshot', snapshotArgument
+    ]));
+    await captureClosureProofError(() => runResolve([
+      '--id', 'ann_valid',
+      '--operator-reason', 'variant dropped',
+      '--applied-annotations', manifestArgument,
+      '--annotations-snapshot', snapshotArgument
+    ]));
+    expect(patches()).toHaveLength(1);
+  });
 });
 
 /**
