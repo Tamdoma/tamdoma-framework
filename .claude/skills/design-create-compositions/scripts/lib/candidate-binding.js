@@ -58,6 +58,12 @@
  *                                                  // route -> anchor slugs;
  *                                                  // absent keeps legacy
  *                                                  // lenient '#' handling
+ *                     buildUnits?: WriterUnit[], // the page-data build's units
+ *                                                  // for a manifest-listed page:
+ *                                                  // a ref that resolves here
+ *                                                  // but not in the build's
+ *                                                  // reader is dangling;
+ *                                                  // absent skips that check
  *                     businessContact?: { phone?: string,    // business-
  *                                        email?: string } } // source values;
  *                                                  // absent skips contact-
@@ -637,7 +643,10 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     for (const unit of resolved.units) claimed.add(unit.id);
     if (bound.kind === 'ref') {
       for (const ref of bound.refs) {
-        if (resolved.dangling.includes(ref)) danglingRefs.push(ref);
+        if (resolved.dangling.includes(ref) ||
+            (options.buildUnits && resolveRefTargets(ref, { units: options.buildUnits }).missing)) {
+          danglingRefs.push(ref);
+        }
         if (!mySourcesSet.has(parseRef(ref).source)) {
           emitOnce(invalidSeen, 'binding-invalid', 'ref=' + ref);
         }

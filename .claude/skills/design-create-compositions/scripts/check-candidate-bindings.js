@@ -104,6 +104,12 @@
  * page.routes = normalized writer frontmatter routes + member page routes +
  * site-tree routes parsed from ia-path + "#" anchors, which stands in for
  * recorded IA routes inside this CLI.
+ *
+ * A page the writer manifest under the content root lists, found by the
+ * manifest unit_id the build uses, is also read with the build's own
+ * section reader: every bound ref must resolve there too, or it prints
+ * unresolved-ref (n1-unresolved on a shared source). Pages with no
+ * manifest entry keep the check above unchanged.
  */
 
 const fs = require('fs');
@@ -143,12 +149,12 @@ function readJson(filePath, label) {
 function parseFrontmatter(source) {
   const normalized = source.replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
-  if (lines[0] !== '---') return { frontmatter: {}, body: normalized };
+  if (lines[0] !== '---') return { frontmatter: {}, body: normalized, bodyOffset: 0 };
   const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
-  if (end === -1) return { frontmatter: {}, body: normalized };
+  if (end === -1) return { frontmatter: {}, body: normalized, bodyOffset: 0 };
   const parsed = yaml.load(lines.slice(1, end).join('\n'));
   const frontmatter = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  return { frontmatter, body: lines.slice(end + 1).join('\n') };
+  return { frontmatter, body: lines.slice(end + 1).join('\n'), bodyOffset: end + 1 };
 }
 
 function truncateAtMetadataBoundary(body) {
@@ -311,12 +317,18 @@ function looseIds(elements) {
     .filter((id) => id !== null);
 }
 
+// A composition without a slug goes by its file name, as in the build.
+function readComposition(file) {
+  const composition = readJson(file, 'composition');
+  return { ...composition, slug: composition.slug || path.basename(file, '.json') };
+}
+
 function readCompositionDir(dir) {
   return ['custom', 'templates']
     .map((folder) => path.join(dir, folder))
     .filter((folder) => fs.existsSync(folder))
     .flatMap((folder) => fs.readdirSync(folder).filter((name) => name.endsWith('.json')).sort()
-      .map((name) => readJson(path.join(folder, name), 'composition')));
+      .map((name) => readComposition(path.join(folder, name))));
 }
 
 function main() {
@@ -402,7 +414,7 @@ function main() {
   const businessContact = (recordPhones.length > 0 || flags['--phone'] || flags['--email'])
     ? { phones: recordPhones, phone: flags['--phone'], email: flags['--email'] }
     : undefined;
-  const composition = readJson(compositionPath, 'composition');
+  const composition = readComposition(compositionPath);
   const componentMap = readJson(componentMapPath, 'component-map');
   // --component-root binds the root astroComponent resolves under (the
   // project's src/components, or src/offers/<slug>/components for an offer
@@ -455,10 +467,19 @@ function main() {
   // frontmatter slug.
   const writerPages = new Map();
   const writerRoutes = new Map();
+  // Pages the build derives, by manifest unit_id: the key the build uses.
+  // The manifest and the build's reader load only when a manifest exists,
+  // so node-started runs without one never load a .ts module.
+  const buildPages = new Map();
+  const manifestPath = path.join(contentRoot, 'manifest.yaml');
+  const units = fs.existsSync(manifestPath)
+    ? require('../../_shared/scripts/family-membership.ts').loadWriterManifest(manifestPath).units
+    : [];
   if (fs.existsSync(contentRoot)) {
     for (const file of walkMarkdown(contentRoot)) {
       const raw = fs.readFileSync(file, 'utf8');
-      const { frontmatter, body } = parseFrontmatter(raw);
+      const { frontmatter, body: fullBody, bodyOffset } = parseFrontmatter(raw);
+      const body = truncateAtMetadataBoundary(fullBody);
       const slug = typeof frontmatter.slug === 'string' && frontmatter.slug.length > 0
         ? frontmatter.slug
         : path.basename(file, '.md');
@@ -466,9 +487,17 @@ function main() {
         slug,
         file,
         route: typeof frontmatter.route === 'string' ? frontmatter.route : null,
-        sections: parseSections(truncateAtMetadataBoundary(body)),
+        sections: parseSections(body),
         landingCopy: isLandingCopyMarkdown(raw),
       });
+      for (const unit of units) {
+        if (unit.path === null || path.join(contentRoot, unit.path) !== file) continue;
+        const { parseWriterSections } = require('../../dev-build-astro/scripts/lib/page-data/writer-units.ts');
+        buildPages.set(unit.unit_id, {
+          ...writerPages.get(slug),
+          buildUnits: parseWriterSections(body, bodyOffset).sections.flatMap((section) => section.units),
+        });
+      }
       if (typeof frontmatter.route === 'string' && frontmatter.route.length > 0) {
         writerRoutes.set(normalizeRouteValue(frontmatter.route), writerPages.get(slug));
       }
@@ -569,13 +598,13 @@ function main() {
   const compositionPages = (comp) => {
     if (Array.isArray(comp.pages)) {
       return comp.pages.map((slug) => {
-        const writerPage = writerPages.get(slug) || null;
+        const writerPage = buildPages.get(slug) || writerPages.get(slug) || null;
         return { slug, writerPage, route: normalizeRouteValue(writerPage && writerPage.route ? writerPage.route : '/' + slug) };
       });
     }
     const route = typeof comp.page === 'string' ? normalizeRouteValue(comp.page) : null;
     const slug = route === null ? 'unknown' : (route.replace(/^\//, '') || 'home');
-    return [{ slug, writerPage: writerPages.get(slug) || (route === null ? null : writerRoutes.get(route) || null), route }];
+    return [{ slug, writerPage: buildPages.get(comp.slug) || writerPages.get(slug) || (route === null ? null : writerRoutes.get(route) || null), route }];
   };
   const pages = compositionPages(composition);
 
@@ -704,6 +733,7 @@ function main() {
         authority: entry.authority,
         assetRoot,
         fragments,
+        buildUnits: writerPage?.buildUnits,
         businessContact,
         role: entry.role,
         thinForm: entry.thinForm,

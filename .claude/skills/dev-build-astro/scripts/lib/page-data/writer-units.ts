@@ -58,8 +58,6 @@ const TABLE_SEPARATOR = /^\|[\s:|-]*-{3,}[\s:|-]*(\|[\s:|-]*-{3,}[\s:|-]*)*\|?$/
 const QUOTE_LINE = /^>\s?(.*)$/;
 const GROUP_LABEL_TEXT = /^\*\*[^*]+\*\*$/;
 
-const stripOrdinal = (text: string): string => text.replace(/^\d+[.)]\s+/, '');
-
 const tableCells = (line: string): string[] =>
   line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
 
@@ -176,7 +174,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       flushAll();
       const level = heading[1].length;
       const text = heading[2].trim();
-      const slug = slugifyN1Heading(stripOrdinal(text));
+      const slug = slugifyN1Heading(text);
       const id = sourceId + '#' + slug;
       units.push({
         id,
