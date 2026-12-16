@@ -12,12 +12,14 @@ A practical setup guide for the workspace-based framework model.
 ## Install
 
 ```bash
-git clone https://github.com/Tamdoma/tamdoma-framework.git
+git clone --single-branch --branch release https://github.com/Tamdoma/tamdoma-framework.git
 cd tamdoma-framework
+git remote remove origin
+git branch -m main
 bun install
 ```
 
-A fresh clone starts with `origin` pointing at the canonical framework repo. After installing, run `/admin-factory-update` once inside Claude Code (first command below): it adds the pull-only `tamdomasource` remote so later updates fetch from the right place.
+`release` is the published framework. The framework repo's `main` is its development tree, so never clone or pull it into a project. After installing, run `/admin-factory-update` once inside Claude Code (first command below): it adds the pull-only `tamdomasource` remote and records the installed release. `origin` is free for your own project repository.
 
 ## Start Claude Code
 
@@ -25,7 +27,7 @@ A fresh clone starts with `origin` pointing at the canonical framework repo. Aft
 claude
 ```
 
-Repair remotes, then initialize the framework:
+Record the installed release, then initialize the framework:
 
 ```text
 /admin-factory-update

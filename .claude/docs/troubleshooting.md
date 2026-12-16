@@ -78,7 +78,7 @@ Common issues and frequently asked questions.
 
 **Fix:**
 1. Check that `/.claude/workspaces/<package>/blueprints/` exists and has content
-2. Run `git pull` to get framework updates
+2. Run `/admin-factory-update` to get framework updates
 
 ---
 
@@ -197,9 +197,8 @@ The `.claude/` folder is designed to be read-only during projects. If you want t
 
 ### How do I update the framework?
 
-```bash
-git pull origin main
-bun install
+```text
+/admin-factory-update
 ```
 
 Your `.spec/` folder (project state) is preserved because it's gitignored.
