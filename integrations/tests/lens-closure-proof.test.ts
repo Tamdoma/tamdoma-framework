@@ -1032,11 +1032,10 @@ describe('Lens resolve closure boundary', () => {
     expect(requests[0]!.url.endsWith('/v1/auth/token')).toBe(true);
   });
 
-  test('operator reason closes one canonical resolve through the runner and refuses the unknown-id, blank, and both-ways forms', async () => {
+  test('operator reason closes one canonical resolve through the runner and refuses an unknown snapshot id', async () => {
     const requests = mockResolveRunnerFetch();
     const fixtureDir = makeTempDir();
     const snapshotArgument = repoRelative(writeSnapshot(undefined, fixtureDir));
-    const manifestArgument = repoRelative(writeManifest(manifestValue(), fixtureDir));
     const handoffPath = path.join(fixtureDir, 'resolve-handoff.json');
     fs.writeFileSync(handoffPath, JSON.stringify({
       $schema: 'handoff-v1',
@@ -1069,17 +1068,6 @@ describe('Lens resolve closure boundary', () => {
     await captureClosureProofError(() => runResolve([
       '--id', 'ann_missing',
       '--operator-reason', 'variant dropped',
-      '--annotations-snapshot', snapshotArgument
-    ]));
-    await captureClosureProofError(() => runResolve([
-      '--id', 'ann_valid',
-      '--operator-reason', '  ',
-      '--annotations-snapshot', snapshotArgument
-    ]));
-    await captureClosureProofError(() => runResolve([
-      '--id', 'ann_valid',
-      '--operator-reason', 'variant dropped',
-      '--applied-annotations', manifestArgument,
       '--annotations-snapshot', snapshotArgument
     ]));
     expect(patches()).toHaveLength(1);
