@@ -28,7 +28,7 @@ inputs:
       description: "Explicit operator confirmation covering the enumerated id set."
     - key: confirmed_ids
       type: array
-      description: "The id set the operator confirmed; must equal the enumerated set when present."
+      description: "Required for dispatch. The exact set of ids the operator confirmed across both closure methods."
     - key: served_url
       type: string
       description: "Built-site review only: the served page URL to report literal presence against. Report-only; never blocks."
@@ -55,7 +55,9 @@ Read `applied_annotations_path` when the handoff supplies it, and `inputs.operat
 
 ### Step 2: Single Batch Confirmation (BLOCKING)
 
-Without `handoff.inputs.resolve_confirmed: true`, report the enumerated list — one list showing both kinds, each row carrying the id, the comment excerpt from `annotations_path`, and the edit proof (disposition) or the operator reason — and `HALT: RESOLVE_CONFIRMATION_REQUIRED`. The operator reviews the list and re-invokes with `resolve_confirmed: true`. Nothing closes unconfirmed. When `confirmed_ids` is present it must equal the whole enumerated set, both kinds together, exactly; any difference is `HALT: RESOLVE_CONFIRMATION_REQUIRED` reporting both sets. If a reason, a proof, or a comment on the list changes after confirmation, the list is enumerated and confirmed again before anything closes. One confirmation covers the whole batch; there is no per-id confirmation.
+Show the operator one list covering both methods. For each id include the comment excerpt from `annotations_path` and either the edit proof or the operator reason. Collect one explicit confirmation for the whole list.
+
+Before dispatch, compare the current list with the list the operator reviewed. Require `handoff.inputs.resolve_confirmed: true` and `handoff.inputs.confirmed_ids` equal to the full set of reviewed ids. If confirmation or the reviewed list is missing, the ids differ, or any id, comment, proof or reason changed, dispatch nothing. Show the current list and `HALT: RESOLVE_CONFIRMATION_REQUIRED`. Re-invoke with the newly confirmed list's ids and `resolve_confirmed: true`.
 
 ### Step 3: N Single-Id Guarded Dispatches (Continue-Then-HALT)
 
