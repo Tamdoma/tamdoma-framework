@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
-import { normalizeText, splitSentences } from './normalizer';
+import { MIN_PROSE_CHARS, normalizeText, splitSentences, TITLES } from './normalizer';
 import { haltNoTarget, readSkipMarker } from './skip-marker';
 import { CoverageHalt, type SkipMarker, type WriterFile, type WriterSentence } from './types';
 
@@ -13,6 +13,16 @@ interface ManifestUnit {
 
 interface ContentManifest {
   units: ManifestUnit[];
+}
+
+// A piece the splitter cut inside a name: it ends in a title or an initial.
+const NAME_START = new RegExp(`(?:^|[^\\p{L}\\p{N}.])(?:${TITLES}|\\p{L})\\.$`, 'u');
+
+// The whole name a run of cut pieces starts, up to its label colon.
+function joinedName([piece, next, ...rest]: string[]): string | undefined {
+  if (next === undefined || !NAME_START.test(piece)) return undefined;
+  const joined = `${piece} ${next}`;
+  return joinedName([joined, ...rest]) ?? normalizeText(joined.split(': ')[0]);
 }
 
 interface BodyLine {
@@ -82,13 +92,15 @@ function extractWriterSentences(file: string, lines: BodyLine[]): WriterSentence
     const normalizedSentences = splitSentences(normalizeText(text));
     const skip = pendingSkip;
     pendingSkip = undefined;
-    normalizedSentences.forEach((normalized, index) => {
+    normalizedSentences.forEach((piece, index) => {
+      const name = piece.length < MIN_PROSE_CHARS ? joinedName(normalizedSentences.slice(index)) : undefined;
       sentences.push({
         id: `${file}:${blockLines[0].line}:${index}`,
         file,
         line: blockLines[0].line,
-        text: rawSentences[index] ?? normalized,
-        normalized,
+        text: name ?? rawSentences[index] ?? piece,
+        normalized: name ?? piece,
+        ...(name === undefined ? {} : { typed: true }),
         skip,
       });
     });

@@ -1,6 +1,9 @@
 export const MIN_PROSE_CHARS = 12;
 export const TRAILING_PUNCTUATION: RegExp = /[\s"'`.,;:!?()[\]{}<>-]+$/;
 
+// Titles whose period never ends a sentence.
+export const TITLES = 'dr|mr|mrs|ms|prof';
+
 export function normalizeText(text: string): string {
   return stripOuterPunctuation(stripMarkdown(text).replace(/\s+/g, ' ').trim().toLowerCase());
 }

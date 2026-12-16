@@ -1,5 +1,7 @@
-import { MIN_PROSE_CHARS, TRAILING_PUNCTUATION } from './normalizer';
+import { MIN_PROSE_CHARS, TITLES, TRAILING_PUNCTUATION } from './normalizer';
 import type { MatchVerdict, MockupCorpus, SentenceReport, WriterSentence } from './types';
+
+const SENTENCE_END = new RegExp(`[!?]|(?<!(?:^|\\s)(?:${TITLES}))\\.[^\\p{L}\\p{N}]*\\s`, 'u');
 
 export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): MatchVerdict {
   if (sentence.skip !== undefined) {
@@ -40,7 +42,7 @@ function labelBodyPair(normalized: string): [string, string] | undefined {
   const label = normalized.slice(0, first).trim();
   const body = normalized.slice(first + 2).trim();
   if (label.length === 0 || body.length === 0) return undefined;
-  if (label.length > 80 || /[!?]|(?<!(?:^|\s)(?:dr|mr|mrs|ms|prof))\.[^\p{L}\p{N}]*\s/u.test(label)) return undefined;
+  if (label.length > 80 || SENTENCE_END.test(label)) return undefined;
   return [label, body];
 }
 
