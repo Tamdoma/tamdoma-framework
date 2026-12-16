@@ -184,11 +184,16 @@ function verifyRoundAgainstSnapshot(round: ManifestRound, snapshot: Snapshot, ex
 
 function verifyReentryRouting(rounds: ManifestRound[], failures: string[]): void {
   const seen = new Map<string, string>();
+  const applied = new Set<string>();
   for (const round of rounds) {
     for (const entry of round.entries) {
       const prior = seen.get(entry.id);
       if (prior !== undefined) {
-        if (entry.fingerprint === prior && entry.disposition !== 'already_applied') {
+        const wasApplied = applied.has(`${entry.id} ${entry.fingerprint}`);
+        if (!wasApplied && !['needs_operator', 'out_of_scope'].includes(entry.disposition)) {
+          failures.push(`round ${round.round} ${entry.id}: no earlier round applied this exact comment, so it must route to needs_operator, got ${entry.disposition}`);
+        }
+        if (wasApplied && entry.disposition !== 'already_applied') {
           failures.push(`round ${round.round} ${entry.id}: identical fingerprint must route to already_applied, got ${entry.disposition}`);
         }
         if (entry.fingerprint !== prior) {
@@ -200,6 +205,7 @@ function verifyReentryRouting(rounds: ManifestRound[], failures: string[]): void
           }
         }
       }
+      if (entry.disposition === 'applied_design' || entry.disposition === 'applied_content') applied.add(`${entry.id} ${entry.fingerprint}`);
       seen.set(entry.id, entry.fingerprint);
     }
   }
