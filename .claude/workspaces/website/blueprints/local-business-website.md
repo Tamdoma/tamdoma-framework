@@ -1034,7 +1034,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - **Skill:** dev-lens-connector
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Publish the audited variant set, or the refined canon when a pick is recorded and the active round published `final.html`, to the partner mockup host (Lens) for client annotation, and carry the client's decisions back into the walk
+- **Purpose:** Publish the audited variant set, or `final.html` after round 1 with a recorded pick, to the partner mockup host (Lens) for client annotation, and carry the client's decisions back into the walk
 
 **Subroutines (ordered):**
 - `connectors/doctor`
@@ -1042,7 +1042,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - `connectors/publish`
 
 **Input:**
-- `variants_dir`: audited variants directory, or the directory holding the refined canon when a pick is recorded and the active round published it
+- `variants_dir`: audited variants directory, or the directory holding `final.html` after round 1 with a recorded pick
 - `deliverable_dir`: the mockups deliverable directory (owns `_lens-review/` round state)
 - Partner identity at `.spec/shared/infrastructure/partner.yaml` (doctor halts `MISSING_PARTNER_IDENTITY` without it)
 - `gallery_presentation`: object whose `brand_tokens` hold six values — `accent`, `on_accent`, `background`, `surface`, `text`, `font_family` — resolved by the handoff writer from the project's design-system `tokens.yaml`, each value's source token path written to the execution log; `font_delivery` carries the design system's recorded font note (`{assets_root, fonts[]}`) whenever `font_family` names a non-system family
@@ -1067,7 +1067,7 @@ bun .claude/workflow/scripts/select-mockup.ts import <outside-path> --source-roo
 
 Downstream phases read the active set (`_shared/scripts/active-set.ts`), never a directory census: no recorded selection means the live set (the declared plan minus `retired_designs`), a recorded selection means only the selected artifact. Before `mockups-refine` applies annotations it re-verifies the chosen artifact and its local assets against the accepted review (`check-refine-freshness.ts`); changed bytes refuse with `REVIEW_EVIDENCE_STALE` and require a fresh review — `final.html` the active round published is exempt. Blueprint re-entry clears all three selection fields and `retired_designs`.
 
-**Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes what the recorded pick decides as its input: the refined canon when a pick is recorded and the active round published `final.html`, otherwise the live variants. Never hand-pick individual subroutines on re-entry.
+**Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent. On re-entry, publish `final.html` with a recorded pick or the live variants without one. Never hand-pick individual subroutines on re-entry.
 
 **Dependency:** `connectors/publish` halts typed with `UPLOAD_COMMAND_UNAVAILABLE` until the Lens upload command ships; there is no fallback transport. The phase is wired structurally now; a live publish walk is gated on that command.
 

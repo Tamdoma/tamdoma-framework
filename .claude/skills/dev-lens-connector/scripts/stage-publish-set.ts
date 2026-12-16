@@ -3,7 +3,7 @@
  * Publish-set stager for connectors/publish Step 2.5.
  *
  * Copies the generated gallery index, the intended HTML for the round
- * (round 1: variant-*.html; loop rounds: final.html plus the extra_pages
+ * (the active set, or after round 1 with a pick, final.html plus the extra_pages
  * record's pages at their served prefixes), the gallery's
  * _font-delivery.json note when present, and only the local
  * assets that HTML references into <deliverable_dir>/_lens-publish/round-NNN/.
@@ -90,12 +90,9 @@ function readExtraPages(path: string): ExtraPageEntry[] {
   });
 }
 
-// The pages a round publishes, in card order. Round 1 stages the recorded
-// selection when the workspace carries one (variantsDir-relative path of the
-// selected artifact, which need not match variant-* and may live in a nested
-// snapshot dir); otherwise every declared planned artifact, including missing
-// outputs. Loop rounds stage final.html first, then each extra_pages entry's
-// pages at '<served_prefix>/<page>' in input order.
+// Round 1 stages the selected artifact if present. Without a pick, stage
+// all live plan entries in plan order, including missing outputs.
+// Later rounds with a pick stage final.html first, then extra pages in input order.
 export function publishPages(variantsDir: string, round: number, extraPagesPath?: string, statePath?: string): PublishPage[] {
   const root = resolve(variantsDir);
   const { selection, artifacts } = readActiveSet({ variantsDir, statePath });

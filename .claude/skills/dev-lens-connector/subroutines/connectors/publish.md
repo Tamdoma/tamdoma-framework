@@ -10,7 +10,7 @@ inputs:
   required:
     - key: variants_dir
       type: path
-      description: "Directory holding the audited variant HTML files, or the refined canon when a pick is recorded and the active round published it."
+      description: "Directory holding the audited variant HTML files, or `final.html` after round 1 with a recorded pick."
     - key: deliverable_dir
       type: path
       description: "Mockup deliverable folder owning `_lens-review/` state."
@@ -87,7 +87,7 @@ On nonzero exit, end with the HALT literal matching the script's finding code �
 
 ### Step 3: Upload Composition Point
 
-Upload the staged publish set `<deliverable_dir>/_lens-publish/round-NNN/` — the gallery plus the live variants, or the refined canon when a pick is recorded and the active round published `final.html` — into `/<client_slug>/` on the mockup host through the upload command:
+Upload the staged publish set `<deliverable_dir>/_lens-publish/round-NNN/` — the gallery plus the live variants, or `final.html` after round 1 with a recorded pick — into `/<client_slug>/` on the mockup host through the upload command:
 
 ```bash
 bun run integration lens upload --dir "<publish_dir>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
