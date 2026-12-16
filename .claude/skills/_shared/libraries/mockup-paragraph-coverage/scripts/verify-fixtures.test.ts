@@ -244,13 +244,18 @@ test('cli prints one-line coverage summary and writes report under deliverable d
   }
 });
 
-// label-sentence-end criteria 1-2: the CLI, run as the real process on the
-// fixture, reports MATCHED for both spellings in the split mockup and MISSING
-// for the bodyless one, MATCHED for a period label split across elements and
-// at page end, and MISSING for a bodyless period label and a longer page-end
-// name. The verdicts are read from the report the CLI writes, keyed by mockup
-// file, so no outcome is aggregated away.
-test('cli matches a split period label and a page-end label and misses bodyless and wrong-name renders', () => {
+// label-sentence-end criteria 1-2 and name-start-checked criteria 1-3: the
+// CLI, run as the real process on the fixture, reports MATCHED for both
+// spellings in the split mockup and MISSING for the bodyless one, MATCHED for
+// a period label split across elements and at page end, and MISSING for a
+// bodyless period label and a longer page-end name. A short piece the
+// splitter cut inside a name (a title or an initial) is checked as the whole
+// joined name: MATCHED in the split mockup when the full name and the
+// description render in separate elements with other words between them, and
+// MISSING when the title or initial is dropped or borrowed from another
+// person on the page. The verdicts are read from the report the CLI writes,
+// keyed by mockup file, so no outcome is aggregated away.
+test('cli matches a split period label and a page-end label and misses bodyless, wrong-name and dropped-name renders', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'mockup-coverage-split-cli-'));
   const path = join(scratch, 'split-label-body');
   try {
@@ -261,8 +266,8 @@ test('cli matches a split period label and a page-end label and misses bodyless 
     if (result.status !== 1) {
       throw new Error(`expected exit 1 (variant-02 misses its body), got exit ${result.status}: stdout "${result.stdout.trim()}" stderr "${result.stderr.trim()}"`);
     }
-    if (!/^COVERAGE fail matched=\d+ missing=4 invented=\d+$/.test(result.stdout.trim())) {
-      throw new Error(`stdout "${result.stdout.trim()}" does not report exactly the four missing sentences`);
+    if (!/^COVERAGE fail matched=\d+ missing=19 invented=\d+$/.test(result.stdout.trim())) {
+      throw new Error(`stdout "${result.stdout.trim()}" does not report exactly the nineteen missing sentences`);
     }
     if (!existsSync(reportPath)) throw new Error(`missing report file ${reportPath}`);
     const report = JSON.parse(readFileSync(reportPath, 'utf8')) as CoverageReport;
@@ -271,6 +276,14 @@ test('cli matches a split period label and a page-end label and misses bodyless 
       if (fileReport === undefined) throw new Error(`no report for ${mockupName}`);
       return fileReport.sentences
         .filter((sentence) => sentence.text.includes(needle))
+        .map((sentence) => `${sentence.text} => ${sentence.status}`)
+        .sort();
+    };
+    const exactItemStatuses = (mockupName: string, text: string): string[] => {
+      const fileReport = report.reports.find((candidate) => candidate.mockup_file.endsWith(mockupName));
+      if (fileReport === undefined) throw new Error(`no report for ${mockupName}`);
+      return fileReport.sentences
+        .filter((sentence) => sentence.text === text)
         .map((sentence) => `${sentence.text} => ${sentence.status}`)
         .sort();
     };
@@ -306,6 +319,58 @@ test('cli matches a split period label and a page-end label and misses bodyless 
     const marineWrongName = itemStatuses('variant-04-page-end-name.html', 'Marine G.');
     if (JSON.stringify(marineWrongName) !== JSON.stringify([`${marine} => MISSING`])) {
       throw new Error(`page-end-name mockup Marine verdicts [${marineWrongName.join(', ')}]: a page ending in a longer name must miss`);
+    }
+    // name-start-checked criterion 3: the full joined name in a heading
+    // and the description in a separate element, with other words between
+    // them, matches for all three writer lines in the split mockup.
+    const splitNames: Array<[string, string[]]> = [
+      ['dr. smith', ['dr. smith => MATCHED']],
+      ['john d. smith', ['john d. smith => MATCHED', 'john d. smith => MATCHED']],
+      ['dr. john d. smith', ['dr. john d. smith => MATCHED']],
+    ];
+    for (const [name, wanted] of splitNames) {
+      const actual = exactItemStatuses('variant-01-split.html', name);
+      if (JSON.stringify(actual) !== JSON.stringify(wanted)) {
+        throw new Error(`split mockup name verdicts for "${name}" [${actual.join(', ')}] != wanted [${wanted.join(', ')}]: the full joined name in a heading and the description in a separate element with other words between must match`);
+      }
+    }
+    const splitTails = itemStatuses('variant-01-split.html', 'Smith:** Registered Nurse in IV therapy');
+    const wantedSplitTails = [
+      'Smith:** Registered Nurse in IV therapy => MATCHED',
+      'Smith:** Registered Nurse in IV therapy => MATCHED',
+      'Smith:** Registered Nurse in IV therapy => MATCHED',
+    ];
+    if (JSON.stringify(splitTails) !== JSON.stringify(wantedSplitTails)) {
+      throw new Error(`split mockup description verdicts [${splitTails.join(', ')}] != wanted [${wantedSplitTails.join(', ')}]: the description after each joined name must match in its separate element`);
+    }
+    // name-start-checked criterion 1: a dropped title misses, also when
+    // another doctor is named on the page.
+    const droppedTitle = exactItemStatuses('variant-05-dropped.html', 'dr. smith');
+    if (JSON.stringify(droppedTitle) !== JSON.stringify(['dr. smith => MISSING'])) {
+      throw new Error(`dropped-title mockup verdicts [${droppedTitle.join(', ')}]: a mockup showing only Smith and the description must miss dr. smith`);
+    }
+    const borrowedTitle = exactItemStatuses('variant-06-borrowed.html', 'dr. smith');
+    if (JSON.stringify(borrowedTitle) !== JSON.stringify(['dr. smith => MISSING'])) {
+      throw new Error(`borrowed-title mockup verdicts [${borrowedTitle.join(', ')}]: another doctor on the page must not satisfy dr. smith`);
+    }
+    // name-start-checked criterion 2: a dropped initial misses, and a
+    // dropped title beside another person with the title and initial
+    // misses the whole joined name.
+    const droppedInitial = exactItemStatuses('variant-05-dropped.html', 'john d. smith');
+    if (JSON.stringify(droppedInitial) !== JSON.stringify(['john d. smith => MISSING', 'john d. smith => MISSING'])) {
+      throw new Error(`dropped-initial mockup verdicts [${droppedInitial.join(', ')}]: a mockup showing John Smith must miss john d. smith`);
+    }
+    const droppedFullTitle = exactItemStatuses('variant-05-dropped.html', 'dr. john d. smith');
+    if (JSON.stringify(droppedFullTitle) !== JSON.stringify(['dr. john d. smith => MISSING'])) {
+      throw new Error(`dropped-title mockup verdicts [${droppedFullTitle.join(', ')}]: a mockup showing John Smith must miss dr. john d. smith`);
+    }
+    const borrowedFullName = exactItemStatuses('variant-06-borrowed.html', 'dr. john d. smith');
+    if (JSON.stringify(borrowedFullName) !== JSON.stringify(['dr. john d. smith => MISSING'])) {
+      throw new Error(`borrowed-name mockup verdicts [${borrowedFullName.join(', ')}]: another Dr. John D. on the page must not satisfy dr. john d. smith`);
+    }
+    const borrowedInitialKept = exactItemStatuses('variant-06-borrowed.html', 'john d. smith');
+    if (JSON.stringify(borrowedInitialKept) !== JSON.stringify(['john d. smith => MATCHED', 'john d. smith => MATCHED'])) {
+      throw new Error(`borrowed-name mockup verdicts [${borrowedInitialKept.join(', ')}]: the rendered John D. Smith heading must match john d. smith`);
     }
   } finally {
     rmSync(scratch, { force: true, recursive: true });
