@@ -30,9 +30,11 @@ import { writeJsonAtomic } from "../atomic-write";
 import {
   bcOk,
   capturePage,
+  closeCaseBrowser,
   evalOnPage,
   EXPR_FIRST_SCREEN,
   measurePageLight,
+  openCaseBrowser,
   readBrowserVersion,
   type IsolatedBrowser,
   type LightAction,
@@ -349,10 +351,24 @@ const EXPR_CONSENT_STATE = `JSON.stringify((() => {
       controls,
       identified: top.querySelector('[data-consent-accept]') !== null };
   })();
-  return { status: 'complete', covered_actions: covered, overlay };
+  const acceptVisible = [...document.querySelectorAll('[data-consent-accept]')]
+    .some((el) => el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }));
+  return { status: 'complete', covered_actions: covered, overlay, accept_visible: acceptVisible };
   } catch (measureError) {
     return { status: 'incomplete', error: String((measureError && measureError.message) || measureError) };
   }
+})())`;
+
+// Centre of the first visible marked accept control, for a click_xy tap:
+// blepsis `click` takes the first selector match, which may be the hidden
+// duplicate this capture must pass over.
+const EXPR_CONSENT_ACCEPT_POINT = `JSON.stringify((() => {
+  const el = [...document.querySelectorAll('[data-consent-accept]')]
+    .find((c) => c.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }));
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: Math.round(Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1)),
+    y: Math.round(Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1)) };
 })())`;
 
 // Per-image evidence plus remote flags. A flag is a remote URL used by an
@@ -831,7 +847,7 @@ const stubMeasuredJson = (
   action_inventory: [],
   section_surfaces: [],
   first_screen: light.first_screen,
-  consent: { status: "stub", overlay: { found: false }, measurements: { first_visit: null, dismissed: null }, clicked: null, hidden_by_capture: false },
+  consent: { status: "stub", overlay: { found: false }, measurements: { first_visit: null, dismissed: null, after_click_first_screen: null }, clicked: null, hidden_by_capture: false },
   images: { status: "stub", items: [] },
   image_flags: [],
   cards: { status: "stub", clicks_sent: [], items: [] },
@@ -848,9 +864,9 @@ const STUB_PNG = Buffer.from(
 // Scroll-0 evidence for capturePage's afterScreenshot hook: action inventory
 // and section surfaces (evalOnPage, a throw halts the capture), then
 // first-screen positions, consent state (with the single permitted click on
-// a positively identified data-consent-accept control when an overlay covers
-// an action), and per-image evidence, all before the focus-order Tab-walk
-// can scroll.
+// the first visible data-consent-accept control, covering or in-flow, and a
+// second first-screen read after it), and per-image evidence, all before the
+// focus-order Tab-walk can scroll.
 const routeScrollEvidence = async (
   browser: IsolatedBrowser,
   target: string,
@@ -865,15 +881,21 @@ const routeScrollEvidence = async (
       : { found: false };
   let clicked: string | null = null;
   let dismissed: EvidenceGroup | null = null;
+  let afterClickFirstScreen: EvidenceGroup | null = null;
   let clickError: string | null = null;
-  if (overlay.found === true && overlay.identified === true) {
+  if (firstVisit.accept_visible === true) {
     clicked = "[data-consent-accept]";
     try {
-      await bcOk(browser.runtimeDir, ["click", target, clicked]);
+      const point = (await evalOnPage(browser, target, EXPR_CONSENT_ACCEPT_POINT)) as { x: number; y: number } | null;
+      if (point === null) throw new Error("no visible [data-consent-accept] at click time");
+      await bcOk(browser.runtimeDir, ["click_xy", target, String(point.x), String(point.y)]);
     } catch (error) {
       clickError = error instanceof Error ? error.message : String(error);
     }
-    if (clickError === null) dismissed = await tryEval(browser, target, EXPR_CONSENT_STATE);
+    if (clickError === null) {
+      dismissed = await tryEval(browser, target, EXPR_CONSENT_STATE);
+      afterClickFirstScreen = await tryEval(browser, target, EXPR_FIRST_SCREEN);
+    }
   }
   const imageResult = await tryEval(browser, target, EXPR_IMAGES);
   const { flags, ...images } = imageResult;
@@ -888,7 +910,7 @@ const routeScrollEvidence = async (
       ...(clickError === null ? {} : { error: clickError }),
       overlay,
       covered_actions: firstVisit.covered_actions ?? [],
-      measurements: { first_visit: firstVisit, dismissed },
+      measurements: { first_visit: firstVisit, dismissed, after_click_first_screen: afterClickFirstScreen },
       clicked,
       // The banner is never hidden by the capture; dismissal goes through the
       // page's own accept control only.
@@ -1188,53 +1210,60 @@ const captureRoute = async (args: {
   }
 
   for (const width of SITE_REVIEW_WIDTHS) {
-    const tileOne = tileName(slug, width, 1);
-    const measuredJson = `${slug}-${width}.json`;
-    const url = `${server.origin}${info.urlPath}`;
-    // server.requests accumulates across the run: this capture's failures
-    // are the delta since it started, minus the route itself (a captured
-    // 404 page is not a failed subresource).
-    const requestsBefore = server.requests.length;
-    const serverFailed = (): string[] =>
-      server.requests
-        .slice(requestsBefore)
-        .filter((request) => request.status >= 400 && request.path !== info.urlPath)
-        .map((request) => request.path)
-        .sort();
-    const measured = (await capturePage(browser, url, width, path.join(outDir, tileOne), {
-      holdAnimationsMs: SITE_REVIEW_ANIM_HOLD_MS,
-      afterScreenshot: routeScrollEvidence,
-      ...(measureCards === false ? {} : { beforeScriptOff: routeCardEvidence }),
-      tiles: (index) => path.join(outDir, tileName(slug, width, index + 1)),
-    })) as Record<string, unknown> & { scrolled_tiles?: { png: string; scroll_y: number }[] };
-    const scrolled = Array.isArray(measured.scrolled_tiles) ? measured.scrolled_tiles : [];
-    const tiles: RouteTile[] = [
-      { png: tileOne, png_sha256: "", scroll_y: 0 },
-      ...scrolled.map((tile) => ({ png: path.basename(tile.png), png_sha256: "", scroll_y: tile.scroll_y })),
-    ];
-    for (const tile of tiles) {
-      tile.png_sha256 = sha256Bytes(await readFile(path.join(outDir, tile.png)));
+    // One case browser per route and width, closed on success and failure,
+    // so a stored consent choice never carries into the next capture.
+    const caseBrowser = await openCaseBrowser(browser);
+    try {
+      const tileOne = tileName(slug, width, 1);
+      const measuredJson = `${slug}-${width}.json`;
+      const url = `${server.origin}${info.urlPath}`;
+      // server.requests accumulates across the run: this capture's failures
+      // are the delta since it started, minus the route itself (a captured
+      // 404 page is not a failed subresource).
+      const requestsBefore = server.requests.length;
+      const serverFailed = (): string[] =>
+        server.requests
+          .slice(requestsBefore)
+          .filter((request) => request.status >= 400 && request.path !== info.urlPath)
+          .map((request) => request.path)
+          .sort();
+      const measured = (await capturePage(caseBrowser, url, width, path.join(outDir, tileOne), {
+        holdAnimationsMs: SITE_REVIEW_ANIM_HOLD_MS,
+        afterScreenshot: routeScrollEvidence,
+        ...(measureCards === false ? {} : { beforeScriptOff: routeCardEvidence }),
+        tiles: (index) => path.join(outDir, tileName(slug, width, index + 1)),
+      })) as Record<string, unknown> & { scrolled_tiles?: { png: string; scroll_y: number }[] };
+      const scrolled = Array.isArray(measured.scrolled_tiles) ? measured.scrolled_tiles : [];
+      const tiles: RouteTile[] = [
+        { png: tileOne, png_sha256: "", scroll_y: 0 },
+        ...scrolled.map((tile) => ({ png: path.basename(tile.png), png_sha256: "", scroll_y: tile.scroll_y })),
+      ];
+      for (const tile of tiles) {
+        tile.png_sha256 = sha256Bytes(await readFile(path.join(outDir, tile.png)));
+      }
+      const { scrolled_tiles: _scrolled, ...measuredFields } = measured;
+      const merged = {
+        ...measuredFields,
+        ...(measureCards === false ? { cards: { status: "skipped", clicks_sent: [], items: [] } } : {}),
+        url_path: info.urlPath,
+        width,
+        failed_requests: [
+          ...new Set([...(measured.failed_requests as string[]), ...serverFailed()]),
+        ].sort(),
+        tiles: tiles.map(({ png, scroll_y }) => ({ png, scroll_y })),
+      };
+      await writeFile(path.join(outDir, measuredJson), `${JSON.stringify(merged, null, 2)}\n`);
+      captures.push({
+        url_path: info.urlPath,
+        png: tileOne,
+        measured_json: measuredJson,
+        png_sha256: tiles[0].png_sha256,
+        width,
+        tiles,
+      });
+    } finally {
+      await closeCaseBrowser(caseBrowser);
     }
-    const { scrolled_tiles: _scrolled, ...measuredFields } = measured;
-    const merged = {
-      ...measuredFields,
-      ...(measureCards === false ? { cards: { status: "skipped", clicks_sent: [], items: [] } } : {}),
-      url_path: info.urlPath,
-      width,
-      failed_requests: [
-        ...new Set([...(measured.failed_requests as string[]), ...serverFailed()]),
-      ].sort(),
-      tiles: tiles.map(({ png, scroll_y }) => ({ png, scroll_y })),
-    };
-    await writeFile(path.join(outDir, measuredJson), `${JSON.stringify(merged, null, 2)}\n`);
-    captures.push({
-      url_path: info.urlPath,
-      png: tileOne,
-      measured_json: measuredJson,
-      png_sha256: tiles[0].png_sha256,
-      width,
-      tiles,
-    });
   }
   return captures;
 };
