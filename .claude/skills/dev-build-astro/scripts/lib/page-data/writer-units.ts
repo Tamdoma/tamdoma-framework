@@ -4,6 +4,8 @@
  * list-line, table row (+ parts), quote block and group label, carrying
  * source line numbers for misfit reporting. Page H1s inside a section are
  * heading units (level 1); the frontmatter-level page title is not a unit.
+ * Units other than headings carry ids that start with @, which no heading
+ * slug can hold.
  */
 import n1Source from '../composition/n1-source.js';
 
@@ -82,12 +84,12 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
     if (paragraph.length === 0) return;
     const first = paragraph[0];
     const texts = paragraph.map((l) => l.raw.trim());
-    const id = sourceId + '#u-' + first.number;
+    const id = sourceId + '#@u-' + first.number;
     const groupLabel = texts.length === 1 && GROUP_LABEL_TEXT.test(texts[0]);
     units.push({
       id,
       source_ref: sourceId,
-      localId: 'u-' + first.number,
+      localId: '@u-' + first.number,
       kind: groupLabel ? 'group-label' : 'paragraph',
       text: texts.join('\n'),
       lines: texts,
@@ -101,9 +103,9 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
     const first = quote[0];
     const texts = quote.map((l) => QUOTE_LINE.exec(l.raw.trim())?.[1] ?? '');
     units.push({
-      id: sourceId + '#u-' + first.number,
+      id: sourceId + '#@u-' + first.number,
       source_ref: sourceId,
-      localId: 'u-' + first.number,
+      localId: '@u-' + first.number,
       kind: 'quote',
       text: texts.join('\n'),
       lines: texts,
@@ -119,9 +121,9 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       const header = rows[0];
       const headerCells = tableCells(header.raw.trim());
       units.push({
-        id: sourceId + '#u-' + header.number,
+        id: sourceId + '#@u-' + header.number,
         source_ref: sourceId,
-        localId: 'u-' + header.number,
+        localId: '@u-' + header.number,
         kind: 'table-header',
         text: headerCells.join(' '),
         cells: headerCells,
@@ -131,12 +133,12 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       rows = rows.slice(2);
     }
     for (const row of rows) {
-      const id = sourceId + '#u-' + row.number;
+      const id = sourceId + '#@u-' + row.number;
       const cells = tableCells(row.raw.trim());
       units.push({
         id,
         source_ref: sourceId,
-        localId: 'u-' + row.number,
+        localId: '@u-' + row.number,
         kind: 'table-row',
         text: cells.join(' '),
         cells,
@@ -147,7 +149,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         units.push({
           id: id + '#c-' + index,
           source_ref: sourceId,
-          localId: 'u-' + row.number + '-c-' + index,
+          localId: '@u-' + row.number + '-c-' + index,
           kind: 'table-row-part',
           text: cell,
           line: row.number,
@@ -204,9 +206,9 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       flushQuote();
       const ordered = /^\d/.test(list[1]);
       units.push({
-        id: sourceId + '#u-' + number,
+        id: sourceId + '#@u-' + number,
         source_ref: sourceId,
-        localId: 'u-' + number,
+        localId: '@u-' + number,
         kind: 'list-line',
         text: list[2].trim(),
         ordered,

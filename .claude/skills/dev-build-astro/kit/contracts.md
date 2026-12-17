@@ -14,7 +14,7 @@ Every composition section produces a data entry under `sections` with these requ
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `sectionId` | string | The resolved consumer ID — the exact storage key for this entry. For N=1 CUSTOM and TEMPLATE writer bindings this is the metadata section identifier; for N>1 CUSTOM writer-source slices it is the derived `<content_source>--<slug>` key; a section's `consumer` field overrides both. A multi-source section (ordered `content_source`/`content_mapping` list) produces one entry whose typed props claim the listed sources' content units in declared order. A props-only section (`content_source`/`content_mapping`: `"props"`) produces a normal entry whose content lives entirely in resolved composition props. Multi-source and props-only sections must declare `consumer`. |
+| `sectionId` | string | The resolved consumer ID — the exact storage key for this entry, unique on a page. It is the section's `consumer` field when present, else the bare writer source ID for a single-source section, else the canonical dataset stem for a `dataSource` section. A section's binding refs pick which H3 slices of a shared source it takes; `props.eyebrow` and `props.heading` are display copy and never pick a slice or a data key. A multi-source section (ordered `content_source`/`content_mapping` list) produces one entry whose typed props claim the listed sources' content units in declared order. A props-only section (`content_source`/`content_mapping`: `"props"`) produces a normal entry whose content lives entirely in resolved composition props. Multi-source and props-only sections must declare `consumer`. |
 | `parseStatus` | `"structured"` | All entries are structured with typed props — no raw fallback |
 | `component` | string | The `comp-*` ID from the composition section (e.g., `"comp-section-faq"`) |
 
@@ -60,7 +60,7 @@ If no pattern matches, store the content as structured prose units — never sil
 
 When `_vocabulary-manifest.json` exists in `composition_maps_path`, use its `canonicalDataKey` values as the authoritative key names for N=1 CUSTOM sources and TEMPLATE sources.
 
-For N>1 CUSTOM writer-source groups, the manifest's source-keyed shadow row is cardinality metadata only. It must not provide one overriding `canonicalDataKey` for that shared source because the verifier derives one render key per consumer from the live composition section props; each consumer still has its own consumer-keyed row.
+For a writer source shared by several consumers, each consumer has its own row keyed by its consumer ID with `canonicalDataKey` equal to that ID. There is no source-keyed shadow row and no manifest consumer count: nothing derives a key from a heading prop.
 
 ### Section Key Derivation
 
@@ -68,21 +68,9 @@ For TEMPLATE sections and CUSTOM `content_source` values with exactly one consum
 
 ### Consumer ID resolution
 
-Every composition section resolves to one consumer ID that is the entry's data key (`sectionId`). An explicit `consumer` field (kebab-case) wins when present and is required for multi-source and props-only sections. Otherwise the consumer ID is the bare writer section ID for a single listed source, the derived `<content_source>--<slug>` key for an unlabeled N:1 slice, or the canonical dataset stem for a `dataSource` section. Two sections resolving to the same consumer ID on one page are a collision — HALT `CONSUMER_ID_COLLISION`.
+Every composition section resolves to one consumer ID that is the entry's data key (`sectionId`). An explicit `consumer` field (kebab-case) wins when present and is required for multi-source and props-only sections. Otherwise the consumer ID is the bare writer section ID for a single listed source, or the canonical dataset stem for a `dataSource` section. Two writer sections resolving to the same consumer ID on one page are a collision — the gate refuses with `id-collision` and the build HALTs `CONSUMER_ID_COLLISION`. Canonical dataset sections are left out of the collision check.
 
-For CUSTOM pages where one `content_source` is consumed by multiple composition sections, each consumer's data key is derived as:
-
-```text
-<content_source>--<slug>
-```
-
-`<slug>` is computed from the matched H3 content-unit heading:
-
-1. Match candidate selection: use `props.eyebrow` first, then `props.heading`.
-2. Match normalization: lowercase, trim, and collapse internal whitespace runs to one space. Do not strip trailing punctuation, and do not use punctuation-insensitive matching.
-3. Slugification: lowercase, trim, collapse whitespace, remove combining marks, replace every run of non-`[a-z0-9]` characters with one hyphen, collapse repeated hyphens, and trim leading/trailing hyphens. The result must be a kebab-case metadata-style key segment.
-
-Two consumers that derive the same key are ambiguous. HALT with `N1_SOURCE_UNRESOLVED`; never choose by position and never overwrite a prior slice. The derivation applies within a single listed source: a multi-source consumer listing a shared source still needs a resolved slice binding for that source, even though its entry stores under its `consumer` ID.
+Where several sections share one writer source, each section's binding refs say which H3 slices it takes (for example `items: { ref: "hub#alpha" }`), and its entry stores under its own consumer ID. A section with no `consumer` field on a shared source stores under the bare source ID, so two such sections on one page collide by that rule. `props.eyebrow` and `props.heading` never pick a slice or a data key.
 
 **Examples:**
 
@@ -93,9 +81,10 @@ Two consumers that derive the same key are ambiguous. HALT with `N1_SOURCE_UNRES
 | `"service-intro"` | `service-intro` |
 | `"pricing-tiers"` | `pricing-tiers` |
 | `"cta-banner"` | `cta-banner` |
-| `"hub-content"` with consumer heading `"Intake & Planning"` | `hub-content--intake-planning` |
+| `"hub-content"` with `consumer: "intake"` | `intake` |
+| `"hub-content"` shared, no `consumer` field | `hub-content` |
 
-**HALT** on duplicate keys within a single page — collision indicates ambiguous section naming.
+**HALT** on duplicate consumer IDs within a single page — collision indicates ambiguous section naming.
 
 ---
 
@@ -145,7 +134,7 @@ Data extraction SHOULD declare content format per section in extraction output m
 
 **Step 2 — Data key:**
 - Each source has one consumer on this page, so the section ID is the data key directly: `hero`, `faq`
-- No N>1 derived key is needed
+- The consumer ID is the data key on every page: the `consumer` field when set, else the bare source ID. No key is derived from a heading prop.
 
 **Step 3 — Parser application:**
 - `comp-hero-about` Props has `heading` + `body` → derive `heading` and `body` props from `sections["hero"]` units → `parseStatus: "structured"`

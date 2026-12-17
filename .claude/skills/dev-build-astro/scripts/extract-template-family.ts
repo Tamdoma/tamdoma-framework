@@ -37,7 +37,6 @@ import { loadWriterManifest, type WriterManifest } from '../../_shared/scripts/f
 import { SECTION_SHAPE_BY_ROLE, type SectionRole } from '../../_shared/schemas/section-shape-contract';
 import bindingResolution from '../../_shared/libraries/binding-resolution/index.js';
 import contentAuthority from './lib/composition/content-authority.js';
-import n1Source from './lib/composition/n1-source.js';
 import sectionContract from './lib/composition/section-contract.js';
 import { parseWriterSections, type WriterSection, type WriterUnit } from './lib/page-data/writer-units.ts';
 import { deriveBoundEntry, shownErrors, valueBlank, type Misfit } from './lib/page-data/derive.ts';
@@ -47,9 +46,8 @@ import metaSliceMapping from '../../_shared/libraries/meta-slice/meta-mapping.js
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { normalizeRoute, type PlanRouteEntry } from './lib/page-data/projections.ts';
 
-const { valueBlank: isBlank, parseRef, propBinding } = bindingResolution as {
+const { valueBlank: isBlank, propBinding } = bindingResolution as {
   valueBlank: (value: unknown) => boolean;
-  parseRef: (ref: string) => { source: string; frag: string | null; headingOnly?: boolean };
   propBinding: (value: unknown) => { kind: 'ref'; refs: string[] } | { kind: 'literal'; value: unknown } | { kind: 'projection'; projection: string };
 };
 
@@ -61,12 +59,6 @@ type ContentAuthority =
 const { normalizeContentAuthority, consumerId } = contentAuthority as {
   normalizeContentAuthority: (section: CompositionSection) => ContentAuthority;
   consumerId: (section: CompositionSection, normalized: ContentAuthority) => string;
-};
-
-const { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading } = n1Source as {
-  normalizeN1MatchText: (value: string) => string;
-  customN1MatchHeadings: (section: CompositionSection) => string[];
-  slugifyN1Heading: (value: string) => string;
 };
 
 // parseMetaMapping: SEO plan markdown -> Map of normalized route to the
@@ -359,106 +351,14 @@ function serializeData(data: unknown): string {
   );
 }
 
-function resolveSharedSourceSlices(
-  sourceConsumers: Map<CompositionSection, string[]>,
-  sectionsById: Map<string, WriterSection>,
-  page: WriterPage,
-  misfits: Misfit[]
-): Map<CompositionSection, Map<string, WriterUnit>> | null {
-  const consumersBySource = new Map<string, CompositionSection[]>();
-  const combinedSources = new Set<string>();
-  for (const [section, sources] of sourceConsumers) {
-    if (sources.length > 1) { for (const source of sources) combinedSources.add(source); }
-    for (const source of sources) {
-      if (!consumersBySource.has(source)) consumersBySource.set(source, []);
-      consumersBySource.get(source)!.push(section);
-    }
-  }
-  const bindings = new Map<CompositionSection, Map<string, WriterUnit>>();
-  for (const [source, consumers] of consumersBySource) {
-    if (consumers.length === 1 || !combinedSources.has(source) || !sectionsById.has(source)) continue;
-    const units = (sectionsById.get(source)!.units ?? [])
-      .filter((unit) => unit.kind === 'heading' && unit.level === 3);
-    const claimed = new Set<string>();
-    for (const section of consumers) {
-      const matches = customN1MatchHeadings(section)
-        .map((heading) => units.filter((unit) => normalizeN1MatchText(unit.text) === normalizeN1MatchText(heading)))
-        .find((candidates) => candidates.length > 0) ?? [];
-      if (matches.length !== 1 || claimed.has(slugifyN1Heading(matches[0].text))) {
-        misfits.push({
-          code: 'N1_SOURCE_UNRESOLVED',
-          file: page.relFile,
-          line: sectionsById.get(source)?.markerLine ?? 1,
-          section: source,
-          detail: `order=${section.order}; available H3 headings: ${units.map((unit) => unit.text).join(', ')}`,
-        });
-        return null;
-      }
-      const unit = matches[0];
-      claimed.add(slugifyN1Heading(unit.text));
-      if (!bindings.has(section)) bindings.set(section, new Map());
-      bindings.get(section)!.set(source, unit);
-    }
-    console.log(`N1_SOURCE_SLICED: ${page.slug}/${source}: ${consumers.length} consumers`);
-  }
-  return bindings;
-}
-
-// The units of one H3 slice: the matched heading plus every unit whose
-// container chain reaches it. A bare "<source>" ref claims the whole source,
-// so a sliced consumer's whole-source refs rewrite to the slice's heading
-// fragments; explicit "<source>#<frag>" refs stay verbatim.
-function sliceRefTargets(slice: WriterUnit, units: WriterUnit[], source: string): string[] {
-  const members = new Set<string>([slice.id]);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const unit of units) {
-      if (unit.container !== undefined && members.has(unit.container) && !members.has(unit.id)) {
-        members.add(unit.id);
-        grew = true;
-      }
-    }
-  }
-  return units
-    .filter((unit) => members.has(unit.id) && unit.kind === 'heading')
-    .map((unit) => source + '#' + (unit.slug ?? unit.localId));
-}
-
 // binding.props as derive sees them for this section: image-named literals
-// are fold-only (same ignore as section.props image keys) and a sliced
-// consumer's whole-source refs resolve inside its slice only.
-function effectiveBindingProps(
-  section: CompositionSection,
-  sliceMap: Map<string, WriterUnit> | undefined,
-  sectionsById: Map<string, WriterSection>
-): Record<string, unknown> | undefined {
+// are fold-only (same ignore as section.props image keys).
+function effectiveBindingProps(section: CompositionSection): Record<string, unknown> | undefined {
   const rawProps = section.binding?.props;
-  if (rawProps === undefined) return undefined;
-  if (!isRecord(rawProps)) return rawProps as unknown as Record<string, unknown>;
-  let changed = false;
-  const out: Record<string, unknown> = {};
-  for (const [key, raw] of Object.entries(rawProps)) {
-    const parsed = propBinding(raw);
-    if (parsed.kind !== 'ref' && IMAGE_PROP_KEYS.has(key)) {
-      changed = true;
-      continue;
-    }
-    if (parsed.kind === 'ref' && sliceMap !== undefined) {
-      const refs = parsed.refs.flatMap((ref) => {
-        const { source, frag } = parseRef(ref);
-        if (frag !== null) return [ref];
-        const slice = sliceMap.get(source);
-        if (slice === undefined) return [ref];
-        return sliceRefTargets(slice, sectionsById.get(source)?.units ?? [], source);
-      });
-      out[key] = { ...(isRecord(raw) ? raw : {}), ref: refs };
-      changed = true;
-      continue;
-    }
-    out[key] = raw;
-  }
-  return changed ? out : rawProps;
+  if (!isRecord(rawProps)) return rawProps;
+  const kept = Object.entries(rawProps).filter(([key, raw]) =>
+    propBinding(raw).kind === 'ref' || !IMAGE_PROP_KEYS.has(key));
+  return kept.length === Object.keys(rawProps).length ? rawProps : Object.fromEntries(kept);
 }
 
 interface PageResult {
@@ -538,7 +438,6 @@ function derivePage(
   };
 
   const referenced = new Set<string>();
-  const sourceConsumers = new Map<CompositionSection, string[]>();
   for (const section of sections) {
     let normalized: ContentAuthority;
     try {
@@ -550,11 +449,8 @@ function derivePage(
     }
     if (normalized.kind === 'writer') {
       for (const source of normalized.sources) referenced.add(source);
-      sourceConsumers.set(section, normalized.sources);
     }
   }
-  const sliceBindings = resolveSharedSourceSlices(sourceConsumers, sectionById, page, misfits);
-  if (sliceBindings === null) return { data: null, misfits, fieldErrors };
 
   const entries: Record<string, unknown> = {};
   const claimedConsumers = new Set<string>();
@@ -586,15 +482,9 @@ function derivePage(
 
     let cid: string;
     try {
-      const sliced = authority.kind === 'writer' && writerSources.length === 1
-        ? sliceBindings.get(section)?.get(writerSources[0])
-        : undefined;
-      const withSlice = sliced !== undefined && section.consumer === undefined
-        ? { ...section, consumer: writerSources[0] + '--' + slugifyN1Heading(sliced.text) }
-        : section;
       cid = typeof section.binding?.consumer_id === 'string' && section.binding.consumer_id !== ''
         ? section.binding.consumer_id
-        : consumerId(withSlice, authority);
+        : consumerId(section, authority);
     } catch (error) {
       const cause = error as Error & { code?: string };
       return memberFailed(cause.code ?? 'CONSUMER_ID_INVALID', writerSources, writerSources[0] ?? '-', cause.message);
@@ -608,7 +498,7 @@ function derivePage(
     }
     const roles = declaredRoles(section).filter((role): role is SectionRole => role in SECTION_SHAPE_BY_ROLE);
     const role = roles[0];
-    const effectiveProps = effectiveBindingProps(section, sliceBindings.get(section), sectionById);
+    const effectiveProps = effectiveBindingProps(section);
     const sectionEffective: CompositionSection = effectiveProps === section.binding?.props
       ? section
       : { ...section, binding: { ...(section.binding ?? {}), props: effectiveProps } };
