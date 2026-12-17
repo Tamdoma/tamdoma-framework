@@ -12,7 +12,10 @@
  * Write mode emits src/data/<family>/<unit_id>.json per member: writer
  * sections derive into typed props keyed by binding.props against the
  * unit inventory (plan D2-D11). --check runs the same derivation with no
- * writes and no fold reads. Copy/binding defects collect as misfits
+ * writes and no fold reads; given --component-map it also judges blank
+ * shown lists, and given --page-plan it also judges projections, while
+ * without either input it passes those, as before. Copy/binding defects
+ * collect as misfits
  * (PAGE_DATA_MISFIT <code> <page> <file>:<line> <section> <detail>) and
  * exit non-zero; a member carrying any misfit writes no file. --page-plan
  * binds the stamped page plan projection-bound props build items from.
@@ -71,7 +74,7 @@ const { parseMetaMapping } = metaSliceMapping as {
 const { propsOnlyFieldErrors, requiredSectionFieldErrors, thinFormKeyOf } = sectionContract as {
   propsOnlyFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
   requiredSectionFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
-  thinFormKeyOf: (section: CompositionSection, components: Record<string, Record<string, unknown>>) => string | undefined;
+  thinFormKeyOf: (section: CompositionSection, components: Record<string, Record<string, unknown>> | null) => string | undefined;
 };
 
 interface CliArgs {
@@ -370,7 +373,8 @@ interface PageResult {
 interface FoldInputs {
   assignments: Map<string, string>;
   mediaEntries: Record<string, Record<string, unknown>>;
-  components: Record<string, Record<string, unknown>>;
+  // null when a --check run is given no component map.
+  components: Record<string, Record<string, unknown>> | null;
 }
 
 function derivePage(
@@ -513,7 +517,7 @@ function derivePage(
       customAlt: pageKind === 'custom',
       assignments: fold.assignments,
       mediaEntries: check ? null : fold.mediaEntries,
-      componentMap: check ? null : fold.components,
+      componentMap: fold.components,
       report: (m: FoldReport) => ctxReport(m.code, page.relFile, markerLine, cid, m.detail),
     };
 
@@ -554,7 +558,7 @@ function derivePage(
         misfits: [] as Misfit[],
         reported: new Set<string>(),
         planH1,
-        check,
+        check: check && pagePlan === undefined,
         pagePlan,
         pageRoute: page.route !== undefined ? normalizeRoute(page.route) : undefined,
       };
@@ -567,17 +571,17 @@ function derivePage(
         for (const unit of units) pageClaims.add(unit.id);
       }
       const inventory = { units: writerSources.flatMap((source) => sectionById.get(source)?.units ?? []) };
-      // Blank collection props are valid in write mode only when the
+      // Blank collection props are valid only when the
       // rendering entry declares the thin form: exactly
       // "comp-section-note" or exactly its own map key; any other value
       // counts as undeclared. The effective key comes from thinFormKeyOf
       // (section-contract.js — the canonical image-variant resolution one
-      // rule for every lane). Check mode loads no map and judges no
-      // collection prop (thinValid unconditionally true).
+      // rule for every lane). A check run with no map judges no
+      // collection prop.
       const thinKey = thinFormKeyOf(section, fold.components);
-      const thinForm = thinKey === undefined ? undefined : fold.components[thinKey]?.thin_form;
+      const thinForm = thinKey === undefined ? undefined : fold.components?.[thinKey]?.thin_form;
       thinDeclared = thinForm === 'comp-section-note' || thinForm === thinKey;
-      thinValid = check === true || thinDeclared;
+      thinValid = thinDeclared || fold.components === null;
       sectionCollectionProps = new Set(Object.entries(SECTION_SHAPE_BY_ROLE[role].component_props)
         .filter(([, spec]) => typeof spec === 'object' && spec !== null)
         .map(([name]) => name));
@@ -788,9 +792,9 @@ function main(): void {
   const mediaEntries = !args.check && args.siteMediaMap !== undefined
     ? ((JSON.parse(readFileSync(args.siteMediaMap, 'utf8')) as { entries?: Record<string, Record<string, unknown>> }).entries ?? {})
     : {};
-  const components = !args.check && args.componentMap !== undefined
+  const components = args.componentMap !== undefined
     ? ((JSON.parse(readFileSync(args.componentMap, 'utf8')) as { components?: Record<string, Record<string, unknown>> }).components ?? {})
-    : {};
+    : null;
   const fold: FoldInputs = {
     assignments: args.check || args.composition === undefined ? new Map() : loadAssignments(args.composition, args.assignmentManifest),
     mediaEntries,

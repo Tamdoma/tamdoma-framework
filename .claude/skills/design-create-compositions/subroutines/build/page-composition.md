@@ -112,10 +112,10 @@ Judge the section rhythm per the approved design; there is no alternation mandat
 
 For image-variant sections:
 1. In batch, use the pool entry's `width` and `height` to judge fit and `photo_notes_path`, when present, to judge what the photo shows. In direct mode, look for relevant photos in `media_path`.
-2. In batch, prefix the selected pool entry's `output_path` with `/` and write it as `media_path`. In direct mode, write the selected photo's repo-relative path. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
+2. In batch, prefix the selected pool entry's `output_path` with `/` and write it as `media_path`. In direct mode, write the selected photo's repo-relative path. Write `alt` beside it, a short description of what the photo shows. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
 3. When no photo fits, leave the slot unfilled with a `suggestion` describing the intended image. Use the base variant where the approved design allows it.
 
-For `comp-section-client-gallery`, use the same photo inputs and path rules to put available client photos in `images[]` as `{ slot, media_path }` entries. This applies when the gallery uses `variant: base` as well.
+For `comp-section-client-gallery`, use the same photo inputs and path rules to put available client photos in `images[]` as `{ slot, media_path, alt }` entries. This applies when the gallery uses `variant: base` as well.
 
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
 
@@ -174,7 +174,8 @@ Write to `output_path/custom/[slug].json`:
       "image": {
         "slot": "hero",
         "suggestion": "team group photo",
-        "media_path": "/.spec/shared/business/media/photos/team/group.jpg"
+        "media_path": "/.spec/shared/business/media/photos/team/group.jpg",
+        "alt": "The team in front of the office"
       },
       "props": {
         "headingLine1": "About",

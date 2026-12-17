@@ -53,6 +53,12 @@ inputs:
         - key: content_path
           type: path
           description: "Path to writer deliverables root containing manifest.yaml and written page files"
+        - key: meta_mapping_path
+          type: path
+          description: "Path to seo-planning meta-mapping.md; its H1s decide which heading lines the page data build uses"
+        - key: page_plan_path
+          type: path
+          description: "Stamped page plan (page-plan.yaml); projections build from it"
 outputs:
   - key: composition_notes
     type: path
@@ -80,6 +86,8 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `component_map` | path | Yes | Path to `_component-map.json` |
 | `ia_path` | path | Yes on the website blueprints | Path to the IA architecture.md; its page table carries the pageType classifications |
 | `content_path` | string | Yes on the website blueprints | Writer deliverables root containing `manifest.yaml` and written page files |
+| `meta_mapping_path` | path | Yes on the website blueprints | seo-planning `meta-mapping.md`; Gate 14 passes it to the page data check |
+| `page_plan_path` | path | Yes on the website blueprints | Stamped page plan; Gate 14 passes it to the page data check |
 | `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA page table and the writer manifest |
 | `offer_slug` | string | Yes on `advertising-landing-page` | Bound offer slug; known link routes are `/<offer_slug>` and its legal pages |
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
@@ -333,9 +341,9 @@ Action position and presence follow the approved evidence — the composer never
 
 ### Gate 11: Orphan Section Coverage
 
-Run this gate for every non-SECONDARY page:
+On website blueprints Gate 14 covers this. On `blueprint: advertising-landing-page`, run these steps for every non-SECONDARY page:
 
-1. Resolve the page's written file under `content_path` (on `advertising-landing-page`, under `landing_copy_path` as the census names it): template pages resolve their `pages[]` slug to the manifest `unit_id`; custom pages resolve their `page` route to the manifest `route`.
+1. Resolve the page's written file under `landing_copy_path` as the census names it.
 2. Collect every `<!-- section: id -->` marker in the written file.
 3. Require each marker id to match a source declared on a composition section — a scalar `content_mapping`/`content_source` value or any entry in its list, with conditional sections counting as receiving. A `"props"` marker declares no sources and is implicitly satisfied.
 4. Require every declared writer source to resolve to a marker in the page's written file. A listed source with no matching marker -> `HALT: CONTENT_SOURCE_UNKNOWN: [page, source_id, section_order]`. Sources on conditional sections are exempt; conditional sections with no listed source present in the file are skipped only when all listed sources are absent — a partially present list -> `HALT: UNRESOLVED_CONTENT_SOURCE: [page, absent_source_id]`.
@@ -403,9 +411,21 @@ Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target
 
 Any finding -> **HALT** listing every finding line. `UNVERIFIED` lines never halt.
 
+### Gate 14: Page Data Check
+
+On website blueprints, run the page data build in check mode over the whole set. Run it last, on the composition files this phase hands on:
+
+```
+bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts --check --writer-content <content_path> --compositions <output_path> --component-map <component_map> --meta-mapping <meta_mapping_path> --page-plan <page_plan_path>
+```
+
+Run it from the repository root and pass each path relative to that root, so `/.spec/...` becomes `.spec/...`. It derives every page the way the build does and writes nothing. An image slot with no photo yet passes, since the next phase fills it.
+
+Exit 1 -> **HALT** listing every printed line. `ORPHAN_CONTENT` names written copy no prop takes. Bind it. On a template an H3 goes to a list prop such as `items`.
+
 ## Output
 
-Validation report written to `_composition-notes.md` at the output path:
+Write `_composition-notes.md` at the output path. Include Orphan Section Coverage only on `advertising-landing-page` and Page Data Check only on website blueprints.
 
 ```markdown
 # Composition Validation Report
@@ -475,6 +495,11 @@ Validation report written to `_composition-notes.md` at the output path:
 - Findings: [one line each — page, consumerId, rule, target, producer]
 - Delivery unverified: [UNVERIFIED lines, or none]
 
+## Page Data Check
+- Sets checked: N
+- All sets derive clean: YES/NO
+- Findings: [every printed line on exit 1, or none]
+
 ## Consistency Warnings
 - [list of non-blocking warnings]
 ```
@@ -492,8 +517,9 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Canonical Source Coherence validated for all `dataSource` sections
 - [ ] Canonical Section Coherence validated for local-business canonical sections
 - [ ] Composition Structure validated (one geo surface per page)
-- [ ] Orphan Section Coverage validated against written section markers
+- [ ] Orphan Section Coverage validated against written section markers (landing blueprint only; website blueprints are covered by the Page Data Check)
 - [ ] Candidate Bindings check ran over every composition file and every member page, all findings halted
 - [ ] Action Function check ran with the flagged CLI over every composition file and every member page; findings halted, delivery-unverified lines recorded
+- [ ] Page Data Check ran last with `--check` over the whole set on website blueprints; exit 1 halted with every printed line
 - [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
 - [ ] Validation report written to `_composition-notes.md`
