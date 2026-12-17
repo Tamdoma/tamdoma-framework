@@ -80,17 +80,17 @@ const readSitemap = async (url: string, host: string) => {
   return { index, entries };
 };
 
-export const fetchSitemapPageUrls = async (canonicalDomain: string, sitemapUrl?: string): Promise<string[]> => {
+export const fetchSitemapPageUrls = async (canonicalDomain: string, sitemapUrl?: string): Promise<{ urls: string[]; host: string }> => {
   const host = canonicalHostOf(canonicalDomain);
   const root = await readSitemap(sitemapUrl ?? "https://" + host + "/sitemap.xml", host);
-  if (!root.index) return root.entries;
+  if (!root.index) return { urls: root.entries, host };
   const pages: string[] = [];
   for (const leafUrl of root.entries) {
     const leaf = await readSitemap(leafUrl, host);
     if (leaf.index) throw sitemapHalt(leafUrl, "Expected a page sitemap, found a nested index");
     pages.push(...leaf.entries);
   }
-  return pages;
+  return { urls: pages, host };
 };
 
 type LedgerSite = { site_id: string; current_state: string };
@@ -116,11 +116,18 @@ const sitesOf = (value: unknown, label: string, path: string): Record<string, un
   return value as Record<string, unknown>[];
 };
 
+const clientNameOf = (config: Record<string, unknown>): string | undefined => {
+  const client = config.client;
+  if (client === null || typeof client !== "object" || Array.isArray(client)) return undefined;
+  const name = (client as Record<string, unknown>).name;
+  return typeof name === "string" ? name : undefined;
+};
+
 // The same derivation writeIndexableUrlsCsv uses at deploy: live or
 // handed-off sites in config order, each on-disk sitemap's <loc> values, no
 // deduplication. The quote accepts the CSV only when it matches exactly,
 // so a dry run's leftover or an incomplete deploy never quotes stale pages.
-const expectedCsvUrls = (networkId: string, networkRoot: string): string[] => {
+const expectedCsvUrls = (networkId: string, networkRoot: string): { urls: string[]; clientName: string | undefined } => {
   const ledgerPath = networkLedgerPath(networkId);
   const configPath = networkConfigPath(networkId);
   const ledger = readJsonObject(ledgerPath, "ledger");
@@ -143,10 +150,10 @@ const expectedCsvUrls = (networkId: string, networkRoot: string): string[] => {
     }
     urls.push(...locsOf(xml));
   }
-  return urls;
+  return { urls, clientName: clientNameOf(config) };
 };
 
-export const readCsvUrls = (networkId: string, deployLogPath: string, recordPath: string): string[] => {
+export const readCsvUrls = (networkId: string, deployLogPath: string, recordPath: string): { urls: string[]; clientName: string | undefined } => {
   const networkRoot = networkArtifactRoot(networkId);
   const csvPath = join(networkRoot, "indexable-urls.csv");
   const logPath = resolveRepoPathField(deployLogPath);
@@ -171,9 +178,9 @@ export const readCsvUrls = (networkId: string, deployLogPath: string, recordPath
     throw error;
   }
   const expected = expectedCsvUrls(networkId, networkRoot);
-  const matches = lines.length === expected.length && lines.every((line, index) => line === expected[index]);
+  const matches = lines.length === expected.urls.length && lines.every((line, index) => line === expected.urls[index]);
   if (!matches) {
     throw new IndexerHalt("CSV_STALE", null, `indexable urls csv at ${csvPath} does not match the bound network's latest live deploy derivation`, { method: "GET", path: "/csv" });
   }
-  return lines;
+  return { urls: lines, clientName: expected.clientName };
 };

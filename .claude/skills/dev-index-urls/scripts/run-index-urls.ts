@@ -25,7 +25,7 @@ const recordPath = nonblank.transform(resolveRepoPathField);
 const sourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("sitemap"), canonical_domain: nonblank, sitemap_url: nonblank.optional() }),
   z.object({ kind: z.literal("csv"), network_id: z.string().regex(/^[a-zA-Z0-9_-]+$/), deploy_log_path: nonblank.optional() }),
-  z.object({ kind: z.literal("urls"), urls: z.array(nonblank) }),
+  z.object({ kind: z.literal("urls"), urls: z.array(nonblank), project_name: z.string().trim().optional() }),
 ]);
 const resolutionSchema = z.discriminatedUnion("answer", [
   z.strictObject({ batch_id: nonblank, answer: z.literal("charged"), projectId: nonblank.optional(), tracking_ids: z.array(nonblank).optional() }),
@@ -53,6 +53,7 @@ export type BatchDisposition = {
   id: string;
   state: string;
   url_count: number;
+  project_name?: string;
   credits_remaining?: number;
   rejected_urls?: string[];
   projectId?: string;
@@ -163,13 +164,18 @@ const supersedeQuoted = (record: IndexingRecord): number => {
   return count;
 };
 
-const resolveSourceUrls = async (request: QuoteRequest): Promise<string[]> => {
+const resolveSourceUrls = async (request: QuoteRequest): Promise<{ urls: string[]; projectNameBase: string | undefined }> => {
   const source = request.source;
   if (source === undefined) throw new IndexerHalt("INVALID_INPUT", null, "quote requires a source", { method: "GET", path: "/quote" });
-  if (source.kind === "urls") return source.urls;
-  if (source.kind === "sitemap") return fetchSitemapPageUrls(source.canonical_domain, source.sitemap_url);
+  if (source.kind === "urls") return { urls: source.urls, projectNameBase: source.project_name };
+  if (source.kind === "sitemap") {
+    const { urls, host } = await fetchSitemapPageUrls(source.canonical_domain, source.sitemap_url);
+    return { urls, projectNameBase: `Website - ${host}` };
+  }
   if (!source.deploy_log_path) throw new IndexerHalt("INVALID_INPUT", null, "CSV quote requires deploy_log_path", { method: "GET", path: "/csv" });
-  return readCsvUrls(source.network_id, source.deploy_log_path, request.record_path);
+  const { urls, clientName } = readCsvUrls(source.network_id, source.deploy_log_path, request.record_path);
+  const trimmed = clientName?.trim();
+  return { urls, projectNameBase: trimmed ? `PBN - ${trimmed}` : undefined };
 };
 
 const runQuote = async (request: QuoteRequest): Promise<RunnerOutput> => {
@@ -210,8 +216,15 @@ const runQuote = async (request: QuoteRequest): Promise<RunnerOutput> => {
       };
     }
 
-    const pageUrls = await resolveSourceUrls(request);
+    const { urls: pageUrls, projectNameBase } = await resolveSourceUrls(request);
     if (pageUrls.length === 0) return halted("quote", plainHalt("EMPTY_URL_LIST", "urls must be non-empty"));
+    if (indexer === "prime" && !projectNameBase) {
+      return halted(
+        "quote",
+        plainHalt("INVALID_INPUT", "Prime quote requires a project name: source.project_name for Direct Mode, client.name in the bound network config for a CSV quote"),
+        { record_path: request.record_path },
+      );
+    }
     if (!record.direct && request.include_paid) return halted("quote", plainHalt("INVALID_INPUT", "include_paid is Direct Mode only"));
     const distinct = [...new Set(pageUrls)];
     const confirmed = confirmedUrlsOf(record);
@@ -256,6 +269,9 @@ const runQuote = async (request: QuoteRequest): Promise<RunnerOutput> => {
       urls,
       quote_id: quoteId,
       balance_before: null,
+      ...(indexer === "prime" && projectNameBase !== undefined
+        ? { project_name: index === 0 ? projectNameBase : `${projectNameBase} - part ${index + 1}` }
+        : {}),
     }));
     record.batches.push(...batches);
     record.current_quote_id = quoteId;
@@ -271,7 +287,7 @@ const runQuote = async (request: QuoteRequest): Promise<RunnerOutput> => {
       superseded_quoted: superseded,
       cost,
       balance,
-      batches: batches.map((batch) => ({ id: batch.id, state: batch.state, url_count: batch.urls.length })),
+      batches: batches.map(dispositionOf),
     };
   } finally {
     release();
@@ -282,6 +298,7 @@ const dispositionOf = (batch: IndexingBatch): BatchDisposition => ({
   id: batch.id,
   state: batch.state,
   url_count: batch.urls.length,
+  ...(batch.project_name !== undefined ? { project_name: batch.project_name } : {}),
   ...(batch.projectId !== undefined ? { projectId: batch.projectId } : {}),
   ...(batch.tracking_ids !== undefined ? { tracking_ids: batch.tracking_ids } : {}),
   ...(batch.operator_confirmed === true ? { operator_confirmed: true } : {}),
@@ -309,6 +326,16 @@ const runSubmit = async (request: Extract<IndexRequest, { action: "submit" }>): 
 
     const quoteBatches = record.batches.filter((batch) => batch.quote_id === approved && batch.state === "quoted");
     const dispositions: BatchDisposition[] = [];
+    const unnamedPrime = quoteBatches.find(
+      (batch) => batch.indexer === "prime" && (batch.project_name === undefined || batch.project_name.trim() === ""),
+    );
+    if (unnamedPrime !== undefined) {
+      return halted(
+        "submit",
+        plainHalt("INVALID_INPUT", `batch ${unnamedPrime.id} has no project name; quote again before submitting`),
+        { record_path: request.record_path, quote_id: approved, batches: dispositions },
+      );
+    }
 
     for (const batch of quoteBatches) {
       let balance: number;
@@ -350,7 +377,15 @@ const runSubmit = async (request: Extract<IndexRequest, { action: "submit" }>): 
 
       try {
         if (batch.indexer === "prime") {
-          const created = await primeClient().createProject(`indexing-${batch.id}`, batch.urls);
+          const projectName = batch.project_name;
+          if (projectName === undefined || projectName.trim() === "") {
+            return halted(
+              "submit",
+              plainHalt("INVALID_INPUT", `batch ${batch.id} has no project name; quote again before submitting`),
+              { record_path: request.record_path, quote_id: approved, batches: dispositions },
+            );
+          }
+          const created = await primeClient().createProject(projectName, batch.urls);
           batch.state = "confirmed";
           batch.projectId = created.projectId;
           saveRecord(request.record_path, record);
