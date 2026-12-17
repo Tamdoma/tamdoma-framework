@@ -10,6 +10,7 @@
 //   gate-repairs.ts emit <findings.json> <repairs.json>
 //   gate-repairs.ts run-dir <gate-handoff.json>
 //   gate-repairs.ts write-findings <gate-handoff.json> < findings.json
+//   gate-repairs.ts write-review <gate-handoff.json> < site-review.json
 // run-dir resolves the handoff's effective blueprint phase and prints the
 // resolved run directory only when the phase declares repairs_with; a
 // non-repairs phase prints NOT_REPAIRS_GATE, still exit 0.
@@ -559,6 +560,39 @@ const runDir = (args: string[]): number => {
   return 0;
 };
 
+const writeReview = (args: string[]): number => {
+  if (args.length !== 1) {
+    process.stderr.write('usage: gate-repairs.ts write-review <gate-handoff.json> < site-review.json\n');
+    return 2;
+  }
+  const handoff = readGateHandoff(args[0]);
+  const logPath = strField(handoff.outputs?.log_path);
+  if (logPath === null) fail('gate handoff declares no outputs.log_path');
+  const reviewDir: string = join(dirname(resolveRepoPathField(logPath)), 'site-review');
+  const reviewPath: string = join(reviewDir, 'site-review.json');
+  const manifestPath: string = join(reviewDir, 'capture', 'capture-manifest.json');
+  const parsed: unknown = JSON.parse(readFileSync(0, 'utf8'));
+  const document: Unit = isRecord(parsed) ? parsed : fail('review input is not an object');
+  const reviewId = strField(document.capture_id);
+  if (reviewId === null) fail('review capture_id must be a non-empty string');
+  if (!existsSync(manifestPath)) fail('missing capture manifest: ' + manifestPath);
+  let manifestParsed: unknown;
+  try {
+    manifestParsed = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  } catch (err) {
+    fail('cannot parse capture manifest: ' + manifestPath + ': ' + (err instanceof Error ? err.message : String(err)));
+  }
+  const manifestId = isRecord(manifestParsed) ? strField(manifestParsed.capture_id) : null;
+  if (manifestId === null) fail('capture manifest has no capture_id: ' + manifestPath);
+  if (reviewId !== manifestId) {
+    fail('capture_id mismatch: review ' + reviewId + ' != manifest ' + manifestId + ' (' + manifestPath + ')');
+  }
+  mkdirSync(reviewDir, { recursive: true });
+  writeFileSync(reviewPath, JSON.stringify(document, null, 2) + '\n');
+  process.stdout.write('WRITTEN ' + reviewPath + '\n');
+  return 0;
+};
+
 const writeFindings = (args: string[]): number => {
   if (args.length !== 1) {
     process.stderr.write('usage: gate-repairs.ts write-findings <gate-handoff.json> < findings.json\n');
@@ -584,8 +618,9 @@ export function main(args: string[]): number {
     if (sub === 'emit') return emit(rest);
     else if (sub === 'run-dir') return runDir(rest);
     else if (sub === 'write-findings') return writeFindings(rest);
+    else if (sub === 'write-review') return writeReview(rest);
     else {
-      process.stderr.write('usage: gate-repairs.ts <emit|run-dir|write-findings> ...\n');
+      process.stderr.write('usage: gate-repairs.ts <emit|run-dir|write-findings|write-review> ...\n');
       return 2;
     }
   } catch (err) {
