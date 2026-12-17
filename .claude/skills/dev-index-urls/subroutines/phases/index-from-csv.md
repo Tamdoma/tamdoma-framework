@@ -32,13 +32,13 @@ Quote a satellite network's `indexable-urls.csv` for indexing. The CSV is accept
 bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-json>
 ```
 
-5. Parse the runner's single stdout line as JSON. HALT when `status` is `halted` (missing or empty CSV, or a CSV not written by the latest live deploy).
-6. Write the log summary with `quote_id`, indexer, new pages, already-confirmed pages, duplicates dropped, cost, balance and `secret_refs` fields. The execution log must carry a `quote_id: <id>` line; the checkpoint captures this ID on approval.
+5. Parse the runner's single stdout line as JSON. HALT when `status` is `halted` (missing or empty CSV, or a CSV not written by the latest live deploy, or a Prime quote whose bound network config has no nonblank `client.name`).
+6. Write the log summary with `quote_id`, indexer, new pages, already-confirmed pages, duplicates dropped, cost, balance and `secret_refs` fields. The execution log must carry a `quote_id: <id>` line, alone on its own line; the checkpoint captures this ID on approval. For a Prime quote, each batch's `project_name` (`PBN - <client.name>` from the bound network config, with ` - part <n>` on the second and later batches) goes in the handoff notes the post-phase checkpoint presents before approval, so the operator approves the name Prime will create the project under.
 7. Return `DONE`. The walk stops at this phase's checkpoint for the operator's approval; SKIP is refused. `indexer: none` quotes no pages and the paid step then ends with no call.
 
 ## Validation Checklist
 - [ ] Paths derived from `network_id` through `lib/network-paths.ts`.
 - [ ] Request JSON used `action: "quote"` with the CSV source naming the network and deploy log.
 - [ ] Runner stdout parsed as exactly one JSON object.
-- [ ] Log carries the `quote_id:` line.
+- [ ] Log carries the `quote_id:` line alone on its own line, and for Prime the handoff notes carry each batch's `project_name`.
 - [ ] HALT propagated when the runner returned `status: "halted"`.

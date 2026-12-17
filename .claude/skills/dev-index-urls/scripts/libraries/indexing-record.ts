@@ -13,6 +13,7 @@ export type IndexingBatch = {
   urls: string[];
   quote_id: string;
   balance_before: number | null;
+  project_name?: string;
   projectId?: string;
   tracking_ids?: string[];
   operator_confirmed?: boolean;
@@ -33,13 +34,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const parseBatch = (value: unknown): IndexingBatch => {
   if (!isRecord(value)) throw unparseable("batch is not an object");
-  const { id, indexer, state, urls, quote_id, balance_before, projectId, tracking_ids, operator_confirmed } = value;
+  const { id, indexer, state, urls, quote_id, balance_before, project_name, projectId, tracking_ids, operator_confirmed } = value;
   if (typeof id !== "string" || id.length === 0) throw unparseable("batch.id missing");
   if (indexer !== "prime" && indexer !== "monkey") throw unparseable(`batch ${id}: indexer invalid`);
   if (state !== "quoted" && state !== "sent" && state !== "confirmed" && state !== "superseded") throw unparseable(`batch ${id}: state invalid`);
   if (!Array.isArray(urls) || !urls.every((url): url is string => typeof url === "string")) throw unparseable(`batch ${id}: urls invalid`);
   if (typeof quote_id !== "string" || quote_id.length === 0) throw unparseable(`batch ${id}: quote_id missing`);
   if (balance_before !== null && balance_before !== undefined && typeof balance_before !== "number") throw unparseable(`batch ${id}: balance_before invalid`);
+  if (project_name !== undefined && typeof project_name !== "string") throw unparseable(`batch ${id}: project_name invalid`);
   if (projectId !== undefined && typeof projectId !== "string") throw unparseable(`batch ${id}: projectId invalid`);
   if (tracking_ids !== undefined && (!Array.isArray(tracking_ids) || !tracking_ids.every((entry): entry is string => typeof entry === "string"))) throw unparseable(`batch ${id}: tracking_ids invalid`);
   if (operator_confirmed !== undefined && typeof operator_confirmed !== "boolean") throw unparseable(`batch ${id}: operator_confirmed invalid`);
@@ -50,6 +52,7 @@ const parseBatch = (value: unknown): IndexingBatch => {
     urls,
     quote_id,
     balance_before: typeof balance_before === "number" ? balance_before : null,
+    ...(typeof project_name === "string" ? { project_name } : {}),
     ...(typeof projectId === "string" ? { projectId } : {}),
     ...(Array.isArray(tracking_ids) ? { tracking_ids: tracking_ids as string[] } : {}),
     ...(operator_confirmed === true ? { operator_confirmed: true } : {}),

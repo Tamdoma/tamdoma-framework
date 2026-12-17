@@ -32,6 +32,9 @@ inputs:
     - key: include_paid
       type: boolean
       description: "Direct Mode only. True quotes already-confirmed pages again, counted separately."
+    - key: project_name
+      type: string
+      description: "Direct Mode only, `source.project_name` in the request: the whole Prime project name from the operator's words. Required when `indexer` is prime; ignored for monkey and none."
 
 # CC2.x Skill Tool Configuration
 context: fork
@@ -83,12 +86,14 @@ Every route writes a request JSON file and runs:
 bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-json>
 ```
 
-Request: `{action: "quote"|"submit"|"resolve", record_path, indexer?, source?, approved_quote_id?, include_paid?, resolution?}`. `source` is a sitemap (`canonical_domain`, optional `sitemap_url`), a satellite CSV (`network_id`, `deploy_log_path`) or a Direct Mode URL list. There is no replay of a sent batch: a POST is sent once, its batch is marked `sent` before the POST and `confirmed` after, and a lost reply leaves the batch `sent` for the resolution command (`phases/submit-indexing`).
+Request: `{action: "quote"|"submit"|"resolve", record_path, indexer?, source?, approved_quote_id?, include_paid?, resolution?}`. `source` is a sitemap (`canonical_domain`, optional `sitemap_url`), a satellite CSV (`network_id`, `deploy_log_path`) or a Direct Mode URL list (`urls`, optional `project_name`). There is no replay of a sent batch: a POST is sent once, its batch is marked `sent` before the POST and `confirmed` after, and a lost reply leaves the batch `sent` for the resolution command (`phases/submit-indexing`).
 
 ## Runner Contract
 The runner prints exactly one line to stdout: `JSON.stringify(result)`. All progress and warnings go to stderr. Subroutines parse stdout as JSON and halt when `result.status == "halted"`, printing exactly one halted line (method, path and redacted cause) when a fetch or body read throws.
 
-A quote ok line names `quote_id, indexer, new_pages, already_confirmed, duplicates_dropped, requoted_paid, superseded_quoted, cost, balance, record_path, batches[{id,url_count,state}]`. Cost is one credit per new page; balance is Prime `GET /api/v1/balance` or Monkey `GET /api/v1/me` available credits. Prime batches hold at most 500 pages, Monkey batches at most 50. A new quote supersedes every earlier unsent `quoted` batch; a cost above the balance halts after superseding, leaving nothing spendable. `indexer: none` quotes no pages, supersedes quoted batches and makes no outside call.
+A quote ok line names `quote_id, indexer, new_pages, already_confirmed, duplicates_dropped, requoted_paid, superseded_quoted, cost, balance, record_path, batches[{id,url_count,state,project_name}]`. Cost is one credit per new page; balance is Prime `GET /api/v1/balance` or Monkey `GET /api/v1/me` available credits. Prime batches hold at most 500 pages, Monkey batches at most 50. A new quote supersedes every earlier unsent `quoted` batch; a cost above the balance halts after superseding, leaving nothing spendable. `indexer: none` quotes no pages, supersedes quoted batches and makes no outside call.
+
+Each Prime batch carries a readable project name fixed at quote time, stored on the batch as `project_name` and sent unchanged when the project is created at submit. The name base comes from the source: `PBN - <client.name>` from the bound network config for a CSV quote, `Website - <canonical host>` for a sitemap quote, and the whole `source.project_name` for a Direct Mode quote. The second and later batches of one quote add ` - part <n>`. A Prime quote with no name base halts `INVALID_INPUT` before any balance read; a submit whose approved quote holds an unnamed Prime batch halts the same way before any POST, and the operator quotes again. Monkey and none batches carry no name.
 
 Submit and resolve print one line each with per-batch dispositions and `halt`. The paid step refuses any `approved_quote_id` other than the record's current quote. Any run that finds a `sent` batch stops before any POST and shows that batch with its balance before and the current balance of its indexer.
 
