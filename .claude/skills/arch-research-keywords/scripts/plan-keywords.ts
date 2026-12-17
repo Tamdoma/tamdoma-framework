@@ -50,26 +50,25 @@ if (import.meta.main) {
     const business = resolveRepoPathField(args.business);
     const overridesFile = args.overrides === undefined ? undefined : resolveRepoPathField(args.overrides);
     const out = resolveRepoPathField(args.out);
-    const languageFile = path.join(args.office !== undefined && overridesFile !== undefined ? path.dirname(overridesFile) : out, 'language.yaml');
+    const fullRun = args.office !== undefined && overridesFile !== undefined ? path.dirname(overridesFile) : out;
+    const phrasesFile = path.join(fullRun, 'phrases.yaml');
+    const base = existsSync(phrasesFile) ? readPhrases(phrasesFile) : undefined;
+    if (args.office !== undefined && base !== undefined) {
+      requireLanguage(base, phrasesFile);
+      requireMainKeywords(base, phrasesFile);
+    }
+    const language = readLanguage(path.join(fullRun, 'language.yaml'));
+    if (base?.language_code !== undefined && base.language_code !== language.language_code) {
+      throw new KeywordResearchError('LANGUAGE_MISMATCH', `${phrasesFile} is in ${base.language_code}, this run in ${language.language_code}: move the keyword and competition folders aside for another language`);
+    }
     const built = buildPlan({
       business,
       route: args.route as (typeof ROUTES)[number],
       lists: { serp: readLocationRows(resolveRepoPathField(args['serp-list'])), ads: readLocationRows(resolveRepoPathField(args['ads-list'])) },
       settings,
       office: args.office,
-      language: readLanguage(languageFile)
+      language
     });
-    const phrasesFile = path.join(args.office !== undefined && overridesFile !== undefined ? path.dirname(overridesFile) : out, 'phrases.yaml');
-    if (existsSync(phrasesFile)) {
-      const base = readPhrases(phrasesFile);
-      if (args.office !== undefined) {
-        requireMainKeywords(base, phrasesFile);
-        requireLanguage(base, phrasesFile);
-      }
-      if (base.language_code !== undefined && base.language_code !== built.language_code) {
-        throw new KeywordResearchError('LANGUAGE_MISMATCH', `${phrasesFile} is in ${base.language_code}, this run in ${built.language_code}: move the keyword and competition folders aside for another language`);
-      }
-    }
     const headTerms = args['head-terms'] === undefined ? undefined : resolveRepoPathField(args['head-terms']);
     const pinned =
       overridesFile === undefined
