@@ -2,6 +2,7 @@
 //
 // Usage: bun plan-keywords.ts --business <dir> --route local|national|ecommerce --serp-list <file> --ads-list <file> --out <dir>
 //   [--office <name>] [--overrides <file>] [--head-terms <file>] [--homepage-only]
+// Reads language.yaml from <out>; an office run reads the full run folder's language.yaml beside --overrides.
 // --overrides needs --route local: overrides.yaml {pins: {<service>: {<office>: <term>}}, main_keyword?: {<service>: <term>}}; an absent file means no pins.
 // plan.yaml carries main_keyword_pins only when overrides.yaml pins a main keyword.
 // --homepage-only (any route) records homepage_only: true in plan.yaml and writes no keyword-ideas tasks.
@@ -18,6 +19,7 @@ import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { readLocationRows } from '../../admin-add-business-records/scripts/business-facts';
 import {
+  KeywordResearchError,
   type Offering,
   ROUTES,
   buildPlan,
@@ -27,9 +29,11 @@ import {
   planMainKeywordPins,
   planOfficePages,
   planPins,
+  readLanguage,
   readOverrides,
   readPhrases,
   readSettings,
+  requireLanguage,
   requireMainKeywords,
   runCli,
   toYaml,
@@ -44,17 +48,27 @@ if (import.meta.main) {
     if (args['head-terms'] !== undefined && (args.office === undefined || args.overrides === undefined)) usage('--head-terms needs --office and --overrides');
     const settings = readSettings();
     const business = resolveRepoPathField(args.business);
+    const overridesFile = args.overrides === undefined ? undefined : resolveRepoPathField(args.overrides);
+    const out = resolveRepoPathField(args.out);
+    const languageFile = path.join(args.office !== undefined && overridesFile !== undefined ? path.dirname(overridesFile) : out, 'language.yaml');
     const built = buildPlan({
       business,
       route: args.route as (typeof ROUTES)[number],
       lists: { serp: readLocationRows(resolveRepoPathField(args['serp-list'])), ads: readLocationRows(resolveRepoPathField(args['ads-list'])) },
       settings,
-      office: args.office
+      office: args.office,
+      language: readLanguage(languageFile)
     });
-    const overridesFile = args.overrides === undefined ? undefined : resolveRepoPathField(args.overrides);
-    if (args.office !== undefined && overridesFile !== undefined) {
-      const phrasesFile = path.join(path.dirname(overridesFile), 'phrases.yaml');
-      if (existsSync(phrasesFile)) requireMainKeywords(readPhrases(phrasesFile), phrasesFile);
+    const phrasesFile = path.join(args.office !== undefined && overridesFile !== undefined ? path.dirname(overridesFile) : out, 'phrases.yaml');
+    if (existsSync(phrasesFile)) {
+      const base = readPhrases(phrasesFile);
+      if (args.office !== undefined) {
+        requireMainKeywords(base, phrasesFile);
+        requireLanguage(base, phrasesFile);
+      }
+      if (base.language_code !== undefined && base.language_code !== built.language_code) {
+        throw new KeywordResearchError('LANGUAGE_MISMATCH', `${phrasesFile} is in ${base.language_code}, this run in ${built.language_code}: move the keyword and competition folders aside for another language`);
+      }
     }
     const headTerms = args['head-terms'] === undefined ? undefined : resolveRepoPathField(args['head-terms']);
     const pinned =
@@ -73,17 +87,17 @@ if (import.meta.main) {
             ...(officePages === undefined ? {} : { office_pages: officePages })
           };
     const plan = args['homepage-only'] === true ? { ...planned, homepage_only: true } : planned;
-    const tasks = ideasTasks(plan, settings);
+    const tasks = ideasTasks(plan);
     if (pinned !== null && headTerms !== undefined) {
       mkdirSync(path.dirname(pinned.file), { recursive: true });
       writeAtomic(pinned.file, toYaml(pinned.overrides));
     }
-    const out = resolveRepoPathField(args.out);
     mkdirSync(out, { recursive: true });
     writeAtomic(path.join(out, 'plan.yaml'), toYaml(plan));
     writeAtomic(path.join(out, 'ideas-tasks.json'), `${JSON.stringify(tasks, null, 2)}\n`);
     return [
       `area: ${plan.area.name} ${plan.area.ads_location_code}`,
+      `language: ${plan.language_code}${plan.ads_language_code === undefined ? ', no Ads language filter' : ''}`,
       `offerings: ${plan.offerings.map((offering: Offering) => offering.service).join(', ')}`,
       `ideas tasks: ${tasks.length}`
     ];

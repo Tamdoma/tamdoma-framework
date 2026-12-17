@@ -15,7 +15,7 @@ if (import.meta.main) {
   runCli('build-phrases', ['plan', 'candidates', 'groups', 'answers', 'out'] as const, [] as const, (args) => {
     const plan = readPlan(resolveRepoPathField(args.plan));
     const groups = plan.homepage_only === true ? null : checkGroups(plan, readCandidates(resolveRepoPathField(args.candidates)).terms, resolveRepoPathField(args.groups));
-    const volumes = volumeMap(plan.homepage_only === true && plan.regions.length === 0 ? [] : readAnswers(resolveRepoPathField(args.answers)));
+    const volumes = volumeMap(plan.homepage_only === true && plan.regions.length === 0 ? [] : readAnswers(resolveRepoPathField(args.answers), plan));
     const phrases = buildPhrases(plan, groups, volumes, readSettings());
     writeAtomic(path.join(resolveRepoPathField(args.out), 'phrases.yaml'), toYaml(phrases));
     return [`homepage: ${phrases.homepage.term}`, `pages: ${phrases.pages.length}`, ...regionPickLines(plan, phrases, volumes), ...noteLines(groups)];

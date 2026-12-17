@@ -9,7 +9,7 @@ import { mkdirSync } from 'fs';
 import * as path from 'path';
 import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { readPhrases, readSettings, toYaml, writeAtomic } from '../../arch-research-keywords/scripts/keyword-research';
-import { KINDS, type ReadKind, isSaved, planFile, planReads, runReadsCli } from './competition-reads';
+import { KINDS, type ReadKind, isSaved, planFile, planReads, refuseOtherLanguage, runReadsCli } from './competition-reads';
 
 const isKind = (value: string): value is ReadKind => (KINDS as readonly string[]).includes(value);
 
@@ -18,6 +18,7 @@ if (import.meta.main) {
     const kind = isKind(args.kind) ? args.kind : usage(`--kind must be one of ${KINDS.join('|')}`);
     const run = resolveRepoPathField(args.run);
     const plan = planReads(readPhrases(resolveRepoPathField(args.phrases)), kind, readSettings());
+    refuseOtherLanguage(run, plan);
     mkdirSync(path.join(run, 'reads'), { recursive: true });
     writeAtomic(planFile(run), toYaml(plan));
     const toRead = plan.reads.filter((read) => !isSaved(run, read.id));

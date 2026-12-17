@@ -1,8 +1,5 @@
 # arch-research-keywords settings. Every key is {value, source}.
 # Loaded by readSettings in scripts/keyword-research.ts; later phases read the same file.
-language_code:
-  value: en
-  source: Tamdoma client sites are written in English; DataForSEO Google Ads language_code.
 ideas_cap_per_area:
   value: 300
   source: P34 keyword-ideas recording, where rank 300 of 1,636 ideas already sits at volume 10, the Ads floor.

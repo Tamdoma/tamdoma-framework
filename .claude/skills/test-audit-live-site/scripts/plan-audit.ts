@@ -53,6 +53,7 @@ interface PhrasesOffice {
 }
 
 interface PhrasesFile {
+	language_code?: string;
 	area?: unknown;
 	offices: PhrasesOffice[];
 	homepage: { term: string };
@@ -215,27 +216,6 @@ function readLocations(serpList: string): Map<string, Set<number>> {
 	return byName;
 }
 
-function readLanguageCode(keywordRun: string): string {
-	const answersDir = join(keywordRun, 'answers');
-	const files = existsSync(answersDir)
-		? readdirSync(answersDir).filter((name) => /^manifest-.*\.json$/.test(name))
-		: [];
-	const codes = new Set<string>();
-	for (const file of files) {
-		const manifest = JSON.parse(readFileSync(join(answersDir, file), 'utf8')) as {
-			tasks?: { task?: { language_code?: string } }[];
-		};
-		for (const row of manifest.tasks ?? []) {
-			if (typeof row.task?.language_code === 'string' && row.task.language_code !== '') {
-				codes.add(row.task.language_code);
-			}
-		}
-	}
-	if (codes.size === 0) refuse('LANGUAGE_CODE_MISSING', `${answersDir}: no manifest task carries language_code`);
-	if (codes.size > 1) refuse('LANGUAGE_AMBIGUOUS', `${answersDir}: distinct language_code values ${[...codes].sort().join(', ')}`);
-	return [...codes][0]!;
-}
-
 interface SitemapDocument {
 	urlset?: { url?: { loc?: string }[] | { loc?: string } } | '';
 	sitemapindex?: { sitemap?: { loc?: string }[] | { loc?: string } } | '';
@@ -352,7 +332,7 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 		};
 	});
 
-	const language_code = readLanguageCode(options.keywordRun);
+	const language_code = phrases.language_code ?? refuse('LANGUAGE_CODE_MISSING', `${phrasesFile}: rerun full keyword research`);
 
 	const service_rows = phrases.offices.flatMap((office) =>
 		office.services.map((service) => ({
