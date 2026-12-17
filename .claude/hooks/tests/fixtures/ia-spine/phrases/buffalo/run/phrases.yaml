@@ -1,3 +1,4 @@
+language_code: en
 area:
   name: New York,United States
   ads_location_code: 21167
@@ -6,6 +7,8 @@ offices:
   - office: buffalo-ny
     read_place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     services:
       - service: bed-bugs
         head_term: bed bug exterminator
@@ -792,6 +795,8 @@ offices:
   - office: niagara-falls-ny
     read_place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     services:
       - service: bed-bugs
         head_term: bed bug exterminator
@@ -1578,6 +1583,8 @@ offices:
   - office: sanborn-ny
     read_place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     services:
       - service: bed-bugs
         head_term: bed bug exterminator

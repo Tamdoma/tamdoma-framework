@@ -1,4 +1,7 @@
 route: ecommerce
+language_code: en
+ads_language_code: en
+near_me: []
 area:
   name: United States
   ads_location_code: 2840
@@ -39,6 +42,8 @@ offices:
   - office: United States
     read_place: United States
     ads_location_code: 2840
+    city_names:
+      - united states
     city_phrases: []
 regions: []
 geo_areas: []

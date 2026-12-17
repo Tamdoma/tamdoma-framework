@@ -46,7 +46,7 @@ Inputs:
 
 - The recorded `phrases/<case>/run/phrases.yaml` from stage 2. `buffalo` reads the Buffalo phrases (city reads at each office place). `national` and `ecommerce` read their own phrases (area reads with no place).
 - The three case business folders above.
-- The read keys in `arch-research-keywords/data/settings.yaml`: `read_services_per_office`, `google_load_pause_seconds`, `office_pause_seconds` and `language_code`.
+- The read keys in `arch-research-keywords/data/settings.yaml`: `read_services_per_office`, `google_load_pause_seconds` and `office_pause_seconds`. The reads' Google language is `language_code` in the case `phrases.yaml`.
 
 Read scope: per office, one office home read, then up to 10 services (`read_services_per_office`) in `services` order. There are no town reads. Buffalo is 33 reads (66 Google loads, about 55 minutes). National is 5 reads and e-commerce 6. Buffalo reads one office per sitting, with a 4-minute office pause (`office_pause_seconds`) between offices and the load pause (`google_load_pause_seconds`) between loads.
 
@@ -70,7 +70,7 @@ Restart boundary: a case, and inside Buffalo, the read.
 - A run that ends at a CAPTCHA (`stop.yaml` left in the run folder) writes nothing into `reads/`. The driver keeps the whole recording at `<evidence-root>/<case>-stopped-<UTC stamp>/` (`run/` with `stop.yaml` and `pending/`, `session/`, `meta.json`), prints the resume command and exits 3.
 - After the operator solves the CAPTCHA in Chrome, `--case buffalo --resume <stopped-dir>` seeds that run folder (except `log.md` and `report.yaml`) into a fresh consumer and runs the `targeted` route. It clears the stop, plans again and reads only the missing reads. Saved reads are kept. A second CAPTCHA keeps a new stopped folder the same way.
 
-Re-record every case when any of these change: the `arch-extract-competition-data` SKILL.md or subroutines; the `arch-competition-reader` agent.md; the skill scripts; the keyword settings `read_services_per_office`, `google_load_pause_seconds`, `office_pause_seconds` or `language_code`; the case `phrases.yaml`; the `pretool-personal-browser` hook; the skill's model pin; claude-in-chrome; or Google's result page. The replay test fails on a stale reads plan or report.
+Re-record every case when any of these change: the `arch-extract-competition-data` SKILL.md or subroutines; the `arch-competition-reader` agent.md; the skill scripts; the keyword settings `read_services_per_office`, `google_load_pause_seconds` or `office_pause_seconds`; the case `phrases.yaml`; the `pretool-personal-browser` hook; the skill's model pin; claude-in-chrome; or Google's result page. The replay test fails on a stale reads plan or report.
 
 ## Stage 4: IA tree and plan
 

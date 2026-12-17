@@ -4,6 +4,8 @@ reads:
     query: pest control
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - home
@@ -15,6 +17,8 @@ reads:
     query: bed bug exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/bed-bugs
@@ -26,6 +30,8 @@ reads:
     query: rodent exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/rodents
@@ -37,6 +43,8 @@ reads:
     query: ant exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/ants
@@ -48,6 +56,8 @@ reads:
     query: bee removal near me
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/bees
@@ -59,6 +69,8 @@ reads:
     query: cockroach exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/cockroaches
@@ -70,6 +82,8 @@ reads:
     query: wasp exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/wasps
@@ -81,6 +95,8 @@ reads:
     query: mouse exterminator near me
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/mice
@@ -92,6 +108,8 @@ reads:
     query: mosquito control near me
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/mosquitoes
@@ -103,6 +121,8 @@ reads:
     query: rat exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/rats
@@ -114,6 +134,8 @@ reads:
     query: flea exterminator
     place: Buffalo,New York,United States
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     office: buffalo-ny
     pages:
       - city/buffalo/fleas
@@ -125,6 +147,8 @@ reads:
     query: pest control
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls
@@ -135,6 +159,8 @@ reads:
     query: bed bug exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/bed-bugs
@@ -145,6 +171,8 @@ reads:
     query: bee removal near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/bees
@@ -155,6 +183,8 @@ reads:
     query: rodent control near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/rodents
@@ -165,6 +195,8 @@ reads:
     query: ant exterminator near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/ants
@@ -175,6 +207,8 @@ reads:
     query: wasp exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/wasps
@@ -185,6 +219,8 @@ reads:
     query: mouse exterminator near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/mice
@@ -195,6 +231,8 @@ reads:
     query: cockroach exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/cockroaches
@@ -205,6 +243,8 @@ reads:
     query: mosquito control near me
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/mosquitoes
@@ -215,6 +255,8 @@ reads:
     query: rat exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/rats
@@ -225,6 +267,8 @@ reads:
     query: flea exterminator
     place: Niagara Falls,New York,United States
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     office: niagara-falls-ny
     pages:
       - city/niagara-falls/fleas
@@ -235,6 +279,8 @@ reads:
     query: pest control
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn
@@ -245,6 +291,8 @@ reads:
     query: bed bug exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/bed-bugs
@@ -255,6 +303,8 @@ reads:
     query: bee removal near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/bees
@@ -265,6 +315,8 @@ reads:
     query: ant exterminator near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/ants
@@ -275,6 +327,8 @@ reads:
     query: mouse exterminator near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/mice
@@ -285,6 +339,8 @@ reads:
     query: rodent control near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/rodents
@@ -295,6 +351,8 @@ reads:
     query: wasp exterminator near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/wasps
@@ -305,6 +363,8 @@ reads:
     query: mosquito control near me
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/mosquitoes
@@ -315,6 +375,8 @@ reads:
     query: rat exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/rats
@@ -325,6 +387,8 @@ reads:
     query: cockroach exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/cockroaches
@@ -335,6 +399,8 @@ reads:
     query: flea exterminator
     place: Sanborn,New York,United States
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     office: sanborn-ny
     pages:
       - city/sanborn/fleas

@@ -1,4 +1,8 @@
 route: local
+language_code: en
+ads_language_code: en
+near_me:
+  - near me
 area:
   name: New York,United States
   ads_location_code: 21167
@@ -70,6 +74,8 @@ offices:
     read_place: Buffalo,New York,United States
     ads_location_code: 1022764
     uule: w+CAIQICIeQnVmZmFsbyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - buffalo
     city_phrases:
       - service: ants
         term: ant control buffalo
@@ -99,6 +105,8 @@ offices:
     read_place: Niagara Falls,New York,United States
     ads_location_code: 1023197
     uule: w+CAIQICIkTmlhZ2FyYSBGYWxscyxOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - niagara falls
     city_phrases:
       - service: ants
         term: ant control niagara falls
@@ -128,6 +136,8 @@ offices:
     read_place: Sanborn,New York,United States
     ads_location_code: 1023340
     uule: w+CAIQICIeU2FuYm9ybixOZXcgWW9yayxVbml0ZWQgU3RhdGVz
+    city_names:
+      - sanborn
     city_phrases:
       - service: ants
         term: ant control sanborn

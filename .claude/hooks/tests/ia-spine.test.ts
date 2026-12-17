@@ -588,7 +588,7 @@ function byValueThenOrder<T>(items: readonly T[], value: (item: T) => number | n
 
 function plan(business: string, route: Route, lists: { serp: string; ads: string }, extra: string[] = []): { out: string; run: Run } {
   const out = tempDir('phrases');
-  fs.writeFileSync(path.join(out, 'language.yaml'), dump({ language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
+  fs.writeFileSync(path.join(out, 'language.yaml'), dump({ language_code: 'en', ads_language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
   return { out, run: kw('plan-keywords.ts', ['--business', business, '--route', route, '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out, ...extra]) };
 }
 
@@ -1010,6 +1010,7 @@ const overridesOf = (deliverable: string): string => path.join(deliverable, 'ove
 // commands run on every non-empty task file with a fetch stub that records any network call, then the recorded groups
 // restricted to the office candidates are built. A second call reuses the same run folder.
 async function targetedRun(deliverable: string, office: string, headTerms: string | null): Promise<TargetedRun> {
+  if (!fs.existsSync(path.join(deliverable, 'language.yaml'))) fs.writeFileSync(path.join(deliverable, 'language.yaml'), dump({ language_code: 'en', ads_language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
   const lists = await saveLists();
   const out = path.join(deliverable, 'targeted', office);
   const planned = kw('plan-keywords.ts', [
@@ -1060,6 +1061,7 @@ async function fullRun(deliverable: string): Promise<Built> {
   expect(planned.run.status, planned.run.stderr).toBe(0);
   const built = buildPhrases(planned.out, recorded('buffalo', 'candidates.yaml'), recorded('buffalo', 'groups.yaml'), answersOf('buffalo'));
   fs.copyFileSync(path.join(built.out, 'phrases.yaml'), path.join(deliverable, 'phrases.yaml'));
+  fs.copyFileSync(path.join(planned.out, 'language.yaml'), path.join(deliverable, 'language.yaml'));
   return built;
 }
 
@@ -1259,7 +1261,7 @@ describe('stage 2: phrases', () => {
     expect(missing.run.stderr).toContain('admin-amend-business-records');
     expect(missing.run.stderr).toMatch(/one town per line/);
     expect(missing.run.stderr).toMatch(/empty file means no towns/);
-    expect(fs.readdirSync(missing.out), 'no plan file written').toEqual([]);
+    expect(fs.readdirSync(missing.out), 'no plan file written').toEqual(['language.yaml']);
 
     fs.writeFileSync(geoAreas, '', 'utf8');
     const empty = plan(business, 'local', lists);
@@ -1409,11 +1411,12 @@ describe('stage 2: phrases', () => {
       [{ pins: { wasps: { 'rochester-ny': 'wasp removal rochester' } } }, 'pins.wasps.rochester-ny']
     ] as const) {
       const staleFile = writeJson(path.join(tempDir('stale'), 'overrides.yaml'), stale);
+      fs.writeFileSync(path.join(path.dirname(staleFile), 'language.yaml'), dump({ language_code: 'en', ads_language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
       const halted = plan(CASES.buffalo.business, 'local', lists, ['--overrides', staleFile]);
       expect(halted.run.status, where).toBe(1);
       expect(halted.run.stderr).toContain('OVERRIDE_STALE');
       expect(halted.run.stderr).toContain(where);
-      expect(fs.readdirSync(halted.out), where).toEqual([]);
+      expect(fs.readdirSync(halted.out), where).toEqual(['language.yaml']);
       const targeted = kw('plan-keywords.ts', [...args, '--office', office, '--overrides', staleFile, '--head-terms', headTerms]);
       expect(targeted.status, where).toBe(1);
       expect(fs.readFileSync(staleFile, 'utf8'), where).toBe(JSON.stringify(stale));
@@ -1616,7 +1619,7 @@ describe('stage 2: phrases', () => {
     expect(planned.run.status).toBe(1);
     expect(planned.run.stderr).toContain('MISSING_BUSINESS_DATA');
     expect(planned.run.stderr).toContain('facts/market.yaml');
-    expect(fs.readdirSync(planned.out)).toEqual([]);
+    expect(fs.readdirSync(planned.out)).toEqual(['language.yaml']);
   });
 
   test('[omk-c1] Buffalo recording: one main keyword per service, never near me or an office city, the highest volume summed over office codes with ties in group order', async () => {
@@ -1656,6 +1659,7 @@ describe('stage 2: phrases', () => {
     const { main_keywords: _mainKeywords, ...legacy } = readYaml<Phrases>(recorded('buffalo', 'phrases.yaml'));
     const phrasesFile = writeJson(path.join(deliverable, 'phrases.yaml'), legacy);
     const overrides = writeJson(overridesOf(deliverable), { pins: {} });
+    fs.writeFileSync(path.join(deliverable, 'language.yaml'), dump({ language_code: 'en', ads_language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
     const headTerms = writeJson(path.join(deliverable, 'head-terms.yaml'), { wasps: 'wasp exterminator' });
     const before = fs.readFileSync(phrasesFile, 'utf8');
     const { out, run: result } = plan(CASES.buffalo.business, 'local', await saveLists(), [
@@ -1666,7 +1670,7 @@ describe('stage 2: phrases', () => {
     expect(result.stderr).toContain('main_keywords');
     expect(fs.readFileSync(overrides, 'utf8')).toBe(JSON.stringify({ pins: {} }));
     expect(fs.readFileSync(phrasesFile, 'utf8')).toBe(before);
-    expect(fs.readdirSync(out)).toEqual([]);
+    expect(fs.readdirSync(out)).toEqual(['language.yaml']);
   });
 
   test('[omk-c2] a main_keyword pin in overrides.yaml sets that main keyword; near me, an office city word or an unknown service halts plan-keywords before any write; a targeted run keeps the pin and the full-run main keywords', async () => {
@@ -1699,7 +1703,7 @@ describe('stage 2: phrases', () => {
       expect(halted.run.status, where).toBe(1);
       expect(halted.run.stderr, where).toContain(code);
       expect(halted.run.stderr, where).toContain(where);
-      expect(fs.readdirSync(halted.out), where).toEqual([]);
+      expect(fs.readdirSync(halted.out), where).toEqual(['language.yaml']);
     }
   });
 
@@ -1734,6 +1738,7 @@ describe('stage 2: phrases', () => {
 
     // (a) an entry that is not a plan offering, on a full run and on a targeted --head-terms run.
     const staleOverrides = writeJson(path.join(tempDir('opl-stale'), 'overrides.yaml'), { pins: {}, office_pages: ['termites'] });
+    fs.writeFileSync(path.join(path.dirname(staleOverrides), 'language.yaml'), dump({ language_code: 'en', ads_language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
     const staleBytes = fs.readFileSync(staleOverrides, 'utf8');
     const stale = plan(CASES.buffalo.business, 'local', lists, ['--overrides', staleOverrides]);
     expect(fs.existsSync(path.join(stale.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
@@ -1827,19 +1832,22 @@ describe('stage 2: phrases', () => {
     ]);
     const handPlan: KwPlan = {
       route: 'local',
+      language_code: 'en',
+      ads_language_code: 'en',
+      near_me: ['near me'],
       area: { name: 'Hand,New York,United States', ads_location_code: 999, location_honored: true },
       main_term: 'hand term',
       offerings: [
         { service: 'alpha', name: 'Alpha Tie', record_phrase: 'alpha tie', seeds: seedsA },
         { service: 'chunk-b', name: 'Chunk B Top', record_phrase: 'chunk b top', seeds: seedsB }
       ],
-      offices: [{ office: 'hand-ny', read_place: 'Hand,New York,United States', ads_location_code: 999, city_phrases: [] }],
+      offices: [{ office: 'hand-ny', read_place: 'Hand,New York,United States', ads_location_code: 999, city_names: ['hand'], city_phrases: [] }],
       regions: [],
       geo_areas: [],
       pins: []
     };
     const settings = { ...readSettings(), ideas_cap_per_area: { value: 5, source: 'hand-written cut case' } };
-    const cut = cutIdeas(handPlan, readAnswers(dir), settings);
+    const cut = cutIdeas(handPlan, readAnswers(dir, handPlan), settings);
     expect(cut.candidates.terms).toEqual(['alpha tie', 'chunk b top', 'norm winner', 'shared term', 'volume king']);
   });
 
@@ -2310,6 +2318,7 @@ describe('stage 3: reads', () => {
       fs.rmSync(path.join(runDir, 'reads'), { recursive: true, force: true });
       fs.rmSync(path.join(runDir, 'pending'), { recursive: true, force: true });
       expect(savePage(runDir, read.id, 1, rawPage(pageResults('h', 1), footer)).status).toBe(0);
+      if (!fs.existsSync(readPath(runDir, read.id))) expect(savePage(runDir, read.id, 2, rawPage(pageResults('h', 2), footer)).status).toBe(0);
       return readYaml<SavedRead>(readPath(runDir, read.id));
     };
     const service = (head: string): Record<string, unknown>[] => [{ service: 'rats', head_term: head, volume: 100, grouped_volume: 100, city_phrase: true, pinned: false, unsure: [], terms: [{ term: head, volume: 100 }] }];
