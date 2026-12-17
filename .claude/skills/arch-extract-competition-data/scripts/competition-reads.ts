@@ -1,6 +1,6 @@
 // Library for the arch-extract-competition-data scripts: the reads plan, the next browser step and its pause,
 // raw page parsing, the footer check, saved read files and the report.
-import { existsSync, readdirSync, statSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import * as path from 'path';
 import {
   type Bad,
@@ -14,6 +14,7 @@ import {
   USPS_STATES,
   bool,
   cityOf,
+  foldAccents,
   hasWord,
   list,
   num,
@@ -21,9 +22,12 @@ import {
   openObject,
   optional,
   readYamlFile,
+  requireLanguage,
   runCli,
   slugify,
   str,
+  termKey,
+  toYaml,
   text
 } from '../../arch-research-keywords/scripts/keyword-research';
 import { type Yaml, isRecord } from '../../admin-add-business-records/scripts/business-facts';
@@ -33,6 +37,7 @@ export type CompetitionReadsCode =
   | 'ROUTE_MISMATCH'
   | 'PAGE_UNPLACED'
   | 'COUNTRY_UNKNOWN'
+  | 'LANGUAGE_MISMATCH'
   | 'READ_UNKNOWN'
   | 'PENDING_MISSING'
   | 'PENDING_INVALID'
@@ -81,6 +86,7 @@ const PLANNED_READ_SHAPE = object({
   query: text,
   place: text,
   uule: optional(text),
+  city_names: optional(list(text)),
   office: text,
   pages: list(text),
   urls: object({ p1: text, p2: text })
@@ -160,7 +166,9 @@ type UnreadReason = UnreadRead['reason'];
 
 const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-const REGION_CODES = LETTERS.flatMap((first: string) => LETTERS.map((second: string) => `${first}${second}`));
+// Withdrawn ISO 3166 codes that share a current country's name and sort before its code.
+const WITHDRAWN = ['AN', 'BU', 'CS', 'DD', 'NH', 'RH', 'VD', 'YD'];
+const REGION_CODES = LETTERS.flatMap((first: string) => LETTERS.map((second: string) => `${first}${second}`)).filter((code: string) => !WITHDRAWN.includes(code));
 
 export function countryCode(place: string): string {
   const country = place.split(',').at(-1)!;
@@ -169,7 +177,7 @@ export function countryCode(place: string): string {
   return code;
 }
 
-export const readId = (place: string, query: string): string => `${slugify(place)}--${slugify(query)}`;
+export const readId = (place: string, query: string): string => `${slugify(place)}--${termKey(query)}`;
 
 function checkRoute(phrases: Phrases, kind: ReadKind): void {
   const missing = phrases.offices.filter((office: OfficePhrases) => office.uule === undefined).map((office: OfficePhrases) => office.office);
@@ -181,8 +189,8 @@ function checkRoute(phrases: Phrases, kind: ReadKind): void {
   if (problems.length > 0) throw new CompetitionReadsError('ROUTE_MISMATCH', `--kind ${kind}: ${problems.join('; ')}`);
 }
 
-const urlsOf = (query: string, office: OfficePhrases, settings: Settings): { p1: string; p2: string } => {
-  const p1 = `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=${settings.language_code.value}&gl=${countryCode(office.read_place)}&pws=0${office.uule === undefined ? '' : `&uule=${office.uule}`}`;
+const urlsOf = (query: string, office: OfficePhrases, language: string): { p1: string; p2: string } => {
+  const p1 = `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=${language}&gl=${countryCode(office.read_place)}&pws=0${office.uule === undefined ? '' : `&uule=${office.uule}`}`;
   return { p1, p2: `${p1}&start=10` };
 };
 
@@ -193,6 +201,7 @@ const withPage = (pages: string[], page: string): string[] => (pages.includes(pa
 // planned read at the main office place or is hub_term.
 export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings): ReadsPlan {
   checkRoute(phrases, kind);
+  const language = requireLanguage(phrases, 'phrases.yaml');
   const cap = settings.read_services_per_office.value;
   const main = phrases.offices[0]!;
   const cityPage = (office: OfficePhrases): string => `city/${slugify(cityOf(office.read_place))}`;
@@ -245,10 +254,10 @@ export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings):
         id: candidate.id,
         query: candidate.query,
         place: candidate.office.read_place,
-        ...(candidate.office.uule === undefined ? {} : { uule: candidate.office.uule }),
+        ...(candidate.office.uule === undefined ? {} : { uule: candidate.office.uule, ...(candidate.office.city_names === undefined ? {} : { city_names: candidate.office.city_names }) }),
         office: candidate.office.office,
         pages: candidate.pages,
-        urls: urlsOf(candidate.query, candidate.office, settings)
+        urls: urlsOf(candidate.query, candidate.office, language)
       })
     ),
     unread: [...unread.values()]
@@ -256,6 +265,14 @@ export function planReads(phrases: Phrases, kind: ReadKind, settings: Settings):
 }
 
 // ---------- next step (D11, D17) ----------
+
+// Saved reads are keyed by place and query, so one folder holds one Google language.
+export function refuseOtherLanguage(run: string, plan: ReadsPlan): void {
+  if (!existsSync(planFile(run))) return;
+  const language = (file: string): string | undefined => /[?&]hl=([^&\s"']+)/.exec(file)?.[1];
+  const [before, now] = [language(readFileSync(planFile(run), 'utf8')), language(toYaml(plan))];
+  if (before !== undefined && now !== undefined && before !== now) throw new CompetitionReadsError('LANGUAGE_MISMATCH', `${planFile(run)} reads Google in ${before}, this plan in ${now}: use another competition folder`);
+}
 
 export const isSaved = (run: string, id: string): boolean => existsSync(readFile(run, id));
 
@@ -349,17 +366,24 @@ export function parseRaw(raw: string): Raw {
   }
 }
 
-export function footerNamesPlace(footer: string, place: string): boolean {
+// In Chinese and Japanese a place part starts with its name (京都市 is Kyoto, 東京都 is not); elsewhere the name is a word.
+const namesPlace = (footer: string, name: string): boolean =>
+  /^\p{Script=Han}/u.test(name) ? footer.split(/[^\p{L}\p{M}\p{N}]+/u).some((part: string) => part.startsWith(name)) : hasWord(foldAccents(footer), foldAccents(name));
+
+// Google writes the city in the page's language, and names the state only in the United States.
+export function footerNamesPlace(footer: string, place: string, cityNames: readonly string[]): boolean {
+  if (![...cityNames, cityOf(place)].some((name: string) => namesPlace(footer, name))) return false;
+  if (!place.endsWith(',United States')) return true;
   const state = place.split(',')[1]!;
   const codes = Object.entries(USPS_STATES)
     .filter(([, name]: [string, string]) => name === state)
     .map(([code]: [string, string]) => code);
-  return hasWord(footer, cityOf(place)) && [state, ...codes].some((name: string) => hasWord(footer, name));
+  return [state, ...codes].some((name: string) => hasWord(footer, name));
 }
 
 const MOBILE_MAX_WIDTH = 500;
 
-export function pageOutcome(kind: ReadKind, place: string, page: 1 | 2, raw: string): PageOutcome {
+export function pageOutcome(kind: ReadKind, read: Pick<PlannedRead, 'place' | 'city_names'>, page: 1 | 2, raw: string): PageOutcome {
   const parsed = parseRaw(raw);
   if (parsed.type === 'invalid') return { type: 'failed', failure: 'RAW_INVALID' };
   if (parsed.type !== 'page') return parsed;
@@ -367,7 +391,7 @@ export function pageOutcome(kind: ReadKind, place: string, page: 1 | 2, raw: str
   if (parsed.width === undefined || parsed.width > MOBILE_MAX_WIDTH) return { type: 'desktop', width: parsed.width };
   if ((kind === 'area') !== (parsed.footer === undefined)) return { type: 'failed', failure: 'RAW_INVALID' };
   if (page === 1 && parsed.results.length === 0) return { type: 'failed', failure: 'EMPTY' };
-  if (parsed.footer !== undefined && !footerNamesPlace(parsed.footer, place)) return { type: 'failed', failure: 'FOOTER_MISMATCH' };
+  if (parsed.footer !== undefined && !footerNamesPlace(parsed.footer, read.place, read.city_names ?? [])) return { type: 'failed', failure: 'FOOTER_MISMATCH' };
   return { type: 'page', results: parsed.results, footer: parsed.footer };
 }
 

@@ -23,7 +23,7 @@ inputs:
           description: "Site URL the audit plans tasks and fetches pages for."
         - key: keyword_run
           type: path
-          description: "Keyword run folder holding phrases.yaml and answers/ manifests."
+          description: "Keyword run folder holding phrases.yaml, whose language_code the serp tasks send."
         - key: ia_run
           type: path
           description: "IA run folder holding page-plan.yaml."

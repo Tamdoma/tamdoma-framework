@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pull Google Ads keyword ideas for every planned area, cut them to the candidate terms, and read the volumes the ideas left out.
+Pull Google Ads keyword ideas for every planned area, cut them to the candidate terms, and read the volumes the ideas left out. Every task carries the plan's Ads language code, or no `language_code` when Google Ads does not list the search language; the plan step's log line then says there is no Ads language filter. Saved answers count only when they are in the plan's Ads language, so a changed language or keyword list is paid again under the usual cost cap, and an unchanged task reuses its saved answer at $0.
 
 ## Procedure
 

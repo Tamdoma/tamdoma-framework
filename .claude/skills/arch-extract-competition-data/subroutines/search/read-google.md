@@ -33,6 +33,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-da
 - Copy only. Never edit, judge, reorder, skip or retry a step, and never change the url, the code or the page output.
 - The one allowed change to browser settings is running `emulate-mobile.ts` in step 3, and the one profile file that may be read is `DevToolsActivePort`, which it reads. Never search Google or open any page that no step printed, except the marker page in step 3.
 - At STOP, stop searching at once. Never solve, retry or bypass a CAPTCHA, and never call `next-read.ts` again in this run.
+- The save command checks the footer place: it accepts the office's English city or any `city_names` form from `phrases.yaml`, accents ignored, a name in Chinese characters starting a part of the line, and it asks for the state only in the United States. A footer naming another place saves `FOOTER_MISMATCH`; never edit a read or its footer yourself.
 - A script exit 1 prints `<script>: <CODE>: <detail>`. Close the tab, then return `HALT: <CODE>: <detail>` with the code and detail copied unchanged.
 
 ## Output

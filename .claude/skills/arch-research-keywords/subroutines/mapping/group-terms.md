@@ -29,14 +29,14 @@ provider:
    - Put a term in the group of the one offering a searcher typing it wants. Never merge offerings.
    - Put informational terms, terms for another kind of business, brand terms and off-topic terms in `unfit` with a short reason.
    - Local route: `provider` is required, and `{}` is allowed. Under each service, list the grouped terms a searcher types to hire a provider for that offering, best first. Take the trade's provider words (such as "exterminator" or "plumber") from the business records. Mark a term only when it passes all four tests:
-     - T1: it names a provider of this trade, or says "company", "service" or "near me". A trade's own job name counts only with "service" or "near me".
+     - T1: it names a provider of this trade, or says one of the search language's own words for "company", "service" or "near me" (the `words` entries in `language.yaml`). A trade's own job name counts only with a service or near-me word.
      - T2: it names the whole service, with no subtype and no wider trade.
      - T3: it has no extra word, such as "best", "cheap", "24 hour" or a place in the home or yard.
      - T4: it uses normal words in normal order, with no word repeated.
      A term that fails a test stays in its group with its volume and is not marked. Every marked term sits in that service's own group. A service may have none. The script adds the office city phrase and any pinned term itself, so never add them here.
    - National and e-commerce routes: write no `provider` key.
 
-Local example, for a plumbing business with a `drain-cleaning` offering:
+Local example (the example stays English), for a plumbing business with a `drain-cleaning` offering:
 
 ```yaml
 assignments:

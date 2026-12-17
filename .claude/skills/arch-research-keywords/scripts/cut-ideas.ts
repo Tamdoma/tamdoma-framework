@@ -12,7 +12,7 @@ import { cutIdeas, readAnswers, readPlan, readSettings, runCli, toYaml, writeAto
 if (import.meta.main) {
   runCli('cut-ideas', ['plan', 'answers', 'out'] as const, [] as const, (args) => {
     const plan = readPlan(resolveRepoPathField(args.plan));
-    const answers = plan.homepage_only === true ? [] : readAnswers(path.resolve(resolveRepoPathField(args.answers)));
+    const answers = plan.homepage_only === true ? [] : readAnswers(path.resolve(resolveRepoPathField(args.answers)), plan);
     const cut = cutIdeas(plan, answers, readSettings());
     const out = path.resolve(resolveRepoPathField(args.out));
     writeAtomic(path.join(out, 'candidates.yaml'), toYaml(cut.candidates));

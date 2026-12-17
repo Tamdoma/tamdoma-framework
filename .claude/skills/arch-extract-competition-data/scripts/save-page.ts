@@ -44,9 +44,9 @@ function checked(outcome: PageOutcome, read: PlannedRead, page: 1 | 2): Exclude<
 function pageTwoOutcome(run: string, kind: ReadKind, read: PlannedRead, raw: string): ReadOutcome | null {
   const pending = pendingFile(run, read.id);
   if (!existsSync(pending)) throw new CompetitionReadsError('PENDING_MISSING', `${pending}: page 1 of "${read.id}" is not saved`);
-  const first = pageOutcome(kind, read.place, 1, readFileSync(pending, 'utf8'));
+  const first = pageOutcome(kind, read, 1, readFileSync(pending, 'utf8'));
   if (first.type !== 'page') throw new CompetitionReadsError('PENDING_INVALID', `${pending}: page 1 of "${read.id}" does not parse as an ok page`);
-  const second = checked(pageOutcome(kind, read.place, 2, raw), read, 2);
+  const second = checked(pageOutcome(kind, read, 2, raw), read, 2);
   if (second.type === 'blocked') return null;
   // Mobile page 2 repeats a few page-1 results; drop a page-2 link already on page 1 before positions are built.
   const seen = new Set(first.results.map(([link]: LinkTitle) => link));
@@ -63,7 +63,7 @@ if (import.meta.main) {
     const read = plannedRead(plan, args.read);
     const raw = readFileSync(0, 'utf8').trim();
     const at = new Date().toISOString();
-    const first = page === 1 ? checked(pageOutcome(plan.kind, read.place, 1, raw), read, 1) : null;
+    const first = page === 1 ? checked(pageOutcome(plan.kind, read, 1, raw), read, 1) : null;
     if (first?.type === 'page') writeFileIn(pendingFile(run, read.id), raw);
     const outcome: ReadOutcome | null = first === null ? pageTwoOutcome(run, plan.kind, read, raw) : first.type === 'failed' ? { status: 'failed', failure: first.failure } : null;
     const blocked = first === null ? outcome === null : first.type === 'blocked';

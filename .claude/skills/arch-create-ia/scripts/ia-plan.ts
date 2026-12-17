@@ -22,6 +22,7 @@ import {
   readYamlFile,
   requireMainKeywords,
   runCli,
+  searchCity,
   slugify,
   str,
   text
@@ -390,7 +391,7 @@ export function placeCells(inputs: Inputs, geo: readonly GeoPage[], phrasesFile:
   const { homepage, offices, pages } = inputs.phrases;
   const mains = requireMainKeywords(inputs.phrases, phrasesFile);
   const main = new Map(mains.map((entry: ServiceTerm): [string, string] => [entry.service, entry.term]));
-  const cities = new Map(offices.map((office: OfficePhrases): [string, string] => [officeCity(office), cityOf(office.read_place)]));
+  const cities = new Map(offices.map((office: OfficePhrases): [string, string] => [officeCity(office), searchCity(office)]));
   const landings = pages.filter((page) => /^city\/[^/]+$/.test(page.page)).length;
   // Market region (seed decision #697): `/` and the service hubs take the region only when the first market_regions entry covers every office.
   const region = inputs.phrases.market_regions?.[0]?.covers_all ? inputs.phrases.market_regions[0].name : null;
@@ -406,7 +407,10 @@ export function placeCells(inputs: Inputs, geo: readonly GeoPage[], phrasesFile:
       const cell = keyword(page.page);
       return cell === undefined ? [] : [{ page: page.page, keyword: cell }];
     }),
-    geo_cells: geo.map((row: GeoPage) => ({ office: row.office, area: row.area, keyword: placed(homepage.term, row.area) }))
+    geo_cells: geo.map((row: GeoPage) => {
+      const name = inputs.phrases.geo_areas.find((entry) => entry.office === row.office && entry.area === row.area)?.name ?? row.area;
+      return { office: row.office, area: row.area, keyword: placed(homepage.term, name) };
+    })
   };
 }
 

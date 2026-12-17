@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plan one Google read per page head term of a national brand or store, with no place.
+Plan one Google read per page head term of a national brand or store, with no place, in the `phrases.yaml` search language (`hl` from its `language_code`).
 
 ## Procedure
 
@@ -14,7 +14,7 @@ bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-extract-competition-da
 ```
 
 3. Exit 0 writes `<run>/reads-plan.yaml`. Stdout line 1 is `planned <n> saved <n> to-read <n> unread <n>`. Write that line to the execution log at `outputs.log_path` now, before the first search. The `to-read` and `unread` lines that follow go in the log with it.
-4. Exit 1 prints `plan-reads: <CODE>: <detail>` and writes nothing. Return `HALT: <CODE>: <detail>` with the code and detail copied unchanged. `ROUTE_MISMATCH` means the phrases file does not fit an area plan. Never write a plan file yourself.
+4. Exit 1 prints `plan-reads: <CODE>: <detail>` and writes nothing. Return `HALT: <CODE>: <detail>` with the code and detail copied unchanged. `ROUTE_MISMATCH` means the phrases file does not fit an area plan. A `phrases.yaml` without a language stops with `FIELD_INVALID` saying to rerun full keyword research. `LANGUAGE_MISMATCH` means `<run>` already holds a reads plan in another Google language: use another competition folder. Never write a plan file yourself.
 
 ## Output
 

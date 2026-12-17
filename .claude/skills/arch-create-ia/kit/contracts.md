@@ -231,7 +231,7 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 
 ### Keyword Cells
 
-Each service has one main keyword across all offices, `phrases.yaml` `main_keywords`: never "near me" and never an office city name. On the local route `plan-pages.ts` prints `main_keywords`, `cells` and `geo_cells`; copy each printed cell into its row.
+Each service has one main keyword across all offices, `phrases.yaml` `main_keywords`: never the search language's "near me" words and never an office city name in any listed form. On the local route `plan-pages.ts` prints `main_keywords`, `cells` and `geo_cells`; copy each printed cell into its row. City cells take the office's first `city_names` form from `phrases.yaml` and geo cells take the geo area's `name` when it differs from the record; page addresses keep the English office city slug.
 
 - When `/` is an office landing under the [Local URL rule](#patterns-per-scope), use that office's landing cell. Otherwise `/` holds the homepage term plus the market region name, or the term alone when `market_regions` is empty or its first entry does not cover every office (`covers_all: false`).
 - An office landing holds the homepage term plus the city name. A geo page holds the homepage term plus the area name.
@@ -295,7 +295,7 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 
 The IA model writes `landing_services` on each `gbp_landing_page` entry from the `landing_services` rows `plan-pages.ts` prints; its bands share the merge settings (`merge_min_shared`, `keep_max_shared` in `merge_bands`). `check-page-plan` refuses `LANDING_SERVICES_MISMATCH` when an entry misses a landing-band service of its offices or lists a service outside the landing and model bands.
 
-Write no `reads` on a geo entry: geo entries carry no `reads`; the stamp drops a `reads` key on them and the check refuses it. The office city is the city of the office's `phrases.yaml` `read_place`. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the services of its office's `city_service` routes. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
+Write no `reads` on a geo entry: geo entries carry no `reads`; the stamp drops a `reads` key on them and the check refuses it. The office city in a page address is the city of the office's `phrases.yaml` `read_place`; its keyword city is the first `city_names` form. The IA needs no `language_code`, so it still works from a `phrases.yaml` without one. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the services of its office's `city_service` routes. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
 
 | page_role | Allowed TYPE |
 |-----------|--------------|
