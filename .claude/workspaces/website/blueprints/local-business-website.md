@@ -142,6 +142,9 @@ phases:
     skill: design-create-compositions
     checkpoint: false
     route: finalize
+    inputs:
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false

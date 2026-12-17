@@ -4,8 +4,8 @@
  * identity from the assignment manifest (source_identity), and the media
  * record from the site media map; the component map supplies the
  * imageTreatment (via imageVariant when the section carries one).
- * write=false is check mode: alt presence still validates; neither fold
- * file is read and no image prop is written.
+ * Check mode validates the alt of slots that hold a photo, since empty
+ * slots are filled later; no image prop is written.
  */
 
 export interface FoldReport {
@@ -39,6 +39,7 @@ function foldOne(slot: Record<string, unknown>, section: Record<string, unknown>
     : memberRow !== undefined && typeof memberRow.alt === 'string' && memberRow.alt !== ''
       ? memberRow.alt
       : null;
+  if (ctx.check && typeof (ctx.customAlt === true ? slot : memberRow)?.media_path !== 'string') return null;
   if (alt === null) {
     ctx.report({ code: 'IMAGE_ALT_MISSING', detail: ctx.sectionCid + ' ' + slotName });
     return null;
@@ -83,7 +84,7 @@ export function foldSectionImages(
   const declared = Array.isArray(section.images)
     ? section.images.filter(isRecord)
     : isRecord(section.image) || section.variant === 'image'
-      ? [{ slot: 'image' }]
+      ? [{ ...(isRecord(section.image) ? section.image : {}), slot: 'image' }]
       : [];
   if (declared.length === 0) return;
   const folded = declared

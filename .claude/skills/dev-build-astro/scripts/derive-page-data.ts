@@ -19,6 +19,11 @@
  *     [--meta-mapping <path>]
  *     [--page-plan <path>]
  *     [--site-media-map <path>]
+ *   bun derive-page-data.ts --check --writer-content <dir>
+ *     --compositions <dir> [the same optional inputs]
+ *
+ * --check derives every set the same way, names every failing one and
+ * writes nothing; it needs no project.
  *
  * The assignment manifest is
  * <compositions>/assignment-manifest.json when present, the site media map
@@ -52,6 +57,7 @@ function halt(code: string, detail: string): never {
 }
 
 interface CliArgs {
+  check: boolean;
   project: string;
   writerContent: string;
   compositions: string;
@@ -63,9 +69,14 @@ interface CliArgs {
 
 function parseArgs(argv: string[]): CliArgs {
   const args: Record<string, string> = {};
+  let check = false;
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i];
     if (!key.startsWith('--')) halt('INVALID_INPUT', `expected --flag, got "${key}"`);
+    if (key === '--check') {
+      check = true;
+      continue;
+    }
     const value = argv[i + 1];
     if (value === undefined || value.startsWith('--')) {
       halt('INVALID_INPUT', `expected --flag value pairs, got "${argv.slice(i).join(' ')}"`);
@@ -73,11 +84,12 @@ function parseArgs(argv: string[]): CliArgs {
     args[key.slice(2)] = value;
     i += 1;
   }
-  for (const required of ['project', 'writer-content', 'compositions']) {
+  for (const required of [...(check ? [] : ['project']), 'writer-content', 'compositions']) {
     if (!args[required]) halt('INVALID_INPUT', `missing required --${required}`);
   }
   return {
-    project: args.project!,
+    check,
+    project: args.project ?? '',
     writerContent: args['writer-content']!,
     compositions: args.compositions!,
     componentMap: args['component-map'],
@@ -103,6 +115,7 @@ interface Invocation {
 }
 
 function runExtract(invocation: Invocation, membersFile: string, shared: {
+  check: boolean;
   writerManifest: string;
   writer: string;
   out: string;
@@ -118,7 +131,7 @@ function runExtract(invocation: Invocation, membersFile: string, shared: {
     '--members', membersFile,
     '--writer-manifest', shared.writerManifest,
     '--writer', shared.writer,
-    '--out', shared.out,
+    ...(shared.check ? ['--check'] : ['--out', shared.out]),
   ];
   if (invocation.composition !== undefined) args.push('--composition', invocation.composition);
   if (invocation.kind !== undefined) args.push('--kind', invocation.kind);
@@ -242,6 +255,7 @@ function main(): void {
   const siteMediaMap: string = args.siteMediaMap ?? join(args.project, 'public', 'site-media-map.json');
   const assignmentManifest: string = join(args.compositions, 'assignment-manifest.json');
   const shared = {
+    check: args.check,
     writerManifest,
     writer: args.writerContent,
     out: args.project,
@@ -261,10 +275,17 @@ function main(): void {
       const result = runExtract(invocation, membersFile, shared);
       if (!result.ok) {
         process.stderr.write(`DERIVE_FAILED ${invocation.label}\n${result.output}`);
-        process.exit(1);
+        process.exitCode = 1;
+        if (args.check) continue;
+        return;
       }
       for (const member of invocation.members) written.add(writtenRel(invocation, member));
       counts.push(`${invocation.label}=${invocation.members.length}`);
+    }
+    if (process.exitCode === 1) return;
+    if (args.check) {
+      console.log(`DERIVE_CHECKED ${counts.join(', ')}`);
+      return;
     }
     const deleted: string[] = sweep(join(args.project, 'src', 'data'), written);
     for (const rel of deleted) console.log(`DERIVE_SWEPT ${rel}`);
