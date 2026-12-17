@@ -1,7 +1,7 @@
 {
   "$schema": "template-composition-v1",
   "templateType": "fixture",
-  "pages": ["buy-drop", "label-drop"],
+  "pages": ["buy-drop", "label-drop", "settings-label-drop", "settings-value-drop", "settings-copy-drop"],
   "contentArea": {
     "sections": [
       {
@@ -10,6 +10,20 @@
         "consumer": "panel",
         "shape": "cta",
         "binding": { "consumer_id": "panel", "sources": [], "props": {}, "shown": [] }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-perks",
+        "consumer": "settingsPanel",
+        "shape": "cta",
+        "props": { "perks": [{ "icon": "wifi", "label": "Fast setup" }], "ctaText": "Book the visit" },
+        "binding": {
+          "consumer_id": "settingsPanel",
+          "sources": [],
+          "props": { "linkTarget": { "literal": "_blank" } },
+          "shown": ["linkTarget"],
+          "settings": ["linkTarget", "perks[].icon", "ctaText"]
+        }
       }
     ]
   }

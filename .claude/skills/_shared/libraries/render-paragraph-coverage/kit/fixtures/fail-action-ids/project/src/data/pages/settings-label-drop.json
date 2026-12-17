@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Settings label drop" },
+  "sections": {
+    "settingsPanel": {
+      "sectionId": "settingsPanel",
+      "parseStatus": "structured",
+      "component": "comp-section-perks",
+      "blocks": [],
+      "linkTarget": "_blank",
+      "perks": [{ "icon": "wifi", "label": "Fast setup" }]
+    }
+  }
+}

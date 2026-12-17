@@ -29,7 +29,8 @@
  *                     props: { <prop>: { ref: "<source>[#<unit-or-h3-slug>]"
  *                                     |    ["<source>[#<unit-or-h3-slug>]", ...]
  *                                     | { literal: <any> } },
- *                     shown: string[], shared_with?: (string|{...binding})[] }
+ *                     shown: string[], settings?: string[],
+ *                     shared_with?: (string|{...binding})[] }
  *                   A ref list claims each ref's units in list order, so one
  *                   prop may consume several sources.
  *   componentProps: { <prop>: { required?, shape?: 'scalar'|'array'|'object'|null,
@@ -64,6 +65,11 @@
  *                                                  // but not in the build's
  *                                                  // reader is dangling;
  *                                                  // absent skips that check
+ *                     sectionProps?: Record<string, unknown>, // the section
+ *                                                  // entry's own props;
+ *                                                  // composed values there
+ *                                                  // can witness a settings
+ *                                                  // path
  *                     businessContact?: { phone?: string,    // business-
  *                                        email?: string } } // source values;
  *                                                  // absent skips contact-
@@ -81,6 +87,13 @@
  *      name. binding.outside, an object map prop -> producer name, declares a
  *      shown prop fed by a step outside the writer file; a declared prop is
  *      exempt from blank-shown and a malformed map is binding-invalid.
+ *      binding.settings, an optional list of field paths in vocabulary form
+ *      (`linkTarget`, `items[].icon`), names composed values that are not
+ *      visitor text; each listed path must hold a composer-written value, as
+ *      a binding literal or in section.props (options.sectionProps). A path
+ *      bound by a ref or a projection, a path naming no composed value, or a
+ *      settings value that is not a list of non-blank strings is
+ *      binding-invalid.
  *
  * resolvePropValues(binding, inventory, componentProps) resolves every
  * binding prop to { values, units } without claim bookkeeping, for callers
@@ -541,6 +554,25 @@ function propsMisfit(spec, value) {
   return Array.isArray(value) && value.length > 0;
 }
 
+// Scalar paths a composed value tree holds, in vocabulary form: object
+// fields join with '.', array items append '[]'.
+function composedScalarPaths(value, path, out) {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    if (path.length > 0) out.add(path);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) composedScalarPaths(item, path + '[]', out);
+    return out;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [fieldName, child] of Object.entries(value)) {
+      composedScalarPaths(child, path.length > 0 ? path + '.' + fieldName : fieldName, out);
+    }
+  }
+  return out;
+}
+
 // --------------------------------------------------------------------------
 // checkBinding
 // --------------------------------------------------------------------------
@@ -653,6 +685,33 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       }
     }
   }
+  // Declared settings: each listed path must name a composed scalar value,
+  // from a binding literal or section.props; a ref- or projection-bound root
+  // prop is writer or projected copy and can never be listed.
+  if (binding.settings !== undefined) {
+    const validSettings = Array.isArray(binding.settings) &&
+      binding.settings.every((entry) => typeof entry === 'string' && entry.trim().length > 0);
+    if (!validSettings) {
+      emitOnce(invalidSeen, 'binding-invalid', 'settings=' + JSON.stringify(binding.settings));
+    } else {
+      const composed = new Set();
+      for (const [prop, bound] of Object.entries(propBound)) {
+        if (bound.kind === 'literal') composedScalarPaths(bound.value, prop, composed);
+      }
+      const sectionProps = options.sectionProps && typeof options.sectionProps === 'object' &&
+        !Array.isArray(options.sectionProps) ? options.sectionProps : {};
+      composedScalarPaths(sectionProps, '', composed);
+      for (const entry of binding.settings) {
+        const root = entry.match(/^[^.[]*/)[0];
+        if (propBound[root] && propBound[root].kind !== 'literal') {
+          emitOnce(invalidSeen, 'binding-invalid', entry);
+        } else if (!composed.has(entry)) {
+          emitOnce(invalidSeen, 'binding-invalid', entry);
+        }
+      }
+    }
+  }
+
   // Claiming a row part counts as claiming its container row.
   for (const unit of inventory.units) {
     if (unit.kind === 'table-row-part' && claimed.has(unit.id)) claimed.add(unit.container);

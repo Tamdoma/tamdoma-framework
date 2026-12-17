@@ -14,6 +14,27 @@
     "sources": ["src/data/pages/label-drop.json", "src/pages/label-drop.astro"]
   },
   {
+    "route": "/settings-label-drop",
+    "unit_id": "settings-label-drop",
+    "data_file": "src/data/pages/settings-label-drop.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/settings-label-drop.json", "src/pages/settings-label-drop.astro"]
+  },
+  {
+    "route": "/settings-value-drop",
+    "unit_id": "settings-value-drop",
+    "data_file": "src/data/pages/settings-value-drop.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/settings-value-drop.json", "src/pages/settings-value-drop.astro"]
+  },
+  {
+    "route": "/settings-copy-drop",
+    "unit_id": "settings-copy-drop",
+    "data_file": "src/data/pages/settings-copy-drop.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": ["src/data/pages/settings-copy-drop.json", "src/pages/settings-copy-drop.astro"]
+  },
+  {
     "route": "/unbound",
     "unit_id": "unbound",
     "data_file": "src/data/pages/unbound.json",
