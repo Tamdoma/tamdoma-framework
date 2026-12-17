@@ -21,12 +21,14 @@ export interface DataExtraction {
 interface EntryBinding {
   roles: SectionRole[];
   literals: Record<string, unknown>;
+  settings: Map<string, Set<string | number>>;
 }
 
 interface EntryScope {
   path: string;
   roles: SectionRole[];
   bound: boolean;
+  settings: Map<string, Set<string | number>>;
 }
 
 interface WalkScope {
@@ -145,9 +147,9 @@ function isSectionEntry(value: Record<string, unknown>): boolean {
 
 function entryScope(state: WalkState, scope: WalkScope): EntryScope {
   const binding = state.bindings.get(scope.fieldName);
-  if (binding === undefined) return { path: scope.path, roles: [], bound: false };
+  if (binding === undefined) return { path: scope.path, roles: [], bound: false, settings: new Map() };
   state.presentEntries.add(scope.fieldName);
-  return { path: scope.path, roles: binding.roles, bound: true };
+  return { path: scope.path, roles: binding.roles, bound: true, settings: binding.settings };
 }
 
 function emitLeaf(
@@ -190,16 +192,16 @@ function classifyLeaf(state: WalkState, scope: WalkScope, value: string | number
   const role = vocabularyRole(relativePath, entry === null ? [] : entry.roles);
   if (role !== null) return role;
   if (typeof value === 'string' && LINK_VALUE_PATTERN.test(value)) return 'link';
-  if (entry !== null) {
+  if (entry !== null && entry.bound) {
+    if (entry.settings.get(relativePath)?.has(value)) return 'structure';
     if (
-      entry.bound &&
       typeof value === 'string' &&
       (scope.fieldName === 'action' || scope.fieldName.endsWith('Action')) &&
       ACTION_ID_PATTERN.test(value)
     ) {
       return 'structure';
     }
-    if (entry.bound) return 'copy';
+    return 'copy';
   }
   if (state.archetype && SECONDARY_PROSE_KEYS.has(scope.fieldName)) return 'copy';
   return 'unclassified';
@@ -228,7 +230,7 @@ function loadCompositionBindings(compositionMapsPath: string, stem: string): Map
   for (const section of compositionSections(map)) {
     const key = bindingKey(section);
     if (key === null) continue;
-    bindings.set(key, { roles: declaredRoles(section), literals: literalValues(section) });
+    bindings.set(key, { roles: declaredRoles(section), literals: literalValues(section), settings: listedSettings(section) });
   }
   return bindings;
 }
@@ -295,6 +297,51 @@ function literalValues(section: Record<string, unknown>): Record<string, unknown
   return values;
 }
 
+// A listed settings path excuses a leaf only when its value is one of the
+// composed values at that path, collected from binding.props literals and
+// section.props. Any other value at the path keeps its usual class.
+function listedSettings(section: Record<string, unknown>): Map<string, Set<string | number>> {
+  const values = new Map<string, Set<string | number>>();
+  const binding = isRecord(section.binding) ? section.binding : null;
+  if (binding === null || !Array.isArray(binding.settings)) return values;
+  const listed = new Set(
+    binding.settings.filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0),
+  );
+  if (listed.size === 0) return values;
+  if (isRecord(binding.props)) {
+    for (const [prop, raw] of Object.entries(binding.props)) {
+      if (isRecord(raw) && Object.hasOwn(raw, 'literal')) collectSettingValues(raw.literal, prop, listed, values);
+    }
+  }
+  if (isRecord(section.props)) collectSettingValues(section.props, '', listed, values);
+  return values;
+}
+
+function collectSettingValues(
+  value: unknown,
+  path: string,
+  listed: ReadonlySet<string>,
+  out: Map<string, Set<string | number>>,
+): void {
+  if (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))) {
+    if (listed.has(path)) {
+      const found = out.get(path) ?? new Set<string | number>();
+      found.add(value);
+      out.set(path, found);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectSettingValues(item, `${path}[]`, listed, out);
+    return;
+  }
+  if (isRecord(value)) {
+    for (const [fieldName, child] of Object.entries(value)) {
+      collectSettingValues(child, joinPath(path, fieldName), listed, out);
+    }
+  }
+}
+
 function appendLiteralValues(state: WalkState): void {
   for (const key of state.presentEntries) {
     const binding = state.bindings.get(key);
@@ -302,7 +349,7 @@ function appendLiteralValues(state: WalkState): void {
       walkNode(state, binding.literals, {
         path: key,
         fieldName: key,
-        entry: { path: key, roles: binding.roles, bound: true },
+        entry: { path: key, roles: binding.roles, bound: true, settings: binding.settings },
         imagePath: null,
       });
     }

@@ -735,6 +735,7 @@ function main() {
         .filter((other) => other && typeof other === 'object');
       const sectionFindings = checkBinding(binding, inventory, entry.componentProps, pageArg, {
         producer: PRODUCER,
+        sectionProps: entry.section.props,
         siblings,
         authority: entry.authority,
         assetRoot,
