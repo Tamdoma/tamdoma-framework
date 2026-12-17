@@ -242,6 +242,51 @@ describe('heading-only ref guards', () => {
       finding.rule === 'unresolved-ref' && finding.target === 'doc#how-it-works@heading')).toBe(true);
   });
 
+  test('Gate 12 CLI refuses two writer sections resolving to one consumer ID with id-collision', () => {
+    const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-consumer-collision-'));
+    try {
+      fs.mkdirSync(path.join(root, 'writer'), { recursive: true });
+      fs.writeFileSync(path.join(root, 'writer', 'home.md'),
+        '---\nslug: home\nroute: /\n---\n\n' +
+        '<!-- section: hub -->\n\n### Alpha\n\nA body.\n\n### Beta\n\nB body.\n\n<!-- /section -->\n');
+      fs.writeFileSync(path.join(root, 'component-map.json'), JSON.stringify({
+        components: { 'comp-section-content': {} },
+      }));
+      const section = (order: number, ref: string): Record<string, unknown> => ({
+        order,
+        component: 'comp-section-content',
+        shape: 'body-prose',
+        content_source: 'hub',
+        binding: {
+          consumer_id: 'hub',
+          component: 'comp-section-content',
+          sources: ['hub'],
+          props: { items: { ref } },
+          shown: ['items'],
+        },
+      });
+      fs.writeFileSync(path.join(root, 'composition.json'), JSON.stringify({
+        $schema: 'composition-v1',
+        pageType: 'CUSTOM',
+        page: '/',
+        slug: 'home',
+        sections: [section(1, 'hub#alpha'), section(2, 'hub#beta')],
+      }));
+      const gate = spawnSync('bun', [
+        path.join(ROOT, '.claude', 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        path.join(root, 'composition.json'),
+        path.join(root, 'writer'),
+        path.join(root, 'component-map.json'),
+        root,
+        '-',
+      ], { cwd: ROOT, encoding: 'utf8' });
+      expect(gate.status, gate.stderr + gate.stdout).toBe(1);
+      expect(gate.stdout + gate.stderr).toContain('id-collision');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('a heading-only ref to a unique H2 on a shared source passes the N:1 check', () => {
     const inventory = buildInventory([{
       id: 'shared',
