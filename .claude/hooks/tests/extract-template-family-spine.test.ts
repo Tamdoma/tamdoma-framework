@@ -10,7 +10,7 @@
  */
 import { expect, test } from 'bun:test';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -296,6 +296,72 @@ test('a child-links table extracts as child-listing items', () => {
       { title: 'Amherst', href: '/locations/buffalo-ny/amherst', content: 'Inspections and treatment for Amherst homes.' },
       { title: 'Alden', href: '/locations/buffalo-ny/alden', content: 'Same-week visits across Alden.' },
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// design-asks-build criteria 1 and 2: derive-page-data.ts --check over a
+// set whose two custom pages each leave an H3 unbound names both pages'
+// ORPHAN_CONTENT findings, exits 1 and writes nothing. No --project: check
+// mode needs no project folder.
+test('runner --check over two failing custom pages names both and writes nothing', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'derive-check-two-pages-'));
+  try {
+    const writer: string = join(root, 'writer');
+    const maps: string = join(root, 'compositions');
+    const customDir: string = join(maps, 'custom');
+    mkdirSync(writer, { recursive: true });
+    mkdirSync(customDir, { recursive: true });
+    const slugs: string[] = ['page-a', 'page-b'];
+    for (const slug of slugs) {
+      writeFileSync(join(writer, slug + '.md'),
+        '---\nslug: ' + slug + '\nroute: /' + slug + '/\n---\n\n<!-- section: hub -->\n### Alpha\nA body.\n\n### Gamma\nC body.\n<!-- /section -->\n');
+      writeFileSync(join(customDir, slug + '.json'), JSON.stringify({
+        $schema: 'composition-v1', pageType: 'CUSTOM', page: '/' + slug + '/', slug,
+        sections: [{
+          order: 1, component: 'comp-section-content', shape: 'body-prose', content_source: 'hub',
+          binding: { consumer_id: 'hub', component: 'comp-section-content', sources: ['hub'], props: { items: { ref: 'hub#alpha' } }, shown: ['items'] },
+        }],
+      }));
+    }
+    writeFileSync(join(writer, 'manifest.yaml'),
+      'units:\n' + slugs.flatMap((slug) => [
+        '  - unit_id: ' + slug,
+        '    unit_type: page',
+        '    path: ' + slug + '.md',
+        '    route: /' + slug + '/',
+        '    status: complete',
+      ]).join('\n') + '\n');
+    const componentMap: string = join(root, 'component-map.json');
+    writeFileSync(componentMap, JSON.stringify({ components: { 'comp-section-content': {} } }));
+    const snapshot = (): Map<string, string> => {
+      const files = new Map<string, string>();
+      const walk = (dir: string): void => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const abs: string = join(dir, entry.name);
+          if (entry.isDirectory()) walk(abs);
+          else files.set(abs.slice(root.length), readFileSync(abs, 'utf8'));
+        }
+      };
+      walk(root);
+      return files;
+    };
+    const before: Map<string, string> = snapshot();
+    const result: SpawnSyncReturns<string> = spawnSync('bun', [
+      join(ROOT, '.claude/skills/dev-build-astro/scripts/derive-page-data.ts'),
+      '--check',
+      '--writer-content', writer,
+      '--compositions', maps,
+      '--component-map', componentMap,
+    ], { cwd: root, encoding: 'utf8', timeout: 60000 });
+    const output: string = (result.stdout ?? '') + (result.stderr ?? '');
+    expect(result.status, output).toBe(1);
+    expect(output).toContain('ORPHAN_CONTENT');
+    expect(output).toContain('page-a');
+    expect(output).toContain('page-b');
+    expect(output).toContain('Gamma');
+    expect(snapshot()).toEqual(before);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

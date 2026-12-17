@@ -8,10 +8,9 @@
  * writer text and the built items.
  * Refusals, each in write and check mode: an unknown projection name and
  * a value carrying projection together with ref or literal fail naming
- * the page, section and prop. Write mode only: a projection-bound page
- * with no page plan input fails, and one whose normalized route matches
- * no geo_area or geo_service plan entry fails. Check mode with no page
- * plan passes the section with its shown items counted as covered.
+ * the page, section and prop. A projection-bound page with no page plan
+ * input fails in write mode; in check mode it passes, while an unmatched
+ * route with a page plan bound fails in check mode too, as in write mode.
  *
  * RED before implementation: the projection binding kind does not exist;
  * projection props bind as literals, nothing is refused and no items
@@ -258,10 +257,15 @@ describe('criterion 3 refusals in check mode', () => {
     });
   }
 
-  test('write-mode-only refusals pass in check mode', () => {
-    for (const refusal of REFUSAL_CASES.filter((c) => c.name === 'no page plan input' || c.name === 'route matches no geo plan entry')) {
-      const { result } = runExtraction({ ...refusal, check: true });
-      expect(result.status, `${refusal.name} in check mode:\n${result.stderr + result.stdout}`).toBe(0);
+  test('check mode passes with no page plan input and refuses an unmatched route with a page plan', () => {
+    const noPlan = REFUSAL_CASES.find((c) => c.name === 'no page plan input')!;
+    const noPlanResult = runExtraction({ ...noPlan, check: true });
+    expect(noPlanResult.result.status, `${noPlan.name} in check mode:\n${noPlanResult.result.stderr + noPlanResult.result.stdout}`).toBe(0);
+    const unmatched = REFUSAL_CASES.find((c) => c.name === 'route matches no geo plan entry')!;
+    const unmatchedResult = runExtraction({ ...unmatched, check: true });
+    expect(unmatchedResult.result.status, `${unmatched.name} in check mode:\n${unmatchedResult.result.stderr + unmatchedResult.result.stdout}`).not.toBe(0);
+    for (const token of unmatched.tokens) {
+      expect(unmatchedResult.result.stderr, `missing token ${JSON.stringify(token)} in:\n${unmatchedResult.result.stderr}`).toContain(token);
     }
   });
 });

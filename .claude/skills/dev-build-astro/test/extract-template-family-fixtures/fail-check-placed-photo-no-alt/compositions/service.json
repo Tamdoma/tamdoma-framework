@@ -19,7 +19,17 @@
             "content": { "ref": "hero" }
           },
           "shown": ["heading", "content"]
-        }
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "plumbing": {
+                "media_path": "/public/a.png"
+              }
+            }
+          }
+        ]
       }
     ]
   }
