@@ -25,7 +25,7 @@ const recordPath = nonblank.transform(resolveRepoPathField);
 const sourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("sitemap"), canonical_domain: nonblank, sitemap_url: nonblank.optional() }),
   z.object({ kind: z.literal("csv"), network_id: z.string().regex(/^[a-zA-Z0-9_-]+$/), deploy_log_path: nonblank.optional() }),
-  z.object({ kind: z.literal("urls"), urls: z.array(nonblank), project_name: nonblank.optional() }),
+  z.object({ kind: z.literal("urls"), urls: z.array(nonblank), project_name: z.string().trim().optional() }),
 ]);
 const resolutionSchema = z.discriminatedUnion("answer", [
   z.strictObject({ batch_id: nonblank, answer: z.literal("charged"), projectId: nonblank.optional(), tracking_ids: z.array(nonblank).optional() }),
@@ -218,7 +218,7 @@ const runQuote = async (request: QuoteRequest): Promise<RunnerOutput> => {
 
     const { urls: pageUrls, projectNameBase } = await resolveSourceUrls(request);
     if (pageUrls.length === 0) return halted("quote", plainHalt("EMPTY_URL_LIST", "urls must be non-empty"));
-    if (indexer === "prime" && projectNameBase === undefined) {
+    if (indexer === "prime" && !projectNameBase) {
       return halted(
         "quote",
         plainHalt("INVALID_INPUT", "Prime quote requires a project name: source.project_name for Direct Mode, client.name in the bound network config for a CSV quote"),
