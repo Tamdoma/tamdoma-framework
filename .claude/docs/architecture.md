@@ -10,7 +10,6 @@ PROJECT ROOT
 │   ├── workflow/                    orchestrator runbooks and scripts
 │   ├── hooks/                       validation and enforcement
 │   ├── skills/                      skill definitions
-│   ├── services/                    framework-managed local services
 │   ├── schemas/                     schema definitions
 │   └── workspaces/<name>/           framework-owned workspace packages
 ├── .spec/                           root-owned mutable runtime state
