@@ -1,0 +1,5 @@
+# design-asks-build — test census reason
+
+Areas touched: `.claude/hooks`.
+
+The leaf adds one kept step at planning, with its keep reason recorded in the leaf plan and the plan commit's `Test-Change:` trailers: in `extract-template-family-spine.test.ts`, `derive-page-data.ts --check` over two custom pages that each leave an H3 unbound names both pages' `ORPHAN_CONTENT` findings, exits 1 and writes nothing (brief criteria 1 and 2). A later edit can make the runner stop at the first failing set or stop passing `--check` on while every kept test stays green, because none ran the runner in check mode; the wrong result is the validator gate passing a page the build later stops, or reporting only one of two orphan pages. The same commit changes one step in `projection-extraction.test.ts` (brief criterion 4): with a page plan bound, check mode now refuses the unmatched route as the build does, while no page plan still passes; that step replaces a false expectation and adds no case. Net `.claude/hooks` rise is +70 lines (+67/-1 and +12/-8). No new test file is added.
