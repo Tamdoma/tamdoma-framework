@@ -425,7 +425,7 @@ Exit 1 -> **HALT** listing every printed line. `ORPHAN_CONTENT` names written co
 
 ## Output
 
-Validation report written to `_composition-notes.md` at the output path:
+Write `_composition-notes.md` at the output path. Include Orphan Section Coverage only on `advertising-landing-page` and Page Data Check only on website blueprints.
 
 ```markdown
 # Composition Validation Report
@@ -496,7 +496,7 @@ Validation report written to `_composition-notes.md` at the output path:
 - Delivery unverified: [UNVERIFIED lines, or none]
 
 ## Page Data Check
-- Sets checked: N (website blueprints; N/A on `advertising-landing-page`)
+- Sets checked: N
 - All sets derive clean: YES/NO
 - Findings: [every printed line on exit 1, or none]
 
