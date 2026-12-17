@@ -23,7 +23,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateRunDir, gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
@@ -1737,6 +1737,42 @@ test('sidecar: a residue sidecar refuses repair with GATE_LOG_HALTED', () => {
   const r = runRepair(env, handoff, dir);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('GATE_LOG_HALTED:' + sideLog), 'stderr must name the log path: ' + r.stderr).toBe(true);
+});
+
+test('write-review refuses a capture_id mismatch and a missing manifest, leaving the earlier review untouched', () => {
+  const runWriteReview = (handoffFile: string, review: Record<string, unknown>): { code: number; out: string } => {
+    const r = spawnSync('bun', [gateRepairs, 'write-review', rel(handoffFile)], {
+      cwd: scratch.root, encoding: 'utf8', input: JSON.stringify(review),
+      env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root, TAMDOMA_TEST_SPEC_ROOT: path.join(scratch.root, '.spec') },
+    });
+    return { code: r.status ?? 1, out: (r.stdout?.toString() ?? '') + (r.stderr?.toString() ?? '') };
+  };
+  const seedReview = (logRel: string, manifestId: string | null, sentinel: string | null): string => {
+    const reviewPath = path.join(fixtureRoot, path.dirname(logRel), 'site-review', 'site-review.json');
+    fs.mkdirSync(path.dirname(reviewPath), { recursive: true });
+    if (sentinel !== null) fs.writeFileSync(reviewPath, sentinel);
+    if (manifestId !== null) {
+      const manifestPath = path.join(path.dirname(reviewPath), 'capture', 'capture-manifest.json');
+      fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+      fs.writeFileSync(manifestPath, JSON.stringify({ capture_id: manifestId }) + '\n');
+    }
+    return reviewPath;
+  };
+  const sentinel = 'EARLIER-REVIEW\n';
+  const mismatchLog = 'write-review/mismatch/run.md';
+  const mismatchPath = seedReview(mismatchLog, 'capture-a', sentinel);
+  const mismatch = runWriteReview(gateHandoff('gate-wr-mismatch', rootRef(mismatchLog)), { capture_id: 'capture-b', result: 'pass' });
+  expect(mismatch.code !== 0, 'mismatched capture_id must exit non-zero, got 0: ' + mismatch.out).toBe(true);
+  expect(mismatch.out.includes('capture-a'), 'refusal names the manifest capture_id: ' + mismatch.out).toBe(true);
+  expect(mismatch.out.includes('capture-b'), 'refusal names the review capture_id: ' + mismatch.out).toBe(true);
+  expect(fs.readFileSync(mismatchPath, 'utf8') === sentinel, 'earlier review untouched on mismatch').toBe(true);
+
+  const missingLog = 'write-review/missing/run.md';
+  const missingPath = seedReview(missingLog, null, sentinel);
+  const missing = runWriteReview(gateHandoff('gate-wr-missing', rootRef(missingLog)), { capture_id: 'capture-a', result: 'pass' });
+  expect(missing.code !== 0, 'missing manifest must exit non-zero, got 0: ' + missing.out).toBe(true);
+  expect(missing.out.includes(path.join('capture', 'capture-manifest.json')), 'refusal names the missing manifest path: ' + missing.out).toBe(true);
+  expect(fs.readFileSync(missingPath, 'utf8') === sentinel, 'earlier review untouched on missing manifest').toBe(true);
 });
 
 test('sidecar: a handoff-id-mismatched sidecar refuses the read naming both ids', () => {
