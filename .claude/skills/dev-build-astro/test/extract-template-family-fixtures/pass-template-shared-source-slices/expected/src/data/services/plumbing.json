@@ -16,8 +16,7 @@
           "heading": "Repairs",
           "content": "Detail paragraph for repairs."
         }
-      ],
-      "eyebrow": "First Topic"
+      ]
     },
     "intro-again": {
       "sectionId": "intro-again",
@@ -29,8 +28,7 @@
           "heading": "Second Topic",
           "content": "Second slice."
         }
-      ],
-      "eyebrow": "Second Topic"
+      ]
     },
     "cta": {
       "sectionId": "cta",

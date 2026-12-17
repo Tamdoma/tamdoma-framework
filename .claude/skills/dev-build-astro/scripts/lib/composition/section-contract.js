@@ -319,8 +319,9 @@ function entryInventory(section, entry) {
   return { sources, units };
 }
 
-// Bare refs target named fields when present, and missing fields in field-only
-// entries stay empty. Props without a named field retain block resolution.
+// An entry without blocks holds its copy in named fields, so every ref targets
+// the prop's own field. With blocks, a bare ref targets its named field when
+// present and every other ref resolves in the blocks.
 function propTargetedProps(binding, inventory) {
   const fieldIds = new Set(inventory.units
     .filter((unit) => unit.localId.startsWith('field-'))
@@ -343,7 +344,7 @@ function propTargetedProps(binding, inventory) {
           const blockHeading = inventory.units.some((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source && (unit.slug === frag || unit.localId === frag));
           return blockHeading ? ref : fieldId + '@heading';
         }
-        return frag === null && (fieldIds.has(fieldId) || !blockSources.has(source)) ? fieldId : ref;
+        return !blockSources.has(source) || (frag === null && fieldIds.has(fieldId)) ? fieldId : ref;
       })
     };
   }

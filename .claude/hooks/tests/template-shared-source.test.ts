@@ -60,24 +60,17 @@ test('custom scalar body bound to a heading-like slice ships heading and text, p
   }
 });
 
-for (const name of ['pass-template-shared-source-slices', 'fail-template-shared-source-unresolved', 'fail-template-shared-source-collision']) {
-  test(`template coverage resolves shared writer slices: ${name}`, () => {
-    const root: string = mkdtempSync(join(tmpdir(), 'template-shared-source-'));
-    try {
-      const project: string = join(root, 'project');
-      const maps: string = join(root, 'maps');
-      cpSync(join(fixtureRoot, 'pass-template-shared-source-slices/expected'), project, { recursive: true });
-      mkdirSync(join(maps, 'templates'), { recursive: true });
-      copyFileSync(join(fixtureRoot, name, 'compositions/service.json'), join(maps, 'templates/service.json'));
-      const result = spawnSync('node', [join(repo, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'), '--project-path', project, '--composition-maps-path', maps], { encoding: 'utf8' });
-      if (name.startsWith('pass')) {
-        expect(result.status, result.stdout + result.stderr).toBe(0);
-      } else {
-        expect(result.status).not.toBe(0);
-        expect(result.stdout + result.stderr).toContain('N1_SOURCE_UNRESOLVED');
-      }
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-}
+test('template coverage resolves shared writer slices: pass-template-shared-source-slices', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'template-shared-source-'));
+  try {
+    const project: string = join(root, 'project');
+    const maps: string = join(root, 'maps');
+    cpSync(join(fixtureRoot, 'pass-template-shared-source-slices/expected'), project, { recursive: true });
+    mkdirSync(join(maps, 'templates'), { recursive: true });
+    copyFileSync(join(fixtureRoot, 'pass-template-shared-source-slices/compositions/service.json'), join(maps, 'templates/service.json'));
+    const result = spawnSync('node', [join(repo, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'), '--project-path', project, '--composition-maps-path', maps], { encoding: 'utf8' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -4,7 +4,7 @@
  * 1-7 of custom-and-status-page-data:
  *   - custom: each composition-v1 page writes src/data/pages/<slug>.json with
  *     sections[<consumer id>] through the same claim engine, or reports the
- *     locked misfit; CUSTOM N:1 slices resolve or halt N1_SOURCE_UNRESOLVED.
+ *     locked misfit. Binding refs pick each shared source's slices.
  *   - secondary: the privacy member writes {slug, route, pageType, meta, content}
  *     with content equal to the marker-stripped writer body.
  *   - status: the shared status-kind module maps /thank-you and /form-error;
@@ -325,7 +325,7 @@ Detail paragraph.
 
 <!-- METADATA -->
 `;
-  const n1Composition = (first: string, second: string): Record<string, unknown> => ({
+  const n1Composition = (): Record<string, unknown> => ({
     $schema: 'composition-v1',
     page: '/sliced',
     pageType: 'CUSTOM',
@@ -335,7 +335,7 @@ Detail paragraph.
         component: 'comp-section-content',
         shape: 'body-prose',
         content_mapping: ['intro', 'detail'],
-        props: { eyebrow: first },
+        consumer: 'service-body',
         binding: {
           consumer_id: 'service-body',
           sources: ['intro', 'detail'],
@@ -348,7 +348,7 @@ Detail paragraph.
         component: 'comp-section-content',
         shape: 'body-prose',
         content_mapping: 'intro',
-        props: { eyebrow: second },
+        consumer: 'intro-again',
         binding: {
           consumer_id: 'intro-again',
           sources: ['intro'],
@@ -383,7 +383,7 @@ Detail paragraph.
   };
 
   test('one shared source slices into two consumer sections', () => {
-    const { args, dir } = stage(n1Composition('First Topic', 'Second Topic'));
+    const { args, dir } = stage(n1Composition());
     const res = run([...args, '--out', join(dir, 'project'), '--site-media-map', join(FIXTURE, 'site-media-map.json'), '--component-map', join(FIXTURE, '_component-map.json')]);
     expect(res.status).toBe(0);
     const data = JSON.parse(readFileSync(join(dir, 'project', 'src/data/pages/sliced.json'), 'utf8')) as Record<string, unknown>;
@@ -399,12 +399,6 @@ Detail paragraph.
     ]);
   });
 
-  test('a shared source no heading matches halts N1_SOURCE_UNRESOLVED', () => {
-    const { args } = stage(n1Composition('First Topic', 'No Such Heading'));
-    const res = run([...args, '--check']);
-    expect(res.status).not.toBe(0);
-    expect(res.stdout + res.stderr).toContain('N1_SOURCE_UNRESOLVED');
-  });
 });
 
 describe('custom image fold', () => {

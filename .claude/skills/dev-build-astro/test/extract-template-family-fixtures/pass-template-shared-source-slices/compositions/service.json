@@ -13,9 +13,6 @@
           "detail"
         ],
         "consumer": "service-body",
-        "props": {
-          "eyebrow": "First Topic"
-        },
         "binding": {
           "consumer_id": "service-body",
           "sources": ["intro", "detail"],
@@ -31,9 +28,6 @@
         "shape": "body-prose",
         "content_mapping": "intro",
         "consumer": "intro-again",
-        "props": {
-          "eyebrow": "Second Topic"
-        },
         "binding": {
           "consumer_id": "intro-again",
           "sources": ["intro"],

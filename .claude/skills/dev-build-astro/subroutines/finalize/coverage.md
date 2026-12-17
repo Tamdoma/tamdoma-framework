@@ -132,7 +132,7 @@ For each `pages[]` entry in the manifest with `status: complete` that belongs to
    - `src/data/<page_type>s/<slug>.json`
    - `src/data/<page_type>/<slug>.json`
 2. If the located file is unreadable or fails JSON parsing: `HALT: HERO_DATA_UNREADABLE: <file path>`
-3. Find the hero entry — the entry whose resolved consumer ID is `hero`: `data.sections.hero`, `data.hero`, or any `hero--<derived>` slice key under either level. A hero declared with `consumer: "<id>"` resolves to that key instead.
+3. Find the hero entry — the entry whose resolved consumer ID is `hero`: `data.sections.hero` or `data.hero`. A hero declared with `consumer: "<id>"` resolves to that consumer ID key instead.
 
 Required-field enforcement reads the composition section's `binding.shown` (§G) at extraction, never a per-page-type table.
 

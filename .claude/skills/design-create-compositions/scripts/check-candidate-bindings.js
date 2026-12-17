@@ -78,9 +78,10 @@
  * renders (a single page's `page`, or each template member's route), the
  * consumer ids of its active sections as fragment anchors. The composition
  * under check always adds its own sections' consumer ids for its own page
- * routes. A section id is a fragment only as the id the build renders on the
- * section root, so a sliced, multi-source or consumer-renamed section never
- * offers '#<writer section id>'.
+ * routes. A section offers '#<consumer id>' as the id the build renders on
+ * the section root, so a sliced section whose consumer ID is the bare
+ * writer section id does offer '#<writer section id>', and a section with a
+ * different consumer id never does.
  *
  * Composed website routes resolve fragments against rendered section consumer ids
  * plus bound mockup ids or bound mounted-component ids. Routes with no
@@ -90,7 +91,10 @@
  * id-collision: an active section's consumer id that equals an id in the
  * page's bound markup (the --mockup file, or a template member's mounted
  * component inner ids) on an element that is not a data-section root is a
- * finding; the data-section root carrying the consumer id is expected.
+ * finding; the data-section root carrying the consumer id is expected. Two
+ * non-canonical writer sections on one page resolving to one consumer id
+ * (the section's consumer field, else the bare writer source id) collide
+ * the same way.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
@@ -686,7 +690,9 @@ function main() {
 
     const boundLooseIds = isTemplate ? (memberLooseIds.get(slug) || new Set()) : mockupLooseIds;
     for (const entry of active) {
-      if (entry.consumer !== null && boundLooseIds.has(entry.consumer)) {
+      if (entry.consumer !== null && (boundLooseIds.has(entry.consumer) || active.some((other) =>
+        other !== entry && other.consumer === entry.consumer &&
+        entry.normalized.kind !== 'canonical' && other.normalized.kind !== 'canonical'))) {
         report(slug, entry.consumer, 'id-collision', entry.consumer);
       }
     }
