@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Settings value drop" },
+  "sections": {
+    "settingsPanel": {
+      "sectionId": "settingsPanel",
+      "parseStatus": "structured",
+      "component": "comp-section-perks",
+      "blocks": [],
+      "linkTarget": "Book now",
+      "perks": [{ "icon": "wifi", "label": "Fast setup" }]
+    }
+  }
+}

@@ -90,6 +90,7 @@ interface Binding {
   component?: string;
   props?: Record<string, { ref?: string | string[]; literal?: unknown } | unknown>;
   shown?: string[];
+  settings?: unknown;
   outside?: Record<string, string>;
   shared_with?: (string | Binding)[];
 }
@@ -120,6 +121,7 @@ const { buildInventory, checkBinding, loadComponentProps } = candidateBinding as
       producer?: string;
       siblings?: Binding[];
       authority?: { consumerId?: string; component?: string; sources?: string[] };
+      sectionProps?: Record<string, unknown>;
       assetRoot?: string;
       assetExists?: (p: string) => boolean;
     },
@@ -973,6 +975,76 @@ describe('stage 5: candidate-binding function check', () => {
     expect(hasFinding(findings, { rule: 'binding-invalid', target: 'component=not-the-component' })).toBe(true);
     expect(hasFinding(findings, { rule: 'binding-invalid', target: 'sources=[]' })).toBe(true);
     expect(hasFinding(findings, { rule: 'binding-invalid', target: 'ref=intro' })).toBe(true);
+  });
+
+  test('settings paths report binding-invalid unless they name a composed literal value', () => {
+    const invalidSettings = (findings: Finding[], needle: string): boolean =>
+      findings.some((finding: Finding) =>
+        finding.rule === 'binding-invalid' && finding.target.includes(needle));
+    const base: Binding = { consumer_id: 'perks', sources: [], component: 'Perks', shown: [] };
+    const empty = buildInventory([]);
+    const clean = { producer: BINDING_PRODUCER, siblings: [] };
+    // Absent settings and a valid literal list report nothing.
+    expect(checkBinding({ ...base, props: { linkTarget: { literal: '_blank' } }, shown: ['linkTarget'] },
+      empty, {}, pageArg('plumbing'), clean)).toEqual([]);
+    expect(checkBinding({
+      ...base,
+      props: { linkTarget: { literal: '_blank' }, perks: { literal: [{ icon: 'wifi' }] } },
+      shown: ['linkTarget', 'perks'], settings: ['linkTarget', 'perks[].icon'],
+    }, empty, {}, pageArg('plumbing'), clean)).toEqual([]);
+    // A value composed only in section.props validates its listed path.
+    expect(checkBinding({ ...base, props: {}, settings: ['perks[].icon'] },
+      empty, {}, pageArg('plumbing'),
+      { ...clean, sectionProps: { perks: [{ icon: 'wifi' }] } })).toEqual([]);
+    // A ref-bound or projection-bound listed path is writer copy, never a setting.
+    const refInventory = buildInventory([{ id: 'perks', markdown: '## Perks\nFast setup.' }]);
+    expect(invalidSettings(checkBinding({
+      ...base, sources: ['perks'], props: { perks: { ref: 'perks' } }, shown: ['perks'],
+      settings: ['perks[].icon'],
+    }, refInventory, {}, pageArg('plumbing'), clean), 'perks[].icon')).toBe(true);
+    expect(invalidSettings(checkBinding({
+      ...base, props: { perks: { projection: 'office-towns' } }, shown: ['perks'],
+      settings: ['perks[].icon'],
+    }, empty, {}, pageArg('plumbing'), clean), 'perks[].icon')).toBe(true);
+    // A listed path naming no composed value is invalid.
+    expect(invalidSettings(checkBinding({ ...base, props: {}, settings: ['perks[].icon'] },
+      empty, {}, pageArg('plumbing'), clean), 'perks[].icon')).toBe(true);
+    // settings itself must be a list of non-blank strings.
+    for (const settings of ['linkTarget', [''], ['  '], [42]]) {
+      expect(invalidSettings(checkBinding({
+        ...base, props: { linkTarget: { literal: '_blank' } }, shown: ['linkTarget'], settings,
+      }, empty, {}, pageArg('plumbing'), clean), 'settings')).toBe(true);
+    }
+    // The CLI passes section.props through: a listed path composed only there is clean.
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-settings-'));
+    try {
+      const composition = {
+        $schema: 'composition-v1',
+        page: '/services/plumbing/',
+        sections: [{
+          order: 1,
+          component: 'comp-section-content',
+          content_source: 'intro',
+          props: { perks: [{ icon: 'wifi' }] },
+          binding: {
+            consumer_id: 'intro', sources: ['intro'], component: 'comp-section-content',
+            props: { blocks: { ref: 'intro' } }, shown: ['blocks'],
+            settings: ['perks[].icon'],
+          },
+        }],
+      };
+      const compositionPath: string = path.join(tmp, 'composition.json');
+      fs.writeFileSync(compositionPath, JSON.stringify(composition));
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+        compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+        '--component-root', path.join(FAMILY_DIR, 'component-library'),
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr + result.stdout).toBe(0);
+      expect(result.stdout).not.toContain('binding-invalid');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   test('media values must exist beneath assetRoot after the prefix gate', () => {

@@ -17,6 +17,14 @@
       "blocks": [],
       "title": "Share your visit notes",
       "reviewCtaAction": "judgeme-write-review"
+    },
+    "perksPanel": {
+      "sectionId": "perksPanel",
+      "parseStatus": "structured",
+      "component": "comp-section-perks",
+      "blocks": [],
+      "linkTarget": "_blank",
+      "perks": [{ "icon": "wifi", "label": "Fast setup" }]
     }
   }
 }

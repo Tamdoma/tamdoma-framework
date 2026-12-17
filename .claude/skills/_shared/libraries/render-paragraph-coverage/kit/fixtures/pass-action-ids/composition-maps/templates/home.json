@@ -22,6 +22,20 @@
         "consumer": "reviewPanel",
         "shape": "cta",
         "binding": { "consumer_id": "reviewPanel", "sources": [], "props": {}, "shown": [] }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-perks",
+        "consumer": "perksPanel",
+        "shape": "cta",
+        "props": { "perks": [{ "icon": "wifi", "label": "Fast setup" }] },
+        "binding": {
+          "consumer_id": "perksPanel",
+          "sources": [],
+          "props": { "linkTarget": { "literal": "_blank" } },
+          "shown": ["linkTarget"],
+          "settings": ["linkTarget", "perks[].icon"]
+        }
       }
     ]
   }
