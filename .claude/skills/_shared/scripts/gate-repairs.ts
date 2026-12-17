@@ -566,8 +566,7 @@ const writeReview = (args: string[]): number => {
     return 2;
   }
   const handoff = readGateHandoff(args[0]);
-  const logPath = strField(handoff.outputs?.log_path);
-  if (logPath === null) fail('gate handoff declares no outputs.log_path');
+  const logPath: string = strField(handoff.outputs?.log_path) ?? fail('gate handoff declares no outputs.log_path');
   const reviewDir: string = join(dirname(resolveRepoPathField(logPath)), 'site-review');
   const reviewPath: string = join(reviewDir, 'site-review.json');
   const manifestPath: string = join(reviewDir, 'capture', 'capture-manifest.json');
