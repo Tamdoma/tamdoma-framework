@@ -20,12 +20,13 @@ inputs:
       description: "Client business folder with offerings, offices, market and geo-area records"
     - key: serp_list
       type: path
-      default: "/.spec/shared/dataforseo/locations-us.json"
-      description: "DataForSEO SERP location list, used for place names and uule values"
+      description: "DataForSEO SERP location list for the country the research covers, used for place names and uule values"
     - key: ads_list
       type: path
-      default: "/.spec/shared/dataforseo/locations-ads-us.json"
-      description: "DataForSEO Google Ads location list, used for location codes"
+      description: "DataForSEO Google Ads location list for the country the research covers, used for location codes"
+    - key: language
+      type: string
+      description: "Operator-chosen search language code; wins over the language decided from the records (full routes only)"
     - key: office
       type: string
       description: "Office to re-research (route targeted only)"
@@ -39,7 +40,7 @@ inputs:
 outputs:
   - key: deliverable_dir
     type: path
-    description: "Run folder holding plan.yaml, answers/, candidates.yaml, groups.yaml and phrases.yaml"
+    description: "Run folder holding language.yaml, plan.yaml, answers/, candidates.yaml, groups.yaml and phrases.yaml"
   - key: log_path
     type: path
     description: "Execution log"
@@ -50,16 +51,19 @@ produces:
     description: "Head terms per offering and place, grouped volume order, the homepage term, office home read pages, geo areas per office and page queries"
 routes:
   default:
+    - prep/language
     - prep/local-offerings
     - discovery/keyword-volume
     - mapping/group-terms
     - output/write-phrases
   national-brand:
+    - prep/language
     - prep/national-offerings
     - discovery/keyword-volume
     - mapping/group-terms
     - output/write-phrases
   ecommerce:
+    - prep/language
     - prep/ecommerce-offerings
     - discovery/keyword-volume
     - mapping/group-terms
@@ -98,6 +102,7 @@ Find the search phrases each page of the site should target, from real search da
 | `mapping/group-terms` | Assign every candidate term to one offering or to unfit, and check the grouping. | Every route; runs after discovery. | ordered-only |
 | `output/write-phrases` | Build `phrases.yaml` and write the execution log. | Every route; runs after grouping. | ordered-only |
 | `prep/ecommerce-offerings` | Plan the run for an e-commerce store: departments and categories, one area. | E-commerce website projects. | ordered-only |
+| `prep/language` | Decide the search language from the records and write `language.yaml` with its reason and searcher words. | Every full route; runs before the plan step. | ordered-only |
 | `prep/local-offerings` | Plan the run for a local business: services, one area per office, geo areas and regions. | Local business website projects. | ordered-only |
 | `prep/national-offerings` | Plan the run for a national brand: services, solutions and industries, one area. | National brand website projects. | ordered-only |
 | `targeted/apply-change` | Merge one office's new entries into the existing `phrases.yaml`. | Route `targeted`; runs last. | ordered-only |
@@ -105,7 +110,7 @@ Find the search phrases each page of the site should target, from real search da
 
 ## Dispatch and Local Planning
 
-Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.business_data_path`, `serp_list`, `ads_list`, `office`, `head_terms` and `homepage_only` (defaults from the frontmatter), plus `handoff.outputs.deliverable_dir` and `handoff.outputs.log_path`. An empty `$ARGUMENTS` is `HALT: MISSING_INPUT: handoff_path`. `head_terms` without `office` is `HALT: MISSING_INPUT: office`.
+Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1` and resolve `handoff.inputs.business_data_path`, `serp_list`, `ads_list`, `language`, `office`, `head_terms` and `homepage_only` (defaults from the frontmatter), plus `handoff.outputs.deliverable_dir` and `handoff.outputs.log_path`. An empty `$ARGUMENTS` is `HALT: MISSING_INPUT: handoff_path`. `head_terms` without `office` is `HALT: MISSING_INPUT: office`.
 
 Homepage-only mode: `homepage_only: true` maps to `--homepage-only` in the plan step, on any route. Use it for a homepage-only walk, where only the homepage needs keyword phrases now, so volumes for every offering are not required, and a full run follows later. `plan.yaml` and `phrases.yaml` then record `homepage_only: true`. There are no keyword-ideas tasks, no grouping and no record-phrase or city-phrase volume task or read; region phrases keep their volume read for the homepage term. Each service keeps its record phrase as head term in record order with no volume, and the competition reads then take services in record order, the first `read_services_per_office` services per office. A later full run rewrites `phrases.yaml` whole rather than merging into the homepage file.
 
@@ -121,7 +126,8 @@ When the resolved route carries no entries, plan once from `handoff.objective` p
 - A script exit 1 prints `<script>: <CODE>: <detail>` on stderr. Unless the subroutine says how to repair it, return `HALT: <CODE>: <detail>` in the common-boilerplate HALT format (`/.claude/skills/_shared/common-boilerplate.md#halt-protocol`).
 - `plan-keywords.ts` on the local route exits 1 with `GEO_AREAS_MISSING` naming `locations/<office>/geo-areas.md` when that file is missing; create it with one town per line through `admin-add-business-records`. An empty file means no towns. Use `admin-amend-business-records` for later edits only.
 - Never edit `plan.yaml`, `candidates.yaml`, `phrases.yaml` or saved answers by hand. Scripts write them. The one exception is `<deliverable_dir>/overrides.yaml`: the operator may edit it to pin or unpin a head term or a main keyword and to list the services that get office pages under `office_pages`, and scripts also write it. This session writes only `groups.yaml`, `head-terms.yaml` and the log.
-- A rerun reuses saved answers at $0. Never delete `<run>/answers/`.
+- A rerun reuses saved answers at $0. Never delete `<run>/answers/`. Saved answers count only in the plan's Ads language.
+- Full routes write `<run>/language.yaml` in `prep/language` before the plan step. The targeted route reads the full run's `language.yaml` beside `phrases.yaml` and writes none, and it stops on a `phrases.yaml` without a language, saying to rerun full keyword research.
 - Nothing here dispatches another skill.
 
 ## Output

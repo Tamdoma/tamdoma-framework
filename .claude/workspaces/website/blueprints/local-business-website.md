@@ -762,17 +762,17 @@ All skill phases still receive deterministic deliverable verification in the hoo
 2. The operator populates the files, or asks the agent in the main session to fill them
 3. Orchestrator validates required files exist, including the privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
 4. The main session writes the business facts records. Both DataForSEO names must be in the project `.env` (run `bun run integration dataforseo doctor` first).
-   1. Save both DataForSEO location lists into `/.spec/shared/dataforseo/` unless already there: `bun run integration dataforseo locations --country us --out .spec/shared/dataforseo` and the same with `--list ads` (`locations-us.json`, `locations-ads-us.json`).
+   1. Save both DataForSEO location lists into `/.spec/shared/dataforseo/` unless already there: `bun run integration dataforseo locations --country <country the research covers> --out .spec/shared/dataforseo` and the same with `--list ads` (`locations-<country>.json`, `locations-ads-<country>.json`).
    2. Write one `business-info` task per office: keyword `<brand> <city>`, or `<brand>` when the brand already names the city (later re-reads use `place_id:<id>`), `location_name` the office town's canonical name, `language_code` `en`. Run it with `bun run integration dataforseo business-info --input <tasks.json> --out .spec/shared/dataforseo/business-info --max-cost <usd>`.
    3. Write the offices input `/.temp/business-facts/offices.yaml` `{offices: [{name, phone, website, street_number, zip, city_place, response}]}` from `business/locations/<name>/info.md`; `response` is relative to the input file.
-   4. Run `bun .claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts --offices .temp/business-facts/offices.yaml --serp-list .spec/shared/dataforseo/locations-us.json --ads-list .spec/shared/dataforseo/locations-ads-us.json` without `--confirm` and show the summary. Warn about any category that looks like nonsense for this business. The warning never blocks the save. If the client fixes the profile, re-read that office.
+   4. Run `bun .claude/skills/admin-add-business-records/scripts/build-gbp-profiles.ts --offices .temp/business-facts/offices.yaml --serp-list .spec/shared/dataforseo/locations-<country>.json --ads-list .spec/shared/dataforseo/locations-ads-<country>.json` without `--confirm` and show the summary. Warn about any category that looks like nonsense for this business. The warning never blocks the save. If the client fixes the profile, re-read that office.
    5. The operator confirms, against the GBP dashboard, the place id of each office the build stopped on with `CONFIRMATION_REQUIRED`, and each office's `read_place`. Write `/.temp/business-facts/confirmation.yaml` `{offices: {<name>: {place_id, read_place?}}}` and rerun the build with `--confirm .temp/business-facts/confirmation.yaml`.
    6. `Write` the build stdout to `/.spec/shared/business/facts/gbp-profiles.yaml`. Then run `bun .claude/skills/admin-add-business-records/scripts/build-office-coordinates.ts` with the same arguments and `--confirm` as the successful build and `Write` its stdout to `/.spec/shared/business/facts/office-coordinates.yaml`. A stopped build writes neither record.
    7. `Write` `facts/services.yaml` and `facts/market.yaml` only when the operator gives them.
    8. List trust candidates from the raw business files the operator supplied, old-website claims included: licences, insurance, guarantees, pricing stance, and disclosures with the pageTypes they must appear on, each with where it was found. Show them. The operator confirms, corrects or rejects each.
    9. Write `/.temp/business-facts/trust-confirmation.yaml` `{candidates: [{fact, text, page_types?, source, confirmed: true|false}]}`. When nothing is confirmed, write no `facts/trust.yaml` and skip the next sub-step.
    10. Run `bun .claude/skills/admin-add-business-records/scripts/build-trust-facts.ts --confirm .temp/business-facts/trust-confirmation.yaml --business .spec/shared/business` and `Write` its stdout to `/.spec/shared/business/facts/trust.yaml`. `RECORD_EXISTS` means a confirmed record is already saved: keep it.
-   11. Run the check `bun .claude/skills/admin-add-business-records/scripts/check-business-facts.ts --business .spec/shared/business --scope local --serp-list .spec/shared/dataforseo/locations-us.json --ads-list .spec/shared/dataforseo/locations-ads-us.json`. Fix and rerun until it prints `ok`.
+   11. Run the check `bun .claude/skills/admin-add-business-records/scripts/check-business-facts.ts --business .spec/shared/business --scope local --serp-list .spec/shared/dataforseo/locations-<country>.json --ads-list .spec/shared/dataforseo/locations-ads-<country>.json`. Fix and rerun until it prints `ok`.
    Record shapes:
    - `facts/gbp-profiles.yaml`: `{offices: [{name, place_id, phone, primary_category, secondary_categories: [..], office_type: plb|sab, read_place}]}`. `name` is the office folder under `business/locations/<name>/`. Categories are as in the `business-info` response. `office_type` is `sab` when the listing hides its address. `read_place` is a DataForSEO canonical location name, default the office city.
    - `facts/office-coordinates.yaml`: `{offices: [{name, coordinates: {latitude, longitude} | null}]}`, one row per `gbp-profiles.yaml` office in the same order. `coordinates` holds the listing's numbers, or null for a `sab` office or a listing without them.
@@ -827,8 +827,9 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Input:**
 - `business_data_path`: `/.spec/shared/business/`
-- `serp_list`: `/.spec/shared/dataforseo/locations-us.json`
-- `ads_list`: `/.spec/shared/dataforseo/locations-ads-us.json`
+- `serp_list`: `/.spec/shared/dataforseo/locations-<country>.json`
+- `ads_list`: `/.spec/shared/dataforseo/locations-ads-<country>.json`
+- Optional `language`: the operator's chosen search language code, passed to keyword research when one is given
 
 **Handoff outputs:**
 - `outputs.deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/keywords/`
@@ -1481,7 +1482,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 
 **Validation criteria:**
 - `/.spec/shared/business/business/info.md` exists
-- `/.spec/shared/dataforseo/locations-us.json` and `locations-ads-us.json` exist
+- `/.spec/shared/dataforseo/locations-<country>.json` and `locations-ads-<country>.json` exist
 
 **Failure action:** block
 
