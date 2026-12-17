@@ -542,7 +542,9 @@ function mainTerm(offices: readonly GbpOffice[], settings: Settings, words: Word
   };
 }
 
-function localPlan(input: PlanInput, words: Words): Plan {
+type DraftPlan = { plan: Plan; parts: SeedCheck[]; sent: SeedCheck[] };
+
+function localPlan(input: PlanInput, words: Words): DraftPlan {
   const { business, lists, settings } = input;
   const gbp = readGbpProfiles(business).offices;
   const chosen = input.office === undefined ? gbp : gbp.filter((office: GbpOffice) => office.name === input.office);
@@ -624,14 +626,15 @@ function localPlan(input: PlanInput, words: Words): Plan {
       };
     });
   });
-  refuseBadTexts(
-    [
+  return {
+    plan,
+    parts: [
       ...simpleParts(checked.checks),
       { text: term, sources: main.sources, parts: [term] },
       ...sliced.map((entry): SeedCheck => ({ text: entry.region.toLowerCase(), sources: [entry.source], parts: [entry.region.toLowerCase()] })),
       ...chosen.map(cityPart)
     ],
-    [
+    sent: [
       ...checked.checks.flatMap((check: OfferingCheck) => check.seeds),
       ...cityPhrases,
       ...plan.regions.map((region, index: number): SeedCheck => ({
@@ -640,11 +643,10 @@ function localPlan(input: PlanInput, words: Words): Plan {
         parts: [term, region.region.toLowerCase()]
       }))
     ]
-  );
-  return plan;
+  };
 }
 
-function areaPlan(input: PlanInput, words: Words): Plan {
+function areaPlan(input: PlanInput, words: Words): DraftPlan {
   const { business, lists, settings, route } = input;
   const market = readMarketFacts(business);
   const name = market.read_place ?? inferArea(business, settings, lists);
@@ -661,8 +663,7 @@ function areaPlan(input: PlanInput, words: Words): Plan {
     geo_areas: [],
     pins: []
   };
-  refuseBadTexts(simpleParts(checked.checks), checked.checks.flatMap((check: OfferingCheck) => check.seeds));
-  return plan;
+  return { plan, parts: simpleParts(checked.checks), sent: checked.checks.flatMap((check: OfferingCheck) => check.seeds) };
 }
 
 const languageFields = (route: Route, language: Language, words: Words): Pick<Plan, 'language_code' | 'ads_language_code' | 'near_me'> => ({
@@ -682,10 +683,11 @@ export function buildPlan(input: PlanInput): Plan {
     if (typed === undefined || typed.length === 0) missing.add(text);
     return typed !== undefined && typed.length > 0 ? typed : [text];
   };
-  const plan = input.route === 'local' ? localPlan(input, words) : areaPlan(input, words);
+  const { plan, parts, sent } = input.route === 'local' ? localPlan(input, words) : areaPlan(input, words);
   if (missing.size > 0 && (given !== undefined || language_code !== 'en')) {
     throw new KeywordResearchError('WORDS_INVALID', `language.yaml words has no entry for: ${[...missing].join(', ')}`);
   }
+  refuseBadTexts(parts, sent);
   // Two offerings on one page key or one head phrase could never be told apart after the paid calls.
   const shared = plan.offerings.filter((one: Offering) => plan.offerings.some((other: Offering) => other !== one && (other.service === one.service || other.record_phrase === one.record_phrase)));
   if (shared.length > 0) throw new KeywordResearchError('WORDS_INVALID', `offerings share a key or first phrase: ${shared.map((one: Offering) => `${one.name} (${one.service}, ${one.record_phrase})`).join(', ')}`);
