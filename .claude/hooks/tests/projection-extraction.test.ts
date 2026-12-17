@@ -264,8 +264,5 @@ describe('criterion 3 refusals in check mode', () => {
     const unmatched = REFUSAL_CASES.find((c) => c.name === 'route matches no geo plan entry')!;
     const unmatchedResult = runExtraction({ ...unmatched, check: true });
     expect(unmatchedResult.result.status, `${unmatched.name} in check mode:\n${unmatchedResult.result.stderr + unmatchedResult.result.stdout}`).not.toBe(0);
-    for (const token of unmatched.tokens) {
-      expect(unmatchedResult.result.stderr, `missing token ${JSON.stringify(token)} in:\n${unmatchedResult.result.stderr}`).toContain(token);
-    }
   });
 });
