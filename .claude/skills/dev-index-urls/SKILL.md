@@ -3,7 +3,7 @@ name: dev-index-urls
 version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
-  Quotes and submits URL lists to Prime Indexer or Monkey Indexer for SEO indexing. One flow for both providers: a free quote (new pages, already-paid pages, duplicates dropped, cost, balance, chosen indexer) stops for approval, then a paid send spends only the approved quote against one record per site or network. The Bun runner owns credentials, the sitemap and CSV page sources, batching, pacing, and one parseable JSON result.
+  Quotes and submits URL lists to Prime Indexer or Monkey Indexer for SEO indexing. One flow for both providers: a free quote (new pages, already-paid pages, duplicates dropped, cost, balance, chosen indexer, and for Prime the project name each batch will create) stops for approval, then a paid send spends only the approved quote against one record per site or network. The Bun runner owns credentials, the sitemap and CSV page sources, batching, pacing, and one parseable JSON result.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -91,7 +91,7 @@ Request: `{action: "quote"|"submit"|"resolve", record_path, indexer?, source?, a
 ## Runner Contract
 The runner prints exactly one line to stdout: `JSON.stringify(result)`. All progress and warnings go to stderr. Subroutines parse stdout as JSON and halt when `result.status == "halted"`, printing exactly one halted line (method, path and redacted cause) when a fetch or body read throws.
 
-A quote ok line names `quote_id, indexer, new_pages, already_confirmed, duplicates_dropped, requoted_paid, superseded_quoted, cost, balance, record_path, batches[{id,url_count,state,project_name}]`. Cost is one credit per new page; balance is Prime `GET /api/v1/balance` or Monkey `GET /api/v1/me` available credits. Prime batches hold at most 500 pages, Monkey batches at most 50. A new quote supersedes every earlier unsent `quoted` batch; a cost above the balance halts after superseding, leaving nothing spendable. `indexer: none` quotes no pages, supersedes quoted batches and makes no outside call.
+A quote ok line names `quote_id, indexer, new_pages, already_confirmed, duplicates_dropped, requoted_paid, superseded_quoted, cost, balance, record_path, batches[{id,url_count,state,project_name on Prime batches}]`. Cost is one credit per new page; balance is Prime `GET /api/v1/balance` or Monkey `GET /api/v1/me` available credits. Prime batches hold at most 500 pages, Monkey batches at most 50. A new quote supersedes every earlier unsent `quoted` batch; a cost above the balance halts after superseding, leaving nothing spendable. `indexer: none` quotes no pages, supersedes quoted batches and makes no outside call.
 
 Each Prime batch carries a readable project name fixed at quote time, stored on the batch as `project_name` and sent unchanged when the project is created at submit. The name base comes from the source: `PBN - <client.name>` from the bound network config for a CSV quote, `Website - <canonical host>` for a sitemap quote, and the whole `source.project_name` for a Direct Mode quote. The second and later batches of one quote add ` - part <n>`. A Prime quote with no name base halts `INVALID_INPUT` before any balance read; a submit whose approved quote holds an unnamed Prime batch halts the same way before any POST, and the operator quotes again. Monkey and none batches carry no name.
 
@@ -109,12 +109,13 @@ The quote phase writes a `quote_id: <id>` line into its execution log; checkpoin
 | `phases/whole-skill-default` | Direct Mode: quote an operator URL list, ask in chat, then submit on the same record. | No explicit target and `urls` supplied. | ordered-only |
 | `phases/index-from-sitemap` | Website quote: the script reads the live sitemap under the canonical-host guard and writes the quote. | Blueprint `url-indexing-quote` on a website. | ordered-only |
 | `phases/index-from-csv` | Satellite quote: quote the bound network's latest live deploy `indexable-urls.csv`. | Blueprint `url-indexing-quote` on a satellite network. | ordered-only |
-| `phases/submit-indexing` | Paid step and resolution: spend the approved quote, stop on a `sent` batch, record the operator's answer. | Blueprint `url-indexing`, and Direct Mode after a yes. | ordered-only |
+| `phases/submit-indexing` | Paid step and resolution: spend the approved quote under each Prime batch's stored `project_name`, stop on a `sent` batch or an unnamed Prime batch, record the operator's answer. | Blueprint `url-indexing`, and Direct Mode after a yes. | ordered-only |
 
 ## Validation Checklist
 - [ ] Startup read the handoff before any work.
 - [ ] Explicit targets executed exactly when supplied.
 - [ ] Quote request carried `action`, `record_path`, `indexer` and `source`; the log carries its `quote_id`.
+- [ ] For Prime, the operator saw each batch's `project_name` before approval.
 - [ ] Submit used the approved checkpoint outcome or the operator-approved Direct Mode ID.
 - [ ] Runner stdout contained exactly one parseable JSON object.
 - [ ] No secret value was logged or written.
