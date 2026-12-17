@@ -178,6 +178,6 @@ Save the review once, on `pass` and on `fail`, after the producer redirects abov
 bun .claude/skills/_shared/scripts/gate-repairs.ts write-review <test-verify-handoff-path>
 ```
 
-It writes `<log_dir>/site-review/site-review.json` and refuses when the document's `capture_id` differs from `capture/capture-manifest.json` beside it, or that manifest is missing. On refusal, fix the document and run the command again. Do not write the file directly.
+It writes `<log_dir>/site-review/site-review.json` and refuses when the document's `capture_id` differs from `capture/capture-manifest.json` beside it, or that manifest is missing. On a mismatch, fix the document and run the command again. On a missing manifest, rerun Step 1 capture so the manifest exists, then run the command again. Do not write the file directly.
 
 coverage_basis: scope=census; surface=every route in <dist_root>/.build-origin.json light-measured at 360, with judgment covering the looked-at routes fully captured; renditions=scrolled tiles at 360 and 1440 plus measured section_surfaces and action_inventory against the approved design inputs for the looked-at routes, reused=<n> routes carried from the review bound by capture_id
