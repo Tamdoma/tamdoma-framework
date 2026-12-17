@@ -28,7 +28,6 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { writeJsonAtomic } from "../atomic-write";
 import {
-  bcOk,
   capturePage,
   closeCaseBrowser,
   evalOnPage,
@@ -326,6 +325,9 @@ const JS_CONSENT_HELPERS = `
     return top;
   };`;
 
+const JS_VISIBLE_ACCEPT = `[...document.querySelectorAll('[data-consent-accept]')]
+  .find((el) => el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }))`;
+
 const EXPR_CONSENT_STATE = `JSON.stringify((() => {
   try {
   ${JS_CONSENT_HELPERS}
@@ -351,24 +353,17 @@ const EXPR_CONSENT_STATE = `JSON.stringify((() => {
       controls,
       identified: top.querySelector('[data-consent-accept]') !== null };
   })();
-  const acceptVisible = [...document.querySelectorAll('[data-consent-accept]')]
-    .some((el) => el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }));
-  return { status: 'complete', covered_actions: covered, overlay, accept_visible: acceptVisible };
+  return { status: 'complete', covered_actions: covered, overlay, accept_visible: ${JS_VISIBLE_ACCEPT} !== undefined };
   } catch (measureError) {
     return { status: 'incomplete', error: String((measureError && measureError.message) || measureError) };
   }
 })())`;
 
-// Centre of the first visible marked accept control, for a click_xy tap:
-// blepsis `click` takes the first selector match, which may be the hidden
-// duplicate this capture must pass over.
-const EXPR_CONSENT_ACCEPT_POINT = `JSON.stringify((() => {
-  const el = [...document.querySelectorAll('[data-consent-accept]')]
-    .find((c) => c.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }));
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return { x: Math.round(Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1)),
-    y: Math.round(Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1)) };
+const EXPR_CLICK_ACCEPT = `JSON.stringify((() => {
+  const el = ${JS_VISIBLE_ACCEPT};
+  if (!el) throw new Error('no visible [data-consent-accept] at click time');
+  el.click();
+  return true;
 })())`;
 
 // Per-image evidence plus remote flags. A flag is a remote URL used by an
@@ -886,9 +881,7 @@ const routeScrollEvidence = async (
   if (firstVisit.accept_visible === true) {
     clicked = "[data-consent-accept]";
     try {
-      const point = (await evalOnPage(browser, target, EXPR_CONSENT_ACCEPT_POINT)) as { x: number; y: number } | null;
-      if (point === null) throw new Error("no visible [data-consent-accept] at click time");
-      await bcOk(browser.runtimeDir, ["click_xy", target, String(point.x), String(point.y)]);
+      await evalOnPage(browser, target, EXPR_CLICK_ACCEPT);
     } catch (error) {
       clickError = error instanceof Error ? error.message : String(error);
     }
