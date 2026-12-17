@@ -360,25 +360,6 @@ async function main() {
 
   const { launchTestBrowser } = await import(BROWSER_OWNER);
 
-  // static-http.mjs imports integrations/lens/mockup-types.ts; under plain
-  // node that .ts file is in "type": "commonjs" scope and cannot be imported,
-  // so register a strip-types load hook. Bun resolves .ts natively and does
-  // not export registerHooks, so the hook applies under node only.
-  const { registerHooks, stripTypeScriptTypes } = require('node:module');
-  if (typeof registerHooks === 'function' && typeof stripTypeScriptTypes === 'function') {
-    registerHooks({
-      load(url, context, nextLoad) {
-        if (url.endsWith('.ts')) {
-          return {
-            format: 'module',
-            source: stripTypeScriptTypes(fs.readFileSync(new URL(url), 'utf8')),
-            shortCircuit: true
-          };
-        }
-        return nextLoad(url, context);
-      }
-    });
-  }
   const { serveStatic } = await import(STATIC_HTTP);
   const server = await serveStatic(distRoot, null);
   const serverHost = '127.0.0.1:' + server.port;
