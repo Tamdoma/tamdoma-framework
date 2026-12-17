@@ -588,7 +588,34 @@ function byValueThenOrder<T>(items: readonly T[], value: (item: T) => number | n
 
 function plan(business: string, route: Route, lists: { serp: string; ads: string }, extra: string[] = []): { out: string; run: Run } {
   const out = tempDir('phrases');
+  fs.writeFileSync(path.join(out, 'language.yaml'), dump({ language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
   return { out, run: kw('plan-keywords.ts', ['--business', business, '--route', route, '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out, ...extra]) };
+}
+
+// research-any-language: an invented Croatian store (English records, Croatian search words) and its location lists.
+function croatianStore(): { business: string; lists: { serp: string; ads: string } } {
+  const root = tempDir('croatian');
+  const business = path.join(root, 'business');
+  fs.mkdirSync(path.join(business, 'facts'), { recursive: true });
+  fs.mkdirSync(path.join(business, 'products', 'departments'), { recursive: true });
+  fs.writeFileSync(path.join(business, 'facts', 'market.yaml'), 'read_place: Croatia\n', 'utf8');
+  fs.writeFileSync(path.join(business, 'products', 'departments', 'garages.md'), '# Garages\n', 'utf8');
+  fs.writeFileSync(path.join(business, 'products', 'departments', 'pvc-doormats.md'), '# PVC Doormats\n', 'utf8');
+  fs.writeFileSync(path.join(business, 'products', 'departments', 'README.md'), '# Readme Trap\n', 'utf8');
+  const list = path.join(root, 'locations.json');
+  fs.writeFileSync(list, JSON.stringify({ tasks: [{ result: [{ location_name: 'Croatia', location_code: 2191, location_type: 'Country' }] }] }), 'utf8');
+  return { business, lists: { serp: list, ads: list } };
+}
+
+const CROATIAN_WORDS: Record<string, string[]> = {
+  garages: ['podne pločice za garažu', 'pod za garažu'],
+  'pvc doormats': ['pvc otirači', 'otirači']
+};
+
+function croatianPlan(business: string, lists: { serp: string; ads: string }, language: Record<string, unknown>): { out: string; run: Run } {
+  const out = tempDir('croatian-plan');
+  fs.writeFileSync(path.join(out, 'language.yaml'), dump(language), 'utf8');
+  return { out, run: kw('plan-keywords.ts', ['--business', business, '--route', 'ecommerce', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out]) };
 }
 
 function buildPhrases(out: string, candidates: string, groups: string, answers: string): Built {
@@ -1938,6 +1965,85 @@ describe('stage 2: phrases', () => {
     expect(byService.get('bed-bugs')?.category).toBe('Crawling pests');
     expect(byService.get('rats')?.category, 'rats has no list bullet under a heading').toBeUndefined();
   });
+
+  test('[ral-c2] a Croatian store with English records plans Croatian seeds and tasks, and a README.md in departments is no offering (research-any-language criteria 2, 10)', () => {
+    const { business, lists } = croatianStore();
+    const planned = croatianPlan(business, lists, { language_code: 'hr', ads_language_code: 'hr', reason: 'invented store ships to Croatia', words: CROATIAN_WORDS });
+    expect(planned.run.status, planned.run.stderr).toBe(0);
+    const built = readYaml<Plan>(path.join(planned.out, 'plan.yaml')) as Plan & { language_code?: string; ads_language_code?: string };
+    expect(built.language_code).toBe('hr');
+    expect(built.ads_language_code).toBe('hr');
+    expect(built.offerings.map((offering: Offering) => offering.name)).toEqual(['Garages', 'PVC Doormats']);
+    const garages = built.offerings.find((offering: Offering) => offering.service === 'garages')!;
+    expect(garages.record_phrase).toBe('podne pločice za garažu');
+    expect(garages.seeds).toEqual(CROATIAN_WORDS['garages']);
+    const tasks = JSON.parse(fs.readFileSync(path.join(planned.out, 'ideas-tasks.json'), 'utf8')) as { keywords: string[]; location_code: number; language_code?: string }[];
+    expect(tasks.length).toBeGreaterThan(0);
+    for (const task of tasks) {
+      expect(task.language_code, 'ideas task language').toBe('hr');
+      expect(task.keywords).toContain('pvc otirači');
+    }
+  });
+
+  test('[ral-c4] a language Google Ads does not list carries no language on its tasks and the log says so (research-any-language criterion 4)', () => {
+    const { business, lists } = croatianStore();
+    const planned = croatianPlan(business, lists, { language_code: 'hr', reason: 'invented store ships to Croatia', words: CROATIAN_WORDS });
+    expect(planned.run.status, planned.run.stderr).toBe(0);
+    expect(planned.run.stdout).toContain('no Ads language filter');
+    const tasks = JSON.parse(fs.readFileSync(path.join(planned.out, 'ideas-tasks.json'), 'utf8')) as Record<string, unknown>[];
+    expect(tasks.length).toBeGreaterThan(0);
+    for (const task of tasks) expect('language_code' in task, 'ideas task carries no language_code').toBe(false);
+  });
+
+  test('[ral-c3] a non-English run stops before any paid task file when a sent text has no words entry or an empty one, naming every such text; two offerings on one first phrase also stop it (research-any-language criterion 3)', () => {
+    const { business, lists } = croatianStore();
+    const missing = croatianPlan(business, lists, { language_code: 'hr', ads_language_code: 'hr', reason: 'x', words: { 'pvc doormats': [] } });
+    expect(missing.run.status, missing.run.stderr).not.toBe(0);
+    expect(missing.run.stderr).toContain('garages');
+    expect(missing.run.stderr).toContain('pvc doormats');
+    expect(fs.existsSync(path.join(missing.out, 'ideas-tasks.json')), 'no paid task file written').toBe(false);
+    const shared = croatianPlan(business, lists, { language_code: 'hr', ads_language_code: 'hr', reason: 'x', words: { garages: ['podne pločice za garažu'], 'pvc doormats': ['podne pločice za garažu'] } });
+    expect(shared.run.status, shared.run.stderr).not.toBe(0);
+    expect(shared.run.stderr).toContain('Garages');
+    expect(shared.run.stderr).toContain('PVC Doormats');
+    expect(fs.existsSync(path.join(shared.out, 'ideas-tasks.json')), 'no paid task file written').toBe(false);
+  });
+
+  test('[ral-c6] planning Croatian in a folder holding English phrases stops and changes nothing; a saved answer in English is not counted for a Croatian plan (research-any-language criterion 6)', () => {
+    const { business, lists } = croatianStore();
+    const planned = croatianPlan(business, lists, { language_code: 'hr', ads_language_code: 'hr', reason: 'x', words: CROATIAN_WORDS });
+    expect(planned.run.status, planned.run.stderr).toBe(0);
+    const out = tempDir('croatian-second');
+    const phrasesText = 'language_code: en\n' + fs.readFileSync(recorded('buffalo', 'phrases.yaml'), 'utf8').replace(/^language_code:.*\n/m, '');
+    fs.writeFileSync(path.join(out, 'phrases.yaml'), phrasesText, 'utf8');
+    fs.writeFileSync(path.join(out, 'plan.yaml'), 'sentinel: keep-me\n', 'utf8');
+    fs.writeFileSync(path.join(out, 'language.yaml'), dump({ language_code: 'hr', ads_language_code: 'hr', reason: 'x', words: CROATIAN_WORDS }), 'utf8');
+    const second = kw('plan-keywords.ts', ['--business', business, '--route', 'ecommerce', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out]);
+    expect(second.status, second.stderr).not.toBe(0);
+    expect(second.stderr).toContain('en');
+    expect(second.stderr).toContain('hr');
+    expect(fs.readFileSync(path.join(out, 'phrases.yaml'), 'utf8')).toBe(phrasesText);
+    expect(fs.readFileSync(path.join(out, 'plan.yaml'), 'utf8')).toBe('sentinel: keep-me\n');
+    expect(fs.existsSync(path.join(out, 'ideas-tasks.json')), 'no paid task file written').toBe(false);
+    const tasks = JSON.parse(fs.readFileSync(path.join(planned.out, 'ideas-tasks.json'), 'utf8')) as { keywords: string[]; location_code: number }[];
+    const answers = tempDir('croatian-answers');
+    fs.writeFileSync(path.join(answers, 'keyword-ideas-en1.json'), JSON.stringify({ tasks: [{ data: { keywords: tasks[0]!.keywords, location_code: 2191, language_code: 'en' }, result: tasks[0]!.keywords.map((keyword: string) => ({ keyword, location_code: 2191, language_code: 'en', search_volume: 100, monthly_searches: null, cpc: 1, low_top_of_page_bid: null, high_top_of_page_bid: null })) }] }), 'utf8');
+    const cut = kw('cut-ideas.ts', ['--plan', path.join(planned.out, 'plan.yaml'), '--answers', answers, '--out', planned.out]);
+    expect(cut.status, cut.stderr).not.toBe(0);
+  });
+
+  test('[ral-c7] an office run stops on a phrases.yaml without a language and says to rerun full keyword research (research-any-language criterion 7)', async () => {
+    const lists = await saveLists();
+    const full = tempDir('office-full');
+    fs.writeFileSync(path.join(full, 'phrases.yaml'), fs.readFileSync(recorded('buffalo', 'phrases.yaml'), 'utf8').replace(/^language_code:.*\n/m, ''), 'utf8');
+    fs.writeFileSync(path.join(full, 'overrides.yaml'), dump({ pins: {} }), 'utf8');
+    fs.writeFileSync(path.join(full, 'language.yaml'), dump({ language_code: 'en', reason: 'recorded English fixture' }), 'utf8');
+    const out = tempDir('office-out');
+    const officeRun = kw('plan-keywords.ts', ['--business', CASES.buffalo.business, '--route', 'local', '--serp-list', lists.serp, '--ads-list', lists.ads, '--office', 'buffalo-ny', '--overrides', path.join(full, 'overrides.yaml'), '--out', out]);
+    expect(officeRun.status, officeRun.stderr).not.toBe(0);
+    expect(officeRun.stderr).toContain('rerun full keyword research');
+    expect(fs.existsSync(path.join(out, 'plan.yaml')), 'no plan written').toBe(false);
+  });
 });
 
 const CR_SKILL = path.join(ROOT, '.claude', 'skills', 'arch-extract-competition-data');
@@ -2191,6 +2297,90 @@ describe('stage 3: reads', () => {
     expect(rereported.reads.map((entry) => entry.id)).not.toContain(r3!.id);
     expect(rereported.skipped).toBe(missing.length + 1);
     for (const page of pinned.pages) expect(rereported.skipped_pages[page], page).toBeGreaterThan(0);
+  });
+
+  // research-any-language criteria 5-7: hand phrases in the search language, read and saved through the real scripts.
+  test('[ral-c5] the location check accepts the listed local city forms and refuses another city, and a Germany read asks for gl=DE (research-any-language criterion 5)', () => {
+    const handPhrases = (file: string, body: Record<string, unknown>): string => {
+      const target = path.join(tempDir('hand-phrases'), file);
+      fs.writeFileSync(target, dump(body), 'utf8');
+      return target;
+    };
+    const attempt = (runDir: string, read: PlannedRead, footer: string): SavedRead => {
+      fs.rmSync(path.join(runDir, 'reads'), { recursive: true, force: true });
+      fs.rmSync(path.join(runDir, 'pending'), { recursive: true, force: true });
+      expect(savePage(runDir, read.id, 1, rawPage(pageResults('h', 1), footer)).status).toBe(0);
+      return readYaml<SavedRead>(readPath(runDir, read.id));
+    };
+    const service = (head: string): Record<string, unknown>[] => [{ service: 'rats', head_term: head, volume: 100, grouped_volume: 100, city_phrase: true, pinned: false, unsure: [], terms: [{ term: head, volume: 100 }] }];
+    const munich = handPhrases('munich.yaml', {
+      language_code: 'de',
+      area: { name: 'Bavaria', ads_location_code: 1, location_honored: true },
+      offices: [{ office: 'main', read_place: 'Munich,Bavaria,Germany', uule: uule('Munich,Bavaria,Germany'), city_names: ['münchen', 'munich'], services: service('rattenbekämpfung münchen') }],
+      homepage: { term: 'schädlingsbekämpfung' },
+      main_keywords: [{ service: 'rats', term: 'rattenbekämpfung' }],
+      geo_areas: [],
+      pages: [
+        { page: 'home', queries: ['schädlingsbekämpfung'] },
+        { page: 'city/munich', queries: ['schädlingsbekämpfung'] },
+        { page: 'city/munich/rats', queries: ['rattenbekämpfung münchen'] }
+      ]
+    });
+    const de = planRun(munich, 'city');
+    const deRead = de.plan.reads.find((entry: PlannedRead) => entry.query === 'schädlingsbekämpfung')!;
+    expect(deRead, 'Munich homepage read is planned').toBeDefined();
+    expect(deRead.urls.p1).toContain('hl=de');
+    expect(deRead.urls.p1).toContain('gl=DE');
+    expect(attempt(de.run, deRead, 'München - Laut deiner IP-Adresse')).toMatchObject({ status: 'ok', location_honored: true });
+    expect(attempt(de.run, deRead, 'Berlin - Laut deiner IP-Adresse')).toMatchObject({ status: 'failed', failure: 'FOOTER_MISMATCH' });
+    const shinjuku = handPhrases('shinjuku.yaml', {
+      language_code: 'ja',
+      area: { name: 'Tokyo', ads_location_code: 1, location_honored: true },
+      offices: [{ office: 'main', read_place: 'Shinjuku City,Tokyo,Japan', uule: uule('Shinjuku City,Tokyo,Japan'), city_names: ['新宿', 'shinjuku city'], services: service('ネズミ駆除 新宿') }],
+      homepage: { term: '害虫駆除' },
+      main_keywords: [{ service: 'rats', term: 'ネズミ駆除' }],
+      geo_areas: [],
+      pages: [
+        { page: 'home', queries: ['害虫駆除'] },
+        { page: 'city/shinjuku-city', queries: ['害虫駆除'] },
+        { page: 'city/shinjuku-city/rats', queries: ['ネズミ駆除 新宿'] }
+      ]
+    });
+    const ja = planRun(shinjuku, 'city');
+    const jaRead = ja.plan.reads.find((entry: PlannedRead) => entry.query === '害虫駆除')!;
+    expect(jaRead, 'Shinjuku homepage read is planned').toBeDefined();
+    expect(attempt(ja.run, jaRead, '新宿区、東京都 - ソース: あなたの IP アドレス')).toMatchObject({ status: 'ok', location_honored: true });
+    expect(attempt(ja.run, jaRead, '京都市、京都府 - ソース')).toMatchObject({ status: 'failed', failure: 'FOOTER_MISMATCH' });
+  });
+
+  test('[ral-c67] competitor reads stop on a phrases.yaml without a language, and planning a second language over saved reads changes nothing (research-any-language criteria 6, 7)', () => {
+    const noLanguage = tempDir('no-language');
+    const noLanguageFile = path.join(tempDir('no-language-phrases'), 'phrases.yaml');
+    fs.writeFileSync(noLanguageFile, fs.readFileSync(phrasesOf('buffalo'), 'utf8').replace(/^language_code:.*\n/m, ''), 'utf8');
+    const refused = cr('plan-reads.ts', ['--phrases', noLanguageFile, '--kind', 'city', '--run', noLanguage]);
+    expect(refused.status, refused.stderr).not.toBe(0);
+    expect(refused.stderr).toContain('rerun full keyword research');
+    expect(fs.existsSync(path.join(noLanguage, 'reads-plan.yaml')), 'no reads plan written').toBe(false);
+    const runDir = tempDir('second-language');
+    fs.mkdirSync(path.join(runDir, 'reads'), { recursive: true });
+    const savedPlan = 'reads:\n  - urls: {p1: "https://www.google.com/search?q=x&hl=en&gl=US&pws=0"}\n';
+    fs.writeFileSync(path.join(runDir, 'reads-plan.yaml'), savedPlan, 'utf8');
+    fs.writeFileSync(path.join(runDir, 'reads', 'keep.yaml'), 'keep: me\n', 'utf8');
+    const hand = path.join(tempDir('hand-phrases'), 'hr.yaml');
+    fs.writeFileSync(hand, dump({
+      language_code: 'hr',
+      area: { name: 'Croatia', ads_location_code: 2191, location_honored: false },
+      offices: [{ office: 'Croatia', read_place: 'Croatia', city_names: ['croatia'], services: [{ service: 'garages', head_term: 'podne pločice za garažu', volume: 100, grouped_volume: 100, city_phrase: false, pinned: false, unsure: [], terms: [{ term: 'podne pločice za garažu', volume: 100 }] }] }],
+      homepage: { term: 'podne pločice za garažu' },
+      geo_areas: [],
+      pages: [{ page: 'home', queries: ['podne pločice za garažu'] }]
+    }), 'utf8');
+    const second = cr('plan-reads.ts', ['--phrases', hand, '--kind', 'area', '--run', runDir]);
+    expect(second.status, second.stderr).not.toBe(0);
+    expect(second.stderr).toContain('en');
+    expect(second.stderr).toContain('hr');
+    expect(fs.readFileSync(path.join(runDir, 'reads-plan.yaml'), 'utf8')).toBe(savedPlan);
+    expect(fs.readFileSync(path.join(runDir, 'reads', 'keep.yaml'), 'utf8')).toBe('keep: me\n');
   });
 
   test('a city read whose footer names another place is saved failed with no footer text; the read place\'s footer saves ok (criterion 6)', () => {

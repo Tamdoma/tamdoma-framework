@@ -221,6 +221,14 @@ describe('criterion 1: task files the real commands accept', () => {
 		expect(new Set(pairs).size).toBe(pairs.length);
 	});
 
+	test('[ral-c7] serp tasks send the language from phrases.yaml, not from the saved answer manifests (research-any-language criterion 7)', async () => {
+		const mutated = dumpYaml({ ...phrases(), language_code: 'hr' });
+		const run = (await runPlan({ keywordRun: assembleKeywordRun(mutated) })) as Run;
+		const written = readJson(join(run.runDir, 'tasks/serp.json')) as Record<string, unknown>[];
+		expect(written.length).toBeGreaterThan(0);
+		for (const task of written) expect(task.language_code, 'serp task language').toBe('hr');
+	});
+
 	test('business-info.json holds one place_id:<id> task per office at its location_code', async () => {
 		const run = (await runPlan()) as Run;
 		const gbp = loadYaml(readFileSync(join(BUSINESS_FIXTURE, 'facts/gbp-profiles.yaml'), 'utf8')) as { offices: GbpOffice[] };
@@ -373,6 +381,13 @@ describe('criterion 4: halts before any task file is written', () => {
 		expect(failures).toEqual([
 			{ status: 'rejected', reason: expect.objectContaining({ message: expect.stringContaining('RUN_FOLDER_EXISTS') }) },
 		]);
+	});
+
+	test('[ral-c7] a phrases.yaml without a language halts before any task file and says to rerun full keyword research (research-any-language criterion 7)', async () => {
+		const ph = phrases() as PhrasesFile & { language_code?: string };
+		delete ph.language_code;
+		const outRoot = tempDir('out');
+		await expectHalt({ ...baseOpts(outRoot), keywordRun: assembleKeywordRun(dumpYaml(ph)) }, /rerun full keyword research/);
 	});
 
 	test('an expected spend over the command cap halts showing both values', async () => {

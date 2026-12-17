@@ -1,0 +1,7 @@
+# research-any-language — test census reason
+
+Areas touched: `.claude/hooks`, `.claude/skills/test-audit-live-site`.
+
+The leaf adds steps to kept tests only, no new test file: stage 2 and stage 3 of `.claude/hooks/tests/ia-spine.test.ts` (`[ral-c2]`, `[ral-c3]`, `[ral-c4]`, `[ral-c6]`, `[ral-c7]`, `[ral-c5]`, `[ral-c67]`) and `.claude/skills/test-audit-live-site/test/plan-audit.test.ts` (`[ral-c7]` x2). Keep reason, one for all: a later edit can put English or the United States back in one of these places — the settings default, the plan seeds or tasks, the words refusal, the Ads-language absence, the second-language stop, the folder-words count, the footer place check, or the audit language source — while every recorded English case stays green, and then a non-English client is charged for English tasks or read with English pages. Nearest kept tests that would still pass under that edit: the recorded English replays in stages 2-4 (English in, English out), the Buffalo footer test (United States state rule only), and plan-audit criterion 1 (en from manifests). No searched kept test reaches a non-English plan, a missing words entry, an Ads-unlisted language, a second language in one folder, a non-English footer, or a phrases file without a language.
+
+The stage 2 `plan()` helper also writes an English `language.yaml` into each fresh out folder before `plan-keywords.ts`, so the recorded cases keep planning under the new boundary; no recorded expectation changes there.
