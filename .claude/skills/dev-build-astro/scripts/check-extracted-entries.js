@@ -95,7 +95,8 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT, normalizeRouteValue } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { readIaRoutes, IaTreeError } = require('../../arch-create-ia/scripts/ia-routes.ts');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
 const { componentIdOf, sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
@@ -217,21 +218,6 @@ function parseSections(body) {
   return sections;
 }
 
-function normalizeRouteValue(route) {
-  let normalized = String(route).toLowerCase().split('#')[0].split('?')[0];
-  if (!normalized.startsWith('/')) normalized = '/' + normalized;
-  if (normalized.length > 1) normalized = normalized.replace(/\/+$/, '');
-  return normalized.length === 0 ? '/' : normalized;
-}
-
-function iaRoutes(iaPath) {
-  if (!iaPath || iaPath === '-' || !fs.existsSync(iaPath)) return [];
-  const source = fs.readFileSync(iaPath, 'utf8');
-  const out = new Set();
-  for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
-  for (const match of source.matchAll(/(?<![\w.])\/(?=[|\s])/g)) out.add('/');
-  return [...out].map(normalizeRouteValue);
-}
 
 // ---------------------------------------------------------------------------
 // value -> unit synthesis
@@ -939,6 +925,12 @@ function main() {
   for (const unit of writerUnits) {
     if (typeof unit.route === 'string') allRoutes.add(normalizeRouteValue(unit.route));
   }
+  try {
+    for (const route of readIaRoutes(args.ia)) allRoutes.add(normalizeRouteValue(route));
+  } catch (error) {
+    if (error instanceof IaTreeError) halt('INVALID_INPUT', error.message);
+    throw error;
+  }
 
   const findings = [];
   const report = (unitId, consumer, kind, sourceRef, producer = producerOf(kind)) => {
@@ -1049,7 +1041,7 @@ function main() {
     const writerRaw = fs.readFileSync(writerFile, 'utf8');
     const { frontmatter, body } = parseFrontmatter(writerRaw);
     const routes = [...allRoutes, ...(typeof frontmatter.route === 'string'
-      ? [normalizeRouteValue(frontmatter.route)] : []), ...iaRoutes(args.ia)];
+      ? [normalizeRouteValue(frontmatter.route)] : [])];
     const pageArg = { slug: unit.unit_id, routes };
 
     // Secondary units check against their own extraction contract: the data
