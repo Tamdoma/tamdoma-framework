@@ -103,7 +103,7 @@ const modulePath = path.join(__dirname, '..', 'infrastructure', 'shared-promotio
 const promotionModule = require(modulePath) as {
   prepareHandoffOwnershipForExecution: (inputPath: string, skillName?: string) => { handoff: any; fullPath: string } | null;
   resolveEffectiveOwnership: (handoff: any, skillName?: string) => { ownership: 'workspace' | 'shared'; source: 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default' };
-  promoteSharedDeliverableForHandoff: (inputPath: string) => { attempted: boolean; promoted: boolean; alreadyPromoted: boolean; error?: string };
+  promoteSharedDeliverableForHandoff: (inputPath: string, logPath?: string) => { attempted: boolean; promoted: boolean; alreadyPromoted: boolean; error?: string; unrecordedRoot?: boolean; localRootRelative?: string; sharedRootRelative?: string; sharedRootPath?: string };
   sharedPromotionRecordState: (sharedRootPath: string) => { state: 'absent' | 'unreadable' | 'present'; record: { originalPath: string } | null };
 };
 
@@ -250,6 +250,100 @@ function writeDesignSkillHandoff(relativePath: string, deliverableName: string, 
     user_confirmation: { proceed: true }
   };
   writeFile(relativePath, `${JSON.stringify(handoff, null, 2)}\n`);
+}
+
+function sharedRootRelativeFor(category: string, name: string): string {
+  return `.spec/shared/deliverables/${category}/${name}`;
+}
+
+function localRootRelativeFor(category: string, name: string): string {
+  return `.spec/workspaces/website/deliverables/${category}/${name}`;
+}
+
+function sharedFactsLog(relativePath: string, inventory: string[]): void {
+  writeFile(relativePath, [
+    '---',
+    'skill: design-create-design-system',
+    'result: DONE',
+    'coverage: complete',
+    'units: []',
+    `inventory: [${inventory.join(', ')}]`,
+    'local_plans: []',
+    'status: success',
+    '---',
+    '',
+    '# Log',
+    ''
+  ].join('\n'));
+}
+
+function sharedDeclarationHandoff(
+  relativePath: string,
+  category: string,
+  name: string,
+  rel: string,
+  inventory: string[]
+): { handoffPath: string; logPath: string } {
+  const sharedRoot = sharedRootRelativeFor(category, name);
+  const deliverableDir = rel === '' ? `${sharedRoot}/` : `${sharedRoot}/${rel}/`;
+  const logPath = `.spec/workspaces/website/logs/design/design-create-design-system/2026-12-18-${name}.md`;
+  sharedFactsLog(logPath, inventory);
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'design-create-design-system',
+    mode: 'direct',
+    route: 'targeted',
+    inputs: { output_path: deliverableDir, design_system_path: `${sharedRoot}/` },
+    outputs: { deliverable_dir: deliverableDir, log_path: logPath },
+    user_confirmation: { proceed: true }
+  };
+  writeFile(relativePath, `${JSON.stringify(handoff, null, 2)}\n`);
+  return { handoffPath: relativePath, logPath };
+}
+
+function sharedRecordText(localRoot: string, consumers = '[]'): string {
+  return [
+    'promoted_from: website',
+    'promoted_at: 2026-01-01T00:00:00.000Z',
+    'promoted_by: shared-promotion-automation',
+    'artifact_kind: directory',
+    `original_path: ${localRoot}/`,
+    `consumers: ${consumers}`,
+    ''
+  ].join('\n');
+}
+
+function seedSharedRoot(
+  category: string,
+  name: string,
+  files: Record<string, string>,
+  record: string | null
+): string {
+  const sharedRoot = sharedRootRelativeFor(category, name);
+  for (const [relativePath, content] of Object.entries(files)) {
+    writeFile(`${sharedRoot}/${relativePath}`, content);
+  }
+  if (record !== null) {
+    writeFile(`${sharedRoot}/promotion.yaml`, record);
+  }
+  return sharedRoot;
+}
+
+type PromotionOutcome = ReturnType<typeof promotionModule.promoteSharedDeliverableForHandoff>;
+
+function expectSharedRefusal(result: PromotionOutcome, sharedRoot: string, localRoot?: string): string {
+  expect(result.attempted, 'promotion attempted').toBe(true);
+  expect(result.promoted, 'promotion did not move anything').toBe(false);
+  expect(result.alreadyPromoted, 'promotion did not finish').toBe(false);
+  expect(result.error, 'refusal carries a reason').toBeDefined();
+  const error = result.error ?? '';
+  expect(error, 'refusal names the shared root').toContain(sharedRoot);
+  if (localRoot !== undefined) {
+    expect(error, 'refusal names the local root').toContain(localRoot);
+  }
+  expect(error, 'a shared declaration never names the archive recovery').not.toContain('archive-unrecorded-shared-root');
+  expect(error, 'the shared spelling is canonical, not a path refusal').not.toContain('Non-canonical shared deliverable path');
+  return error;
 }
 
 function writeWorkspaceDefaultHandoff(relativePath: string, deliverableName: string): void {
@@ -462,6 +556,221 @@ beforeAll(() => {
     const result = promotionModule.promoteSharedDeliverableForHandoff('.spec/workspaces/website/orchestrator/handoffs/workspace-default.json');
     expect(result.attempted, 'Workspace-owned outputs should not attempt promotion').toBe(false);
     expect(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'design', 'workspace-brand-tokens', 'tokens.yaml')), 'Workspace-local deliverable should remain in place').toBe(true);
+  });
+
+  test('shared declaration nested under the shared root finishes already promoted and leaves sibling folders unchanged', () => {
+    const category = 'design';
+    const name = 'shared-nested-edit';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot, '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z');
+    seedSharedRoot(category, name, {
+      'site-b/tokens.yaml': 'meta:\n  project: nested\n',
+      'site-a/pack.json': '{"site":"a"}\n',
+      'design-system.md': '# Design system\n'
+    }, record);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-nested.json', category, name, 'site-b', ['tokens.yaml']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expect(result.alreadyPromoted, `nested shared declaration finishes: ${result.error || 'no error'}`).toBe(true);
+    expect(result.error, 'no refusal').toBe(undefined);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'site-b', 'tokens.yaml'), 'utf8'), 'nested file unchanged').toBe('meta:\n  project: nested\n');
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'site-a', 'pack.json'), 'utf8'), 'sibling folder unchanged').toBe('{"site":"a"}\n');
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'record with consumers unchanged').toBe(record);
+    expect(fs.readFileSync(path.join(tempRoot, localRoot, 'promoted-to.txt'), 'utf8'), 'marker names the shared root, never the nested folder')
+      .toBe(`promoted-to: ${sharedRoot}/\n`);
+  });
+
+  test('shared declaration missing a relative output under the shared root refuses even when the repo root holds that name', () => {
+    const category = 'design';
+    const name = 'shared-missing-output';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot);
+    seedSharedRoot(category, name, { 'other.md': '# Other\n' }, record);
+    writeFile('design-system.md', '# Repo root namesake\n');
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-missing-output.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    const error = expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(error, 'refusal names the missing relative output').toContain('design-system.md');
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'record unchanged').toBe(record);
+    expect(fs.existsSync(path.join(tempRoot, localRoot, 'promoted-to.txt')), 'no marker written').toBe(false);
+    expect(fs.readFileSync(path.join(tempRoot, 'design-system.md'), 'utf8'), 'repo-root namesake untouched').toBe('# Repo root namesake\n');
+    fs.rmSync(path.join(tempRoot, 'design-system.md'));
+  });
+
+  test('shared declaration refuses with both roots when the local root holds payload', () => {
+    const category = 'design';
+    const name = 'shared-local-payload';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot);
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n' }, record);
+    writeFile(`${localRoot}/design-system.md`, '# Local payload\n');
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-local-payload.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'design-system.md'), 'utf8'), 'shared file unchanged').toBe('# Shared\n');
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'record unchanged').toBe(record);
+    expect(fs.readFileSync(path.join(tempRoot, localRoot, 'design-system.md'), 'utf8'), 'local payload unchanged').toBe('# Local payload\n');
+  });
+
+  test('shared declaration refuses with both roots when a stray sits beside the nested local subtree', () => {
+    const category = 'design';
+    const name = 'shared-local-stray';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot);
+    seedSharedRoot(category, name, { 'site-b/tokens.yaml': 'meta:\n  project: stray\n' }, record);
+    writeFile(`${localRoot}/stray.txt`, 'stray\n');
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-local-stray.json', category, name, 'site-b', ['tokens.yaml']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'record unchanged').toBe(record);
+    expect(fs.readFileSync(path.join(tempRoot, localRoot, 'stray.txt'), 'utf8'), 'stray unchanged').toBe('stray\n');
+  });
+
+  test('shared declaration refuses when the shared root is missing', () => {
+    const category = 'design';
+    const name = 'shared-root-missing';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-root-missing.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(fs.existsSync(path.join(tempRoot, sharedRoot)), 'shared root still absent').toBe(false);
+    expect(fs.existsSync(path.join(tempRoot, localRoot, 'promoted-to.txt')), 'no marker written').toBe(false);
+  });
+
+  test('shared declaration refuses without archive advice when promotion.yaml is absent', () => {
+    const category = 'design';
+    const name = 'shared-record-absent';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n' }, null);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-record-absent.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(result.unrecordedRoot, 'no archive recovery is offered').toBeFalsy();
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'design-system.md'), 'utf8'), 'shared file unchanged').toBe('# Shared\n');
+    expect(fs.existsSync(path.join(tempRoot, sharedRoot, 'promotion.yaml')), 'no record invented').toBe(false);
+  });
+
+  test('shared declaration refuses without archive advice when promotion.yaml is unreadable', () => {
+    const category = 'design';
+    const name = 'shared-record-unreadable';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n', 'promotion.yaml': '\ta: 1\n' }, null);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-record-unreadable.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'unreadable record unchanged').toBe('\ta: 1\n');
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'design-system.md'), 'utf8'), 'shared file unchanged').toBe('# Shared\n');
+  });
+
+  test('shared declaration refuses without archive advice when the record names another workspace', () => {
+    const category = 'design';
+    const name = 'shared-record-foreign';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const foreign = sharedRecordText('.spec/workspaces/other/deliverables/design/shared-record-foreign');
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n' }, foreign);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-record-foreign.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'foreign record unchanged').toBe(foreign);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'design-system.md'), 'utf8'), 'shared file unchanged').toBe('# Shared\n');
+  });
+
+  test('shared declaration refuses naming a missing declared output', () => {
+    const category = 'design';
+    const name = 'shared-missing-declared';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot);
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n' }, record);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-missing-declared.json', category, name, '', ['missing-output.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    const error = expectSharedRefusal(result, sharedRoot, localRoot);
+    expect(error, 'refusal names the missing declared output').toContain('missing-output.md');
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'record unchanged').toBe(record);
+    expect(fs.existsSync(path.join(tempRoot, localRoot, 'promoted-to.txt')), 'no marker written').toBe(false);
+  });
+
+  test('shared declaration succeeds when the local root holds only bookkeeping files', () => {
+    const category = 'design';
+    const name = 'shared-bookkeeping-only';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot);
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n' }, record);
+    const localRecord = 'local bookkeeping record\n';
+    writeFile(`${localRoot}/promoted-to.txt`, 'promoted-to:\n');
+    writeFile(`${localRoot}/promotion.yaml`, localRecord);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-bookkeeping.json', category, name, '', ['design-system.md']
+    );
+
+    const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+    expect(result.alreadyPromoted, `bookkeeping-only local root finishes: ${result.error || 'no error'}`).toBe(true);
+    expect(fs.readFileSync(path.join(tempRoot, localRoot, 'promoted-to.txt'), 'utf8'), 'marker repaired')
+      .toBe(`promoted-to: ${sharedRoot}/\n`);
+    expect(fs.readFileSync(path.join(tempRoot, localRoot, 'promotion.yaml'), 'utf8'), 'local bookkeeping record unchanged').toBe(localRecord);
+    expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'shared record unchanged').toBe(record);
+  });
+
+  test('shared declaration refuses when no workspace is active', () => {
+    const category = 'design';
+    const name = 'shared-unscoped';
+    const sharedRoot = sharedRootRelativeFor(category, name);
+    const localRoot = localRootRelativeFor(category, name);
+    const record = sharedRecordText(localRoot);
+    seedSharedRoot(category, name, { 'design-system.md': '# Shared\n' }, record);
+    const { handoffPath, logPath } = sharedDeclarationHandoff(
+      '.spec/workspaces/website/orchestrator/handoffs/shared-no-workspace.json', category, name, '', ['design-system.md']
+    );
+    const stateRelative = '.spec/orchestrator/state.md';
+    const stateBefore = fs.readFileSync(path.join(tempRoot, stateRelative), 'utf8');
+    try {
+      writeFile(stateRelative, '---\nmode: direct\n---\n');
+      require('../infrastructure/paths').resetWorkspaceCache();
+      const result = promotionModule.promoteSharedDeliverableForHandoff(handoffPath, logPath);
+      expect(result.alreadyPromoted, 'no-workspace declaration does not finish').toBe(false);
+      expect(result.error ?? '', 'refusal names the missing workspace').toMatch(/workspace/i);
+      expect(result.error ?? '', 'the shared spelling is canonical, not a path refusal').not.toContain('Non-canonical shared deliverable path');
+      expect(result.error ?? '', 'no archive advice').not.toContain('archive-unrecorded-shared-root');
+      expect(fs.readFileSync(path.join(tempRoot, sharedRoot, 'promotion.yaml'), 'utf8'), 'record unchanged').toBe(record);
+    } finally {
+      writeFile(stateRelative, stateBefore);
+      require('../infrastructure/paths').resetWorkspaceCache();
+    }
   });
 });
 

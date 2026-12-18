@@ -1716,3 +1716,167 @@ test.each([
   }
   expect(readState(f.root).checkpoint_gate, output).toBeUndefined();
 });
+
+// ── shared-root-edit: a direct targeted dispatch naming the shared root ──
+
+const TARGETED_SKILL = 'design-create-design-system';
+const TARGETED_HANDOFF = `.spec/workspaces/${WORKSPACE}/orchestrator/handoffs/targeted.json`;
+const TARGETED_LOG = `.spec/workspaces/${WORKSPACE}/logs/design/design-create-design-system/2026-12-18-targeted.md`;
+
+interface TargetedFixture {
+  root: string;
+  write(relativePath: string, content: string): void;
+  runRecheck(step: string): ReturnType<typeof spawnSync>;
+  runArchive(): ReturnType<typeof spawnSync>;
+  dispatchRecord(): Record<string, unknown> | null;
+  setDispatch(patch: Record<string, unknown>): void;
+}
+
+function seedTargetedDispatch(root: string, overrides: Record<string, unknown> = {}): void {
+  const record = {
+    session_id: 'recheck-session',
+    skill: TARGETED_SKILL,
+    handoff_path: TARGETED_HANDOFF,
+    log_path: TARGETED_LOG,
+    window_key: TARGETED_HANDOFF,
+    opened_at: 2_000,
+    ...overrides
+  };
+  const statePath = stateFile(root);
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  const state = fs.existsSync(statePath) ? readState(root) : {};
+  state.skill_dispatches = { ...(state.skill_dispatches ?? {}), [TARGETED_HANDOFF]: record };
+  fs.writeFileSync(statePath, JSON.stringify(state, null, 2), 'utf8');
+  seedLease(root, 'recheck-session');
+}
+
+function buildTargetedFixture(): TargetedFixture {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'promotion-recheck-targeted-'));
+  created.push(root);
+  const env = fixtureEnv(root);
+
+  spawnSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root, stdio: 'ignore' });
+  spawnSync('git', ['config', 'user.name', 'Test'], { cwd: root, stdio: 'ignore' });
+
+  writeIn(root, '.gitignore', '# >>> tamdoma-framework >>>\n.spec/\n.temp/\n# <<< tamdoma-framework <<<\n');
+  writeIn(root, '.claude/workflow/orchestrator.md', '# orchestrator\n');
+  const skillDir = path.join(root, '.claude', 'skills', TARGETED_SKILL);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'skills', TARGETED_SKILL, 'SKILL.md'),
+    path.join(skillDir, 'SKILL.md')
+  );
+  writeIn(
+    root,
+    `.claude/workspaces/${WORKSPACE}/manifest.yaml`,
+    `name: ${WORKSPACE}\nscope: named\ndefault_artifact_root: ${WORKSPACE}/\ndefault_planning_root: .spec/workspaces/${WORKSPACE}/\n`
+  );
+  writeIn(root, '.spec/orchestrator/state.md', `---\nworkspace: ${WORKSPACE}\n---\n`);
+  writeIn(
+    root,
+    TARGETED_HANDOFF,
+    JSON.stringify(
+      {
+        $schema: 'handoff-v1',
+        id: 'shared-root-targeted',
+        skill: TARGETED_SKILL,
+        mode: 'direct',
+        route: 'targeted',
+        inputs: { output_path: `${SHARED_ROOT}/`, design_system_path: `${SHARED_ROOT}/` },
+        outputs: { deliverable_dir: `${SHARED_ROOT}/`, log_path: TARGETED_LOG },
+        user_confirmation: { proceed: true }
+      },
+      null,
+      2
+    ) + '\n'
+  );
+  writeIn(root, TARGETED_LOG, [
+    '---',
+    `skill: ${TARGETED_SKILL}`,
+    'result: DONE',
+    'coverage: complete',
+    'units: []',
+    'inventory: [design-system.md]',
+    'local_plans: []',
+    'status: success',
+    '---',
+    ''
+  ].join('\n'));
+  seedTargetedDispatch(root);
+
+  spawnSync('git', ['add', '.gitignore', '.claude'], { cwd: root, stdio: 'ignore' });
+  spawnSync('git', ['commit', '-qm', 'fixture'], { cwd: root, stdio: 'ignore' });
+
+  return {
+    root,
+    write: (relativePath, content) => writeIn(root, relativePath, content),
+    runRecheck(step) {
+      return spawnSync('bun', [path.join(SOURCE_ROOT, RECHECK_SCRIPT), '--step', step], {
+        cwd: root,
+        encoding: 'utf8',
+        timeout: 15000,
+        env
+      });
+    },
+    runArchive() {
+      return spawnSync('bun', [path.join(SOURCE_ROOT, ARCHIVE_SCRIPT), '--handoff', TARGETED_HANDOFF], {
+        cwd: root,
+        encoding: 'utf8',
+        timeout: 15000,
+        env
+      });
+    },
+    dispatchRecord() {
+      const state = fs.existsSync(stateFile(root)) ? readState(root) : {};
+      return state.skill_dispatches?.[TARGETED_HANDOFF] ?? null;
+    },
+    setDispatch(patch) {
+      const statePath = stateFile(root);
+      const state = fs.existsSync(statePath) ? readState(root) : {};
+      const record = state.skill_dispatches?.[TARGETED_HANDOFF];
+      if (record === undefined) {
+        seedTargetedDispatch(root, patch);
+        return;
+      }
+      state.skill_dispatches[TARGETED_HANDOFF] = { ...record, ...patch };
+      fs.writeFileSync(statePath, JSON.stringify(state, null, 2), 'utf8');
+    }
+  };
+}
+
+test('shared declaration targeted recheck finishes a dispatch blocked by the path refusal', () => {
+  const f = buildTargetedFixture();
+  const record = promotionYamlText(
+    `${LOCAL_ROOT}/`,
+    '\n  - workspace: shop\n    consumed_at: 2026-01-02T00:00:00.000Z'
+  );
+  f.write(`${SHARED_ROOT}/design-system.md`, '# Edited in place.\n');
+  f.write(`${SHARED_ROOT}/promotion.yaml`, record);
+  f.setDispatch({ claimed_at: 1_500, completion_outcome: 'blocked' });
+
+  const result = f.runRecheck(TARGETED_SKILL);
+  const output = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, `recheck exited ${result.status}: ${output}`).toBe(0);
+  expect(output, 'recheck reports the step completed').toContain(`step '${TARGETED_SKILL}' completed`);
+  const dispatch = f.dispatchRecord();
+  expect(dispatch === null || dispatch.completion_outcome === 'passed', 'step recorded passed').toBe(true);
+  expect(fs.readFileSync(path.join(f.root, LOCAL_ROOT, 'promoted-to.txt'), 'utf8'), 'marker repaired')
+    .toContain(`promoted-to: ${SHARED_ROOT}/`);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'design-system.md'), 'utf8'), 'shared file unchanged').toBe('# Edited in place.\n');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'promotion.yaml'), 'utf8'), 'record with consumers unchanged').toBe(record);
+});
+
+test('shared declaration archive refuses over an existing unrecorded shared root and leaves its bytes', () => {
+  const f = buildTargetedFixture();
+  f.write(`${SHARED_ROOT}/design-system.md`, '# Edited in place.\n');
+  f.write(`${SHARED_ROOT}/site-b/pack.json`, '{"site":"b"}\n');
+
+  const archive = f.runArchive();
+  const output = `${archive.stdout}\n${archive.stderr}`;
+  expect(archive.status, `archive refuses a shared declaration: ${output}`).toBe(1);
+  expect(output, 'refusal names the shared root').toContain(SHARED_ROOT);
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'design-system.md'), 'utf8'), 'shared file unchanged').toBe('# Edited in place.\n');
+  expect(fs.readFileSync(path.join(f.root, SHARED_ROOT, 'site-b', 'pack.json'), 'utf8'), 'nested pack unchanged').toBe('{"site":"b"}\n');
+  expect(archiveEntries(f.root), 'nothing archived').toEqual([]);
+});
