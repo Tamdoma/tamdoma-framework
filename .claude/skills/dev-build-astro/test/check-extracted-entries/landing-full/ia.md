@@ -1,7 +1,9 @@
 # Site tree
 
-| Route | Page |
-|---|---|
-| / | Home |
-| /privacy-policy/ | Privacy Policy |
-| /disclaimer/ | Disclaimer |
+## Page Hierarchy
+
+```
+Home | / | HOME | CUSTOM | "home"
+Privacy Policy | /privacy-policy/ | CUSTOM | CUSTOM | "privacy-policy"
+Disclaimer | /disclaimer/ | CUSTOM | CUSTOM | "disclaimer"
+```

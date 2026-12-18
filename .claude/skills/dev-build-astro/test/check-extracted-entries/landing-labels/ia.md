@@ -1,5 +1,7 @@
 # Site tree
 
-| Route | Page |
-|---|---|
-| / | Home |
+## Page Hierarchy
+
+```
+Home | / | HOME | CUSTOM | "home"
+```

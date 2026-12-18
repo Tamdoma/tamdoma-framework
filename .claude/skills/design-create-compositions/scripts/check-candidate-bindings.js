@@ -278,15 +278,17 @@ function normalizeRouteValue(route) {
 
 // ---------------------------------------------------------------------------
 
-// Site-tree routes from the IA deliverable: tree/table lines carry paths like
-// /services/plumbing/; fragments and queries are stripped by normalizeRouteValue.
+// IA routes come from the arch-create-ia reader, loaded lazily behind the
+// gate so node runs without an IA file never load a .ts module.
 function iaRoutes(iaPath) {
   if (!iaPath || iaPath === '-' || !fs.existsSync(iaPath)) return [];
-  const source = fs.readFileSync(iaPath, 'utf8');
-  const out = new Set();
-  for (const match of source.matchAll(/(?<![\w.])(\/[a-z0-9\-\/]*\/)\s*[|\)]/gi)) out.add(match[1]);
-  for (const match of source.matchAll(/(?<![\w.])\/(?=[|\s])/g)) out.add('/');
-  return [...out].map(normalizeRouteValue);
+  const { readIaRoutes, IaTreeError } = require('../../arch-create-ia/scripts/ia-routes.ts');
+  try {
+    return readIaRoutes(iaPath).map(normalizeRouteValue);
+  } catch (error) {
+    if (error instanceof IaTreeError) halt('INVALID_INPUT', error.message);
+    throw error;
+  }
 }
 
 function sectionsOf(composition) {
