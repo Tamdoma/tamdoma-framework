@@ -19,7 +19,8 @@ import {
   outputPathSatisfiesDeclaredPath,
   substituteTemplateSegments
 } from './subroutine-registry';
-import { collectObligations, obligationSatisfied } from './deliverable-verification';
+import { collectObligations, obligationSatisfied, outputRootsOf, resolveRepoRelativePath } from './deliverable-verification';
+import type { DeclaredObligation } from './deliverable-verification';
 import { resolveHandoffRouteEntries } from './handoff-route';
 import type { OutputsWrittenEntry } from './subroutine-registry';
 import type { ParsedHandoff } from '../types';
@@ -173,34 +174,32 @@ export function prepareHandoffOwnershipForExecution(
   return { handoff, fullPath };
 }
 
-export function deriveSharedDeliverableRoots(deliverablePath: string): CanonicalDeliverableRoots | null {
-  const workspace = activeWorkspace();
-  if (!workspace) {
-    return null;
-  }
-
-  const normalized = normalizePath(deliverablePath).replace(/^\/+/, '').replace(/\/+$/, '');
-  const workspaceRoot = workspaceSpecRelative();
-  const prefix = `${workspaceRoot}/deliverables/`;
+function parseDeliverableSegments(
+  normalized: string,
+  prefix: string
+): { category: string; name: string; rel: string } | null {
   if (!normalized.startsWith(prefix)) {
     return null;
   }
-
-  const remainder = normalized.slice(prefix.length);
-  const segments = remainder.split('/').filter(Boolean);
+  const segments = normalized.slice(prefix.length).split('/').filter(Boolean);
   if (segments.length < 2) {
     return null;
   }
-
   const [category, name] = segments;
-  const rel = segments.slice(2).join('/');
-  const localRootRelative = `${workspaceRoot}/deliverables/${category}/${name}`;
+  return { category, name, rel: segments.slice(2).join('/') };
+}
+
+function canonicalDeliverableRoots(
+  category: string,
+  name: string,
+  rel: string,
+  localRootRelative: string
+): CanonicalDeliverableRoots {
   const sharedRootRelative = normalizePath(
     path.relative(repoRoot(), sharedDeliverablePath(category, name))
   ).replace(/\/+$/, '');
   const localRootPath = resolveInRepo(localRootRelative);
   const sharedRootPath = resolveInRepo(sharedRootRelative);
-
   return {
     category,
     name,
@@ -212,6 +211,53 @@ export function deriveSharedDeliverableRoots(deliverablePath: string): Canonical
     localSubtreePath: rel === '' ? localRootPath : path.join(localRootPath, rel),
     sharedSubtreePath: rel === '' ? sharedRootPath : path.join(sharedRootPath, rel)
   };
+}
+
+export function deriveSharedDeliverableRoots(deliverablePath: string): CanonicalDeliverableRoots | null {
+  if (!activeWorkspace()) {
+    return null;
+  }
+
+  const normalized = normalizePath(deliverablePath).replace(/^\/+/, '').replace(/\/+$/, '');
+  const workspaceRoot = workspaceSpecRelative();
+  const parsed = parseDeliverableSegments(normalized, `${workspaceRoot}/deliverables/`);
+  if (!parsed) {
+    return null;
+  }
+
+  return canonicalDeliverableRoots(
+    parsed.category,
+    parsed.name,
+    parsed.rel,
+    `${workspaceRoot}/deliverables/${parsed.category}/${parsed.name}`
+  );
+}
+
+/**
+ * Canonical roots for a handoff naming the shared deliverable root (or a
+ * folder under it) directly: the same local/shared pair
+ * deriveSharedDeliverableRoots builds for the workspace spelling, parsed
+ * from the shared spelling. Only promotion reads this; derivation for
+ * verification and archive stays local-only. Null when no workspace is
+ * active or the path is not a shared deliverable path.
+ */
+function deriveSharedDeclarationRoots(deliverablePath: string): CanonicalDeliverableRoots | null {
+  if (!activeWorkspace()) {
+    return null;
+  }
+
+  const normalized = normalizePath(deliverablePath).replace(/^\/+/, '').replace(/\/+$/, '');
+  const parsed = parseDeliverableSegments(normalized, '.spec/shared/deliverables/');
+  if (!parsed) {
+    return null;
+  }
+
+  return canonicalDeliverableRoots(
+    parsed.category,
+    parsed.name,
+    parsed.rel,
+    `${workspaceSpecRelative()}/deliverables/${parsed.category}/${parsed.name}`
+  );
 }
 
 interface PromotionRecord {
@@ -355,6 +401,103 @@ function writeForwardingMarker(localRootPath: string, sharedRootRelative: string
   );
 }
 
+/**
+ * An obligation counts for a shared declaration only when a candidate
+ * resolved as verification resolves it (the bare path and each output
+ * root joined to it) lies under the shared root, so a same-named file at
+ * the repo root never satisfies a relative declared output.
+ */
+function sharedObligationSatisfied(
+  obligation: DeclaredObligation,
+  roots: CanonicalDeliverableRoots,
+  extraRoots: string[]
+): boolean {
+  const normalized = normalizeDeclaredOutputPath(obligation.path);
+  const candidates = [normalized, ...extraRoots.map((root) => `${normalizeDeclaredOutputPath(root)}/${normalized}`)];
+  for (const candidate of candidates) {
+    const resolved = resolveRepoRelativePath(candidate);
+    if (resolved !== roots.sharedRootPath && !resolved.startsWith(roots.sharedRootPath + path.sep)) {
+      continue;
+    }
+    if (!fs.existsSync(resolved)) {
+      continue;
+    }
+    if (!obligation.directory || fs.statSync(resolved).isDirectory()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Finish a handoff that already names the shared root: an edit in place,
+ * never a move. Returns already promoted only when the shared root
+ * exists, its record names this workspace's local root, the local root
+ * holds no payload or strays, and every obligation is present under the
+ * shared root; every other state refuses with its reason and moves
+ * nothing, repairs no marker and offers no archive recovery.
+ */
+function finishSharedDeclaration(
+  logPath: string | undefined,
+  handoff: ParsedHandoff,
+  roots: CanonicalDeliverableRoots
+): PromotionResult {
+  const refusal = (error: string): PromotionResult => ({
+    attempted: true,
+    promoted: false,
+    alreadyPromoted: false,
+    localRootRelative: roots.localRootRelative,
+    sharedRootRelative: roots.sharedRootRelative,
+    sharedRootPath: roots.sharedRootPath,
+    error
+  });
+  const bothRoots = ': ' + roots.sharedRootRelative + ' (local root: ' + roots.localRootRelative + ')';
+
+  if (!fs.existsSync(roots.sharedRootPath)) {
+    return refusal('Shared deliverable root not found' + bothRoots);
+  }
+
+  const record = sharedPromotionRecordState(roots.sharedRootPath).record;
+  if (record === null) {
+    return refusal('Shared deliverable root exists without a readable promotion record' + bothRoots);
+  }
+  if (normalizeDeclaredOutputPath(record.originalPath) !== normalizeDeclaredOutputPath(roots.localRootRelative)) {
+    return refusal('Shared deliverable record names a different origin' + bothRoots);
+  }
+
+  const strays = localEntriesOutsideRel(roots);
+  if (strays.length > 0) {
+    return refusal(
+      'Local deliverable root holds entries outside ' + roots.localRootRelative + '/' + roots.rel
+      + ': ' + strays.join(', ') + ' (shared root: ' + roots.sharedRootRelative + ')'
+    );
+  }
+  if (localSubtreeHoldsOutput(roots)) {
+    return refusal('Local deliverable root holds output beside the shared edit' + bothRoots);
+  }
+
+  const missingArtifacts = collectObligations(logPath ?? null, handoff, (handoff.skill || '').toLowerCase())
+    .obligations
+    .filter((obligation) => !sharedObligationSatisfied(obligation, roots, outputRootsOf(handoff)));
+  if (missingArtifacts.length > 0) {
+    return refusal(
+      'Shared deliverable is missing required artifacts under ' + roots.sharedRootRelative
+      + ' (local root: ' + roots.localRootRelative + '): '
+      + missingArtifacts.map((obligation) => obligation.path).join(', ')
+    );
+  }
+
+  writeForwardingMarker(roots.localRootPath, roots.sharedRootRelative);
+  return {
+    attempted: true,
+    promoted: false,
+    alreadyPromoted: true,
+    localRootRelative: roots.localRootRelative,
+    sharedRootRelative: roots.sharedRootRelative,
+    sharedRootPath: roots.sharedRootPath
+  };
+}
+
 function ensureSharedPromotion(roots: CanonicalDeliverableRoots): Error | null {
   if (!fs.existsSync(roots.localRootPath)) {
     return new Error(`Local deliverable root not found: ${roots.localRootRelative}`);
@@ -393,8 +536,25 @@ export function promoteSharedDeliverableForHandoff(inputPath: string, logPath?: 
     return { attempted: true, promoted: false, alreadyPromoted: false, error: 'Shared ownership requires a primary deliverable path or directory' };
   }
 
+  const sharedDeclarationRoots = deriveSharedDeclarationRoots(deliverablePath);
+  if (sharedDeclarationRoots) {
+    return finishSharedDeclaration(logPath, handoff, sharedDeclarationRoots);
+  }
+
   const roots = deriveSharedDeliverableRoots(deliverablePath);
   if (!roots) {
+    const normalized = normalizePath(deliverablePath).replace(/^\/+/, '').replace(/\/+$/, '');
+    const sharedParsed = parseDeliverableSegments(normalized, '.spec/shared/deliverables/');
+    if (sharedParsed) {
+      const sharedRootRelative = `.spec/shared/deliverables/${sharedParsed.category}/${sharedParsed.name}`;
+      return {
+        attempted: true,
+        promoted: false,
+        alreadyPromoted: false,
+        sharedRootRelative,
+        error: `Shared deliverable has no active workspace: ${sharedRootRelative}`
+      };
+    }
     return {
       attempted: true,
       promoted: false,
