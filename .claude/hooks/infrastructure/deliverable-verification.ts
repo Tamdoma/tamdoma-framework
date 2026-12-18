@@ -268,7 +268,7 @@ export function obligationSatisfied(obligation: DeclaredObligation, promotion?: 
 
 // Roots a relative log-declared output may sit under: the handoff inputs'
 // output_dir and output_path, like unitOutcomes' output_dir rebase.
-function outputRootsOf(handoff: Record<string, unknown> | null | undefined): string[] {
+export function outputRootsOf(handoff: Record<string, unknown> | null | undefined): string[] {
   const inputs = (handoff !== null && handoff !== undefined && typeof handoff === 'object' && handoff.inputs !== null && typeof handoff.inputs === 'object' && !Array.isArray(handoff.inputs)
     ? handoff.inputs as Record<string, unknown>
     : {});
