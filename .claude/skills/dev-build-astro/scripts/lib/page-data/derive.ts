@@ -849,9 +849,27 @@ export function deriveBoundEntry(
     assignments.set(prop.name, fresh);
     for (const unit of fresh) allocatedIds.add(unit.id);
   };
-  const tieGroups: { fields: string[]; units: Map<string, WriterUnit> }[] = [];
-  const deferTie = (fields: string[], units: WriterUnit[]): void => {
-    tieGroups.push({ fields, units: new Map(units.map((unit) => [unit.id, unit])) });
+  // A window limits eligibility. Only shared units make a tie.
+  const allocate = (props: BoundProp[], eligible: (prop: BoundProp) => WriterUnit[]): void => {
+    const wanted = props.map((prop) => ({ prop, units: eligible(prop) }));
+    const owners = new Map<string, string[]>();
+    for (const { prop, units } of wanted) {
+      for (const unit of units) owners.set(unit.id, [...(owners.get(unit.id) ?? []), prop.name]);
+    }
+    const conflicts = new Map<string, WriterUnit[]>();
+    for (const { prop, units } of wanted) {
+      const unique: WriterUnit[] = [];
+      for (const unit of units) {
+        const names = owners.get(unit.id)!;
+        if (names.length === 1) unique.push(unit);
+        else if (names[0] === prop.name) {
+          const key = [...names].sort().join(',');
+          conflicts.set(key, [...(conflicts.get(key) ?? []), unit]);
+        }
+      }
+      assignUnits(prop, unique);
+    }
+    for (const [names, units] of conflicts) recordTie(names.split(','), units);
   };
 
   // Explicit fragment owners claim exactly their resolved units; one unit
@@ -919,20 +937,10 @@ export function deriveBoundEntry(
     return seg.filter((unit) => mine.has(unit.id));
   };
   const marks = remaining.filter((prop) => PRE_HEADLINE.has(prop.name));
-  if (marks.length === 1) {
-    const markProp = marks[0] as BoundProp;
-    const windowUnits = markWindow(markProp);
-    assignUnits(markProp, remaining.length === 1 ? windowUnits : windowUnits.slice(0, 1));
-  } else if (marks.length >= 2) {
-    const firstUnits: WriterUnit[] = [];
-    for (const markProp of marks) {
-      const first = markWindow(markProp)[0];
-      if (first !== undefined) firstUnits.push(first);
-    }
-    deferTie(marks.map((prop) => prop.name), firstUnits);
-    // Reserve the disputed first units: ordinary props take only the rest.
-    for (const unit of firstUnits) allocatedIds.add(unit.id);
-  }
+  allocate(marks, (prop) => {
+    const units = markWindow(prop);
+    return remaining.length === marks.length ? units : units.slice(0, 1);
+  });
 
   const ordinary = remaining.filter((prop) => !PRE_HEADLINE.has(prop.name) && !/Text$/.test(prop.name));
   const unassigned = remaining.filter((prop) => !assignments.has(prop.name) && !PRE_HEADLINE.has(prop.name));
@@ -940,49 +948,16 @@ export function deriveBoundEntry(
     const sole = unassigned[0] as BoundProp;
     const poolIds = new Set(pool.map((unit) => unit.id));
     assignUnits(sole, (freeOf.get(sole.name) ?? []).filter((unit) => poolIds.has(unit.id)));
-  } else if (ordinary.length === 1) {
-    const prop = ordinary[0] as BoundProp;
-    const mine = new Set((freeOf.get(prop.name) ?? []).map((unit) => unit.id));
-    assignUnits(prop, pool.filter((unit) => mine.has(unit.id) && !allocatedIds.has(unit.id)));
-  } else if (ordinary.length >= 2) {
-    const poolAfter = pool.filter((unit) => !allocatedIds.has(unit.id));
-    const seg = segmentOf(poolAfter);
-    const windowOf = (prop: BoundProp): { key: string; units: WriterUnit[] } => {
-      const mine = new Set((freeOf.get(prop.name) ?? []).map((unit) => unit.id));
-      const inMine = (units: WriterUnit[]): WriterUnit[] => units.filter((unit) => mine.has(unit.id));
-      // A lead owns the pre/mid windows, prose the post/mid windows; a
-      // lead never falls back to post (outro territory) nor prose to pre.
-      if (prop.spec === 'lead' || prop.name === 'intro') {
-        if (seg.pre.length > 0) return { key: 'pre', units: inMine(seg.pre) };
-        return { key: 'mid', units: inMine(seg.mid) };
-      }
-      if (seg.post.length > 0) return { key: 'post', units: inMine(seg.post) };
-      return { key: 'mid', units: inMine(seg.mid) };
-    };
-    const byWindow = new Map<string, BoundProp[]>();
-    const windowUnitsOf = new Map<string, WriterUnit[]>();
-    for (const prop of ordinary) {
-      const { key, units } = windowOf(prop);
-      byWindow.set(key, [...(byWindow.get(key) ?? []), prop]);
-      windowUnitsOf.set(key, [...(windowUnitsOf.get(key) ?? []), ...units]);
-    }
-    for (const [key, props] of byWindow) {
-      const segUnits = [...new Map((windowUnitsOf.get(key) ?? []).map((unit) => [unit.id, unit])).values()];
-      if (segUnits.length === 0) continue;
-      if (props.length === 1) assignUnits(props[0] as BoundProp, segUnits);
-      else deferTie(props.map((prop) => prop.name), segUnits);
-    }
+  } else {
+    allocate(ordinary, (prop) => {
+      const free = (freeOf.get(prop.name) ?? []).filter((unit) =>
+        !allocatedIds.has(unit.id) && !disputed.has(unit.id));
+      if (ordinary.length === 1) return free;
+      const { pre, mid, post } = segmentOf(free);
+      const window = prop.spec === 'lead' || prop.name === 'intro' ? pre : post;
+      return window.length > 0 ? window : mid;
+    });
   }
-
-  // Units no prop took that a tied field wanted are disputed too: they
-  // raise no orphan and no follow-on blank finding.
-  for (const group of tieGroups) {
-    const wanted = new Set(group.fields.flatMap((field) => (freeOf.get(field) ?? []).map((unit) => unit.id)));
-    for (const unit of pool) {
-      if (!allocatedIds.has(unit.id) && wanted.has(unit.id)) group.units.set(unit.id, unit);
-    }
-  }
-  for (const group of tieGroups) recordTie(group.fields, [...group.units.values()]);
 
   for (const prop of scalarProps) {
     const assigned = assignments.get(prop.name) ?? [];
