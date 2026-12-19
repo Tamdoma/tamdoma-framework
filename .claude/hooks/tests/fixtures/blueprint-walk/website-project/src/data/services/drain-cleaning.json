@@ -53,7 +53,8 @@
       "sectionId": "cta",
       "parseStatus": "structured",
       "component": "comp-section-cta",
-      "body": "Same-week drain cleaning slots open every weekday in Harrison.\n\n[Clear my drain](/contact/)",
+      "body": "Same-week drain cleaning slots open every weekday in Harrison.",
+      "ctaText": "Clear my drain",
       "ctaHref": "/contact/",
       "heading": "Ready When You Are"
     }
