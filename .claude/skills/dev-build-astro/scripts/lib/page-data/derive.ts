@@ -45,7 +45,6 @@ const { parseRef, resolveRefTargets, propBinding, bindingPropsOf, valueBlank, bl
       collectionProps?: ReadonlySet<string> | readonly string[];
       scalarCopyKinds?: Record<string, string> | null;
       listCollectionProps?: readonly string[];
-      unionCollectionProps?: readonly string[];
     }) => boolean;
   };
 
@@ -1332,10 +1331,6 @@ export function shownErrors(
     .filter(([name, spec]) => (name === 'items' || name === 'steps' || name === 'groups')
       && typeof spec === 'object' && spec !== null && LIST_KINDS.has((spec as CollectionSpec).kind))
     .map(([name]) => name);
-  const unionCollectionProps = [...new Set(Object.values(SECTION_SHAPE_BY_ROLE)
-    .flatMap((entry) => Object.entries(entry.component_props)
-      .filter(([, spec]) => typeof spec === 'object' && spec !== null)
-      .map(([name]) => name)))];
   const render: Record<string, WriterUnit[]> = {};
   for (const [prop, units] of claims) render[prop] = units;
   const errors: Misfit[] = [];
@@ -1355,7 +1350,7 @@ export function shownErrors(
       }
       continue;
     }
-    if (!blankShownCovered(field, { props, render, units: inventory, collectionProps, scalarCopyKinds, listCollectionProps, unionCollectionProps })) {
+    if (!blankShownCovered(field, { props, render, units: inventory, collectionProps, scalarCopyKinds, listCollectionProps })) {
       errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });
     }
   }

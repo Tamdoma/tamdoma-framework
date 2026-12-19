@@ -162,7 +162,7 @@ function scalarLeaves(node, out) {
 }
 
 // blankShownCovered(prop, { props, render, units, evidence, collectionProps,
-// scalarCopyKinds, listCollectionProps, unionCollectionProps }) -> boolean:
+// scalarCopyKinds, listCollectionProps }) -> boolean:
 // true means a blank shown prop stays covered and its blank-shown finding
 // drops; false leaves the per-prop rule standing. props is the caller's
 // binding prop map; render maps prop -> claimed unit ids (or unit objects),
@@ -177,16 +177,13 @@ function scalarLeaves(node, out) {
 //
 // Own-copy rule (order-free-claims rule 7 as corrected): when the caller
 // passes scalarCopyKinds (prop name -> kind from the section role's scalar
-// component_props, or the union vocabulary when no role is declared), only
+// component_props), only
 // a non-mark lead/prose prop is coverable, and only by a list collection
 // the role declares (listCollectionProps: items/steps/groups specs, never
 // cta or a link collection) rendering non-heading units of the same writer
 // source. Headings, quotes, marks (eyebrow, subhead, subheadline) and
-// *Text labels are never covered. A shown prop outside the scalar kinds
-// keeps legacy sibling cover only when it is a collection-prop name in the
-// union vocabulary (unionCollectionProps, the section-intro items member);
-// any other outside prop (title) is not covered. scalarCopyKinds null (no
-// role known, no union passed) or absent keeps the legacy sibling rule:
+// *Text labels are never covered. Sections without a role and props outside
+// its scalar copy kinds keep the previous same-source coverage rule:
 // another ref-bound prop rendering non-heading body text of the blank
 // prop's own ref sources (heading-equal text does not count).
 //
@@ -251,31 +248,13 @@ function blankShownCovered(prop, options) {
     return false;
   };
 
-  // Own-copy form selection. kinds absent or null: legacy sibling cover.
-  // kinds present: only a non-mark lead/prose prop (never a *Text label)
-  // is coverable, and only by a role-declared list collection; a prop
-  // outside the scalar kinds keeps legacy cover solely as a union
-  // collection name.
-  const PRE_HEADLINE_MARKS = new Set(['eyebrow', 'subhead', 'subheadline']);
-  const scalarCopyKinds = opts.scalarCopyKinds;
-  let ownCopyOnly = null;
-  if (scalarCopyKinds !== undefined && scalarCopyKinds !== null) {
-    const kind = scalarCopyKinds[prop];
-    if (kind === undefined) {
-      const unionCollectionProps = new Set(opts.unionCollectionProps || []);
-      if (!unionCollectionProps.has(prop)) return false;
-    } else if (kind !== 'lead' && kind !== 'prose') {
-      return false;
-    } else if (PRE_HEADLINE_MARKS.has(prop) || /Text$/.test(prop)) {
-      return false;
-    } else {
-      ownCopyOnly = new Set(opts.listCollectionProps || []);
-    }
-  }
-  const listRenderCover = () => renderClaimsCover(ownCopyOnly);
-
+  const kind = opts.scalarCopyKinds?.[prop];
+  const ownCopy = kind === 'heading' || kind === 'quote' || kind === 'lead' || kind === 'prose';
+  if (ownCopy && (kind === 'heading' || kind === 'quote'
+    || ['eyebrow', 'subhead', 'subheadline'].includes(prop) || /Text$/.test(prop))) return false;
+  const allowed = ownCopy ? new Set(opts.listCollectionProps) : undefined;
   const evidence = opts.evidence;
-  if (!evidence) return ownCopyOnly === null ? renderClaimsCover() : listRenderCover();
+  if (!evidence) return renderClaimsCover(allowed);
 
   const propTexts = new Set();
   const entry = evidence.entry;
@@ -303,7 +282,7 @@ function blankShownCovered(prop, options) {
   const headingsCovered = refSources.every((source) =>
     sourceHeadingTexts(source).every((text) => propTexts.has(text)));
   if (!headingsCovered) return false;
-  if (!(evidence.bodyTexts instanceof Map)) return ownCopyOnly === null ? renderClaimsCover() : listRenderCover();
+  if (!(evidence.bodyTexts instanceof Map)) return renderClaimsCover(allowed);
   const bodyMatch = refSources.some((source) => {
     const excluded = new Set(sourceHeadingTexts(source));
     const bodies = (evidence.bodyTexts.get(source) || [])
@@ -315,8 +294,7 @@ function blankShownCovered(prop, options) {
         (Math.min(propText.length, body.length) >= 8 &&
           (propText.includes(body) || body.includes(propText))))));
   });
-  if (ownCopyOnly === null) return bodyMatch;
-  return bodyMatch && listRenderCover();
+  return bodyMatch && (!ownCopy || renderClaimsCover(allowed));
 }
 
 module.exports = {

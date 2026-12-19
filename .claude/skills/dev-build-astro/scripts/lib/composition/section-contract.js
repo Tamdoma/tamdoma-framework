@@ -191,8 +191,6 @@ function collectionRoleOf(section) {
 // Own-copy coverage inputs (order-free-claims rule 7): a role's scalar
 // component_props as prop -> kind, and its list-collection props (specs
 // named items/steps/groups of a list kind, never cta or a link collection).
-// The union forms merge every role's vocabulary for callers whose section
-// declares no role.
 const LIST_COLLECTION_KINDS = new Set(['collection', 'prose-units', 'ordered-steps', 'groups']);
 const LIST_COLLECTION_NAMES = new Set(['items', 'steps', 'groups']);
 
@@ -213,30 +211,6 @@ function listCollectionPropsForRole(role) {
     LIST_COLLECTION_NAMES.has(name)
     && props[name] !== null && typeof props[name] === 'object'
     && LIST_COLLECTION_KINDS.has(props[name].kind));
-}
-
-function unionScalarCopyKinds() {
-  const kinds = {};
-  for (const role of COMPONENT_PROPS_BY_ROLE.keys()) Object.assign(kinds, scalarCopyKindsForRole(role));
-  return kinds;
-}
-
-function unionListCollectionProps() {
-  const names = new Set();
-  for (const role of COMPONENT_PROPS_BY_ROLE.keys()) {
-    for (const name of listCollectionPropsForRole(role)) names.add(name);
-  }
-  return [...names];
-}
-
-function unionCollectionPropNames() {
-  const names = new Set();
-  for (const props of COMPONENT_PROPS_BY_ROLE.values()) {
-    for (const [name, spec] of Object.entries(props)) {
-      if (spec !== null && typeof spec === 'object') names.add(name);
-    }
-  }
-  return [...names];
 }
 
 // Effective component-map key for thin form resolution: the base entry's
@@ -495,9 +469,9 @@ function shownFieldErrors(section, entry, evidence, thinForm) {
       && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
       && !blankShownCovered(field, {
         props: targeted.props, render: units, units: inventory, evidence, collectionProps,
-        scalarCopyKinds: scalarCopyKindsForRole(role),
+        scalarCopyKinds: role === 'hero' && field === 'title'
+          ? { title: 'heading' } : scalarCopyKindsForRole(role),
         listCollectionProps: listCollectionPropsForRole(role),
-        unionCollectionProps: unionCollectionPropNames(),
       }))
     .map((field) => ({ role: 'shown', field }));
 }
@@ -613,9 +587,6 @@ module.exports = {
   collectionRoleOf,
   scalarCopyKindsForRole,
   listCollectionPropsForRole,
-  unionScalarCopyKinds,
-  unionListCollectionProps,
-  unionCollectionPropNames,
   thinFormKeyOf,
   thinFormDeclares
 };
