@@ -897,9 +897,8 @@ export function deriveBoundEntry(
     /Text$/.test(prop.name) && !assignments.has(prop.name) && !tiedFields.has(prop.name));
   if (ctx.role === 'hero' && labelProps.length === 1) {
     const label = labelProps[0] as BoundProp;
-    const markPresent = scalarProps.some((prop) => PRE_HEADLINE.has(prop.name));
     const third = poolAll[2];
-    if (shownNames.includes(label.name) && !markPresent && poolAll.length === 3 && third !== undefined
+    if (shownNames.includes(label.name) && poolAll.length === 3 && third !== undefined
       && poolAll.every((unit) => unit.kind === 'paragraph')
       && (freeOf.get(label.name) ?? []).some((unit) => unit.id === third.id)) {
       assignUnits(label, [third]);
@@ -922,7 +921,7 @@ export function deriveBoundEntry(
 
   const ordinary = remaining.filter((prop) => !PRE_HEADLINE.has(prop.name) && !/Text$/.test(prop.name));
   const unassigned = remaining.filter((prop) => !assignments.has(prop.name) && !PRE_HEADLINE.has(prop.name));
-  if (ordinary.length === 0 && marks.length === 0 && unassigned.length === 1) {
+  if (ctx.role !== 'hero' && ordinary.length === 0 && marks.length === 0 && unassigned.length === 1) {
     const sole = unassigned[0] as BoundProp;
     const poolIds = new Set(pool.map((unit) => unit.id));
     assignUnits(sole, (freeOf.get(sole.name) ?? []).filter((unit) => poolIds.has(unit.id)));
