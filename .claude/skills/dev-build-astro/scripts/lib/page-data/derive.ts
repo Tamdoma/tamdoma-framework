@@ -2,7 +2,9 @@
  * derive.ts — per member, composition binding.props resolve against the
  * writer unit inventory and produce typed props (plan D2/D4/D11). Each
  * bound prop claims writer units by its kind's positional rule; a unit no
- * prop claims is ORPHAN_CONTENT, one claimed twice is DUPLICATE_UNIT_CLAIM.
+ * prop claims is ORPHAN_CONTENT (units disputed by a SCALAR_CLAIM_TIE are
+ * claimed by no prop and raise none), one claimed twice is
+ * DUPLICATE_UNIT_CLAIM.
  * Collection props write arrays of stable items; scalar text props join
  * claimed text; lone-link units feed *Text/*Href pairs or a cta[] item.
  */
