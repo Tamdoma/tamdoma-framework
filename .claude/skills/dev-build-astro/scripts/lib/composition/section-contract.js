@@ -6,6 +6,7 @@ const {
   parseRef,
   propBinding,
   resolvePropValues,
+  resolveRefTargets,
   STRUCTURAL_ENTRY_KEYS,
   valueBlank
 } = require('../../../../_shared/libraries/binding-resolution/index.js');
@@ -344,14 +345,8 @@ function entryInventory(section, entry) {
   return { sources, units };
 }
 
-// An entry without blocks holds its copy in named fields, so every ref targets
-// the prop's own field. With blocks, a bare ref targets by prop kind
-// (rule 9): a heading only its own field or block headings, a non-mark
-// lead/prose only its own field or block content (never when two or more
-// lead/prose props bare-ref the same source's blocks with no own field),
-// a mark or *Text label only its own field. Fragment and @heading refs
-// keep the prior field-or-ref rule. Props outside the role's scalar kinds
-// keep the prior rule.
+// A bare ref or heading slice can use only blocks of the prop's kind.
+// Prose fields sharing the same block cannot both claim its content.
 const PRE_HEADLINE_MARKS = new Set(['eyebrow', 'subhead', 'subheadline']);
 function propTargetedProps(binding, inventory, role) {
   const kinds = scalarCopyKindsForRole(role);
@@ -367,24 +362,7 @@ function propTargetedProps(binding, inventory, role) {
     .map((unit) => unit.source_ref));
   const isLeadProse = (prop) => kinds !== null && (kinds[prop] === 'lead' || kinds[prop] === 'prose')
     && !PRE_HEADLINE_MARKS.has(prop) && !/Text$/.test(prop);
-  // Lead/prose props bare-refing one source's blocks with no own field:
-  // none of them may take the block content.
-  const multiLeadProseSources = new Set();
-  if (kinds !== null) {
-    const counts = new Map();
-    for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
-      if (!isLeadProse(prop)) continue;
-      const bound = propBinding(raw);
-      if (bound.kind !== 'ref') continue;
-      for (const ref of bound.refs) {
-        const { source, frag, headingOnly } = parseRef(ref);
-        if (frag !== null || headingOnly) continue;
-        if (fieldTextOf(source, prop) !== '') continue;
-        counts.set(source, (counts.get(source) || 0) + 1);
-      }
-    }
-    for (const [source, count] of counts) if (count >= 2) multiLeadProseSources.add(source);
-  }
+  const contentOwners = new Map();
   const props = {};
   for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
     const bound = propBinding(raw);
@@ -395,35 +373,44 @@ function propTargetedProps(binding, inventory, role) {
     const refs = bound.refs.flatMap((ref) => {
       const { source, frag, headingOnly } = parseRef(ref);
       const fieldId = source + '#field-' + prop;
+      if (kinds !== null && kinds[prop] !== undefined
+        && (PRE_HEADLINE_MARKS.has(prop) || /Text$/.test(prop))) return [fieldId];
+      if (isLeadProse(prop)) {
+        if (fieldTextOf(source, prop) !== '' || !blockSources.has(source)) return [fieldId];
+        const contents = resolveRefTargets(ref, inventory).units
+          .filter((unit) => unit.localId.startsWith('content-'));
+        for (const unit of contents) {
+          const owners = contentOwners.get(unit.id) || new Set();
+          owners.add(prop);
+          contentOwners.set(unit.id, owners);
+        }
+        return contents.length ? contents.map((unit) => unit.id) : [fieldId];
+      }
       if (headingOnly) {
         const blockHeading = inventory.units.some((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source && (unit.slug === frag || unit.localId === frag));
         return [blockHeading ? ref : fieldId + '@heading'];
       }
       if (frag !== null) {
-        return [!blockSources.has(source) ? fieldId : ref];
+        if (!blockSources.has(source)) return [fieldId];
+        return [kinds !== null && kinds[prop] === 'heading' ? ref + '@heading' : ref];
       }
       if (kinds !== null && kinds[prop] === 'heading') {
         if (fieldTextOf(source, prop) !== '') return [fieldId];
         const blockHeadings = inventory.units
           .filter((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source)
-          .map((unit) => source + '#' + unit.localId + '@heading');
+          .map((unit) => unit.id + '@heading');
         return blockHeadings.length > 0 ? blockHeadings : [fieldId];
-      }
-      if (kinds !== null && (PRE_HEADLINE_MARKS.has(prop) || (/Text$/.test(prop) && kinds[prop] !== undefined))) {
-        return [fieldId];
-      }
-      if (isLeadProse(prop)) {
-        if (fieldTextOf(source, prop) !== '' || !blockSources.has(source) || multiLeadProseSources.has(source)) {
-          return [fieldId];
-        }
-        const blockContents = inventory.units
-          .filter((unit) => unit.localId.startsWith('content-') && unit.source_ref === source)
-          .map((unit) => source + '#' + unit.localId);
-        return blockContents.length > 0 ? blockContents : [fieldId];
       }
       return [!blockSources.has(source) || fieldIds.has(fieldId) ? fieldId : ref];
     });
     props[prop] = { ref: refs };
+  }
+  for (const [id, owners] of contentOwners) {
+    if (owners.size < 2) continue;
+    for (const prop of owners) {
+      props[prop].ref = props[prop].ref.map((ref) =>
+        ref === id ? parseRef(ref).source + '#field-' + prop : ref);
+    }
   }
   return { props };
 }
