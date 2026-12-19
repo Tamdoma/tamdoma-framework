@@ -1279,6 +1279,9 @@ export function deriveBoundEntry(
   for (const [key, value] of Object.entries(values)) {
     if (!(key in orderedValues)) orderedValues[key] = value;
   }
+  for (const [name, units] of claims) {
+    claims.set(name, units.filter((unit) => !disputed.has(unit.id)));
+  }
   return {
     values: orderedValues, claims, linkTextClaims, linkHrefClaims,
     disputedUnitIds: [...disputed.values()].sort(bySourceLine).map((unit) => unit.id),

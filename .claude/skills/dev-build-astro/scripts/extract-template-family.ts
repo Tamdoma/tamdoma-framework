@@ -640,7 +640,6 @@ function derivePage(
       if (inertH1(unit)) continue;
       if (claimedIds.has(unit.id)) continue;
       if (disputedUnits.has(unit.id)) continue;
-      if (unit.container !== undefined && disputedUnits.has(unit.container)) continue;
       const parentClaimed = unit.container !== undefined && claimedIds.has(unit.container);
       if (parentClaimed) continue;
       ctxReport('ORPHAN_CONTENT', page.relFile, unit.line, writerSection.id, unit.text.slice(0, 60));
