@@ -1,10 +1,10 @@
 {
   "kind": "custom",
-  "slug": "homepage",
-  "expectStatus": "pass",
+  "slug": "about",
+  "expectStatus": "fail",
   "composition": {
     "$schema": "composition-v1",
-    "page": "/",
+    "page": "/about/",
     "pageType": "CUSTOM",
     "sections": [
       {
@@ -19,20 +19,20 @@
           ],
           "component": "comp-hero",
           "props": {
-            "eyebrow": {
-              "ref": "hero"
-            },
             "heading": {
               "ref": "hero"
             },
-            "subheadline": {
+            "eyebrow": {
+              "ref": "hero"
+            },
+            "body": {
               "ref": "hero"
             }
           },
           "shown": [
-            "eyebrow",
             "heading",
-            "subheadline"
+            "eyebrow",
+            "body"
           ]
         }
       }
@@ -40,18 +40,23 @@
   },
   "data": {
     "meta": {
-      "title": "Home"
+      "title": "About"
     },
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero",
-        "eyebrow": "Roofing Contractor",
-        "heading": "Acme Roofing",
-        "subheadline": "",
-        "blocks": []
+        "blocks": [
+          {
+            "heading": "Our Story",
+            "content": "Founded in 2010, the shop grew from one van to a full crew."
+          }
+        ]
       }
     }
-  }
+  },
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:about/hero:shown:eyebrow"
+  ]
 }

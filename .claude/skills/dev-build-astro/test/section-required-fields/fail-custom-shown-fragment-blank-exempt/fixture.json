@@ -1,7 +1,7 @@
 {
   "kind": "custom",
   "slug": "contact",
-  "expectStatus": "pass",
+  "expectStatus": "fail",
   "composition": {
     "$schema": "composition-v1",
     "page": "/contact/",
@@ -52,5 +52,8 @@
         "heading": "Book a visit"
       }
     }
-  }
+  },
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:contact/cta:shown:heading"
+  ]
 }

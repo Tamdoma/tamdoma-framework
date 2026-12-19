@@ -81,6 +81,39 @@ describe('deriveBoundEntry item gate', () => {
     expect(ctx.misfits).toEqual([]);
   });
 
+  test('eyebrow/body hero keeps the same values in both binding key orders', () => {
+    const body = '<!-- section: src -->\nJavite nam se\n\nPišite nam ili nazovite.\n';
+    const units = unitsOf(body, 'src');
+    const run = (order: string[]) => {
+      const ctx: DeriveContext = {
+        page: 'kontakt',
+        pageKind: 'custom',
+        file: 'kontakt.md',
+        role: 'hero',
+        cid: 'hero',
+        sectionById: new Map([['src', { id: 'src', markerLine: 1, units }]]),
+        misfits: [] as Misfit[],
+        reported: new Set<string>(),
+        planH1: 'Kontakt',
+      };
+      const section: CompositionSectionShape = {
+        component: 'comp-hero',
+        binding: {
+          consumer_id: 'hero',
+          sources: ['src'],
+          props: Object.fromEntries(order.map((name) => [name, { ref: 'src' }])),
+          shown: ['heading', 'eyebrow', 'body'],
+        },
+      };
+      const { values } = deriveBoundEntry(section, 'hero', 'hero', ['src'], ctx);
+      expect(ctx.misfits).toEqual([]);
+      return values;
+    };
+    const expected = { heading: 'Kontakt', eyebrow: 'Javite nam se', body: 'Pišite nam ili nazovite.' };
+    expect(run(['eyebrow', 'body', 'heading'])).toEqual(expected);
+    expect(run(['body', 'eyebrow', 'heading'])).toEqual(expected);
+  });
+
   test('an unstable produced item surfaces ITEM_NOT_NORMALIZED', () => {
     const units = unitsOf(
       '<!-- section: details -->\n## Service Details\n\n### Repairs\n[Drain cleaning](/services/drain-cleaning/) more text\n',

@@ -1,0 +1,17 @@
+{
+  "description": "Blank shown copy sibling: a rendered ref-bound body does not cover a blank shown ref-bound content prop with no list collection.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "landing-page intro blank-shown content"
+      ],
+      "expectCount": 1
+    }
+  ]
+}

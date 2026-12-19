@@ -1,7 +1,7 @@
 {
   "kind": "custom",
   "slug": "homepage",
-  "expectStatus": "pass",
+  "expectStatus": "fail",
   "composition": {
     "$schema": "composition-v1",
     "page": "/",
@@ -58,5 +58,8 @@
         "blocks": []
       }
     }
-  }
+  },
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:homepage/cta:shown:ctaText"
+  ]
 }
