@@ -481,7 +481,8 @@ export function deriveBoundEntry(
   // straight to ctx.misfits (report() dedupes by cid|code and would drop
   // later groups), naming every competing field and every disputed unit's
   // source and line in stable order regardless of binding key order.
-  const tiedFields: Set<string> = ctx.tiedFields ??= new Set<string>();
+  if (ctx.tiedFields === undefined) ctx.tiedFields = new Set<string>();
+  const tiedFields: Set<string> = ctx.tiedFields;
   const disputed = new Map<string, WriterUnit>();
   const bySourceLine = (a: WriterUnit, b: WriterUnit): number =>
     a.source_ref.localeCompare(b.source_ref) || a.line - b.line || a.id.localeCompare(b.id);
@@ -1395,7 +1396,7 @@ export function shownErrors(
   const LIST_KINDS = new Set(['collection', 'prose-units', 'ordered-steps', 'groups']);
   const roleEntry = SECTION_SHAPE_BY_ROLE[role];
   const scalarCopyKinds: Record<string, string> | null = roleEntry === undefined ? null : Object.fromEntries(
-    Object.entries(roleEntry.component_props).filter(([, spec]) => typeof spec === 'string'));
+    Object.entries(roleEntry.component_props).filter(([, spec]) => typeof spec === 'string')) as Record<string, string>;
   const listCollectionProps: string[] = roleEntry === undefined ? [] : Object.entries(roleEntry.component_props)
     .filter(([name, spec]) => (name === 'items' || name === 'steps' || name === 'groups')
       && typeof spec === 'object' && spec !== null && LIST_KINDS.has((spec as CollectionSpec).kind))
