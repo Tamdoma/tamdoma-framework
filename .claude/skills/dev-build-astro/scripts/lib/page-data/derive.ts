@@ -838,8 +838,7 @@ export function deriveBoundEntry(
   const freeOf = new Map<string, WriterUnit[]>();
   for (const prop of scalarProps) {
     freeOf.set(prop.name, (candidatesOf.get(prop.name)?.units ?? [])
-      .filter((unit) => !claimedIds.has(unit.id) && !disputed.has(unit.id) && claimableText(unit))
-      .sort(byLineSource));
+      .filter((unit) => !claimedIds.has(unit.id) && !disputed.has(unit.id) && claimableText(unit)));
   }
   const assignments = new Map<string, WriterUnit[]>();
   const allocatedIds = new Set<string>();
@@ -874,32 +873,11 @@ export function deriveBoundEntry(
 
   // Explicit fragment owners claim exactly their resolved units; one unit
   // owned by two explicit props is a tie, never a binding-order winner.
-  const explicitUnitProps = new Map<string, { unit: WriterUnit; props: BoundProp[] }>();
-  for (const prop of scalarProps) {
-    const fragUnitIds = new Set<string>();
-    for (const ref of prop.refs) {
-      const parsed = parseRef(ref);
-      if (parsed.frag === null || parsed.headingOnly === true) continue;
-      for (const unit of resolveRefTargets(ref, { units: inventoryUnits }).units) fragUnitIds.add(unit.id);
-    }
-    if (fragUnitIds.size === 0) continue;
-    for (const unit of freeOf.get(prop.name) ?? []) {
-      if (!fragUnitIds.has(unit.id)) continue;
-      const entry = explicitUnitProps.get(unit.id) ?? { unit, props: [] };
-      entry.props.push(prop);
-      explicitUnitProps.set(unit.id, entry);
-    }
-  }
-  const explicitTied = new Set<string>();
-  for (const { unit, props: owners } of explicitUnitProps.values()) {
-    if (owners.length > 1) {
-      recordTie(owners.map((owner) => owner.name), [unit]);
-      for (const owner of owners) explicitTied.add(owner.name);
-    }
-  }
-  for (const { unit, props: owners } of explicitUnitProps.values()) {
-    if (owners.length === 1) assignUnits(owners[0] as BoundProp, [unit]);
-  }
+  const explicit = scalarProps.filter((prop) => prop.refs.some((ref) => {
+    const parsed = parseRef(ref);
+    return parsed.frag !== null && !parsed.headingOnly;
+  }));
+  allocate(explicit, (prop) => freeOf.get(prop.name) ?? []);
 
   const poolAll = [...new Map(scalarProps.flatMap((prop) => freeOf.get(prop.name) ?? []).map((unit) => [unit.id, unit])).values()]
     .filter((unit) => !allocatedIds.has(unit.id) && !disputed.has(unit.id))
@@ -916,7 +894,7 @@ export function deriveBoundEntry(
   // plain CTA line, a shown ref-bound *Text label owns the third line.
   const shownNames = Array.isArray(binding.shown) ? binding.shown : [];
   const labelProps = scalarProps.filter((prop) =>
-    /Text$/.test(prop.name) && !assignments.has(prop.name) && !explicitTied.has(prop.name));
+    /Text$/.test(prop.name) && !assignments.has(prop.name) && !tiedFields.has(prop.name));
   if (ctx.role === 'hero' && labelProps.length === 1) {
     const label = labelProps[0] as BoundProp;
     const markPresent = scalarProps.some((prop) => PRE_HEADLINE.has(prop.name));
@@ -928,7 +906,7 @@ export function deriveBoundEntry(
     }
   }
 
-  const remaining = scalarProps.filter((prop) => !assignments.has(prop.name) && !explicitTied.has(prop.name));
+  const remaining = scalarProps.filter((prop) => !assignments.has(prop.name) && !tiedFields.has(prop.name));
   const pool = poolAll.filter((unit) => !allocatedIds.has(unit.id));
   const segments = segmentOf(pool);
   const markWindow = (prop: BoundProp): WriterUnit[] => {
