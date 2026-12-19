@@ -459,6 +459,9 @@ function derivePage(
   const entries: Record<string, unknown> = {};
   const claimedConsumers = new Set<string>();
   const pageClaims = new Set<string>();
+  // Disputed tie units (order-free-claims D2): kept apart from pageClaims
+  // so they raise no ORPHAN_CONTENT without counting as rendered copy.
+  const disputedUnits = new Set<string>();
   let structuredCount = 0;
   for (const section of sections) {
     let authority: ContentAuthority;
@@ -562,7 +565,8 @@ function derivePage(
         pagePlan,
         pageRoute: page.route !== undefined ? normalizeRoute(page.route) : undefined,
       };
-      const { values, claims } = deriveBoundEntry(sectionEffective, role, cid, present, deriveCtx);
+      const { values, claims, disputedUnitIds } = deriveBoundEntry(sectionEffective, role, cid, present, deriveCtx);
+      for (const unitId of disputedUnitIds) disputedUnits.add(unitId);
       misfits.push(...deriveCtx.misfits);
       for (const [key, value] of Object.entries(values)) {
         entry[key] = value;
@@ -635,6 +639,8 @@ function derivePage(
       if (unit.kind === 'table-row-part') continue;
       if (inertH1(unit)) continue;
       if (claimedIds.has(unit.id)) continue;
+      if (disputedUnits.has(unit.id)) continue;
+      if (unit.container !== undefined && disputedUnits.has(unit.container)) continue;
       const parentClaimed = unit.container !== undefined && claimedIds.has(unit.container);
       if (parentClaimed) continue;
       ctxReport('ORPHAN_CONTENT', page.relFile, unit.line, writerSection.id, unit.text.slice(0, 60));

@@ -100,7 +100,7 @@ const { readIaRoutes, IaTreeError } = require('../../arch-create-ia/scripts/ia-r
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
 const { componentIdOf, sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
-const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription, collectionPropNames, collectionRoleOf, thinFormDeclares, thinFormKeyOf } = require('./lib/composition/section-contract.js');
+const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription, collectionPropNames, collectionRoleOf, thinFormDeclares, thinFormKeyOf, scalarCopyKindsForRole, listCollectionPropsForRole, unionScalarCopyKinds, unionListCollectionProps, unionCollectionPropNames } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 const { loadCensus } = require('../../_shared/scripts/family-membership.ts');
 const { resolveRepoPathField } = require('../../_shared/libraries/repo-paths/index.ts');
@@ -1199,6 +1199,12 @@ function main() {
               units: inventory,
               evidence: { sourceHeadings: null, bodyTexts: null, entry: rawEntry },
               collectionProps: entry.collectionProps,
+              // A section declaring no role judges its scalar kinds from
+              // the union vocabulary (the own-copy rule), never legacy
+              // sibling cover for a blank scalar copy prop.
+              scalarCopyKinds: entry.role ? scalarCopyKindsForRole(entry.role) : unionScalarCopyKinds(),
+              listCollectionProps: entry.role ? listCollectionPropsForRole(entry.role) : unionListCollectionProps(),
+              unionCollectionProps: unionCollectionPropNames(),
             })) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
       }

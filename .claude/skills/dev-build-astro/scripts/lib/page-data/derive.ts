@@ -41,6 +41,9 @@ const { parseRef, resolveRefTargets, propBinding, bindingPropsOf, valueBlank, bl
       render: Record<string, unknown>;
       units: { units: WriterUnit[] };
       collectionProps?: ReadonlySet<string> | readonly string[];
+      scalarCopyKinds?: Record<string, string> | null;
+      listCollectionProps?: readonly string[];
+      unionCollectionProps?: readonly string[];
     }) => boolean;
   };
 
@@ -80,6 +83,9 @@ export interface DeriveContext {
   sectionById: Map<string, WriterSection>;
   misfits: Misfit[];
   reported: Set<string>;
+  // Fields a SCALAR_CLAIM_TIE left competing (order-free-claims D1):
+  // shownErrors skips their blank-shown follow-on.
+  tiedFields?: Set<string>;
   itemUnits?: Map<Item, WriterUnit>;
   // The SEO plan row's h1 for this page (leaf h1-from-seo-plan D2): null
   // when a plan is bound but the route lacks a row or an empty h1 cell,
@@ -427,6 +433,7 @@ interface ClaimOutcome {
   claims: Map<string, WriterUnit[]>;
   linkTextClaims: Map<string, Set<string>>;
   linkHrefClaims: Map<string, Set<string>>;
+  disputedUnitIds: string[];
 }
 
 // One bound section -> {values, claims}. Claims track the units each prop
@@ -466,6 +473,28 @@ export function deriveBoundEntry(
     for (const unit of fresh) claimedIds.add(unit.id);
     claims.set(prop, [...(claims.get(prop) ?? []), ...fresh]);
     return fresh;
+  };
+
+  // Order-free-claims ties (D1): one SCALAR_CLAIM_TIE per tie group pushed
+  // straight to ctx.misfits (report() dedupes by cid|code and would drop
+  // later groups), naming every competing field and every disputed unit's
+  // source and line in stable order regardless of binding key order.
+  const tiedFields: Set<string> = ctx.tiedFields ??= new Set<string>();
+  const disputed = new Map<string, WriterUnit>();
+  const bySourceLine = (a: WriterUnit, b: WriterUnit): number =>
+    a.source_ref.localeCompare(b.source_ref) || a.line - b.line || a.id.localeCompare(b.id);
+  const recordTie = (fields: string[], units: WriterUnit[]): void => {
+    const sortedFields = [...new Set(fields)].sort();
+    const sortedUnits = [...new Map(units.map((unit) => [unit.id, unit])).values()].sort(bySourceLine);
+    for (const field of sortedFields) tiedFields.add(field);
+    for (const unit of sortedUnits) disputed.set(unit.id, unit);
+    ctx.misfits.push({
+      code: 'SCALAR_CLAIM_TIE',
+      file: ctx.file,
+      line: sortedUnits[0]?.line ?? 1,
+      section: cid,
+      detail: `${sortedFields.join(', ')}: ${sortedUnits.map((unit) => `${unit.source_ref}:${unit.line} ${JSON.stringify(unit.text.slice(0, 60))}`).join(', ')}`,
+    });
   };
 
   // Phase 0: classify bound props and compute candidates.
@@ -572,15 +601,32 @@ export function deriveBoundEntry(
   // Phase 1: heading-kind props claim H1/H2 units. Under a plan, a
   // hero-role heading prop takes the plan h1 verbatim and claims nothing
   // (leaf h1-from-seo-plan D2); non-hero heading props are unchanged.
-  for (const prop of bound) {
-    if (prop.excluded || prop.refs.length === 0 || prop.spec !== 'heading') continue;
-    if (ctx.planH1 !== undefined && ctx.planH1 !== null && ctx.role === 'hero') {
-      values[prop.name] = ctx.planH1;
-      continue;
+  // Heading props competing for one heading unit are a tie (rule 5 as
+  // corrected): no winner, the shared units stay unclaimed and disputed.
+  const headingProps = bound.filter((prop) =>
+    !prop.excluded && prop.refs.length > 0 && prop.spec === 'heading');
+  if (ctx.planH1 !== undefined && ctx.planH1 !== null && ctx.role === 'hero') {
+    for (const prop of headingProps) values[prop.name] = ctx.planH1;
+  } else {
+    const headingsOf = new Map<string, WriterUnit[]>();
+    const competitorsOf = new Map<string, string[]>();
+    for (const prop of headingProps) {
+      const headings = (candidatesOf.get(prop.name)?.units ?? []).filter(isLowHeading);
+      headingsOf.set(prop.name, headings);
+      for (const unit of headings) {
+        competitorsOf.set(unit.id, [...(competitorsOf.get(unit.id) ?? []), prop.name]);
+      }
     }
-    const candidates = candidatesOf.get(prop.name)?.units ?? [];
-    const headings = candidates.filter(isLowHeading);
-    values[prop.name] = mark(prop.name, headings).map((unit) => unit.text).join('\n');
+    const sharedUnits = [...competitorsOf.entries()]
+      .filter(([, names]) => names.length > 1)
+      .map(([unitId]) => inventoryUnits.find((unit) => unit.id === unitId) as WriterUnit);
+    if (sharedUnits.length > 0) {
+      recordTie([...new Set(sharedUnits.flatMap((unit) => competitorsOf.get(unit.id) ?? []))], sharedUnits);
+    }
+    for (const prop of headingProps) {
+      const own = (headingsOf.get(prop.name) ?? []).filter((unit) => (competitorsOf.get(unit.id) ?? []).length === 1);
+      values[prop.name] = mark(prop.name, own).map((unit) => unit.text).join('\n');
+    }
   }
 
   // Phase 2: the cta collection claims lone-link units.
@@ -607,33 +653,66 @@ export function deriveBoundEntry(
     return out;
   };
   const lonePool = linkUnits();
+  // Both ref-bound halves of a pair must claim the same lone link (rule 2
+  // as corrected): one candidate unit feeds label and href and leaves
+  // Phase 6; more than one candidate, or halves resolving to different
+  // units, is one tie naming both sources and lines. A lone *Text half
+  // (literal or absent target) claims its single candidate the same way.
+  const satisfiedLinkText = new Set<string>();
+  const pairClaimedBy = new Map<string, string>();
+  const claimLoneLink = (side: 'text' | 'href', prop: BoundProp, unit: WriterUnit, base: string): boolean => {
+    if (pairClaimedBy.has(unit.id) && pairClaimedBy.get(unit.id) !== base) {
+      report(ctx, 'DUPLICATE_UNIT_CLAIM', unit, prop.name);
+      return false;
+    }
+    const link = loneLink(unit.text);
+    if (link === null) return false;
+    pairClaimedBy.set(unit.id, base);
+    claimedIds.add(unit.id);
+    claims.set(prop.name, [...(claims.get(prop.name) ?? []), unit]);
+    if (side === 'text') {
+      const claimedFor = linkTextClaims.get(unit.id) ?? new Set<string>();
+      claimedFor.add(prop.name);
+      linkTextClaims.set(unit.id, claimedFor);
+      values[prop.name] = link.label;
+      satisfiedLinkText.add(prop.name);
+    } else {
+      const claimedFor = linkHrefClaims.get(unit.id) ?? new Set<string>();
+      claimedFor.add(prop.name);
+      linkHrefClaims.set(unit.id, claimedFor);
+      values[prop.name] = link.href;
+    }
+    return true;
+  };
+  const pairSides = new Map<string, { text?: BoundProp; href?: BoundProp }>();
   for (const prop of bound) {
     if (prop.excluded || prop.refs.length === 0) continue;
     const textMatch = LINK_PAIR.exec(prop.name);
     const hrefMatch = /Href$/.test(prop.name) && prop.spec === 'links';
     if (textMatch === null && !hrefMatch) continue;
-    const candidates = candidatesOf.get(prop.name)?.units ?? [];
-    for (const unit of candidates) {
-      const link = loneLink(unit.text);
-      if (link === null) continue;
-      if (textMatch !== null) {
-        const claimedFor = linkTextClaims.get(unit.id) ?? new Set<string>();
-        if (claimedFor.size > 0) { report(ctx, 'DUPLICATE_UNIT_CLAIM', unit, prop.name); continue; }
-        claimedFor.add(prop.name);
-        linkTextClaims.set(unit.id, claimedFor);
-        const claimList = claims.get(prop.name) ?? [];
-        claims.set(prop.name, [...claimList, unit]);
-        values[prop.name] = link.label;
-      } else {
-        const claimedFor = linkHrefClaims.get(unit.id) ?? new Set<string>();
-        if (claimedFor.size > 0) { report(ctx, 'DUPLICATE_UNIT_CLAIM', unit, prop.name); continue; }
-        claimedFor.add(prop.name);
-        linkHrefClaims.set(unit.id, claimedFor);
-        const claimList = claims.get(prop.name) ?? [];
-        claims.set(prop.name, [...claimList, unit]);
-        values[prop.name] = link.href;
-      }
+    const base = textMatch !== null ? textMatch[1] : prop.name.slice(0, -'Href'.length);
+    const sides = pairSides.get(base) ?? {};
+    if (textMatch !== null) sides.text = prop; else sides.href = prop;
+    pairSides.set(base, sides);
+  }
+  const loneUnitsOf = (prop: BoundProp): WriterUnit[] =>
+    (candidatesOf.get(prop.name)?.units ?? []).filter(loneLinkUnit);
+  for (const base of [...pairSides.keys()].sort()) {
+    const { text: textProp, href: hrefProp } = pairSides.get(base) as { text?: BoundProp; href?: BoundProp };
+    const textUnits = textProp === undefined ? [] : loneUnitsOf(textProp);
+    const hrefUnits = hrefProp === undefined ? [] : loneUnitsOf(hrefProp);
+    const union = [...new Map([...textUnits, ...hrefUnits].map((unit) => [unit.id, unit])).values()];
+    if (union.length === 0) continue;
+    if (union.length > 1) {
+      recordTie(
+        [textProp?.name, hrefProp?.name].filter((name): name is string => name !== undefined),
+        union
+      );
+      continue;
     }
+    const unit = union[0] as WriterUnit;
+    if (textProp !== undefined && textUnits.length > 0) claimLoneLink('text', textProp, unit, base);
+    if (hrefProp !== undefined && hrefUnits.length > 0) claimLoneLink('href', hrefProp, unit, base);
   }
   // A lone-link unit claimed only for text drops its target.
   for (const [unitId, textProps] of linkTextClaims) {
@@ -712,7 +791,7 @@ export function deriveBoundEntry(
   // Phase 6: scalar text props (lead/prose) claim by positional windows over
   // the collection-claimed positions; a sole scalar takes every leftover.
   const scalarProps = bound.filter((prop) =>
-    !prop.excluded && prop.refs.length > 0 &&
+    !prop.excluded && prop.refs.length > 0 && !satisfiedLinkText.has(prop.name) && !tiedFields.has(prop.name) &&
     (prop.spec === 'lead' || prop.spec === 'prose' || (prop.spec === 'links' && prop.name !== 'ctaHref') || prop.spec === undefined));
   const positionOf = new Map<WriterUnit, number>();
   const orderedCandidates = [...new Set(bound.flatMap((prop) => candidatesOf.get(prop.name)?.units ?? []))]
@@ -746,32 +825,169 @@ export function deriveBoundEntry(
     // An unclaimed subheading can be part of custom prose, as in about-story.
     || (ctx.pageKind === 'custom' && unit.kind === 'heading' && (unit.level ?? 3) >= 3);
 
+  // Allocation is binding-order free (rules 1, 3, 4, 5): explicit fragment
+  // owners take their units, a hero *Text label takes the third line of an
+  // exact hook/value/CTA pool, one mark takes the first unit, and the
+  // remaining lead/prose props take their collection windows or tie.
+  const PRE_HEADLINE = new Set(['eyebrow', 'subhead', 'subheadline']);
+  const byLineSource = (a: WriterUnit, b: WriterUnit): number =>
+    a.line - b.line || a.source_ref.localeCompare(b.source_ref) || a.id.localeCompare(b.id);
+  const freeOf = new Map<string, WriterUnit[]>();
   for (const prop of scalarProps) {
-    const candidates = candidatesOf.get(prop.name)?.units ?? [];
-    const free = candidates
-      .filter((unit) => !claimedIds.has(unit.id) && claimableText(unit))
-      .sort((a, b) => a.line - b.line);
-    const pre = firstItem === -1 ? [] : free.filter((unit) => (positionOf.get(unit) ?? Infinity) < firstItem);
-    const post = lastItem === -1 ? [] : free.filter((unit) => (positionOf.get(unit) ?? -Infinity) > lastItem);
-    const mid = free.filter((unit) => !pre.includes(unit) && !post.includes(unit));
-    // Pre-headline marks (eyebrow/subhead) carry their own single line;
-    // body/lead/prose scalars take the positional windows as before.
-    const PRE_HEADLINE = new Set(['eyebrow', 'subhead', 'subheadline']);
-    let picked: WriterUnit[];
-    if (scalarProps.length === 1) {
-      picked = free;
-    } else if (prop.spec === 'lead' || prop.name === 'intro' || prop.name === 'eyebrow' || prop.name === 'subheadline') {
-      if (pre.length > 0) picked = pre;
-      else if (firstItem === -1 && PRE_HEADLINE.has(prop.name)) picked = free.slice(0, 1);
-      else picked = mid;
-    } else {
-      picked = post.length > 0 ? post : mid;
+    freeOf.set(prop.name, (candidatesOf.get(prop.name)?.units ?? [])
+      .filter((unit) => !claimedIds.has(unit.id) && !disputed.has(unit.id) && claimableText(unit))
+      .sort(byLineSource));
+  }
+  const assignments = new Map<string, WriterUnit[]>();
+  const allocatedIds = new Set<string>();
+  const assignUnits = (prop: BoundProp, units: WriterUnit[]): void => {
+    const fresh = units.filter((unit) => !allocatedIds.has(unit.id));
+    if (fresh.length === 0) return;
+    assignments.set(prop.name, fresh);
+    for (const unit of fresh) allocatedIds.add(unit.id);
+  };
+  const tieGroups: { fields: string[]; units: Map<string, WriterUnit> }[] = [];
+  const deferTie = (fields: string[], units: WriterUnit[]): void => {
+    tieGroups.push({ fields, units: new Map(units.map((unit) => [unit.id, unit])) });
+  };
+
+  // Explicit fragment owners claim exactly their resolved units; one unit
+  // owned by two explicit props is a tie, never a binding-order winner.
+  const explicitUnitProps = new Map<string, { unit: WriterUnit; props: BoundProp[] }>();
+  for (const prop of scalarProps) {
+    const fragUnitIds = new Set<string>();
+    for (const ref of prop.refs) {
+      const parsed = parseRef(ref);
+      if (parsed.frag === null || parsed.headingOnly === true) continue;
+      for (const unit of resolveRefTargets(ref, { units: inventoryUnits }).units) fragUnitIds.add(unit.id);
     }
-    const claimed = mark(prop.name, picked);
+    if (fragUnitIds.size === 0) continue;
+    for (const unit of freeOf.get(prop.name) ?? []) {
+      if (!fragUnitIds.has(unit.id)) continue;
+      const entry = explicitUnitProps.get(unit.id) ?? { unit, props: [] };
+      entry.props.push(prop);
+      explicitUnitProps.set(unit.id, entry);
+    }
+  }
+  const explicitTied = new Set<string>();
+  for (const { unit, props: owners } of explicitUnitProps.values()) {
+    if (owners.length > 1) {
+      recordTie(owners.map((owner) => owner.name), [unit]);
+      for (const owner of owners) explicitTied.add(owner.name);
+    }
+  }
+  for (const { unit, props: owners } of explicitUnitProps.values()) {
+    if (owners.length === 1) assignUnits(owners[0] as BoundProp, [unit]);
+  }
+
+  const poolAll = [...new Map(scalarProps.flatMap((prop) => freeOf.get(prop.name) ?? []).map((unit) => [unit.id, unit])).values()]
+    .filter((unit) => !allocatedIds.has(unit.id) && !disputed.has(unit.id))
+    .sort(byLineSource);
+  const segmentOf = (units: WriterUnit[]): { pre: WriterUnit[]; mid: WriterUnit[]; post: WriterUnit[] } => {
+    if (firstItem === -1) return { pre: [], mid: units, post: [] };
+    const pre = units.filter((unit) => (positionOf.get(unit) ?? Infinity) < firstItem);
+    const post = units.filter((unit) => (positionOf.get(unit) ?? -Infinity) > lastItem);
+    const mid = units.filter((unit) => !pre.includes(unit) && !post.includes(unit));
+    return { pre, mid, post };
+  };
+
+  // Rule 3: in a hero whose free paragraphs are exactly hook, value and a
+  // plain CTA line, a shown ref-bound *Text label owns the third line.
+  const shownNames = Array.isArray(binding.shown) ? binding.shown : [];
+  const labelProps = scalarProps.filter((prop) =>
+    /Text$/.test(prop.name) && !assignments.has(prop.name) && !explicitTied.has(prop.name));
+  if (ctx.role === 'hero' && labelProps.length === 1) {
+    const label = labelProps[0] as BoundProp;
+    const markPresent = scalarProps.some((prop) => PRE_HEADLINE.has(prop.name));
+    const third = poolAll[2];
+    if (shownNames.includes(label.name) && !markPresent && poolAll.length === 3 && third !== undefined
+      && poolAll.every((unit) => unit.kind === 'paragraph')
+      && (freeOf.get(label.name) ?? []).some((unit) => unit.id === third.id)) {
+      assignUnits(label, [third]);
+    }
+  }
+
+  const remaining = scalarProps.filter((prop) => !assignments.has(prop.name) && !explicitTied.has(prop.name));
+  const pool = poolAll.filter((unit) => !allocatedIds.has(unit.id));
+  const segments = segmentOf(pool);
+  const markWindow = (prop: BoundProp): WriterUnit[] => {
+    const mine = new Set((freeOf.get(prop.name) ?? []).map((unit) => unit.id));
+    const seg = segments.pre.length > 0 ? segments.pre : firstItem === -1 ? pool : segments.mid.length > 0 ? segments.mid : pool;
+    return seg.filter((unit) => mine.has(unit.id));
+  };
+  const marks = remaining.filter((prop) => PRE_HEADLINE.has(prop.name));
+  if (marks.length === 1) {
+    const markProp = marks[0] as BoundProp;
+    const windowUnits = markWindow(markProp);
+    assignUnits(markProp, remaining.length === 1 ? windowUnits : windowUnits.slice(0, 1));
+  } else if (marks.length >= 2) {
+    const firstUnits: WriterUnit[] = [];
+    for (const markProp of marks) {
+      const first = markWindow(markProp)[0];
+      if (first !== undefined) firstUnits.push(first);
+    }
+    deferTie(marks.map((prop) => prop.name), firstUnits);
+    // Reserve the disputed first units: ordinary props take only the rest.
+    for (const unit of firstUnits) allocatedIds.add(unit.id);
+  }
+
+  const ordinary = remaining.filter((prop) => !PRE_HEADLINE.has(prop.name) && !/Text$/.test(prop.name));
+  const unassigned = remaining.filter((prop) => !assignments.has(prop.name) && !PRE_HEADLINE.has(prop.name));
+  if (ordinary.length === 0 && marks.length === 0 && unassigned.length === 1) {
+    const sole = unassigned[0] as BoundProp;
+    const poolIds = new Set(pool.map((unit) => unit.id));
+    assignUnits(sole, (freeOf.get(sole.name) ?? []).filter((unit) => poolIds.has(unit.id)));
+  } else if (ordinary.length === 1) {
+    const prop = ordinary[0] as BoundProp;
+    const mine = new Set((freeOf.get(prop.name) ?? []).map((unit) => unit.id));
+    assignUnits(prop, pool.filter((unit) => mine.has(unit.id) && !allocatedIds.has(unit.id)));
+  } else if (ordinary.length >= 2) {
+    const poolAfter = pool.filter((unit) => !allocatedIds.has(unit.id));
+    const seg = segmentOf(poolAfter);
+    const windowOf = (prop: BoundProp): { key: string; units: WriterUnit[] } => {
+      const mine = new Set((freeOf.get(prop.name) ?? []).map((unit) => unit.id));
+      const inMine = (units: WriterUnit[]): WriterUnit[] => units.filter((unit) => mine.has(unit.id));
+      // A lead owns the pre/mid windows, prose the post/mid windows; a
+      // lead never falls back to post (outro territory) nor prose to pre.
+      if (prop.spec === 'lead' || prop.name === 'intro') {
+        if (seg.pre.length > 0) return { key: 'pre', units: inMine(seg.pre) };
+        return { key: 'mid', units: inMine(seg.mid) };
+      }
+      if (seg.post.length > 0) return { key: 'post', units: inMine(seg.post) };
+      return { key: 'mid', units: inMine(seg.mid) };
+    };
+    const byWindow = new Map<string, BoundProp[]>();
+    const windowUnitsOf = new Map<string, WriterUnit[]>();
+    for (const prop of ordinary) {
+      const { key, units } = windowOf(prop);
+      byWindow.set(key, [...(byWindow.get(key) ?? []), prop]);
+      windowUnitsOf.set(key, [...(windowUnitsOf.get(key) ?? []), ...units]);
+    }
+    for (const [key, props] of byWindow) {
+      const segUnits = [...new Map((windowUnitsOf.get(key) ?? []).map((unit) => [unit.id, unit])).values()];
+      if (segUnits.length === 0) continue;
+      if (props.length === 1) assignUnits(props[0] as BoundProp, segUnits);
+      else deferTie(props.map((prop) => prop.name), segUnits);
+    }
+  }
+
+  // Units no prop took that a tied field wanted are disputed too: they
+  // raise no orphan and no follow-on blank finding.
+  for (const group of tieGroups) {
+    const wanted = new Set(group.fields.flatMap((field) => (freeOf.get(field) ?? []).map((unit) => unit.id)));
+    for (const unit of pool) {
+      if (!allocatedIds.has(unit.id) && wanted.has(unit.id)) group.units.set(unit.id, unit);
+    }
+  }
+  for (const group of tieGroups) recordTie(group.fields, [...group.units.values()]);
+
+  for (const prop of scalarProps) {
+    const assigned = assignments.get(prop.name) ?? [];
+    const claimed = assigned.length === 0 ? [] : mark(prop.name, assigned);
     if (claimed.length === 0) continue;
     const text = claimed.map((unit) => unit.text).join('\n\n');
     values[prop.name] = isScalarLinks(prop.spec) && claimed.length === 1
-      ? (loneLink(claimed[0].text)?.href ?? text)
+      ? (loneLink((claimed[0] as WriterUnit).text)?.href ?? text)
       : text;
   }
 
@@ -784,7 +1000,7 @@ export function deriveBoundEntry(
     if (spec === undefined || prop.name === 'cta') continue;
     const candidates = candidatesOf.get(prop.name)?.units ?? [];
     const free = candidates.filter((unit) =>
-      !claimedIds.has(unit.id) && unit.kind !== 'table-row-part' && !(loneLinkUnit(unit)));
+      !claimedIds.has(unit.id) && !disputed.has(unit.id) && unit.kind !== 'table-row-part' && !(loneLinkUnit(unit)));
     if (free.length === 0) continue;
     const extra: WriterUnit[] = [];
     for (const unit of free) {
@@ -935,6 +1151,51 @@ export function deriveBoundEntry(
       .map((text, index) => ({ unit, text, id: unit.id + '#' + index, line: unit.line + index, kind: unit.kind }))
       .filter((line) => line.text.trim() !== ''));
   const normLine = (line: ClaimedLine): string => normalizeCopy(line.text);
+  // Rule 6 parity ties (D5): distinct units with equal text under explicit
+  // fragment owners are refused with both locations, never deduped into
+  // one empty field by leaf order. Both values stand; the folding below
+  // skips disputed units.
+  {
+    const explicitScalarNames = new Set(scalarProps
+      .filter((prop) => prop.refs.some((ref) => {
+        const parsed = parseRef(ref);
+        return parsed.frag !== null && parsed.headingOnly !== true;
+      }))
+      .map((prop) => prop.name));
+    const byNorm = new Map<string, Map<string, { unit: WriterUnit; props: Set<string> }>>();
+    for (const [prop, units] of claims) {
+      if (!explicitScalarNames.has(prop)) continue;
+      for (const unit of units) {
+        if (unit.kind !== 'paragraph' && unit.kind !== 'list-line' && unit.kind !== 'quote') continue;
+        const norm = normalizeCopy(unit.text);
+        if (norm === '') continue;
+        const perUnit = byNorm.get(norm) ?? new Map();
+        const entry = perUnit.get(unit.id) ?? { unit, props: new Set<string>() };
+        entry.props.add(prop);
+        perUnit.set(unit.id, entry);
+        byNorm.set(norm, perUnit);
+      }
+    }
+    const tieByUnit = new Map<string, { fields: Set<string>; units: WriterUnit[] }>();
+    for (const perUnit of byNorm.values()) {
+      if (perUnit.size < 2) continue;
+      const fields = new Set<string>([...perUnit.values()].flatMap((entry) => [...entry.props]));
+      if (fields.size < 2) continue;
+      for (const { unit } of perUnit.values()) {
+        const group = tieByUnit.get(unit.id) ?? { fields: new Set<string>(), units: [] };
+        group.units = [...perUnit.values()].map((entry) => entry.unit);
+        for (const field of fields) group.fields.add(field);
+        tieByUnit.set(unit.id, group);
+      }
+    }
+    const recordedGroups = new Set<string>();
+    for (const group of tieByUnit.values()) {
+      const key = [...group.fields].sort().join(',') + '|' + group.units.map((unit) => unit.id).sort().join(',');
+      if (recordedGroups.has(key)) continue;
+      recordedGroups.add(key);
+      recordTie([...group.fields], group.units);
+    }
+  }
   // `Label: value` child lines split into named fields (office rows): the
   // label word lands nowhere, so a raw-line miss retries on the value part.
   const LABEL_VALUE = /^(\*\*)?([^:*\n]{1,60}?):(\*\*)?\s+(.+)$/;
@@ -969,6 +1230,10 @@ export function deriveBoundEntry(
     // not duplication — deleting it drops a claimed writer unit.
     const dupLines: ClaimedLine[] = claimedLine.filter((u) => {
       if (u.kind !== 'paragraph' && u.kind !== 'list-line' && u.kind !== 'quote') return false;
+      if (disputed.has(u.unit.id)) return false;
+      // A link unit claimed by both halves of its own pair is one unit:
+      // label and href leaves both stand (rule 6 as clarified).
+      if (linkTextClaims.has(u.unit.id) && linkHrefClaims.has(u.unit.id)) return false;
       return (coverage.get(u.id) ?? []).length > 1;
     });
     if (dupLines.length > 0) {
@@ -1083,7 +1348,10 @@ export function deriveBoundEntry(
   for (const [key, value] of Object.entries(values)) {
     if (!(key in orderedValues)) orderedValues[key] = value;
   }
-  return { values: orderedValues, claims, linkTextClaims, linkHrefClaims };
+  return {
+    values: orderedValues, claims, linkTextClaims, linkHrefClaims,
+    disputedUnitIds: [...disputed.values()].sort(bySourceLine).map((unit) => unit.id),
+  };
 }
 
 // shown coverage: every name in binding.shown resolves non-blank or holds a
@@ -1122,12 +1390,25 @@ export function shownErrors(
     for (const name of Object.keys(entry.component_props)) known.add(name);
   }
   const props = bindingPropsOf(binding);
+  const LIST_KINDS = new Set(['collection', 'prose-units', 'ordered-steps', 'groups']);
+  const roleEntry = SECTION_SHAPE_BY_ROLE[role];
+  const scalarCopyKinds: Record<string, string> | null = roleEntry === undefined ? null : Object.fromEntries(
+    Object.entries(roleEntry.component_props).filter(([, spec]) => typeof spec === 'string'));
+  const listCollectionProps: string[] = roleEntry === undefined ? [] : Object.entries(roleEntry.component_props)
+    .filter(([name, spec]) => (name === 'items' || name === 'steps' || name === 'groups')
+      && typeof spec === 'object' && spec !== null && LIST_KINDS.has((spec as CollectionSpec).kind))
+    .map(([name]) => name);
+  const unionCollectionProps = [...new Set(Object.values(SECTION_SHAPE_BY_ROLE)
+    .flatMap((entry) => Object.entries(entry.component_props)
+      .filter(([, spec]) => typeof spec === 'object' && spec !== null)
+      .map(([name]) => name)))];
   const render: Record<string, WriterUnit[]> = {};
   for (const [prop, units] of claims) render[prop] = units;
   const errors: Misfit[] = [];
   for (const field of shown) {
     if (outside.has(field) || !known.has(field)) continue;
     if (!valueBlank(values[field])) continue;
+    if (ctx.tiedFields?.has(field)) continue;
     if (field === 'items' && !valueBlank(values.groups)) continue;
     if (ctx.check === true && projectionNameOf(props[field]) !== undefined) continue;
     // A blank collection prop is valid when the component declares the thin
@@ -1140,7 +1421,7 @@ export function shownErrors(
       }
       continue;
     }
-    if (!blankShownCovered(field, { props, render, units: inventory, collectionProps })) {
+    if (!blankShownCovered(field, { props, render, units: inventory, collectionProps, scalarCopyKinds, listCollectionProps, unionCollectionProps })) {
       errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });
     }
   }

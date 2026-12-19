@@ -8,7 +8,8 @@
       "parseStatus": "structured",
       "component": "comp-section-cta",
       "heading": "Ready When You Are",
-      "body": "Call today for same-week plumbing appointments.\n\n[Book a plumber](/contact/)",
+      "body": "Call today for same-week plumbing appointments.",
+      "ctaText": "Book a plumber",
       "ctaHref": "/contact/",
       "eyebrow": "Top"
     },
@@ -17,7 +18,8 @@
       "parseStatus": "structured",
       "component": "comp-section-cta",
       "heading": "Ready When You Are",
-      "body": "Call today for same-week plumbing appointments.\n\n[Book a plumber](/contact/)",
+      "body": "Call today for same-week plumbing appointments.",
+      "ctaText": "Book a plumber",
       "ctaHref": "/contact/",
       "eyebrow": "Bottom"
     }

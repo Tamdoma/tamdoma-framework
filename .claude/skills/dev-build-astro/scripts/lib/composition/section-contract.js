@@ -188,6 +188,57 @@ function collectionRoleOf(section) {
   return declaredSectionRoles(section).find((role) => COMPONENT_PROPS_BY_ROLE.has(role));
 }
 
+// Own-copy coverage inputs (order-free-claims rule 7): a role's scalar
+// component_props as prop -> kind, and its list-collection props (specs
+// named items/steps/groups of a list kind, never cta or a link collection).
+// The union forms merge every role's vocabulary for callers whose section
+// declares no role.
+const LIST_COLLECTION_KINDS = new Set(['collection', 'prose-units', 'ordered-steps', 'groups']);
+const LIST_COLLECTION_NAMES = new Set(['items', 'steps', 'groups']);
+
+function scalarCopyKindsForRole(role) {
+  const props = typeof role === 'string' ? COMPONENT_PROPS_BY_ROLE.get(role) : undefined;
+  if (!props) return null;
+  const kinds = {};
+  for (const [name, spec] of Object.entries(props)) {
+    if (typeof spec === 'string') kinds[name] = spec;
+  }
+  return kinds;
+}
+
+function listCollectionPropsForRole(role) {
+  const props = typeof role === 'string' ? COMPONENT_PROPS_BY_ROLE.get(role) : undefined;
+  if (!props) return [];
+  return Object.keys(props).filter((name) =>
+    LIST_COLLECTION_NAMES.has(name)
+    && props[name] !== null && typeof props[name] === 'object'
+    && LIST_COLLECTION_KINDS.has(props[name].kind));
+}
+
+function unionScalarCopyKinds() {
+  const kinds = {};
+  for (const role of COMPONENT_PROPS_BY_ROLE.keys()) Object.assign(kinds, scalarCopyKindsForRole(role));
+  return kinds;
+}
+
+function unionListCollectionProps() {
+  const names = new Set();
+  for (const role of COMPONENT_PROPS_BY_ROLE.keys()) {
+    for (const name of listCollectionPropsForRole(role)) names.add(name);
+  }
+  return [...names];
+}
+
+function unionCollectionPropNames() {
+  const names = new Set();
+  for (const props of COMPONENT_PROPS_BY_ROLE.values()) {
+    for (const [name, spec] of Object.entries(props)) {
+      if (spec !== null && typeof spec === 'object') names.add(name);
+    }
+  }
+  return [...names];
+}
+
 // Effective component-map key for thin form resolution: the base entry's
 // imageVariant key when the section selects variant "image" and the base
 // entry carries a nonempty imageVariant string, else the section's own
@@ -320,15 +371,46 @@ function entryInventory(section, entry) {
 }
 
 // An entry without blocks holds its copy in named fields, so every ref targets
-// the prop's own field. With blocks, a bare ref targets its named field when
-// present and every other ref resolves in the blocks.
-function propTargetedProps(binding, inventory) {
+// the prop's own field. With blocks, a bare ref targets by prop kind
+// (rule 9): a heading only its own field or block headings, a non-mark
+// lead/prose only its own field or block content (never when two or more
+// lead/prose props bare-ref the same source's blocks with no own field),
+// a mark or *Text label only its own field. Fragment and @heading refs
+// keep the prior field-or-ref rule. Props outside the role's scalar kinds
+// keep the prior rule.
+const PRE_HEADLINE_MARKS = new Set(['eyebrow', 'subhead', 'subheadline']);
+function propTargetedProps(binding, inventory, role) {
+  const kinds = scalarCopyKindsForRole(role);
   const fieldIds = new Set(inventory.units
     .filter((unit) => unit.localId.startsWith('field-'))
     .map((unit) => unit.id));
+  const fieldTextOf = (source, prop) => {
+    const unit = inventory.units.find((candidate) => candidate.id === source + '#field-' + prop);
+    return unit && typeof unit.text === 'string' ? unit.text.trim() : '';
+  };
   const blockSources = new Set(inventory.units
     .filter((unit) => !unit.localId.startsWith('field-'))
     .map((unit) => unit.source_ref));
+  const isLeadProse = (prop) => kinds !== null && (kinds[prop] === 'lead' || kinds[prop] === 'prose')
+    && !PRE_HEADLINE_MARKS.has(prop) && !/Text$/.test(prop);
+  // Lead/prose props bare-refing one source's blocks with no own field:
+  // none of them may take the block content.
+  const multiLeadProseSources = new Set();
+  if (kinds !== null) {
+    const counts = new Map();
+    for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
+      if (!isLeadProse(prop)) continue;
+      const bound = propBinding(raw);
+      if (bound.kind !== 'ref') continue;
+      for (const ref of bound.refs) {
+        const { source, frag, headingOnly } = parseRef(ref);
+        if (frag !== null || headingOnly) continue;
+        if (fieldTextOf(source, prop) !== '') continue;
+        counts.set(source, (counts.get(source) || 0) + 1);
+      }
+    }
+    for (const [source, count] of counts) if (count >= 2) multiLeadProseSources.add(source);
+  }
   const props = {};
   for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
     const bound = propBinding(raw);
@@ -336,17 +418,38 @@ function propTargetedProps(binding, inventory) {
       props[prop] = raw;
       continue;
     }
-    props[prop] = {
-      ref: bound.refs.map((ref) => {
-        const { source, frag, headingOnly } = parseRef(ref);
-        const fieldId = source + '#field-' + prop;
-        if (headingOnly) {
-          const blockHeading = inventory.units.some((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source && (unit.slug === frag || unit.localId === frag));
-          return blockHeading ? ref : fieldId + '@heading';
+    const refs = bound.refs.flatMap((ref) => {
+      const { source, frag, headingOnly } = parseRef(ref);
+      const fieldId = source + '#field-' + prop;
+      if (headingOnly) {
+        const blockHeading = inventory.units.some((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source && (unit.slug === frag || unit.localId === frag));
+        return [blockHeading ? ref : fieldId + '@heading'];
+      }
+      if (frag !== null) {
+        return [!blockSources.has(source) ? fieldId : ref];
+      }
+      if (kinds !== null && kinds[prop] === 'heading') {
+        if (fieldTextOf(source, prop) !== '') return [fieldId];
+        const blockHeadings = inventory.units
+          .filter((unit) => unit.kind === 'heading' && !unit.localId.startsWith('field-') && unit.source_ref === source)
+          .map((unit) => source + '#' + unit.localId + '@heading');
+        return blockHeadings.length > 0 ? blockHeadings : [fieldId];
+      }
+      if (kinds !== null && (PRE_HEADLINE_MARKS.has(prop) || (/Text$/.test(prop) && kinds[prop] !== undefined))) {
+        return [fieldId];
+      }
+      if (isLeadProse(prop)) {
+        if (fieldTextOf(source, prop) !== '' || !blockSources.has(source) || multiLeadProseSources.has(source)) {
+          return [fieldId];
         }
-        return !blockSources.has(source) || (frag === null && fieldIds.has(fieldId)) ? fieldId : ref;
-      })
-    };
+        const blockContents = inventory.units
+          .filter((unit) => unit.localId.startsWith('content-') && unit.source_ref === source)
+          .map((unit) => source + '#' + unit.localId);
+        return blockContents.length > 0 ? blockContents : [fieldId];
+      }
+      return [!blockSources.has(source) || fieldIds.has(fieldId) ? fieldId : ref];
+    });
+    props[prop] = { ref: refs };
   }
   return { props };
 }
@@ -379,7 +482,8 @@ function shownFieldErrors(section, entry, evidence, thinForm) {
   const shown = binding && Array.isArray(binding.shown) ? binding.shown : [];
   if (shown.length === 0) return [];
   const inventory = entryInventory(section, entry);
-  const targeted = propTargetedProps(binding, inventory);
+  const role = collectionRoleOf(section);
+  const targeted = propTargetedProps(binding, inventory, role);
   const { values, units } = resolvePropValues(targeted, inventory, {});
   const outside = outsidePropsOf(binding);
   const collectionProps = collectionPropNames(collectionRoleOf(section));
@@ -389,7 +493,12 @@ function shownFieldErrors(section, entry, evidence, thinForm) {
       && !(Object.prototype.hasOwnProperty.call(targeted.props, field)
         && Array.isArray(entry[field]) && entry[field].length > 0)
       && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
-      && !blankShownCovered(field, { props: targeted.props, render: units, units: inventory, evidence, collectionProps }))
+      && !blankShownCovered(field, {
+        props: targeted.props, render: units, units: inventory, evidence, collectionProps,
+        scalarCopyKinds: scalarCopyKindsForRole(role),
+        listCollectionProps: listCollectionPropsForRole(role),
+        unionCollectionProps: unionCollectionPropNames(),
+      }))
     .map((field) => ({ role: 'shown', field }));
 }
 
@@ -502,6 +611,11 @@ module.exports = {
   COMPONENT_PROPS_BY_ROLE,
   collectionPropNames,
   collectionRoleOf,
+  scalarCopyKindsForRole,
+  listCollectionPropsForRole,
+  unionScalarCopyKinds,
+  unionListCollectionProps,
+  unionCollectionPropNames,
   thinFormKeyOf,
   thinFormDeclares
 };

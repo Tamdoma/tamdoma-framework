@@ -78,7 +78,8 @@
       "sectionId": "cta",
       "parseStatus": "structured",
       "component": "comp-section-cta",
-      "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+      "body": "Call today for same-week plumbing appointments in Harrison.",
+      "ctaText": "Book a plumber",
       "ctaHref": "/contact/",
       "heading": "Ready When You Are"
     }

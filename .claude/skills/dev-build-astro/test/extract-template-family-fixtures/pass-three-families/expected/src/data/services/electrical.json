@@ -32,7 +32,8 @@
       "parseStatus": "structured",
       "component": "comp-section-cta",
       "heading": "Ready When You Are",
-      "body": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
+      "body": "Book a licensed electrician for your Harrison home.",
+      "ctaText": "Book an electrician",
       "ctaHref": "/contact/",
       "eyebrow": "Same-week appointments"
     },

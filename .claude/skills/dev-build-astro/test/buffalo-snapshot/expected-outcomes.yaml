@@ -46,6 +46,10 @@ misfits:
     code: ITEM_FIELD_MISSING
     file_line: 'service-pages/cockroaches-east-aurora-ny.md:89'
     section: services-grid
+  - member: cockroaches-east-aurora-ny
+    code: SECTION_FIELD_EMPTY
+    file_line: 'service-pages/cockroaches-east-aurora-ny.md:87'
+    section: services-grid
   - member: lancaster
     code: GROUP_WITHOUT_PROP
     file_line: 'location-pages/lancaster.md:27'
