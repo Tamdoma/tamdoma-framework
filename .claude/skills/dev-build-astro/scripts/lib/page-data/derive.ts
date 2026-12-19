@@ -705,6 +705,11 @@ export function deriveBoundEntry(
     const textUnits = textProp === undefined ? [] : loneUnitsOf(textProp);
     const hrefUnits = hrefProp === undefined ? [] : loneUnitsOf(hrefProp);
     const union = [...new Map([...textUnits, ...hrefUnits].map((unit) => [unit.id, unit])).values()];
+    if (textProp && hrefProp && (textUnits.length === 0 || hrefUnits.length === 0)) {
+      const units = [textProp, hrefProp].flatMap((prop) => candidatesOf.get(prop.name)!.units);
+      recordTie([textProp.name, hrefProp.name], units.filter(claim => loneLinkUnit(claim) || claim.kind === "paragraph"));
+      continue;
+    }
     if (union.length === 0) continue;
     if (union.length > 1) {
       recordTie(
