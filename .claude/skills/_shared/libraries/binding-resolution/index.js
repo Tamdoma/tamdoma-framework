@@ -161,20 +161,32 @@ function scalarLeaves(node, out) {
   return out;
 }
 
-// blankShownCovered(prop, { props, render, units, evidence, collectionProps }) -> boolean:
+// blankShownCovered(prop, { props, render, units, evidence, collectionProps,
+// scalarCopyKinds, listCollectionProps }) -> boolean:
 // true means a blank shown prop stays covered and its blank-shown finding
 // drops; false leaves the per-prop rule standing. props is the caller's
 // binding prop map; render maps prop -> claimed unit ids (or unit objects),
 // as a Map or plain object; units is the caller's inventory ({units:[...]} or
 // the bare array). A prop needs a ref binding that can carry body text.
 //
-// Coverage needs another ref-bound prop rendering non-heading body text of
-// the blank prop's own ref sources (heading-equal text does not count).
 // collectionProps is an optional Set or array of the role's collection prop
 // names: coverage is a scalar rule, so a judged prop in it returns false
 // immediately — blank collections are valid or not by the caller's declared
 // thin state, never by another prop's coverage. Callers passing no
 // collectionProps behave exactly as before.
+//
+// Own-copy rule (order-free-claims rule 7 as corrected): when the caller
+// passes scalarCopyKinds (prop name -> kind from the section role's scalar
+// component_props), only
+// a non-mark lead/prose prop is coverable, and only by a list collection
+// the role declares (listCollectionProps: items/steps/groups specs, never
+// cta or a link collection) rendering non-heading units of the same writer
+// source. Headings, quotes, marks (eyebrow, subhead, subheadline) and
+// *Text labels are never covered. Sections without a role and props outside
+// its scalar copy kinds keep the previous same-source coverage rule:
+// another ref-bound prop rendering non-heading body text of the blank
+// prop's own ref sources (heading-equal text does not count).
+//
 // evidence null selects the render-claim form: the claimed units themselves
 // carry that text. With evidence present ({sourceHeadings, bodyTexts,
 // entry}), a bodyTexts Map swaps the substrate to propTexts — rendered
@@ -183,6 +195,8 @@ function scalarLeaves(node, out) {
 // includes with an 8-char shorter side; bodyTexts null keeps render claims.
 // Either way every H1/H2 text of each ref source must appear in propTexts:
 // sourceHeadings null derives them from units (kind 'heading', level <= 2).
+// In the own-copy form the list-cover render claim must hold as well, so a
+// body match through a sibling scalar never covers.
 function blankShownCovered(prop, options) {
   const opts = options || {};
   const collectionProps = opts.collectionProps === undefined || opts.collectionProps === null
@@ -217,9 +231,10 @@ function blankShownCovered(prop, options) {
     }
     return headingTextsBySource.get(source);
   };
-  const renderClaimsCover = () => {
+  const renderClaimsCover = (onlyProps) => {
     for (const other of Object.keys(props)) {
       if (other === prop) continue;
+      if (onlyProps !== undefined && !onlyProps.has(other)) continue;
       if (propBinding(props[other]).kind !== 'ref') continue;
       for (const claim of claimsOf(other)) {
         const unit = typeof claim === 'string' ? unitById.get(claim) : claim;
@@ -233,8 +248,13 @@ function blankShownCovered(prop, options) {
     return false;
   };
 
+  const kind = opts.scalarCopyKinds?.[prop];
+  const ownCopy = kind === 'heading' || kind === 'quote' || kind === 'lead' || kind === 'prose';
+  if (ownCopy && (kind === 'heading' || kind === 'quote'
+    || ['eyebrow', 'subhead', 'subheadline'].includes(prop) || /Text$/.test(prop))) return false;
+  const allowed = ownCopy ? new Set(opts.listCollectionProps) : undefined;
   const evidence = opts.evidence;
-  if (!evidence) return renderClaimsCover();
+  if (!evidence) return renderClaimsCover(allowed);
 
   const propTexts = new Set();
   const entry = evidence.entry;
@@ -262,8 +282,8 @@ function blankShownCovered(prop, options) {
   const headingsCovered = refSources.every((source) =>
     sourceHeadingTexts(source).every((text) => propTexts.has(text)));
   if (!headingsCovered) return false;
-  if (!(evidence.bodyTexts instanceof Map)) return renderClaimsCover();
-  return refSources.some((source) => {
+  if (!(evidence.bodyTexts instanceof Map)) return renderClaimsCover(allowed);
+  const bodyMatch = refSources.some((source) => {
     const excluded = new Set(sourceHeadingTexts(source));
     const bodies = (evidence.bodyTexts.get(source) || [])
       .map(normText)
@@ -274,6 +294,7 @@ function blankShownCovered(prop, options) {
         (Math.min(propText.length, body.length) >= 8 &&
           (propText.includes(body) || body.includes(propText))))));
   });
+  return bodyMatch && (!ownCopy || renderClaimsCover(allowed));
 }
 
 module.exports = {
