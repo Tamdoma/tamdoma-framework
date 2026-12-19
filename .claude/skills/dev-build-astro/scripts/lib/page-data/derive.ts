@@ -485,7 +485,7 @@ export function deriveBoundEntry(
   const disputed = new Map<string, WriterUnit>();
   const bySourceLine = (a: WriterUnit, b: WriterUnit): number =>
     a.source_ref.localeCompare(b.source_ref) || a.line - b.line || a.id.localeCompare(b.id);
-  const recordTie = (fields: string[], units: WriterUnit[]): void => {
+  const recordTie = (fields: string[], units: WriterUnit[], reason?: string): void => {
     const sortedFields = [...new Set(fields)].sort();
     const sortedUnits = [...new Map(units.map((unit) => [unit.id, unit])).values()].sort(bySourceLine);
     for (const field of sortedFields) tiedFields.add(field);
@@ -495,7 +495,10 @@ export function deriveBoundEntry(
       file: ctx.file,
       line: sortedUnits[0]?.line ?? 1,
       section: cid,
-      detail: `${sortedFields.join(', ')}: ${sortedUnits.map((unit) => `${unit.source_ref}:${unit.line} ${JSON.stringify(unit.text.slice(0, 60))}`).join(', ')}`,
+      detail: `${sortedFields.join(', ')}: ${[
+        ...sortedUnits.map((unit) => `${unit.source_ref}:${unit.line} ${JSON.stringify(unit.text.slice(0, 60))}`),
+        reason,
+      ].filter(Boolean).join(', ')}`,
     });
   };
 
@@ -705,8 +708,9 @@ export function deriveBoundEntry(
     const hrefUnits = hrefProp === undefined ? [] : loneUnitsOf(hrefProp);
     const union = [...new Map([...textUnits, ...hrefUnits].map((unit) => [unit.id, unit])).values()];
     if (textProp && hrefProp && (textUnits.length === 0 || hrefUnits.length === 0)) {
-      const units = [textProp, hrefProp].flatMap((prop) => candidatesOf.get(prop.name)!.units);
-      recordTie([textProp.name, hrefProp.name], units.filter(claim => loneLinkUnit(claim) || claim.kind === "paragraph"));
+      const missing = [textProp, hrefProp].filter((prop) => loneUnitsOf(prop).length === 0);
+      const refs = missing.flatMap((prop) => prop.refs).sort();
+      recordTie([textProp.name, hrefProp.name], union, `no lone link in ${refs.join(', ')}`);
       continue;
     }
     if (union.length === 0) continue;
