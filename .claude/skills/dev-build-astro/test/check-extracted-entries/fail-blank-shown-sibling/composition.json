@@ -5,6 +5,7 @@
     {
       "order": 1,
       "component": "comp-section-content",
+      "shape": "body-prose",
       "content_source": "intro",
       "binding": {
         "consumer_id": "intro",
