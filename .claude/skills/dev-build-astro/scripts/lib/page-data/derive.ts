@@ -1111,50 +1111,21 @@ export function deriveBoundEntry(
       .map((text, index) => ({ unit, text, id: unit.id + '#' + index, line: unit.line + index, kind: unit.kind }))
       .filter((line) => line.text.trim() !== ''));
   const normLine = (line: ClaimedLine): string => normalizeCopy(line.text);
-  // Rule 6 parity ties (D5): distinct units with equal text under explicit
-  // fragment owners are refused with both locations, never deduped into
-  // one empty field by leaf order. Both values stand; the folding below
-  // skips disputed units.
-  {
-    const explicitScalarNames = new Set(scalarProps
-      .filter((prop) => prop.refs.some((ref) => {
-        const parsed = parseRef(ref);
-        return parsed.frag !== null && parsed.headingOnly !== true;
-      }))
-      .map((prop) => prop.name));
-    const byNorm = new Map<string, Map<string, { unit: WriterUnit; props: Set<string> }>>();
-    for (const [prop, units] of claims) {
-      if (!explicitScalarNames.has(prop)) continue;
-      for (const unit of units) {
-        if (unit.kind !== 'paragraph' && unit.kind !== 'list-line' && unit.kind !== 'quote') continue;
-        const norm = normalizeCopy(unit.text);
-        if (norm === '') continue;
-        const perUnit = byNorm.get(norm) ?? new Map();
-        const entry = perUnit.get(unit.id) ?? { unit, props: new Set<string>() };
-        entry.props.add(prop);
-        perUnit.set(unit.id, entry);
-        byNorm.set(norm, perUnit);
-      }
+  // Distinct assigned lines with equal text must not be folded by leaf order.
+  const byCopy = new Map<string, { fields: Set<string>; units: WriterUnit[] }>();
+  for (const prop of scalarProps) {
+    for (const unit of claims.get(prop.name) ?? []) {
+      if (unit.kind !== 'paragraph' && unit.kind !== 'list-line' && unit.kind !== 'quote') continue;
+      const text = normalizeCopy(unit.text);
+      if (!text) continue;
+      const group = byCopy.get(text) ?? { fields: new Set<string>(), units: [] };
+      group.fields.add(prop.name);
+      group.units.push(unit);
+      byCopy.set(text, group);
     }
-    const tieByUnit = new Map<string, { fields: Set<string>; units: WriterUnit[] }>();
-    for (const perUnit of byNorm.values()) {
-      if (perUnit.size < 2) continue;
-      const fields = new Set<string>([...perUnit.values()].flatMap((entry) => [...entry.props]));
-      if (fields.size < 2) continue;
-      for (const { unit } of perUnit.values()) {
-        const group = tieByUnit.get(unit.id) ?? { fields: new Set<string>(), units: [] };
-        group.units = [...perUnit.values()].map((entry) => entry.unit);
-        for (const field of fields) group.fields.add(field);
-        tieByUnit.set(unit.id, group);
-      }
-    }
-    const recordedGroups = new Set<string>();
-    for (const group of tieByUnit.values()) {
-      const key = [...group.fields].sort().join(',') + '|' + group.units.map((unit) => unit.id).sort().join(',');
-      if (recordedGroups.has(key)) continue;
-      recordedGroups.add(key);
-      recordTie([...group.fields], group.units);
-    }
+  }
+  for (const { fields, units } of byCopy.values()) {
+    if (fields.size > 1) recordTie([...fields], units);
   }
   // `Label: value` child lines split into named fields (office rows): the
   // label word lands nowhere, so a raw-line miss retries on the value part.
