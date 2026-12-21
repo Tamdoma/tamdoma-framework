@@ -153,7 +153,7 @@ Every ledger site carries:
 - `drip_state`: `pending | active | paused | archived`
 - `drip_last_run_ts`: ISO timestamp or `null`
 
-The drip cadence engine writes to the ledger under `--apply`: on a 0.4.0 ledger it commits one update cycle plus the drip patch, and on a 0.3.0 ledger it applies the drip patch only. No other path sets `drip_state` or `drip_last_run_ts`, and writes happen only after explicit operator apply. A run refuses `MISSING_INPUT` when `drip-proposal.json` is absent, `PROPOSAL_BINDING_MISMATCH` when its `input_binding` disagrees with the ledger, and `UPDATE_CYCLE_OPEN` when a cycle is already open. A refusal leaves every file byte-unchanged.
+The drip cadence engine writes to the ledger under `--apply` on a 0.4.0 ledger only, where it commits one update cycle plus the drip patch. On a frozen 0.3.0 ledger `--apply` refuses `DRIP_APPLY_FROZEN_LEDGER` before any write and writes nothing, while `--dry-run` still reads the ledger and projects the sites. No other path sets `drip_state` or `drip_last_run_ts`, and writes happen only after explicit operator apply. A run refuses `MISSING_INPUT` when `drip-proposal.json` is absent, `PROPOSAL_BINDING_MISMATCH` when its `input_binding` disagrees with the ledger, and `UPDATE_CYCLE_OPEN` when a cycle is already open. A refusal leaves every file byte-unchanged.
 
 ## Blueprint Generation
 

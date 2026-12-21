@@ -40,8 +40,8 @@ This command takes no arguments; `$ARGUMENTS` is empty.
 5. Build exactly one receipt `{network_id, cycle_id, sites, status}`, from the final engine run: its exit code, the last `drip-cadence.log.jsonl` line, and the ledger:
    - exit 0 with the log entry's `cycle_id` set: `status` `opened`; `cycle_id` is that id; `sites` is the committed site ids.
    - `UPDATE_CYCLE_OPEN` on stderr: `status` `open_exists`; `cycle_id` and `sites` come from the ledger's open cycle (the open site ids).
-   - exit 0 with `cycle_id` `null` (no committed cycle, or a 0.3.0 ledger): `status` `none`; `cycle_id` `null`; `sites` `[]`.
-   - any other failure surfaces to the operator; no receipt is built.
+   - exit 0 with `cycle_id` `null` (no committed cycle): `status` `none`; `cycle_id` `null`; `sites` `[]`.
+   - any other failure surfaces to the operator; no receipt is built. This includes `DRIP_APPLY_FROZEN_LEDGER`, which the engine raises in step 4 before its first write when the ledger is a frozen 0.3.0 ledger.
 6. Regenerate STATUS.html through the satellite-network wrapper.
 7. Return the receipt as final output followed by the parent-entry block below.
 
