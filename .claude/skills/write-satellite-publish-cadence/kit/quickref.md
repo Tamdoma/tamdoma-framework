@@ -35,7 +35,7 @@ Curation:
 Operator wrapper contract:
 
 - `/satellite-publish-cadence` dispatches this skill, then runs the engine once: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id> --apply`.
-- The engine consumes `drip-proposal.json`, validates it, and commits one update cycle plus the drip patch under the ledger lock; the proposal file stays in place after commit.
+- The engine consumes `drip-proposal.json`, validates it, and under the ledger lock commits one update cycle plus the drip patch when at least one live site carries ideas, otherwise only the handed-off sites' drip history; the proposal file stays in place after commit. A frozen 0.3.0 ledger refuses `--apply` with `DRIP_APPLY_FROZEN_LEDGER` before any write.
 - The engine refuses to run while an update cycle is open (`UPDATE_CYCLE_OPEN`), and this skill refuses to overwrite a proposal in that state.
 - `--dry-run` on the engine reads and reports without committing. A dry run of this skill prints the proposal without writing it.
 
