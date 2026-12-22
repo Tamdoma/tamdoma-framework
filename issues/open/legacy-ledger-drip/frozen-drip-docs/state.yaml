@@ -1,0 +1,50 @@
+slug: frozen-drip-docs
+phase: failed
+created: 2026-12-21T18:02:21.956Z
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1090"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+worktree: /home/ivan/.akrogon/worktrees/framework/frozen-drip-docs
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4vv
+  B:
+    session: infra
+    address: t71t
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+failure:
+  cause: blocked
+  phase: check.repair
+  slot: A
+  reason: "main red: check-site-design tests (21 in test:lane-shared) fail on origin/main 6c2704d3f8 with the same titles as the leaf head; leaf diff is docs only; see implementation/report.md 'Red merge exit'"
+  delivery: shown
+merge_stamp: 2026-12-21T18:07:37.349Z
+direct: true
+frozen: {}

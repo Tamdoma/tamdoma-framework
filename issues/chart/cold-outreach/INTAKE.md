@@ -55,3 +55,17 @@ I need you to create the entire process by using framework only conventions on h
 - Framework survey (2026-12-15): local and national are separate blueprint files that share skills and differ by `route:` (`.claude/workspaces/website/blueprints/local-business-website.md`, `national-brand-website.md`). A workspace package is a `manifest.yaml` plus `blueprints/`, with `schemas/`, `reference-packs/` or a per-process code folder where needed. The closest integration is `integrations/formspark` (key auth, writes). No integration polls or receives webhooks, and no blueprint mechanism resumes by itself days later; recurring work exists only as Worker cron and systemd timers in `admin-emdash-fleet`. No per-prospect record schema and no cold-email compliance rule exist. `write-research-voc` and `write-review-copy` (a new lane needs code) are reusable, and `_shared/libraries/conversion-copy.md` already cites Wiebe.
 - QA of these findings through a separate hc agent (2026-12-15): the package also covers landing pages, a contact form, its own CRM and Meta ads, which the request does not name. Its follow-up rules wait for "no click nor reply" (`config/touchpoints.yaml`), while new campaigns made through the API have click tracking off. Nothing proves that the strategy file the package overrides (`STRATEGIJA.md v0`) is the operator's docx. Audiences in `config/silosi.yaml` include the whole EU, while the strategy marks several EU countries as no cold email.
 - Operator 2026-12-15, during the research, verbatim: "while doing research tell both consultants and yourself as well, to spawn QA subagents to make sure nothing was missed. Everything through hc". Sent to B, C and D; each research exchange in this session carries a QA step through hc.
+
+## Standing operator instruction, 2026-12-15 (verbatim)
+
+> During all of this charting process you and the consultants will continue using subagents to catch mistakes and notifiy the main consultants and you, ok? This has to do with everything: framework conventions, research, etc.
+
+Applies to every later exchange: each seat runs read-only QA helpers through hc on its own output before it returns, and A does the same on merged files, rounds, proofs and leaf drafts. Every later brief carries this.
+
+## Added by the operator, 2026-12-15 (verbatim)
+
+> That reminds me: we need to be able to get the lists into the system as well, right? Do some research on how to get the lists and what format do these people put them in that are selling them. We're not just going to be buying the lists, but we're also going to be creating our own lists. We need to get this figured out as well. So use the consultants to help with this. After the research is done, what we also need to do is you will give me the prompt just like you gave me the prompt before so I can send it off to my researchers.
+
+Operator research on first-email offers, "a basis for the analysis", kept in `issues/chart/sources/cold-outreach/`: `b2b-cold-email-first-offers.pdf` (86 pages) and `cold-email-offer-selection-playbook.md`.
+
+Operator research on lead lists, sent 2026-12-15, kept in the same folder: `b2b-lead-sourcing-and-schemas.pdf` (80 pages) and `business-lead-list-research.md`.

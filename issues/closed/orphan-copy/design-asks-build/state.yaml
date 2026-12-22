@@ -1,0 +1,62 @@
+slug: design-asks-build
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1077"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak84188bfb4e08209e40c71dcd410a20
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6kf
+  B:
+    session: infra
+    address: t6kg
+prompted:
+  B:
+    turn: 2
+    address: t6kg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T02:07:00.272Z
+broadcast:
+  kind: issue
+  name: orphan-copy
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/orphan-copy
+  pushed: 09af4f928940bd6f870c4602ec39e1786eed98ba
+  sources:
+    - "Tamdoma/tamdoma-framework#1077"
+frozen:
+  .claude/hooks/tests/extract-template-family-spine.test.ts: 67f6f4818e5ffdde8715b3e99c696cb13776e812
+  .claude/hooks/tests/projection-extraction.test.ts: c1a53ddce15b5b5c27ea5030b2e6c62ef5bb2c70
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-image-bare-variant/compositions/service.json: null
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-image-bare-variant/fixture.json: null
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-image-bare-variant/writer/service-pages/plumbing.md: null
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-placed-photo-no-alt/compositions/service.json: 148acedc376dbcc70de4188a754b8ffb019d9707
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-placed-photo-no-alt/fixture.json: 263d006948b6c552f533071948767286d5ca13a0
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-check-placed-photo-no-alt/writer/service-pages/plumbing.md: c863451e04646896aed63e913f81e75559ebd22b
+frozen_cited: []

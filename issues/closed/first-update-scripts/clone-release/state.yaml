@@ -1,0 +1,54 @@
+slug: clone-release
+phase: merged
+created: 2026-12-16
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1074"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak22e683c28be33d4d840e3edf457031
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6hk
+  B:
+    session: infra
+    address: t6hq
+prompted:
+  B:
+    turn: 1
+    address: t6hq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-16T14:56:05.267Z
+broadcast:
+  kind: issue
+  name: first-update-scripts
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/first-update-scripts
+  pushed: 87d04f350bfab39bd1adf4d7cdf765ad3533e54d
+  sources:
+    - "Tamdoma/tamdoma-framework#1074"
+frozen: {}
+frozen_cited: []

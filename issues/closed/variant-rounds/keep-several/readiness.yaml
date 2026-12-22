@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: five variants, keep three, edit, publish, pick one, publish the refined page, keep two again (criteria 1 to 3)
+    command: bash issues/chart/variant-rounds/slots/round.sh <tree> <scratch folder>, on main and with slots/charting-diff.patch applied
+    identity: none, local
+    target: the real select, gallery, staging, review-evidence and refine-freshness scripts
+    version: main 2701270b71, bun 1.4.5
+    date: '2026-12-16'
+    result: main refuses to keep three and stops round 2 at the gallery. The patched tree refuses a copy of a planned file and a repeated path with the state unchanged, refuses round 2 until the review matches, then publishes exactly the three, stops on a missing final.html and names it, publishes it when present, publishes two kept variants instead of the old final.html, and fails an old refined staging folder
+    cleanup: scratch only
+    limits: the review summary is written by the script, no browser review and no model edit. The fresh blueprint entry was not run
+    record: issues/chart/variant-rounds/forks/keep-several.md
+  - operation: client comments through the audit's repair lane while the review checkpoint waits (criterion 5, the steps it describes)
+    command: slots/client-round-probe.ts copied to .claude/hooks/tests/, PROBE_BP=<blueprint> bun test, once per blueprint
+    identity: none, local
+    target: gate-repairs.ts emit, batch-lane.ts repair and the pretool hook
+    version: main 2701270b71, unchanged code
+    date: '2026-12-16'
+    result: client findings in files of their own. On all four blueprints emit and repair exit 0, and both repairs, the content check, the audit and the second publish are admitted
+    cleanup: scratch only
+    limits: admission only. No page was edited by a model and the content check did not run its own comparison
+    record: issues/chart/variant-rounds/forks/keep-several.md

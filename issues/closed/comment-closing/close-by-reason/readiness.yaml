@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: closing one comment by operator reason (criterion 1)
+    command: the real resolve command through slots/operator-reason-probe.ts, with slots/charting-diff.patch applied
+    identity: none, stub fetch
+    target: integrations/lens/commands/resolve.ts
+    version: main 2701270b71 plus the patch, bun 1.4.5
+    date: '2026-12-16'
+    result: one PATCH with {"status":"resolved"} and the reason returned. An unknown id, a blank reason, no reason with no manifest, and a reason together with a manifest are refused with no request
+    cleanup: scratch only
+    limits: no live Lens project, the command was called directly and not through the integration runner, and the manifest was an empty file
+    record: issues/chart/variant-rounds/forks/close-by-reason.md
+  - operation: closing a round 1 edit after a round 2 (the reported loss)
+    command: the real proof check through slots/two-round-probe.ts
+    identity: none
+    target: integrations/lens/closure-proof.ts
+    version: main 2701270b71
+    date: '2026-12-16'
+    result: refused, non-resolvable disposition already_applied
+    cleanup: scratch only
+    limits: hand-made two-round manifest
+    record: issues/chart/variant-rounds/forks/close-by-reason.md

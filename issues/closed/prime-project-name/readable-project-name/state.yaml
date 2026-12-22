@@ -1,0 +1,54 @@
+slug: readable-project-name
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1084"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7bfd3ec71cbb61683137d0eaf4879c
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6qm
+  B:
+    session: infra
+    address: t6qs
+prompted:
+  B:
+    turn: 2
+    address: t6qs
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T22:54:14.972Z
+broadcast:
+  kind: issue
+  name: prime-project-name
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/prime-project-name
+  pushed: 25fac50665e0460138f2623e644fe8c5261a3931
+  sources:
+    - "Tamdoma/tamdoma-framework#1084"
+frozen: {}
+frozen_cited: []

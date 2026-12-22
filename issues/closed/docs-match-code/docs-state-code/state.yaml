@@ -1,0 +1,54 @@
+slug: docs-state-code
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1085"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akfe91a5aa1a4887c6a7807f55bc5aff
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6qt
+  B:
+    session: infra
+    address: t6qw
+prompted:
+  B:
+    turn: 1
+    address: t6qw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T22:57:46.719Z
+broadcast:
+  kind: issue
+  name: docs-match-code
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/docs-match-code
+  pushed: 388b20b0add5cf54eb1f069a1e4c96e003b62225
+  sources:
+    - "Tamdoma/tamdoma-framework#1085"
+frozen: {}
+frozen_cited: []

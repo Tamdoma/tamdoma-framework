@@ -1,0 +1,57 @@
+slug: keep-several
+phase: merged
+created: 2026-12-16
+repo: framework
+blocked-by:
+  - close-by-reason
+sources:
+  - "Tamdoma/tamdoma-framework#1072"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6ce907fa9e361d7a6d978892676475
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6j4
+  B:
+    session: infra
+    address: t6j5
+prompted:
+  B:
+    turn: 2
+    address: t6j5
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-16T15:38:56.672Z
+broadcast:
+  kind: issue
+  name: variant-rounds
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/variant-rounds
+  pushed: 9296001e445c1f1d10f454c5b2dbfdffbd7974dd
+  sources:
+    - "Tamdoma/tamdoma-framework#1072"
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: d1e234fa90a6859a01e2e5baacebc38443990e34
+  .claude/hooks/tests/selection-fields.test.ts: 8957b6677568e732bdb13f5d41099c7d0ed40e57
+frozen_cited: []

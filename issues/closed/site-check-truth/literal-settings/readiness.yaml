@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'technical literals fail render coverage today'
+    command: 'verify-fixtures.ts with linkTarget _blank and perks[].icon wifi added to pass-action-ids in a scratch copy'
+    identity: local, no credential
+    target: framework main
+    version: main 09af4f9289
+    date: '2026-12-17'
+    result: 'the fixture passes before and fails on / after'
+    cleanup: scratch only
+    limits: 'invented field names, the consumer repo cannot be read'
+    record: issues/chart/site-check-truth/forks/literal-settings.md

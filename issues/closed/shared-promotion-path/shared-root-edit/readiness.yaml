@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: promotion of a direct targeted shared-root handoff on main (red-before of criterion 1; key part of criteria 1 to 4, the existing record, marker and ownership resolution)
+    command: bun issues/chart/shared-promotion-path/direct/shared-spelling-probe.ts /home/ivan/Work/infra/tamdoma/framework
+    identity: local, no credential
+    target: framework main
+    version: main e7a086156c
+    date: '2026-12-18'
+    result: ownership shared from skill-manifest; validatedPromotionRoots null; promotion returns "Non-canonical shared deliverable path"; shared bytes unchanged
+    cleanup: temp project removed, absence checked
+    limits: shows the path refusal only. The probe's log is a plain body list that deliverable verification reads as unresolved log facts, so it proves no completion; it calls the promotion function directly, not the posttool hook or recheck-completion.ts; the consumer's real files were not available
+    record: issues/chart/shared-promotion-path/forks/shared-spelling.md

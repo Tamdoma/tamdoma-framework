@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: key-order dependence of the current derivation (the base-revision results of criteria 1 and 2)
+    command: akrogon run-check --holder issues/chart/scalar-claim-order/direct --name base-permute -- bun issues/chart/scalar-claim-order/direct/permute-probe.ts
+    identity: local, no credential
+    target: framework main
+    version: main da9868f2db
+    date: '2026-12-19'
+    result: each of six cases gives 2 distinct results across key orders with no finding; the real spine cta section gives body with the link line and no ctaText in the fixture's own order
+    cleanup: none needed, read-only; log kept in the chart's direct/
+    limits: in-memory deriveBoundEntry and shownErrors only; no locations; coverage gate and entry checker not run
+    record: issues/chart/scalar-claim-order/forks/ownership.md
+  - operation: suites whose current verdicts criterion 6 keeps (existing expectations pass on the base)
+    command: akrogon run-check --holder issues/chart/scalar-claim-order/direct --name base-<suite> -- bun run test:section-required-fields | test:check-extracted-entries | test:extract-template-family; bun test --isolate buffalo-pages.test.ts buffalo-snapshot.test.ts; bun test --isolate composition-spine.test.ts extract-template-family-spine.test.ts item-stability.test.ts
+    identity: local, no credential
+    target: framework main
+    version: main da9868f2db
+    date: '2026-12-19'
+    result: all exit 0 (buffalo 33 tests, spine and item-stability 83 tests, 0 fail)
+    cleanup: none needed; logs kept in the chart's direct/
+    limits: shows the base passes; the changed expectations of rule 11 are the leaf's own proof
+    record: issues/chart/scalar-claim-order/forks/ownership.md

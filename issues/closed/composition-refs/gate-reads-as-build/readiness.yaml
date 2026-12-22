@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the gate and the page-data build on the same small sites (key part of criteria 1 to 4)
+    command: bun issues/chart/composition-refs/slots/charting-cases.ts <tree root>, on an export of main and on one with charting-diff.patch applied
+    identity: local, no credential
+    target: framework main
+    version: main 36a8a264a5
+    date: '2026-12-16'
+    result: 22 cases. On main the gate passes and the build stops on 10, and the gate refuses 3 good pages. With the change both agree on 21, and the last one is Tamdoma/tamdoma-framework#1075
+    cleanup: scratch only
+    limits: small written sites with an empty component map. No real client map with bindings was available
+    record: issues/chart/composition-refs/forks/gate-reads-as-build.md
+  - operation: nearby kept tests and fixture commands with the change applied (key part of criterion 5)
+    command: bun test on the design-create-compositions tests, the dev-build-astro page-data tests and 18 hook tests, then test:action-check, test:composition-rules, test:hero-check, test:extract-template-family, test:n1-content-source and test:check-extracted-entries
+    identity: local, no credential
+    target: framework main
+    version: main 36a8a264a5
+    date: '2026-12-16'
+    result: 431 pass, 0 fail, and all six commands exit 0 with no test edited
+    cleanup: scratch only
+    limits: not the full suite
+    record: issues/chart/composition-refs/forks/gate-reads-as-build.md

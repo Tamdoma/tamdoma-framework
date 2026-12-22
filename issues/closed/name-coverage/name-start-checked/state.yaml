@@ -1,0 +1,64 @@
+slug: name-start-checked
+phase: merged
+created: 2026-12-16
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1070"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak1995e5677c842d542a24ca84bef4c3
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6h1
+  B:
+    session: infra
+    address: t6h7
+prompted:
+  B:
+    turn: 1
+    address: t6h7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-16T14:15:30.283Z
+broadcast:
+  kind: issue
+  name: name-coverage
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/name-coverage
+  pushed: 6433fa9eee0bf31ad5e2ba7112a6ae3bf29d0f3a
+  sources:
+    - "Tamdoma/tamdoma-framework#1070"
+frozen:
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/content/sample.md: 7b648ae93449ec1e1facafd213d8d927ad747c3f
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/expected.json: 101d65edcc2e2dd4a3bc2576225bc7c284b1b5a2
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-01-split.html: b32b80da6c2461054151a3d89c4da36cae57bf3e
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-02-bodyless.html: 823cf374e503e464eadd600622d06dc1638a5ae8
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-03-page-end.html: 10cffaeba17c33aa09d79d2e86d8c9aa48667f07
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-04-page-end-name.html: ab7798a1c1b7aa44ce484457f7b7367f3d097144
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-05-dropped.html: 097eba67f9d4ed0cbf4e20c8644705591ed4381a
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures/edge/split-label-body/mockups/variant-06-borrowed.html: ad17dd7734157380cadfe0830ba88f3d57a2fb2b
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts: 3268319d4327c111d6d6f5e991137abee4abc1ab
+  .claude/test-growth/name-start-checked.md: 10a51ab72b7da8b1547af7a75211ca95f73f3e94
+frozen_cited: []

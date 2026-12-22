@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'storage isolation per case browser and the shared-storage failure'
+    command: 'a scratch script over measurePage, openCaseBrowser and serveStatic on two written pages, at 360 and 1440'
+    identity: local, no credential
+    target: framework main
+    version: main 09af4f9289
+    date: '2026-12-17'
+    result: 'shared browser: the bar shows on the first of four captures only. Case browser: on all four, and the in-flow bar moves the main action from 858 to 618 when accepted'
+    cleanup: scratch only
+    limits: 'a written page, not the consumer site'
+    record: issues/chart/site-check-truth/forks/consent-per-visit.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the install block as written, then two framework updates (criterion 1)
+    command: bash issues/chart/first-update-scripts/slots/install-run.sh <tree> <framework root> <scratch folder>, on main and with charting-diff.patch applied
+    identity: local, no credential
+    target: a local copy of the main and release branches
+    version: main 2701270b71, release 9a3f76d160, git 2.56.1, bun 1.4.5
+    date: '2026-12-16'
+    result: current page leaves 153 scripts the release lacks. Changed page leaves 0, the first update commits one file, the second says "Already at", branch main, only remote tamdomasource with its push block
+    cleanup: scratch only
+    limits: Linux only. The run script sets a local git name and email, which the update's commit needs
+    record: issues/chart/first-update-scripts/forks/start-from-release.md
+  - operation: clone of the release branch from GitHub
+    command: git clone --depth 1 --single-branch --branch release https://github.com/Tamdoma/tamdoma-framework.git, then git remote remove origin and git branch -m main
+    identity: none, public repository
+    target: github.com/Tamdoma/tamdoma-framework
+    version: release 9a3f76d160
+    date: '2026-12-16'
+    result: exit 0, 25 scripts, branch main
+    cleanup: scratch clone deleted
+    limits: depth 1, not the full history
+    record: issues/chart/first-update-scripts/forks/start-from-release.md

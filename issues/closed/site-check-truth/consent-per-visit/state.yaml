@@ -1,0 +1,60 @@
+slug: consent-per-visit
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1080"
+  - "Tamdoma/tamdoma-framework#1081"
+  - "Tamdoma/tamdoma-framework#1082"
+  - "Tamdoma/tamdoma-framework#1083"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak07ae7e37cd5e8937e2012752a06a6a
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6q7
+  B:
+    session: infra
+    address: t6qy
+prompted:
+  B:
+    turn: 2
+    address: t6qy
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T23:23:35.947Z
+broadcast:
+  kind: issue
+  name: site-check-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/site-check-truth
+  pushed: e7a086156c658913721901f583da110d08e43545
+  sources:
+    - "Tamdoma/tamdoma-framework#1080"
+    - "Tamdoma/tamdoma-framework#1081"
+    - "Tamdoma/tamdoma-framework#1082"
+    - "Tamdoma/tamdoma-framework#1083"
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Google Ads keyword ideas in a search language (key part of criteria 2 and 8)
+    command: bun run integration dataforseo keyword-ideas --input ideas-tasks.json --out answers --max-cost 0.1, location 2191, language hr, 14 Croatian seeds
+    identity: the framework's DataForSEO login from its environment
+    target: DataForSEO live API
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: one answer at $0.09, 84 candidates, homepage term otirači za vrata at 390 a month; with hr three seeds give 58 ideas, without a language 12
+    cleanup: nothing is created at the provider
+    limits: one country; the saved answer is replayed by the leaf
+    record: issues/chart/research-language/forks/search-language.md
+  - operation: Google Ads calls without a language, and refused codes (key part of criterion 4)
+    command: bun run integration dataforseo search-volume, location 2807 without language_code and with mk, location 2158 with zh-TW
+    identity: the framework's DataForSEO login from its environment
+    target: DataForSEO live API
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: volumes come back without a language; mk and zh-TW are refused with 40501 at no cost
+    cleanup: nothing is created at the provider
+    limits: the same nine Croatian volumes were equal with and without hr, other countries were not compared
+    record: issues/chart/research-language/forks/search-language.md
+  - operation: the location line on Google mobile result pages (key part of criterion 5)
+    command: serp/google/organic/live/html for eleven places in seven languages
+    identity: the framework's DataForSEO login from its environment
+    target: Google result pages through DataForSEO
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: the city is in the page's language, a full state only in the United States (Buffalo, New York), 新宿区、東京都, 臺北市, München, Zagreb, London ON
+    cleanup: nothing is created at the provider
+    limits: not read through the operator's Chrome, whose page script takes the same line
+    record: issues/chart/research-language/forks/search-language.md
+  - operation: location lists of another country (key part of criterion 9)
+    command: bun run integration dataforseo locations --country hr --out <dir>, and with --list ads
+    identity: the framework's DataForSEO login from its environment
+    target: DataForSEO free lists
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: locations-hr.json and locations-ads-hr.json written
+    cleanup: scratch only
+    limits: the blueprint text was not walked
+    record: issues/chart/research-language/forks/search-language.md
+  - operation: the changed scripts on kept tests and on English records for Croatia, Munich and Shinjuku (key part of criteria 2, 3, 5, 6, 7 and 8)
+    command: bun test ia-spine.test.ts, the live audit tests, and slots/language-probe/local.ts and misc.ts, on a scratch clone with slots/charting-diff.patch
+    identity: local, no credential
+    target: framework main
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: 160 of 161 keyword and IA tests pass, the last differs only by the new city field in a recorded reads plan; the live audit tests pass; English paid tasks are unchanged; Nuremberg in an English record gives a German area keyword
+    cleanup: scratch only
+    limits: subroutine and blueprint text and the model's own choice were not run
+    record: issues/chart/research-language/forks/search-language.md

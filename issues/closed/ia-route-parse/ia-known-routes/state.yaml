@@ -1,0 +1,54 @@
+slug: ia-known-routes
+phase: merged
+created: 2026-12-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1088"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akebb4a4007021c0ffa4f642f1cfdc01
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6v1
+  B:
+    session: infra
+    address: t6v6
+prompted:
+  B:
+    turn: 2
+    address: t6v6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-18T23:01:32.291Z
+broadcast:
+  kind: issue
+  name: ia-route-parse
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/ia-route-parse
+  pushed: da9868f2db135fc8961fa3b7f51e561d81209052
+  sources:
+    - "Tamdoma/tamdoma-framework#1088"
+frozen: {}
+frozen_cited: []

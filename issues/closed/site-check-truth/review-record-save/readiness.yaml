@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'the path hook refuses the review file'
+    command: 'validateSpecPath on .spec/workspaces/website/logs/testing/test-verify/site-review/site-review.json'
+    identity: local, no credential
+    target: framework main
+    version: main 09af4f9289
+    date: '2026-12-17'
+    result: 'allowed false, spec-path-malformed. The dated Markdown log beside it is allowed'
+    cleanup: scratch only
+    limits: 'the hook function, not a live Write'
+    record: issues/chart/site-check-truth/forks/review-record.md

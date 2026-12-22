@@ -1,0 +1,55 @@
+slug: close-by-reason
+phase: merged
+created: 2026-12-16
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1073"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak357fe5e580de877327b94faac5e396
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6hy
+  B:
+    session: infra
+    address: t6j2
+prompted:
+  B:
+    turn: 2
+    address: t6j2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-16T15:28:40.125Z
+broadcast:
+  kind: issue
+  name: comment-closing
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/comment-closing
+  pushed: fa2290bd4a02fa314c0579711e16bad0a8f5811d
+  sources:
+    - "Tamdoma/tamdoma-framework#1073"
+frozen:
+  integrations/tests/lens-closure-proof.test.ts: ccd70de716e816f7278e35e3544325bb3cc23a1e
+frozen_cited: []

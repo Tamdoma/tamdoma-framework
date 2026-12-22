@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: drip apply on a 0.3.0 ledger (key part of both done-criteria)
+    command: 'akrogon run-check --holder /home/ivan/Work/infra/tamdoma/framework/issues/chart/legacy-ledger-drip/direct --name drip-frozen-refusal -- bun run test:drip-cadence'
+    identity: local shell, no credentials
+    target: write-satellite-publish-cadence fixture T7
+    version: framework@6c2704d3f8c9ff0850cad0b84ddb9109bb4debc7
+    date: '2026-12-21'
+    result: 'exit 0, "drip fixture smoke: ok"; T7 asserts --apply on a 0.3.0 ledger fails DRIP_APPLY_FROZEN_LEDGER naming 0.3.0'
+    cleanup: 'none, temp files only'
+    limits: 'proves the engine behaviour, not the doc text'
+    record: issues/chart/legacy-ledger-drip/forks/freeze.md

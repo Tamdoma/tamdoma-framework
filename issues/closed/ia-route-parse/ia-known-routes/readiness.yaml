@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: extraction fixtures depend on supplied IA routes (key part of criterion 5, the existing fixture expectations)
+    command: bun issues/chart/ia-route-parse/direct/no-ia-runner-probe.ts
+    identity: local, no credential
+    target: framework main
+    version: main e7a086156c
+    date: '2026-12-18'
+    result: baseline runner exit 0; runner without --ia exit 1, 17 cases failed (e.g. landing-page nav unresolved-ref links[0].href=/whetstones/kasumi/)
+    cleanup: probe copy kept under the chart's direct/ as the capture; runner temp folders removed by the runner
+    limits: shows the fixtures need IA routes; does not show a converted tree keeps the same results, which is criterion 5's own proof
+    record: issues/chart/ia-route-parse/forks/extracted-entries-reader.md
+  - operation: parseIaRows on the current fixture IAs and the spine IA (key part of criteria 5 and 6)
+    command: bun issues/chart/ia-route-parse/direct/parse-probe.ts <spine architecture.md> <one ia.md per distinct fixture content>
+    identity: local, no credential
+    target: framework main
+    version: main e7a086156c
+    date: '2026-12-18'
+    result: spine IA parses to /, /services/plumbing/, /services/drain-cleaning/, /contact/; every distinct fixture IA throws IA_TREE_INVALID (no ## Page Hierarchy)
+    cleanup: none needed, read-only
+    limits: parser behaviour on these files only
+    record: issues/chart/ia-route-parse/forks/extracted-entries-reader.md

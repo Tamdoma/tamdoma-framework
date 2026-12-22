@@ -1,0 +1,56 @@
+slug: gate-reads-as-build
+phase: merged
+created: 2026-12-16
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1071"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak79c2fceb1be7638de30257cc3485b6
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6hb
+  B:
+    session: infra
+    address: t6hf
+prompted:
+  B:
+    turn: 1
+    address: t6hf
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-16T14:46:00.731Z
+broadcast:
+  kind: issue
+  name: composition-refs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/composition-refs
+  pushed: 2701270b7121bd5033dc35211afbd90ec72086fe
+  sources:
+    - "Tamdoma/tamdoma-framework#1071"
+frozen:
+  .claude/skills/design-create-compositions/test/props-forms.test.ts: 70a85935e48f30cfc007dee8dafde242f4a1d244
+  .claude/test-growth/gate-reads-as-build.md: 1f980caff8aacc606d440d09b36e82badcb490c4
+frozen_cited: []

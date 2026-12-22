@@ -1,0 +1,85 @@
+slug: order-free-claims
+phase: merged
+created: 2026-12-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1089"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak69c2f57eb3b45b5d7f086e1b34e12a
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6vv
+  B:
+    session: infra
+    address: t6vx
+prompted:
+  B:
+    turn: 3
+    address: t6vx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T09:44:41.466Z
+broadcast:
+  kind: issue
+  name: scalar-claim-order
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/scalar-claim-order
+  pushed: 6c2704d3f8c9ff0850cad0b84ddb9109bb4debc7
+  sources:
+    - "Tamdoma/tamdoma-framework#1089"
+frozen:
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/components/comp-section-content.astro: b0990b02215951596eb639a0a3f3253c6f150de3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/components/comp-section-cta.astro: 250eba58b86c04016c3f0fb7962f6d547d13b3dd
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/components/comp-section-gallery.astro: 7eeed1cbd326b22b305623907aa74bce81870526
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/components/comp-section-prices.astro: 1fd5c6aa3a718e50cbb24505ec7da65233665443
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/components/comp-section-steps.astro: 899fb60e6bfa74a694d91226a9249dec76366b49
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/composition.json: de7da16af1f9a55292e6e5a16bde7e67de96a0bf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/data/page.json: 0dc59bb34d39a0505052361b71c6403f1c32d577
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/fixture.json: ef0f964ed3a8c7a535c74905a4e1e6f0b97c8b41
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/ia.md: 6e8b1cc05ac26b10c6e0d45a62163fede30227c9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/landing_copy/disclaimer.md: 6a4e24835bfba819b31fb111ad273caecfffe9ca
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/landing_copy/landing-page.md: f2d5e576f4706d0bdcad3c806e041a211a0dbc25
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/landing_copy/prep/section-sequence.md: 4d149ca61fdfed330ac6d36d9fae29325eebc0f0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/landing_copy/privacy-policy.md: 7de47498af2262c1673850045b5085292bbc12cf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/log.md: ad469717b991481bd74ff943921d717ea04a4023
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/manifest.yaml: 3177c096d6710e150b06aae6131505835d700d56
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown-sibling/public/heater.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/page-data/item-stability.test.ts: 8ae86ccb218e65a6c0a95f7f674f19571a3aaea4
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-cta-blank-exempt/fixture.json: 3bd446e33172c3b4a1a096b628a3c15bba49af11
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-hero-eyebrow-blank-exempt/fixture.json: 0b7e6e89932352d2a925be813da087b620a9a212
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-hero-subheadline-blank-exempt/fixture.json: 89f81fa943de602f6f51b4a70b24ee339d67b2b6
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-authority-blank-exempt/fixture.json: 004977986c6e1967654f94d88c7eb78565f02da7
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-body-block-heading/fixture.json: 84250aedcc1e12f815e9435738a0ca0e921d36d7
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-eyebrow-block-content/fixture.json: 4a4f163f5b8ee552c7d2f159bebc957ee8b010a9
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-fragment-blank-exempt/fixture.json: a6b996e4bd02f0c6437eab7ff08a3010f638ebf1
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-heading-block-content/fixture.json: 87c61933f3c9953c05d5bcfea2df01c02940cc6e
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-cta-blank-exempt/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-hero-eyebrow-blank-exempt/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-hero-subheadline-blank-exempt/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-authority-blank-exempt/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-fragment-blank-exempt/fixture.json: null
+frozen_cited: []

@@ -1,0 +1,56 @@
+slug: refs-pick-slices
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1075"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak82114c63981d3988d91fded0b97989
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6k8
+  B:
+    session: infra
+    address: t6kc
+prompted:
+  B:
+    turn: 1
+    address: t6kc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T01:22:03.708Z
+broadcast:
+  kind: issue
+  name: slice-refs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/slice-refs
+  pushed: 44f25315ff67b8552ee287f6d1726599bca8d653
+  sources:
+    - "Tamdoma/tamdoma-framework#1075"
+frozen:
+  .claude/hooks/tests/heading-only-ref.test.ts: c722224e9c0becae4d48a6f8f899440279b8c6fa
+  .claude/hooks/tests/template-shared-source.test.ts: ae3e1e5093db7b044d52ef7e3bf3d2905f8ee59f
+frozen_cited: []

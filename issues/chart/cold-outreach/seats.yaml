@@ -1,4 +1,4 @@
-opened: '2026-12-15T11:02:50Z'
+opened: 2026-12-15T11:02:50Z
 seats:
   - seat: A
     address: t4vv
@@ -6,5 +6,59 @@ seats:
     recipe:
       harness: claude
     session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/57b80dca-448d-4a4d-9f5b-9fb9551a29ef.jsonl
+  - seat: B
+    address: t6f7
+    name: fw-slot-b-t4vv
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/11ae2cb4-a515-46c9-a32d-09cae8a05cbd.db
+  - seat: C
+    address: t6f6
+    name: fw-slot-c-t4vv
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-12-15T11-04-56-836Z_ff4e04ee-6124-4f0d-8387-418ce0e6a332.jsonl
+  - seat: D
+    address: t6f8
+    name: fw-slot-d-t4vv
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/65c15211-4386-4eac-86af-f12f4a4a52d8.jsonl
+  - seat: A
+    address: t6h0
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/57b80dca-448d-4a4d-9f5b-9fb9551a29ef.jsonl
+  - seat: B
+    address: t6h4
+    name: fw-slot-b-t6h0
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/0a184b49-7049-4cbf-b730-93607326fd43.db
+  - seat: C
+    address: t6h5
+    name: fw-slot-c-t6h0
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-12-16T14-12-27-094Z_79212eac-0c02-4a09-9e5d-34a14e4b0a65.jsonl
+  - seat: D
+    address: t6h6
+    name: fw-slot-d-t6h0
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/daea0adc-c694-4a1b-b54b-605a6c1283f9.jsonl
 spans:
-  - from: '2026-12-15T11:02:50Z'
+  - from: 2026-12-15T11:02:50Z

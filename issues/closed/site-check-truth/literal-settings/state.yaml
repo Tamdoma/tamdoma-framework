@@ -1,0 +1,60 @@
+slug: literal-settings
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1080"
+  - "Tamdoma/tamdoma-framework#1081"
+  - "Tamdoma/tamdoma-framework#1082"
+  - "Tamdoma/tamdoma-framework#1083"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd3a41a9cb7ee5dfa544920f9362f26
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6q8
+  B:
+    session: infra
+    address: t6qk
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T22:43:19.191Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: 3af094766c750810e0290760969d545f8e7d607f
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/composition-maps/templates/pages.json: 4f3f834f0ba025b62e9513c2e9db8f828fb7f56e
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/expected.json: 670756bb1fd5097be2a970670905e465799df011
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/.page-bindings.json: f8131b84f04a064c784ed51c8ba47877f1eaaa97
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/dist/settings-copy-drop/index.html: bc1f21a4417d97331b52b76e2ed44494a4197b43
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/dist/settings-label-drop/index.html: 0b75a0e81b45aa729ab06803a258a491310cc6d2
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/dist/settings-value-drop/index.html: bc1f21a4417d97331b52b76e2ed44494a4197b43
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/src/data/pages/settings-copy-drop.json: 5286c9de281d3b67c7962c6c7f2f65e52559a0b0
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/src/data/pages/settings-label-drop.json: be7a283e774be5cb9116b93e0912fad83b09c3c8
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-action-ids/project/src/data/pages/settings-value-drop.json: 44aabdc6cdc9e00abb8f4e399f3a1b07309440da
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-action-ids/composition-maps/templates/home.json: aaaf76b0e6ff0bb6781c900471ffcb0802327f91
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-action-ids/project/dist/index.html: b6c899935ef32a8f609062286095c07e207d960c
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-action-ids/project/src/data/pages/home.json: 2a0fb1baa65cd225f41822cdb72c47ba8278ebef
+frozen_cited: []

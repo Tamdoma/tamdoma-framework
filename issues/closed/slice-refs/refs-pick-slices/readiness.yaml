@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the gate, the page-data build and the coverage verifier on the same small sites (key part of criteria 1 to 8)
+    command: bun /home/ivan/Work/infra/tamdoma/framework/issues/chart/slice-refs/slots/charting-cases.ts <tree root> -v, on an export of main and on one with charting-diff.patch applied
+    identity: local, no credential
+    target: framework main
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: 25 sites, each as custom and as template, the page in #1075 among them. On main the gate passes and a later step stops on 32 of 50. With the change 8 are left, all ORPHAN_CONTENT (Tamdoma/tamdoma-framework#1077). A blanked scalar body still fails coverage
+    cleanup: scratch only
+    limits: small written sites with an empty component map. No Astro render and no client composition
+    record: issues/chart/slice-refs/forks/one-slice-rule.md
+  - operation: nearby kept tests and fixture commands with the change applied
+    command: bun test on the 41 test files that name the changed scripts, then test:section-required-fields, test:check-extracted-entries, test:composition-rules, test:section-content-purity, test:image-prop-wiring, test:canonical-data-sources, test:hero-check, test:action-check, test:n1-content-source and test:extract-template-family
+    identity: local, no credential
+    target: framework main
+    version: main 9296001e44
+    date: '2026-12-17'
+    result: 1258 pass, 5 fail. Two compare with a main branch the scratch repo does not have, three expect the old rule. Eight fixture commands pass, the last two fail on the 13 fixtures the design lists
+    cleanup: scratch only
+    limits: not the full suite
+    record: issues/chart/slice-refs/forks/one-slice-rule.md

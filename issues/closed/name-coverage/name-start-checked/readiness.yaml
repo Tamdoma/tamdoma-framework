@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the new rule on the real extractor and matcher (key part of criteria 1 to 4)
+    command: bun issues/chart/name-coverage/slots/charting-cases.ts <tree root>, on the base tree and on a scratch export with charting-diff.patch applied
+    identity: local, no credential
+    target: framework main
+    version: main 36a8a264a5
+    date: '2026-12-16'
+    result: 46 cases; the dropped title and initial cases change from pass to MISSING, the full names stay MATCHED with other words between name and text, short non-name copy is unchanged
+    cleanup: scratch only
+    limits: calls the functions directly, not the command
+    record: issues/chart/name-coverage/forks/name-start.md
+  - operation: kept checks with the change applied (key part of criteria 3 and 4)
+    command: bun test verify-fixtures.test.ts, the render coverage fixtures and verify-refine-fixtures.ts on the scratch export
+    identity: local, no credential
+    target: framework main
+    version: main 36a8a264a5
+    date: '2026-12-16'
+    result: 41 pass, 0 fail; render fixtures PASS; refine fixture PASS
+    cleanup: scratch only
+    limits: the new fixture items are not written yet
+    record: issues/chart/name-coverage/forks/name-start.md

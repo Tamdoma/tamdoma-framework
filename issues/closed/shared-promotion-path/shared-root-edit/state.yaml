@@ -1,0 +1,56 @@
+slug: shared-root-edit
+phase: merged
+created: 2026-12-18
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1086"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak4695fd329c489382522ae4e833356f
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6th
+  B:
+    session: infra
+    address: t6tn
+prompted:
+  B:
+    turn: 2
+    address: t6tn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-18T22:46:24.352Z
+broadcast:
+  kind: issue
+  name: shared-promotion-path
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/shared-promotion-path
+  pushed: 5d3503b963cda8352b047d139f2a666674028319
+  sources:
+    - "Tamdoma/tamdoma-framework#1086"
+frozen:
+  .claude/hooks/tests/promotion-recheck.test.ts: 02c1194a465f29a3d24ee3e0e9d85ec4a6ac8c61
+  .claude/hooks/tests/shared-promotion.test.ts: 9ad8d424b4c13689a12f0b51c6f2b3ccaa519b2d
+frozen_cited: []

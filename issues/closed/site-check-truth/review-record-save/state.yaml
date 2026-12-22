@@ -1,0 +1,48 @@
+slug: review-record-save
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1080"
+  - "Tamdoma/tamdoma-framework#1081"
+  - "Tamdoma/tamdoma-framework#1082"
+  - "Tamdoma/tamdoma-framework#1083"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7443de69e44346bd145fca271f1643
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6q6
+  B:
+    session: infra
+    address: t6qh
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T22:37:20.233Z
+frozen:
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: 816507bc2a8228c75ca07a9f18f63f72f55df489
+frozen_cited: []

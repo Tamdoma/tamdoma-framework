@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'Prime POST /api/v1/projects with a caller-chosen name'
+    command: 'scratch script from the framework root, one POST {name, urls:[https://tamdoma.ai], googleIndexing:true, bingIndexing:false}, then GET /api/v1/projects/{id} and GET /api/v1/balance'
+    identity: framework .env PRIMEINDEXER_API_KEY (presence only, value never printed)
+    target: app.primeindexer.com
+    version: Prime API v1 as served on 2026-12-14
+    date: '2026-12-14'
+    result: '201 {success, projectId, creditsDeducted:1, message}; GET project 200 echoes name; the balance transaction reads "API Project: framework-probe-1053-2026-12-14 (1 URLs, Google)"'
+    cleanup: 'none possible: Prime has no project delete (405); the project stays as the approved effect'
+    limits: 'proves Prime stores and shows the name field as sent. A name with " - " separators, a "/" or a name already used by another project was not sent. The same capture (issues/chart/prime-indexer/direct/2026-12-14-indexer-replies.jsonl, balance before) lists earlier transactions "API Project: Michigan Foot & Ankle Southfield PBN 2026-12" and "Project: First Step Foot Care PBN", so spaces and "&" were accepted. No live call under signpost 5a.'
+    record: issues/chart/prime-indexer/forks/provider-choice.md

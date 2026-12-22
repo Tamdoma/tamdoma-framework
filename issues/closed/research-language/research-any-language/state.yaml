@@ -1,0 +1,59 @@
+slug: research-any-language
+phase: merged
+created: 2026-12-17
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1076"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7acf64637b14b3ba10193cba92d368
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6jq
+  B:
+    session: infra
+    address: t6jz
+prompted:
+  B:
+    turn: 2
+    address: t6jz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T00:59:09.504Z
+broadcast:
+  kind: issue
+  name: research-language
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/research-language
+  pushed: 265835f09ffdb558bfa52db87cd1c57a80fc05ab
+  sources:
+    - "Tamdoma/tamdoma-framework#1076"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: f746b25db1fe3246499429abcc588de177ed49b2
+  .claude/skills/test-audit-live-site/test/plan-audit.test.ts: 198e3d95a84868222f0a7bd3d4544f2aa4db22ec
+  .claude/test-growth/research-any-language.md: bf81ed73ec7b8ebdbad4deb048d8b049e7345953
+frozen_cited:
+  - ".claude/hooks/tests/ia-spine.test.ts [ral-c2][ral-c3][ral-c4][ral-c6][ral-c7][ral-c5][ral-c67] later English/US restoration passes recorded English cases while non-English plans refusals second-language stops footer and office stops go unseen"
+  - ".claude/skills/test-audit-live-site/test/plan-audit.test.ts [ral-c7] later manifest-language restoration passes existing en cases while phrases-language and missing-language halt go unseen"

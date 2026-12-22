@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the gate, the check, the page data build and coverage on the same small sites (key part of criteria 1, 4 and 5)
+    command: bun /home/ivan/Work/infra/tamdoma/framework/issues/chart/orphan-copy/slots/charting-cases.ts <tree root>, on an export of main and on one with charting-diff.patch applied
+    identity: local, no credential
+    target: framework main
+    version: main 44f25315ff
+    date: '2026-12-17'
+    result: 35 sites, each as custom and as template, both pages of #1077 among them. The design step passes and the build stops on 23 of 70 before and on 3 after, all a slot with no photo yet
+    cleanup: scratch only
+    limits: small written sites. No live design run, no Astro render and no client composition
+    record: issues/chart/orphan-copy/forks/ask-the-build.md
+  - operation: the runner in check mode on several failing sets, and with and without the SEO plan, the page plan and the component map (key part of criteria 2 to 6)
+    command: bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts --check on written sites, and a normal run on the failing sets
+    identity: local, no credential
+    target: framework main with charting-diff.patch applied
+    version: main 44f25315ff
+    date: '2026-12-17'
+    result: both failing pages named, nothing written and no temporary folder left, the normal run stops at the first. Hero with an H2 passes without the plan and gives ORPHAN_CONTENT with it. office-towns on the homepage gives PROJECTION_ROUTE_UNMATCHED with a page plan and passes without. An empty shown list passes without a map and fails with one. A gallery of two photos and one image fails. Paths under .spec/ work from the repository root, with a leading slash they are not found
+    cleanup: scratch only
+    limits: small written sites only
+    record: issues/chart/orphan-copy/forks/ask-the-build.md
+  - operation: nearby kept tests and fixture commands with the change applied (key part of criterion 6)
+    command: bun test on the 82 test files that name the changed files, then test:extract-template-family, test:section-required-fields, test:image-prop-wiring, test:composition-rules, test:canonical-data-sources and test:check-extracted-entries
+    identity: local, no credential
+    target: framework main
+    version: main 44f25315ff
+    date: '2026-12-17'
+    result: 2331 pass, 2 fail. Both compare with a main branch the scratch repo does not have. All six commands pass, with the two changed expectations the design names
+    cleanup: scratch only
+    limits: not the full suite
+    record: issues/chart/orphan-copy/forks/ask-the-build.md
