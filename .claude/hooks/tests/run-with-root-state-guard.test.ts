@@ -392,7 +392,7 @@ function stagedSignalFixture(): { root: string; readyFile: string } {
   const readyFile = path.join(root, 'stage-started.txt');
   fs.writeFileSync(
     path.join(root, 'sleep.ts'),
-    `import * as fs from 'fs';\nfs.writeFileSync(${JSON.stringify(readyFile)}, 'started');\nawait new Promise(() => {});\n`,
+    `import * as fs from 'fs';\nfs.writeFileSync(${JSON.stringify(readyFile)}, 'started');\nsetInterval(() => {}, 1000);\n`,
     'utf8'
   );
   fs.writeFileSync(

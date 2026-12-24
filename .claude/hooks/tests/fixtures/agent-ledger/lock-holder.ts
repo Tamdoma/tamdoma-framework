@@ -14,4 +14,4 @@ const lockPath = path.join(specRoot, 'orchestrator', '.hook-state.json.lock');
 fs.mkdirSync(path.dirname(lockPath), { recursive: true });
 fs.writeFileSync(lockPath, process.pid.toString(), { flag: 'wx' });
 process.stdout.write('locked\n');
-await new Promise(() => {});
+setInterval(() => {}, 1000);
