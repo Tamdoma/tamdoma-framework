@@ -4,7 +4,7 @@ description: Context-acceptance probe. Forked handoff skill whose one route inje
 context: fork
 agent: general-purpose
 background: true
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: low
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

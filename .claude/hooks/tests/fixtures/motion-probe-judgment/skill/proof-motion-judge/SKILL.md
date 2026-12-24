@@ -8,7 +8,7 @@ description: |
   fixture skill: materialized into the proof consumer lane only, never
   shipped under .claude/skills/. Writes verdict.json and replies one word.
 context: fork
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 allowed-tools: [Read, Bash, Write]
 argument-hint: "[page-path] [map-path] [record-path] [verdict-path]"

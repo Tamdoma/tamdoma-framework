@@ -4,7 +4,7 @@ description: Pooled batch slot 5 of 11 (opus group). Renders the worker named in
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 allowed-tools: [Read, Write, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"

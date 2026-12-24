@@ -8,7 +8,7 @@
  * proof-34b consumer is raced by concurrent lanes, same reason
  * composition-spine uses consumer-u4), then
  * runs one real 'claude -p' session per recorded stage through
- * launchSkillSession (skipPermissions: false, parent model claude-sonnet-5-5,
+ * launchSkillSession (skipPermissions: false, parent model claude-sonnet-5-6,
  * effort matching the dispatched skill's pin).
  *
  *   audit:  one Skill dispatch of test-audit-design-impeccable on the
@@ -55,7 +55,7 @@ const POOL_REL = '.spec/shared/business/media/web/photo-map.json';
 const AUDIT_PHASE = 'composition-maps-impeccable-audit';
 const AUDIT_SKILL = 'test-audit-design-impeccable';
 const REPAIR_SKILL = 'design-compose-batch';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 function fail(msg: string): never {

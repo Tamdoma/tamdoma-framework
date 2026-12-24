@@ -89,7 +89,7 @@ Recordings, each from one real session. Run files are byte for byte, except `run
 - `ia/titles/`: one `arch-create-ia` run on `ia-hand/titles/` on the `default` route (a handoff cannot name a subroutine subset), with an objective naming `detection/competitors` then `mapping/title-suggestions`. `run/` keeps `competitors.yaml`, `suggestions.yaml` and `log.md`, plus `session/` and `meta.json`.
 - `audit/accept/` and `audit/refuse/`: one `test-audit-deliverable` run (direct mode, route `default`) on the recorded Buffalo deliverable staged at the IA deliverable folder with its inputs. `refuse` stages it without `page-plan.yaml`. Each holds `report.md` (the QA report, frontmatter `verdict`), `session/` and `meta.json`.
 
-The driver gives two operator values the resolver cannot fill: `output_path` (the IA folder) and, for a local case folder with no `business/info.md`, `business_info_path` (`facts/gbp-profiles.yaml`). The parent session runs `claude-opus-5-5` at effort `medium`. The child runs the skill's pin.
+The driver gives two operator values the resolver cannot fill: `output_path` (the IA folder) and, for a local case folder with no `business/info.md`, `business_info_path` (`facts/gbp-profiles.yaml`). The parent session runs `claude-opus-5-6` at effort `medium`. The child runs the skill's pin.
 
 Capture, from a clean committed worktree, one paid session per run, no credentials:
 

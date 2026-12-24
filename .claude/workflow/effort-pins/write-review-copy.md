@@ -7,6 +7,8 @@ claude-opus-5-5 medium, so the `EFFORT_ORACLE` row keeps its
 operator-2026-10-07 basis. The reason in the block below names F2: the
 cheapest Q2-2a pick missed a planted brief miss in the replayed spine.
 
+The operator moved the live pin to claude-opus-5-6 at the same effort on 2026-12-24. This test ran on 5.5.
+
 Run: `capture-review.ts --case pin-test`, four candidates (claude-opus-5-5
 medium and high, claude-sonnet-5-5 medium and high) on four lanes (website,
 landing, pitch, satellite), 2026-11-20. Each lane packet planted an

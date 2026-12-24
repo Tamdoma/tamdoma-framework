@@ -8,7 +8,7 @@
  * route, and judges the reviewed copy with the same pure checks stage 5 uses.
  *
  *   pin-test  plants from --packet <dir>/<lane>.json; every lane at each of
- *             opus55-medium, opus55-high, sonnet55-medium and sonnet55-high, with the
+ *             opus56-medium, opus56-high, sonnet56-medium and sonnet56-high, with the
  *             consumer's write-review-copy pin rewritten to that pin. Evidence
  *             under <evidence-root>/pin-test/<pin>/<lane>/, a summary table
  *             and pin-test/results-<lanes>.json. --lanes limits
@@ -113,10 +113,10 @@ const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice
 export const REVIEW_RECORDING_ROOT: string = path.join(SPINE, 'review');
 const LANES: readonly ReviewLane[] = ['website', 'landing', 'pitch', 'satellite'];
 const PIN_TESTS: readonly Pin[] = [
-  { model: 'claude-opus-5-5', effort: 'medium' },
-  { model: 'claude-opus-5-5', effort: 'high' },
-  { model: 'claude-sonnet-5-5', effort: 'medium' },
-  { model: 'claude-sonnet-5-5', effort: 'high' },
+  { model: 'claude-opus-5-6', effort: 'medium' },
+  { model: 'claude-opus-5-6', effort: 'high' },
+  { model: 'claude-sonnet-5-6', effort: 'medium' },
+  { model: 'claude-sonnet-5-6', effort: 'high' },
 ];
 const REVIEW_SKILL = 'write-review-copy';
 const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review-edit.ts';
@@ -124,7 +124,7 @@ const SATELLITE_SCRIPTS = '.claude/skills/write-satellite-content/scripts/';
 const BUSINESS_REL = '.spec/shared/business';
 const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir>|record> [--lanes <lane,...>] [--evidence-root <dir>]|cleanup --evidence-root <dir>';
 
-/** opus55-medium style folder label for a pin. */
+/** opus56-medium style folder label for a pin. */
 export const pinLabel = (pin: Pin): string => pin.model.replace('claude-', '').replace(/-/g, '') + '-' + pin.effort;
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@ name: write-content
 version: "4.0.0"
 _schema_version: "3.0.1"
 description: Writes website copy in the client's own voice for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce — using customers' sourced words and facts from business records. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact

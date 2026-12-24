@@ -46,7 +46,7 @@ const DELIVERABLE_REL = '.spec/workspaces/seo/deliverables/seo/technical-seo-aud
 const FINDINGS_REL = DELIVERABLE_REL + '/findings.json';
 const LOG_REL = SCRATCH + '/analysis.log.md';
 const HANDOFF_REL = SCRATCH + '/handoff.json';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false, allowedTools: ['Skill'] } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false, allowedTools: ['Skill'] } as const;
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 // The consumer archives HEAD, so it ships the replay test that judges this
 // recording plus any earlier recording bytes; delete both before launch and

@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   [Clear, discoverable description. Write 2-4 sentences with specific outputs, domains, and methods.]
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep
 output-type: artifact

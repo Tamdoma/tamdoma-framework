@@ -7,7 +7,7 @@
  * HEAD per run (createAcceptanceConsumer; deleted when the run ends) so the
  * run's skill docs match this lane, then runs one real 'claude -p' session
  * per recorded stage through launchSkillSession (skipPermissions: false,
- * parent model claude-sonnet-5-5, effort medium).
+ * parent model claude-sonnet-5-6, effort medium).
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/declared-surfaces/scripts/capture.ts --stage design-system
@@ -40,7 +40,7 @@ const FAMILY_REL = '.claude/hooks/tests/fixtures/declared-surfaces/family';
 const REC_REL = '.claude/hooks/tests/fixtures/declared-surfaces/recordings';
 const CAPTURE_REL = '.claude/hooks/tests/fixtures/declared-surfaces/scripts/capture.ts';
 const DS_TMP = '.temp/proof-34b/declared-surfaces';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 function fail(msg: string): never {

@@ -41,7 +41,7 @@ const CONSUMER = CONSUMER_ROOT;
 const EVIDENCE_DEFAULT = path.join(LEAF_ROOT, '.temp', 'apply-change-proof', 'evidence');
 const STAGING_REL = '.temp/apply-change-proof';
 const FIXTURES_ABS = path.join(LEAF_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'apply-change-routes');
-const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
+const PROOF_PIN = { model: 'claude-sonnet-5-6', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 
 const CASE_NAMES = ['compositions', 'write-content', 'write-content-no-change'] as const;

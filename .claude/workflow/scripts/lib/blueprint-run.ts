@@ -239,7 +239,7 @@ export async function dispatchSkill(
     return await launchSkillSession({
       consumer: bc.consumer.root,
       prompt,
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       effort: 'medium',
       env: { CALL_LOG: bc.consumer.root + '/.temp/formspark-proof/call-log.jsonl', ...extraEnv },
     });
@@ -261,7 +261,7 @@ export async function dispatchPrompt(
     record = await launchSkillSession({
       consumer: bc.consumer.root,
       prompt,
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       effort: 'medium',
       env: { CALL_LOG: bc.consumer.root + '/.temp/formspark-proof/call-log.jsonl', ...extraEnv },
     });

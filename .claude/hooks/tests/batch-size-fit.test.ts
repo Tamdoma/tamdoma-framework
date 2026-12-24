@@ -505,7 +505,7 @@ test('shared overhead alone refuses create with handoff-over-limit batch=shared'
     '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + skill + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n');
   fs.writeFileSync(path.join(dir, 'SKILL.md'),
     '---\nname: ' + skill + '\ndescription: Temp fat-library worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
-    'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
+    'model: claude-opus-5-6\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
     'context_loading:\n  always:\n    libraries: [libraries/fat.md]\n' +
     'batch:\n  parent: ' + skill + '\n  units:\n    page: page\n---\n\n# Temp ' + skill + '\n\nHandoff path: $ARGUMENTS\n\n' + pages + '\n');
   const manifestArg = writeCopyRef(copyRoot, 'fat/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n- unit_id: u1\n  unit_type: page\n  path: u1.md\n  status: pending\n');
@@ -533,7 +533,7 @@ test('an oversized subroutine-entry library refuses the unit batch with unit-ove
     '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + skill + ' "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n');
   fs.writeFileSync(path.join(dir, 'SKILL.md'),
     '---\nname: ' + skill + '\ndescription: Temp fat-subroutine-library worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
-    'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
+    'model: claude-opus-5-6\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
     'context_loading:\n  always: { libraries: [] }\n  targets:\n    subroutines:\n      page:\n        libraries: [libraries/fat.md]\n' +
     'batch:\n  parent: ' + skill + '\n  units:\n    page: page\n---\n\n# Temp ' + skill + '\n\nHandoff path: $ARGUMENTS\n\n' + pages + '\n');
   const manifestArg = writeCopyRef(copyRoot, 'fatsub/manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n- unit_id: u1\n  unit_type: page\n  path: u1.md\n  status: pending\n');

@@ -73,7 +73,7 @@ const ENTRY_OUT_FILES = [
   'analysis/shares.json',
   'analysis/clustered-anchors.json',
 ];
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 
 interface Stage {
   name: string;

@@ -8,7 +8,7 @@ description: |
   Shows the operator command reference for client satellite-network workflows: status, resume, approve, reject, discard, publish cadence, decommission staging, decommission abort, and handoff marking. Read-only; when alias exposure is unavailable, use the canonical /admin-satellite-* command names. Deprecated /pbn-* aliases still resolve during migration.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: low
 tools: Read
 output-type: log

@@ -49,7 +49,7 @@ const RUN_REL = path.join(SITE_REL, 'backlink-pulls', RUN_ID);
 // Recording input/output trees are seo/<site>/-relative, so the recorded
 // manifest sits at backlink-pulls/<run_id>/manifest.json.
 const RUN_MANIFEST_REL = path.join('backlink-pulls', RUN_ID, 'manifest.json');
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 
 interface Stage {
   name: string;

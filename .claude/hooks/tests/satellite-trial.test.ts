@@ -56,7 +56,7 @@ function consumerWithState(phase: string): { consumerRoot: string; statePath: st
   return { consumerRoot, statePath, evidenceDir };
 }
 
-const INIT = '{"type":"system","subtype":"init","session_id":"s-1","tools":["Bash"],"model":"claude-opus-5-5","permissionMode":"bypassPermissions"}';
+const INIT = '{"type":"system","subtype":"init","session_id":"s-1","tools":["Bash"],"model":"claude-opus-5-6","permissionMode":"bypassPermissions"}';
 const RESULT = '{"type":"result","subtype":"success","session_id":"s-1","total_cost_usd":1.25,"modelUsage":{}}';
 
 test('trial env holds only allowlisted names plus the fixed capture names; a caller credential is absent', () => {
@@ -95,7 +95,7 @@ test('the orchestrator argv is the fixed list for every trial', () => {
   const argv = orchestratorArgv({ sessionId: 'u', settingsPath: '/s.json', prompt: 'P' });
   expect(argv).toEqual([
     'claude', '-p', '--output-format', 'stream-json', '--verbose', '--session-id', 'u',
-    '--model', 'claude-opus-5-5', '--effort', 'medium',
+    '--model', 'claude-opus-5-6', '--effort', 'medium',
     '--setting-sources', 'project', '--strict-mcp-config',
     '--tools', 'Bash,Read,Write,Edit,Glob,Grep,Skill,TaskStop,WebSearch,WebFetch',
     '--dangerously-skip-permissions', '--settings', '/s.json', 'P',
@@ -237,16 +237,16 @@ test('the segment guard admits a Skill call inside the segment and refuses and r
 });
 
 test('fork cost coverage: parent totals holding the children tokens cover them; parent-only totals do not', () => {
-  const own = { 'claude-opus-5-5': { inputTokens: 100, outputTokens: 50 } };
-  const child = { 'claude-sonnet-5-5': { inputTokens: 400, outputTokens: 200 } };
+  const own = { 'claude-opus-5-6': { inputTokens: 100, outputTokens: 50 } };
+  const child = { 'claude-sonnet-5-6': { inputTokens: 400, outputTokens: 200 } };
   const covered = forkCostCoverage({
-    parentModelUsage: { 'claude-opus-5-5': { inputTokens: 100, outputTokens: 50, costUSD: 0.01 }, 'claude-sonnet-5-5': { inputTokens: 400, outputTokens: 200, costUSD: 0.02 } },
+    parentModelUsage: { 'claude-opus-5-6': { inputTokens: 100, outputTokens: 50, costUSD: 0.01 }, 'claude-sonnet-5-6': { inputTokens: 400, outputTokens: 200, costUSD: 0.02 } },
     parentOwnUsage: own,
     childUsage: child,
   });
   expect(covered.covers_fork_children).toBe(true);
   const uncovered = forkCostCoverage({
-    parentModelUsage: { 'claude-opus-5-5': { inputTokens: 100, outputTokens: 50, costUSD: 0.01 } },
+    parentModelUsage: { 'claude-opus-5-6': { inputTokens: 100, outputTokens: 50, costUSD: 0.01 } },
     parentOwnUsage: own,
     childUsage: child,
   });

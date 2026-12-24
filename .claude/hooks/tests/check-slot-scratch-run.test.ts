@@ -49,7 +49,7 @@ function assistantEntry(agentId: string, sessionId: string, extra: Record<string
     sessionId,
     version: '2.1.280',
     effort: 'medium',
-    message: { role: 'assistant', model: 'claude-opus-5-5', content: [] },
+    message: { role: 'assistant', model: 'claude-opus-5-6', content: [] },
     ...extra,
   };
 }
@@ -125,7 +125,7 @@ test('receipt argv without contrasting model and effort exits non-zero', () => {
 
 test('receipt argv matching the pinned tier exits non-zero', () => {
   const fixture = writeFixture({
-    argv: ['claude', '-p', '--model', 'claude-opus-5-5', '--effort', 'medium', 'invoke meta-batch-slot-1'],
+    argv: ['claude', '-p', '--model', 'claude-opus-5-6', '--effort', 'medium', 'invoke meta-batch-slot-1'],
   });
   const result = runChecker(fixture, fixture.artifactPath);
   expect(result.code).not.toBe(0);
@@ -139,7 +139,7 @@ test('passing fixture exits 0 and writes artifact', () => {
   const artifact = readArtifact(fixture);
   expect(artifact.pass).toBe(true);
   expect(artifact.failure).toBeNull();
-  expect(artifact.assistant_entries).toEqual([{ model: 'claude-opus-5-5', effort: 'medium', version: '2.1.280' }]);
+  expect(artifact.assistant_entries).toEqual([{ model: 'claude-opus-5-6', effort: 'medium', version: '2.1.280' }]);
 });
 
 test('--artifact names the holder and the file lands there', () => {

@@ -62,7 +62,7 @@ const SEED_FILES = [
   'raw/referring-domains.csv',
   'raw/backlinks.csv',
 ];
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 
 interface Stage {
   name: string;

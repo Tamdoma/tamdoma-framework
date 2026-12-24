@@ -94,7 +94,7 @@ function routedSkillFile(name: string, routes: Record<string, string[]>, extraLi
   return [
     '---',
     `name: ${name}`,
-    'model: claude-opus-5-5',
+    'model: claude-opus-5-6',
     'effort: medium',
     'context: fork',
     ...extraLines,
@@ -180,7 +180,7 @@ function skillFile(name: string, model?: string, effort?: string, extraLines: st
 }
 
 function operatorEntry(effort: Effort, decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice'): ExpectedAssignment {
-  return { model: 'claude-opus-5-5', effort, basis: { kind: 'operator-2026-09-23', decision } };
+  return { model: 'claude-opus-5-6', effort, basis: { kind: 'operator-2026-09-23', decision } };
 }
 
 function operator29Entry(model: ExpectedModel, effort: Effort, decision: 'S1-A/E1' | 'X2-A/E1' = 'S1-A/E1'): ExpectedAssignment {
@@ -191,8 +191,8 @@ const SLOT_POOL_FILE: FixtureTree = {
   '.claude/skills/_shared/constants/batch-slot-pool.json': JSON.stringify({
     session_max_claims: 5,
     groups: [
-      { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1', 'meta-batch-slot-2'], capacity: 2 },
-      { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6', 'meta-batch-slot-7'], capacity: 2 }
+      { name: 'opus', model: 'claude-opus-5-6', effort: 'medium', members: ['meta-batch-slot-1', 'meta-batch-slot-2'], capacity: 2 },
+      { name: 'sonnet', model: 'claude-sonnet-5-6', effort: 'high', members: ['meta-batch-slot-6', 'meta-batch-slot-7'], capacity: 2 }
     ]
   })
 };
@@ -231,7 +231,7 @@ function expectSkillFinding(report: ContractsReport, named: string): void {
 
 test('T30 high skill pinned low fires effort-mismatch', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'low') },
     { 'fix-skill': operatorEntry('high', 'W3/H-A') },
     { 'fix-skill': 'high' }
   );
@@ -240,7 +240,7 @@ test('T30 high skill pinned low fires effort-mismatch', () => {
 
 test('T31 medium skill pinned high fires effort-mismatch', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'high') },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'high') },
     {},
     {}
   );
@@ -249,7 +249,7 @@ test('T31 medium skill pinned high fires effort-mismatch', () => {
 
 test('T32 skill with no effort fires missing-effort', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5') },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6') },
     {},
     {}
   );
@@ -286,8 +286,8 @@ test('T35 slot with no pins fires missing-model', () => {
 test('T36 worker pin differing from slot pin fires slot-worker-pin-mismatch', () => {
   const report = effortFixture(
     {
-      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
-      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'low', ['batch:', '  parent: fix-parent'])
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-6', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-6', 'low', ['batch:', '  parent: fix-parent'])
     },
     { 'fix-batch': operatorEntry('low', 'W2-A') },
     { 'fix-batch': 'low' }
@@ -316,7 +316,7 @@ test('T38 oracle key for a missing skill dir fires stale-oracle-entry', () => {
 
 test('T39 operator-basis entry not in the frozen list fires unknown-operator-basis', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'low') },
     { 'fix-skill': operatorEntry('low', 'W2-A') },
     {}
   );
@@ -325,8 +325,8 @@ test('T39 operator-basis entry not in the frozen list fires unknown-operator-bas
 
 test('T40 paired_check record path missing fires paired-check-record-missing', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
-    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'low') },
+    { 'fix-skill': { model: 'claude-opus-5-6', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
     {}
   );
   expectSkillFinding(report, 'paired-check-record-missing');
@@ -334,8 +334,8 @@ test('T40 paired_check record path missing fires paired-check-record-missing', (
 
 test('T41 paired_check record file empty fires paired-check-record-empty', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
-    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'low') },
+    { 'fix-skill': { model: 'claude-opus-5-6', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
     {},
     { '.spec/paired/fix-skill.md': '   \n' }
   );
@@ -344,7 +344,7 @@ test('T41 paired_check record file empty fires paired-check-record-empty', () =>
 
 test('T42 new skill not in the oracle pinned low fires non-medium-without-basis', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'low') },
     {},
     {}
   );
@@ -353,7 +353,7 @@ test('T42 new skill not in the oracle pinned low fires non-medium-without-basis'
 
 test('T43 new skill not in the oracle pinned medium exits 0', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'medium') },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'medium') },
     {},
     {}
   );
@@ -362,8 +362,8 @@ test('T43 new skill not in the oracle pinned medium exits 0', () => {
 
 test('T44 paired_check entry with a non-empty record exits 0', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
-    { 'fix-skill': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'low') },
+    { 'fix-skill': { model: 'claude-opus-5-6', effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
     {},
     { '.spec/paired/fix-skill.md': 'Paired check record: fix-skill low effort accepted.\n' }
   );
@@ -372,7 +372,7 @@ test('T44 paired_check entry with a non-empty record exits 0', () => {
 
 test('T45 inline skill pinned effort fires effort pinned without context: fork', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'medium', [], undefined) },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', 'medium', [], undefined) },
     {},
     {}
   );
@@ -381,7 +381,7 @@ test('T45 inline skill pinned effort fires effort pinned without context: fork',
 
 test('T46 inline skill with model and no effort exits 0', () => {
   const report = effortFixture(
-    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', undefined, [], undefined) },
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-6', undefined, [], undefined) },
     {},
     {}
   );
@@ -391,8 +391,8 @@ test('T46 inline skill with model and no effort exits 0', () => {
 
 test('T47 moved skill pinned Opus fires model-mismatch', () => {
   const report = effortFixture(
-    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-5', 'high') },
-    { 'write-satellite-content': operator29Entry('claude-sonnet-5-5', 'high') },
+    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-6', 'high') },
+    { 'write-satellite-content': operator29Entry('claude-sonnet-5-6', 'high') },
     {}
   );
   expectSkillFinding(report, 'model-mismatch');
@@ -400,7 +400,7 @@ test('T47 moved skill pinned Opus fires model-mismatch', () => {
 
 test('T50 tree without the moved-skill oracle entry fails', () => {
   const report = effortFixture(
-    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-5', 'low') },
+    { 'write-satellite-content': skillFile('write-satellite-content', 'claude-opus-5-6', 'low') },
     {},
     {}
   );
@@ -415,11 +415,11 @@ test('T68 live tree yields no effort oracle finding', () => {
 test('T52 divergent slot pin inside a group fires slot-group-pin-divergent:<group>', () => {
   const report = effortFixture(
     {
-      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
-      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
-      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
-      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-5', 'medium'),
-      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'medium', ['batch:', '  parent: fix-parent'])
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-6', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-6', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-6', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-opus-5-6', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-6', 'medium', ['batch:', '  parent: fix-parent'])
     },
     {},
     {},
@@ -646,11 +646,11 @@ test('T65 legacy phases-bound gates produce no route findings', () => {
 test('T53 worker pin matching no group fires worker-pin-matches-no-group:<skill>', () => {
   const report = effortFixture(
     {
-      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
-      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-5', 'medium'),
-      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-5', 'high'),
-      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-sonnet-5-5', 'high'),
-      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'low', ['batch:', '  parent: fix-parent'])
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-6', 'medium'),
+      'meta-batch-slot-2': skillFile('meta-batch-slot-2', 'claude-opus-5-6', 'medium'),
+      'meta-batch-slot-6': skillFile('meta-batch-slot-6', 'claude-sonnet-5-6', 'high'),
+      'meta-batch-slot-7': skillFile('meta-batch-slot-7', 'claude-sonnet-5-6', 'high'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-6', 'low', ['batch:', '  parent: fix-parent'])
     },
     { 'fix-batch': operatorEntry('low', 'W2-A') },
     { 'fix-batch': 'low' },

@@ -4,7 +4,7 @@ description: |
   Designs website information architecture for local, national and e-commerce businesses from the head terms in phrases.yaml and the Google reads in the competition report. Marks every saved result, suggests head terms from real competitors' titles, lets scripts select merges, unread pages and geo pages, then writes the site tree, navigation, page plan and competitor marks, and checks the plan by script. Scope comes from the route and office type from business records. Does not write page content or page sections — this skill only defines site structure.
 version: "4.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

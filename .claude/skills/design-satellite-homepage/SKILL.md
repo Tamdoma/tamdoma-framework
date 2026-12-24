@@ -4,7 +4,7 @@ description: Writes the network homepage directions file and each site's saved h
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

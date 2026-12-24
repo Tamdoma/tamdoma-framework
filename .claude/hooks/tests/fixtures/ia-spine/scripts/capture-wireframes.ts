@@ -33,7 +33,7 @@
  * DataForSEO credentials are dummies, so a missing response fails instead of spending. The round-2
  * content-parsing step records any exit with its stdout; build-digests and check-evidence decide.
  * Steps advance on exit codes, files and phase state; no step reads model, triage or gate text.
- * The parent session runs claude-opus-5-5 at effort medium (as capture-ia.ts); children run their pins.
+ * The parent session runs claude-opus-5-6 at effort medium (as capture-ia.ts); children run their pins.
  *
  * Usage:
  *   capture-wireframes.ts --case buffalo|national|ecommerce
@@ -111,7 +111,7 @@ const OBJECTIVE_REL = '.temp/wireframe-inputs/card-objective.md';
 const READ_FILES: readonly string[] = ['reads-plan.yaml', 'reads', 'report.yaml'];
 const IA_FILES: readonly string[] = ['navigation.md', 'competitors.yaml'];
 // [ia-c6] pattern: the parent runs Opus at medium, as capture-ia.ts.
-const WF_PARENT: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
+const WF_PARENT: Pin = { model: 'claude-opus-5-6', effort: 'medium' };
 // [we-c3]: dummy credentials, so a content-parsing task with no saved response fails instead of spending.
 const DUMMY_CREDENTIALS: Record<string, string> = { DATAFORSEO_LOGIN: 'replay', DATAFORSEO_PASSWORD: 'replay' };
 

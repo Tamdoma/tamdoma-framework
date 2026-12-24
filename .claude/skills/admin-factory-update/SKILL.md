@@ -1,6 +1,6 @@
 ---
 name: admin-factory-update
-model: claude-opus-5-5
+model: claude-opus-5-6
 description: |
   Single entry for framework updates. Runs the snapshot updater from the pull-only tamdomasource remote. Use --check for a read-only preview. A stopped run lists local edits; the stop output names the route for each. FRAMEWORK_UPDATE_ACCEPT (environment variable, never a flag) accepts local edits the release already covers and cannot be combined with --check.
 lane: script

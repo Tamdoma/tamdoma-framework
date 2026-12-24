@@ -5,7 +5,7 @@ description: |
   Builds wireframes from counted competition evidence in three phases: prep writes route facts and one unit input per read by script, batch workers write one topic card per read, finalize pools the cards into stems, assembles stem lists and page briefs by script and runs the traceability gate. Stem lists hold section identity and order only; briefs say what each section must resolve.
 version: "4.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

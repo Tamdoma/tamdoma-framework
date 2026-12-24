@@ -49,7 +49,7 @@ const RECORDINGS = path.join(SKILL_DIR, 'kit', 'fixtures', 'recordings', 'pass-t
 const CONSUMER = path.join(ROOT, '.temp', 'capture-analysis-validation', 'consumer');
 const RUN_REL = path.join('.temp', 'capture-analysis-validation', 'run');
 const LAUNCH: { model: string; effort: string; skipPermissions: false; allowedTools: string[]; maxBudgetUsd: string } = {
-  model: 'claude-sonnet-5-5',
+  model: 'claude-sonnet-5-6',
   effort: 'medium',
   skipPermissions: false,
   allowedTools: ['Read', 'Write', 'Glob', 'Grep', 'Bash'],

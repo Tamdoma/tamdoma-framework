@@ -267,7 +267,7 @@ test('the amend skill resolves through the registry with the pinned shape', () =
   expect(isInlineSkill(AMEND_SKILL), 'the amend skill dispatches as a fork subagent').toBe(false);
   const pin = getSkillEffortPin(AMEND_SKILL);
   expect(pin, 'fork skills carry a model/effort pin').not.toBeNull();
-  expect(pin!.model).toBe('claude-opus-5-5');
+  expect(pin!.model).toBe('claude-opus-5-6');
   expect(pin!.effort).toBe('medium');
   expect(skill!.argumentKind).toBe('handoff');
   expect(skill!.outputType).toBe('log');

@@ -225,7 +225,7 @@ test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
   // pages expanded against its real handoff, matching the host's delivery.
   fs.writeFileSync(agentTranscript, [
     JSON.stringify({ type: 'user', isSidechain: true, agentId: 'lane-worker', sessionId: SESSION, message: { role: 'user', content: realLanePrompt(path.join(tempRoot, LANE_HANDOFF.slice(1))) } }),
-    JSON.stringify({ type: 'assistant', agentId: 'lane-worker', sessionId: SESSION, version: '2.1.302', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'done' }] } })
+    JSON.stringify({ type: 'assistant', agentId: 'lane-worker', sessionId: SESSION, version: '2.1.302', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: 'done' }] } })
   ].join('\n') + '\n', 'utf8');
   const stop = runCliHook('posttool/subagentstop-skill.ts',
     { session_id: SESSION, agent_id: 'lane-worker', last_assistant_message: 'done', agent_transcript_path: agentTranscript, permission_mode: 'default', background_tasks: [] },

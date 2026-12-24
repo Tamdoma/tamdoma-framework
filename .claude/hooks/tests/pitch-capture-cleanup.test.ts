@@ -10,7 +10,7 @@ test('successful pitch cleanup preserves unrelated evidence in the caller holder
     const sentinel: string = join(holder, 'existing-report.md');
     writeFileSync(sentinel, 'existing evidence\n');
     const args: ReturnType<typeof parseArgs> = parseArgs(['--case', 'accept', '--evidence-root', holder]);
-    const caseDir: string = join(holder, 'accept-sonnet55-high');
+    const caseDir: string = join(holder, 'accept-sonnet56-high');
     mkdirSync(join(caseDir, 'consumer'), { recursive: true });
     cleanupSuccessfulCapture(args, [caseDir]);
     expect(existsSync(caseDir)).toBe(false);
@@ -29,7 +29,7 @@ test('successful pitch cleanup removes its own default root', () => {
   const args: ReturnType<typeof parseArgs> = parseArgs(['--case', 'accept']);
   if (savedEvidenceRoot !== undefined) process.env.AKROGON_EVIDENCE = savedEvidenceRoot;
   try {
-    const caseDir: string = join(args.evidenceRoot, 'accept-sonnet55-high');
+    const caseDir: string = join(args.evidenceRoot, 'accept-sonnet56-high');
     mkdirSync(caseDir);
     cleanupSuccessfulCapture(args, [caseDir]);
     expect(existsSync(args.evidenceRoot)).toBe(false);

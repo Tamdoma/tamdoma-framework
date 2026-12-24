@@ -29,7 +29,7 @@ import { extractFrontmatter } from '../../../hooks/infrastructure/frontmatter-ut
 import type { ResolverReport, UserOverlay } from '../../../hooks/types/contracts';
 
 const NAME = 'phase-capture';
-export const PARENT = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
+export const PARENT = { model: 'claude-sonnet-5-6', effort: 'high' } as const;
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };

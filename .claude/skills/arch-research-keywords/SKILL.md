@@ -3,7 +3,7 @@ name: arch-research-keywords
 description: Researches the search phrases a website should target before information architecture. Reads offerings and places from business records, pulls Google Ads keyword ideas and search volumes from DataForSEO per office area, groups the candidate terms by the offering a searcher wants, and on the local route marks the terms a searcher types to hire a provider. A homepage-only run skips ideas, grouping and service volumes. Picks a provider-seeking head term per offering and place, and orders services and offices by grouped volume. Writes phrases.yaml with the homepage term, office home, city and service pages or national offering pages, the picked market regions under market_regions, and geo areas listed per office from the geo-area records with no volume, and logs unfit terms and one region pick line.
 version: "1.0.0"
 _schema_version: "3.0.2"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

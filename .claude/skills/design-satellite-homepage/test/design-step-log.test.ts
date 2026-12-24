@@ -175,7 +175,7 @@ function seedEvidence(fixture: CliFixture, handoffAbs: string): void {
 				type: "assistant",
 				message: {
 					id: "m1",
-					model: "claude-opus-5-5",
+					model: "claude-opus-5-6",
 					usage: { input_tokens: 1000, output_tokens: 200 },
 				},
 			}),

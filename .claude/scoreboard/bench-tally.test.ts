@@ -481,7 +481,7 @@ describe('failed trial cap accounting at the CLI', () => {
       '  if [ "$prev" = "--evidence-root" ]; then evidence="$a"; fi',
       '  prev="$a"',
       'done',
-      'consumer="$evidence/unique-pages-sonnet-5-5-high/consumer"',
+      'consumer="$evidence/unique-pages-sonnet-5-6-high/consumer"',
       'encoded=$(echo "$consumer" | sed "s#[/.]#-#g")',
       'proj="$HOME/.claude/projects/$encoded"',
       'mkdir -p "$proj"',

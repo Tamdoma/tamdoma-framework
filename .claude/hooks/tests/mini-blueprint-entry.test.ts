@@ -184,7 +184,7 @@ describe('mini-blueprint-entry', () => {
     expect(parsed['argument-kind'], 'argument-kind is positional').toBe('positional');
     expect(parsed['context'], 'context is fork').toBe('fork');
     expect(parsed['user-invocable'], 'user-invocable is true').toBe(true);
-    expect(parsed['model'], 'model is the operator-pinned opus').toBe('claude-opus-5-5');
+    expect(parsed['model'], 'model is the operator-pinned opus').toBe('claude-opus-5-6');
     expect(parsed['effort'], 'effort is the operator-pinned high').toBe('high');
     expect(parsed['output-type'], 'no output-type: the plan file is no log').toBe(undefined);
     expect(parsed['kit'], 'no kit key: the quickref is folded into the body').toBe(undefined);

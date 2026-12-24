@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Backs up every EmDash site in an agency fleet file to its Cloudflare account's R2 backup bucket and proves restores. Sets up the locked backup bucket, runs the daily D1, media and manifest backup with one heartbeat per account, restores a backup into throwaway Workers, D1, KV and R2 resources, registers new sites in the fleet file, and installs the systemd user timers. Runs hourly health checks per site with alerts through the emdash-fleet-watch Worker, and proves alert delivery with a sent-record read-back.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 output-type: log
 workspace: admin

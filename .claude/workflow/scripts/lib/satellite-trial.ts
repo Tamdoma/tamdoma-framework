@@ -51,7 +51,7 @@ export function trialEnv(base: Record<string, string | undefined>, o: { consumer
 export function orchestratorArgv(o: { sessionId: string; settingsPath: string; prompt: string }): string[] {
   return [
     'claude', '-p', '--output-format', 'stream-json', '--verbose', '--session-id', o.sessionId,
-    '--model', 'claude-opus-5-5', '--effort', 'medium',
+    '--model', 'claude-opus-5-6', '--effort', 'medium',
     '--setting-sources', 'project', '--strict-mcp-config',
     '--tools', ORCHESTRATOR_TOOLS,
     '--dangerously-skip-permissions', '--settings', o.settingsPath, o.prompt,

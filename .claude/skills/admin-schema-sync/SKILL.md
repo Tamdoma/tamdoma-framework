@@ -6,7 +6,7 @@ description: |
 argument-kind: positional
 lane: script
 user-invocable: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 ---
 
 # admin-schema-sync (superseded)

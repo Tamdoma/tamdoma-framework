@@ -7,7 +7,7 @@
  * .temp/technical-page-inventory/evidence/consumer (createReplayConsumer
  * refuses a dirty tree, self-accepts trust, and runs bun install), writes the
  * analysis-route handoff, runs one real 'claude -p' session (parent
- * claude-sonnet-5-5/medium, --allowedTools Skill), then records the dispatch
+ * claude-sonnet-5-6/medium, --allowedTools Skill), then records the dispatch
  * captures, child transcript, handoff, and the produced deliverable into
  * kit/fixtures/recordings/technical-page-inventory/. Every copied artifact is
  * relativized: the consumer root becomes <consumer> and the operator home and
@@ -46,7 +46,7 @@ const SKILL = 'test-audit-technical-seo';
 const DRIVER_REL = '.claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts';
 const DEFAULT_MANIFEST_REL = '.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json';
 const DEFAULT_CASE_REL = '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 interface CaptureArgs {

@@ -410,7 +410,7 @@ async function main(): Promise<number> {
     argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'composition-landing-')),
   );
   log('evidence root: ' + evidenceRoot);
-  const evidenceDir = path.join(evidenceRoot, 'landing-compositions-sonnet-5-5-high');
+  const evidenceDir = path.join(evidenceRoot, 'landing-compositions-sonnet-5-6-high');
   const runDir = path.join(evidenceRoot, 'landing');
   let status = 0;
   try {

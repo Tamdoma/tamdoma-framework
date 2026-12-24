@@ -22,13 +22,13 @@ Used by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 4, satellite lan
 
 ## Recapture
 
-Needs a clean committed tree, the operator's Claude Code login, and `claude-sonnet-5-5` access (grant named in `recording/meta.json`, once per final commit).
+Needs a clean committed tree, the operator's Claude Code login, and `claude-sonnet-5-6` access (grant named in `recording/meta.json`, once per final commit).
 
 ```sh
 bun .claude/workflow/scripts/record-satellite-write-stage.ts
 ```
 
-The recorder builds a scratch consumer at `<scratch>/write-sonnet-high` from `HEAD`, where `<scratch>` is a fresh mkdtemp under `os.tmpdir()` printed at run start, writes `availableModels: ["claude-sonnet-5-5"]` into its settings, removes `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` and `CLAUDE_CODE_EFFORT_LEVEL` from the env, places the seed, advances the workspace to `content-writing`, runs the real `prepare-briefs.ts`, writes `chrome.json` itself, dispatches the batch handoff through `meta-batch-slot-6` (claude-sonnet-5-5/high), runs the real `finalize-network.ts` and `verify-network.ts` (must accept), and requires `checkChildTier` to pass. It writes `recording/` last, deletes the scratch folder and the matching `~/.claude.json` project keys, then prints the cleanup check:
+The recorder builds a scratch consumer at `<scratch>/write-sonnet-high` from `HEAD`, where `<scratch>` is a fresh mkdtemp under `os.tmpdir()` printed at run start, writes `availableModels: ["claude-sonnet-5-6"]` into its settings, removes `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` and `CLAUDE_CODE_EFFORT_LEVEL` from the env, places the seed, advances the workspace to `content-writing`, runs the real `prepare-briefs.ts`, writes `chrome.json` itself, dispatches the batch handoff through `meta-batch-slot-6` (claude-sonnet-5-6/high), runs the real `finalize-network.ts` and `verify-network.ts` (must accept), and requires `checkChildTier` to pass. It writes `recording/` last, deletes the scratch folder and the matching `~/.claude.json` project keys, then prints the cleanup check:
 
 ```sh
 test ! -e <scratch>

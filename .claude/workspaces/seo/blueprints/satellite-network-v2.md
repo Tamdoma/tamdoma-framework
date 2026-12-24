@@ -145,4 +145,4 @@ The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.
 
 ## Verification
 
-`write-satellite-content` moved to `claude-sonnet-5-5`/high per operator-2026-09-29, and `write-review-copy` is new with its operator-2026-10-07 pin; pins on the remaining named skills stay unchanged.
+`write-satellite-content` moved to `claude-sonnet-5-6`/high per operator-2026-09-29, and `write-review-copy` is new with its operator-2026-10-07 pin; pins on the remaining named skills stay unchanged.

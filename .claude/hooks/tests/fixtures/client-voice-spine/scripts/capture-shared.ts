@@ -50,7 +50,7 @@ export const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..'
 export const LANDING_FIXTURE_SOURCE: string = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'client-voice-spine', 'landing-inputs');
 const CAPTURE_NAME: string = path.basename(Bun.main, '.ts');
 
-const ALLOWED_MODELS: readonly string[] = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
+const ALLOWED_MODELS: readonly string[] = ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'];
 const STRIPPED_ENV: readonly string[] = [
   'CLAUDE_CODE_SUBAGENT_MODEL',
   'CLAUDE_CODE_SUBAGENT_MODEL_FORCE',

@@ -5,7 +5,7 @@ judgment runs of a Sonnet 5.5 forked child over product probe evidence from
 real pages. Captured by `scripts/record.ts`, which stages one committed page
 plus its committed probe map per case, then launches two `claude -p` sessions
 via `launchSkillSession` (.claude/workflow/scripts/lib/session-trace.ts) with
-`skipPermissions: false`, parent model claude-sonnet-5-5, effort medium,
+`skipPermissions: false`, parent model claude-sonnet-5-6, effort medium,
 `--allowedTools Skill`. Each session dispatches the temporary positional fork
 skill `proof-motion-judge` (staged from `skill/` into the consumer's
 `.claude/skills/` for the run only — it is never shipped in the repo). The

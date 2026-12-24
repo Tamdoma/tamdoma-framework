@@ -10,7 +10,7 @@ description: |
   existing files. Each amends[] item carries the change and the operator's
   decision quoted verbatim with its date. Dispatch while no other dispatch
   is live.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Edit, Glob, Grep, Bash
 output-type: log

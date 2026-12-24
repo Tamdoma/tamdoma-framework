@@ -59,8 +59,8 @@ interface JobDef {
 
 const JOBS: Record<string, JobDef> = {
   'page-brief': {
-    slug: 'unique-pages-sonnet-5-5-high',
-    model: 'claude-sonnet-5-5',
+    slug: 'unique-pages-sonnet-5-6-high',
+    model: 'claude-sonnet-5-6',
     effort: 'high',
     argv: (evidence) => [
       'bun', '.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts',
@@ -72,7 +72,7 @@ const JOBS: Record<string, JobDef> = {
   },
   'seo-plan': {
     slug: 'seo-planning-national',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     effort: 'high',
     argv: (evidence) => [
       'bun', '.claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts',
@@ -84,7 +84,7 @@ const JOBS: Record<string, JobDef> = {
   },
   'parallel-pages': {
     slug: 'parallel-pages',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-6',
     effort: 'high',
     argv: (evidence) => [
       'bun', '.claude/scoreboard/bench-parallel.ts', 'run-trial',

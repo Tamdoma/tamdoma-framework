@@ -57,7 +57,7 @@ for (const rel of [
 }
 // The no-group cases need a worker pin no slot group declares. The private copy
 // carries that fixture pin, so a live admin-satellite-help pin change cannot move it.
-const NO_GROUP_PIN = { model: 'claude-opus-5-5', effort: 'low' } as const;
+const NO_GROUP_PIN = { model: 'claude-opus-5-6', effort: 'low' } as const;
 const noGroupSkill = path.join(scratch.root, '.claude/skills/admin-satellite-help/SKILL.md');
 fs.writeFileSync(noGroupSkill, fs.readFileSync(noGroupSkill, 'utf8')
   .replace(/^model: .*$/m, 'model: ' + NO_GROUP_PIN.model)
@@ -84,7 +84,7 @@ const WORKER_DIR = path.join(scratch.root, '.claude/skills', SKILL);
 fs.mkdirSync(WORKER_DIR, { recursive: true });
 fs.writeFileSync(path.join(WORKER_DIR, 'SKILL.md'),
   '---\nname: ' + SKILL + '\ndescription: Temp batch-scripts fixture worker.\ncontext: fork\nagent: general-purpose\nbackground: true\n' +
-  'model: claude-opus-5-5\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
+  'model: claude-opus-5-6\neffort: medium\nallowed-tools: [Read, Write]\nargument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n' +
   'batch:\n  parent: write-content\n  units:\n    core-homepage: units/core-homepage\n    service-page: units/service-page\n    core-about: units/core-about\n    legal-page: units/legal-page\n  repairs:\n    violations: targeted/violations\n---\n\n' +
   '# Temp ' + SKILL + '\n\nHandoff path: $ARGUMENTS\n\n' +
   Array.from({ length: 10 }, (_, i) =>

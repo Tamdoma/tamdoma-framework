@@ -7,7 +7,7 @@
  * is placed in a replay consumer built from this worktree's committed HEAD, the
  * real prepare-briefs.ts emits the batch handoffs, chrome.json is written by
  * recorder code (not a model step), and the batch handoff runs through slot
- * meta-batch-slot-6 (claude-sonnet-5-5/high) in one real session. The real
+ * meta-batch-slot-6 (claude-sonnet-5-6/high) in one real session. The real
  * finalize-network.ts and verify-network.ts then run, verify must accept, and
  * checkChildTier must pass for every dispatch. The recording is written last
  * and the scratch consumer plus its ~/.claude.json trust keys are removed.
@@ -60,7 +60,7 @@ const SCRATCH_LABEL = 'client-voice/satellite-writing-brief';
 let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
 const SLOT = 'meta-batch-slot-6';
-const EXPECTED_TIER: Tier = { model: 'claude-sonnet-5-5', effort: 'high' };
+const EXPECTED_TIER: Tier = { model: 'claude-sonnet-5-6', effort: 'high' };
 const GRANT = '2026-10-23 operator grant, satellite-topic-facts topic-facts-writing';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-satellite-write-stage.ts'];
 const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';

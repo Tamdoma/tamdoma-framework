@@ -48,7 +48,7 @@ const JUDGE_SKILL = 'proof-video-judge';
 // .temp/* subdirs mid-run; a root-level sibling survives them.
 const LANE_REL = 'video-intake.lane';
 const FFMPEG_REL = 'node_modules/ffmpeg-static/ffmpeg';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 const ROLE_RECORD_REL = LANE_REL + '/role/role-record.json';

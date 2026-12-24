@@ -100,9 +100,9 @@ const SITE2 = 'site-2';
 // (record-satellite-write-stage precedent) — pooled slots only render
 // batch:-frontmatter workers and design-satellite-homepage has none.
 const SKILL_TIER: Record<string, Tier> = {
-  'design-satellite-homepage': { model: 'claude-opus-5-5', effort: 'medium' },
-  'test-rendered-satellite-batch': { model: 'claude-opus-5-5', effort: 'medium' },
-  'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high' },
+  'design-satellite-homepage': { model: 'claude-opus-5-6', effort: 'medium' },
+  'test-rendered-satellite-batch': { model: 'claude-opus-5-6', effort: 'medium' },
+  'write-satellite-content': { model: 'claude-sonnet-5-6', effort: 'high' },
 };
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const SPEND_LIMIT_USD = 15;

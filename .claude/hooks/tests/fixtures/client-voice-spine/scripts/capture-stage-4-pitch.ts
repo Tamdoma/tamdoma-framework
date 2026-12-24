@@ -8,7 +8,7 @@
  * Per case: builds a replay consumer from the committed HEAD, seeds the agency
  * business folder, the prospect records and the committed outline and manifest,
  * validates the handoff inside the consumer, runs one real 'claude -p' session
- * for write-draft-pitch-copy, verifies one dispatch at claude-sonnet-5-5/high,
+ * for write-draft-pitch-copy, verifies one dispatch at claude-sonnet-5-6/high,
  * and writes recordings/stage-4-pitch/<case>/. Every consumer is built before
  * the first session. The evidence root is --evidence-root when named, then
  * $AKROGON_EVIDENCE, else a fresh mkdtemp under os.tmpdir() (printed at run
@@ -36,8 +36,8 @@ type CaseName = 'accept' | 'missing-prospect-noun';
 
 const CASES: readonly CaseName[] = ['accept', 'missing-prospect-noun'];
 const SKILL = 'write-draft-pitch-copy';
-const PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const PIN = { model: 'claude-sonnet-5-6', effort: 'high' } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV: readonly string[] = [
   'ANTHROPIC_API_KEY',
   'CLAUDE_PROJECT_DIR',
@@ -204,7 +204,7 @@ function claudeVersion(): string {
 }
 
 export function evidenceDirFor(evidenceRoot: string, caseName: CaseName): string {
-  return path.join(evidenceRoot, `${caseName}-sonnet55-high`);
+  return path.join(evidenceRoot, `${caseName}-sonnet56-high`);
 }
 
 async function captureCase(caseName: CaseName, consumer: ReplayConsumer): Promise<void> {

@@ -4,7 +4,7 @@ description: Residue-triage proof reporter; reads the orchestrator triage instru
 context: fork
 agent: general-purpose
 background: true
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 allowed-tools: [Read, Write]
 argument-hint: "[handoff-json-path]"

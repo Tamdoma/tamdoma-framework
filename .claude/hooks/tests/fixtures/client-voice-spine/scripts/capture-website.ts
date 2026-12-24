@@ -151,17 +151,17 @@ type PrepHandoffCase = (typeof PREP_HANDOFF_CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
 const CASE_PIN: Record<CaseName, string> = {
-  happy: 'sonnet-5-5-high',
-  stop: 'sonnet-5-5-high',
-  neutral: 'sonnet-5-5-high',
-  'no-voc': 'sonnet-5-5-high',
-  'no-voc-approved': 'sonnet-5-5-high',
-  refine: 'opus-5-5-medium',
-  repair: 'sonnet-5-5-high',
-  rewrite: 'sonnet-5-5-high',
-  'spec-sections': 'sonnet-5-5-high',
-  'unique-pages': 'sonnet-5-5-high',
-  ecommerce: 'sonnet-5-5-high',
+  happy: 'sonnet-5-6-high',
+  stop: 'sonnet-5-6-high',
+  neutral: 'sonnet-5-6-high',
+  'no-voc': 'sonnet-5-6-high',
+  'no-voc-approved': 'sonnet-5-6-high',
+  refine: 'opus-5-6-medium',
+  repair: 'sonnet-5-6-high',
+  rewrite: 'sonnet-5-6-high',
+  'spec-sections': 'sonnet-5-6-high',
+  'unique-pages': 'sonnet-5-6-high',
+  ecommerce: 'sonnet-5-6-high',
 };
 
 export const BLUEPRINT = 'local-business-website';

@@ -257,7 +257,7 @@ async function main(): Promise<number> {
     argValue(args, '--evidence-root') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'composition-finalize-')),
   );
   log('evidence root: ' + evidenceRoot);
-  const evidenceDir = path.join(evidenceRoot, 'finalize-sonnet-5-5-high');
+  const evidenceDir = path.join(evidenceRoot, 'finalize-sonnet-5-6-high');
   let status = 0;
   let consumer: ReplayConsumer | null = null;
   try {

@@ -26,7 +26,7 @@
  * The consumer archives committed HEAD, so the worktree must be clean. The case business
  * folder is staged at .spec/shared/business/, the recorded phrases.yaml at the keywords
  * deliverable and the recorded competition run at the competition deliverable folder.
- * The parent session runs claude-opus-5-5 at effort medium; the child runs the skill's pin.
+ * The parent session runs claude-opus-5-6 at effort medium; the child runs the skill's pin.
  * No credentials are needed.
  *
  * Usage:
@@ -107,7 +107,7 @@ const AUDIT_HANDOFF_REL = WS_REL + '/orchestrator/handoffs/ia-audit.json';
 const READ_FILES: readonly string[] = ['reads-plan.yaml', 'reads', 'report.yaml'];
 const PLAN_FILES: readonly string[] = ['navigation.md', 'page-plan.yaml', 'competitors.yaml', 'suggestions.yaml'];
 // keyword-intent.test.ts and [ia-c6] read the launch command: the parent runs Opus at medium.
-const IA_PARENT: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
+const IA_PARENT: Pin = { model: 'claude-opus-5-6', effort: 'medium' };
 
 const readCase = (name: ReadCase, blueprint: string, kind: string): CaseInputs => ({
   blueprint,

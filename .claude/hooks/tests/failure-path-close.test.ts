@@ -67,7 +67,7 @@ function repairSkillMd(name: string): void {
     'description: failure path fixture repair worker',
     'argument-kind: handoff',
     'output-type: log',
-    'model: claude-opus-5-5',
+    'model: claude-opus-5-6',
     'effort: medium',
     'batch:',
     '  parent: write-content',

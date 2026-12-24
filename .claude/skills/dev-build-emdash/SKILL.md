@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Converts a verified static Astro site into the same site running on EmDash through deterministic scripts. It writes the EmDash profile from kit patterns, builds setup and fill seeds from composition maps, fills a local site with media upload and PUT round trips, crawls and compares every route, reruns output gates, exports the site package, and imports it into an empty target with principal mapping and verified receipts. It also adds a later landing offer to a launched hub through the add-offer routes and ends one offer through the end-offer route.
-model: claude-opus-5-5
+model: claude-opus-5-6
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: development

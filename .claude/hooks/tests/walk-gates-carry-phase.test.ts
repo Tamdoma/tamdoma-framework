@@ -214,8 +214,8 @@ function runGateHandoffCycle(runNo: number, handoff: Record<string, any>, handof
   const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
   const lines = [
     JSON.stringify(forkPromptEntry(agentId, sessionId)),
-    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'DONE' }] } }),
-    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_handback', name: 'SubagentHandback', input: { message: 'DONE\nLog: ' + logRef } }] } }),
+    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-6', stop_reason: 'end_turn', content: [{ type: 'text', text: 'DONE' }] } }),
+    JSON.stringify({ type: 'assistant', agentId, sessionId, version: '2.1.295', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-6', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_handback', name: 'SubagentHandback', input: { message: 'DONE\nLog: ' + logRef } }] } }),
     JSON.stringify({ type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_handback', content: 'Handback delivered to parent' }] } })
   ];
   writeFile(forkTranscript, lines.join('\n') + '\n');

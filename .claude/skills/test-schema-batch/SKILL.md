@@ -4,7 +4,7 @@ description: Forked batch writer for test-audit-technical-seo. Recommends schema
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 allowed-tools: [Read, Write]
 argument-hint: "[handoff-json-path]"

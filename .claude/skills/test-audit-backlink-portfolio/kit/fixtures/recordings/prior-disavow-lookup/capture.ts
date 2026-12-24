@@ -56,7 +56,7 @@ const SITE = 'fixture-serviceco.test';
 const RUN_ID = '2026-04-29T12-00-00Z';
 const RUN_REL = path.join('seo', SITE, 'backlink-pulls', RUN_ID);
 const PLACE_REL = path.join('seo', SITE, 'disavow');
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 
 interface Stage {
   name: string;

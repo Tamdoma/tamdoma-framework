@@ -9,7 +9,7 @@
  * minimal chosen-variant.html and tokens.yaml under
  * .spec/workspaces/trace/deliverables/), writes one route:"default" handoff,
  * launches 'claude -p' via launchSkillSession with skipPermissions:false on
- * the claude-sonnet-5-5/high parent pin, copies the written artifacts into the
+ * the claude-sonnet-5-6/high parent pin, copies the written artifacts into the
  * run dir, and emits TraceReceipt<ShapeInlineExtension> with receipt-relative
  * paths so the recorded run dir is replay-portable. check-shape-inline-trace
  * evaluates; this script only records and refuses malformed observations.
@@ -58,7 +58,7 @@ function logRel(date: string): string {
 const FIXTURE_ROOT = path.join(ROOT, '.claude', 'skills', 'design-create-components', 'kit', 'fixtures', 'stem-sampling');
 const SKILL_NAME = 'design-create-components';
 const HANDOFF_REL = '/' + HANDOFFS_REL + '/shape-inline-001.json';
-const MODEL = 'claude-sonnet-5-5';
+const MODEL = 'claude-sonnet-5-6';
 const EFFORT = 'high';
 const DEFAULT_RUN_ROOT = path.join('.temp', 'shape-inline-trace');
 

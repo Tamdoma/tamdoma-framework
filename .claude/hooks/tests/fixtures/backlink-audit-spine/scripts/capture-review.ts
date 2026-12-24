@@ -59,7 +59,7 @@ const packAbs = (consumerRoot: string): string =>
   path.join(consumerRoot, ".spec", "shared", "deliverables", "seo", "backlink-portfolio-audit", SITE);
 const LOG_REL = path.join(".temp", "backlink-spine-capture", "review-promote.log.md");
 const CASE = "review-promote";
-const LAUNCH = { model: "claude-sonnet-5-5", effort: "medium", skipPermissions: false } as const;
+const LAUNCH = { model: "claude-sonnet-5-6", effort: "medium", skipPermissions: false } as const;
 const STRIPPED_ENV = [
   "ANTHROPIC_API_KEY",
   "CLAUDE_CODE_SUBAGENT_MODEL",

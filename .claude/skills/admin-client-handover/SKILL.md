@@ -1,6 +1,6 @@
 ---
 name: admin-client-handover
-model: claude-opus-5-5
+model: claude-opus-5-6
 description: |
   Exports a static client site into a clean handover package: strips framework and agency references, substitutes form ids, localizes media, rewrites the CSP, and produces a buildable zip with a DEPLOY.md guide and INVENTORY.md record.
 lane: script

@@ -10,7 +10,7 @@ description: |
   Supports Microsoft Clarity for heatmaps/session recording.
   Outputs analytics config artifacts and committed public-ID sink wiring for development skills.
   Plan mode previews; apply mode configures existing resources.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 tools: Read, Write, Glob, Grep, Bash, WebSearch, WebFetch
 output-type: artifact

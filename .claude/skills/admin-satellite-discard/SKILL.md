@@ -6,7 +6,7 @@ description: |
   Discards one site's open update-cycle entry on a renderer ledger. Runs scripts/discard-update.ts, which restores the site's artifact root from its deployed snapshot, deletes the network review envelope, and reconciles the ledger: it appends the site-render and update-discard entries, returns a halted site row to live with halt_reason cleared, and closes the cycle entry as discarded. Refuses without writing when the site has no open entry, a deploy_pending.json awaits reconciliation or the site owes a deploy, the snapshot baseline is missing or drifted, or an update run is in progress.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash
 output-type: log

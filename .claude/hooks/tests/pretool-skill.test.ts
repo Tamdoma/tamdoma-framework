@@ -50,7 +50,7 @@ describe('pretool-skill-resume-gate', () => {
 name: test-resume-gate
 version: "1.0.0"
 description: "Fixture skill for resume gate tests"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 context: fork
 argument-kind: handoff
@@ -63,7 +63,7 @@ output-type: log
 name: meta-batch-slot-9
 version: "1.0.0"
 description: "Fixture slot for effort guard tests"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 context: fork
 argument-kind: handoff
@@ -76,7 +76,7 @@ output-type: log
 name: test-worker-low
 version: "1.0.0"
 description: "Fixture worker pinned low for slot mismatch tests"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: low
 context: fork
 argument-kind: handoff
@@ -89,7 +89,7 @@ output-type: log
 name: test-positional-pinned
 version: "1.0.0"
 description: "Fixture positional skill with an effort pin"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 context: fork
 argument-kind: positional
@@ -102,7 +102,7 @@ output-type: log
 name: cast-draft-changelog
 version: "1.0.0"
 description: "Fixture broadcasting skill for the log-path dispatch judge"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 context: fork
 argument-kind: handoff
@@ -803,8 +803,8 @@ result: DONE
       transcriptPath: path.join(tempRoot, transcript)
     });
     expectGuardBlock(result, 'slot-worker-pin-mismatch', sessionId, toolUseId);
-    expect(result.stderr).toContain('claude-opus-5-5/low');
-    expect(result.stderr).toContain('claude-opus-5-5/medium');
+    expect(result.stderr).toContain('claude-opus-5-6/low');
+    expect(result.stderr).toContain('claude-opus-5-6/medium');
     const decisions = readGuardDecisions();
     expect(decisions[0].skill).toBe(SLOT_SKILL);
     expect(decisions[0].worker).toBe(LOW_WORKER);
@@ -825,7 +825,7 @@ result: DONE
     expect(decisions.length, 'one decision record per allowed dispatch').toBe(1);
     expect(decisions[0].decision).toBe('allow');
     expect(decisions[0].reason).toBe(null);
-    expect(decisions[0].detail).toBe('claude-opus-5-5/medium');
+    expect(decisions[0].detail).toBe('claude-opus-5-6/medium');
     expect(decisions[0].slot_claimed).toBe(false);
   });
 
@@ -898,7 +898,7 @@ result: DONE
     });
     expectGuardBlock(result, 'slot-worker-pin-mismatch', sessionId, toolUseId);
     expect(result.stderr).toContain('claude-fable-5-2/medium');
-    expect(result.stderr).toContain('claude-opus-5-5/medium');
+    expect(result.stderr).toContain('claude-opus-5-6/medium');
   });
 
   function shippedInlineSkill(): string {
@@ -947,7 +947,7 @@ result: DONE
 name: test-worker-inline
 version: "1.0.0"
 description: "Inline fixture worker with no effort pin"
-model: claude-opus-5-5
+model: claude-opus-5-6
 argument-kind: handoff
 output-type: log
 ---
@@ -973,7 +973,7 @@ output-type: log
 name: test-resume-gate
 version: "1.0.0"
 description: "Inline fixture skill with a stray effort"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 argument-kind: handoff
 output-type: log
@@ -1143,7 +1143,7 @@ output-type: log
 name: ${HEAL_SKILL}
 version: "1.0.0"
 description: "Fixture skill with no effort pin"
-model: claude-opus-5-5
+model: claude-opus-5-6
 argument-kind: handoff
 output-type: log
 ---
@@ -1195,11 +1195,11 @@ output-type: log
       }),
       JSON.stringify({
         type: 'assistant', sessionId, version: '2.1.295', effort: 'medium',
-        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
+        message: { role: 'assistant', model: 'claude-opus-5-6', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
       }),
       JSON.stringify({
         type: 'assistant', sessionId, version: '2.1.295',
-        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-pos-close', name: 'Skill', input: {} }] }
+        message: { role: 'assistant', model: 'claude-opus-5-6', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-pos-close', name: 'Skill', input: {} }] }
       })
     ].join('\n') + '\n');
     const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
@@ -1219,7 +1219,7 @@ output-type: log
           skill: POS,
           start_tool_use_id: 'tu-pos-old',
           transcript_path: path.join(tempRoot, transcriptRel),
-          expected: { model: 'claude-opus-5-5', effort: 'medium' },
+          expected: { model: 'claude-opus-5-6', effort: 'medium' },
           ctx: { skillName: POS, argsPath: '--partner acme', toolOutput: 'done' }
         }
       }
@@ -1260,11 +1260,11 @@ output-type: log
       }),
       JSON.stringify({
         type: 'assistant', sessionId, version: '2.1.295', effort: 'medium',
-        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
+        message: { role: 'assistant', model: 'claude-opus-5-6', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
       }),
       JSON.stringify({
         type: 'assistant', sessionId, version: '2.1.295',
-        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-hc-close', name: 'Skill', input: {} }] }
+        message: { role: 'assistant', model: 'claude-opus-5-6', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-hc-close', name: 'Skill', input: {} }] }
       })
     ].join('\n') + '\n');
     const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
@@ -1304,7 +1304,7 @@ output-type: log
           skill: SKILL_NAME,
           start_tool_use_id: 'tu-hc-old',
           transcript_path: path.join(tempRoot, transcriptRel),
-          expected: { model: 'claude-opus-5-5', effort: 'medium' },
+          expected: { model: 'claude-opus-5-6', effort: 'medium' },
           ctx: { skillName: SKILL_NAME, argsPath: handoffRel, toolOutput: 'done' }
         }
       }

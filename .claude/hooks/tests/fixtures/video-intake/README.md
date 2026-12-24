@@ -8,7 +8,7 @@ skills and fixture inputs into a lane-dedicated trusted consumer, generates
 the judged clips with the consumer's ffmpeg-static binary, then launches
 three `claude -p` sessions via `launchSkillSession`
 (.claude/workflow/scripts/lib/session-trace.ts) with
-`skipPermissions: false`, parent model claude-sonnet-5-5, effort medium,
+`skipPermissions: false`, parent model claude-sonnet-5-6, effort medium,
 `--allowedTools Skill`.
 
 ## Consumer

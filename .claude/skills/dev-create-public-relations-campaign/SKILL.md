@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Owns the eight work phases of the SEO data-led PR campaign blueprint. Each phase route drives ChatGPT through the blepsis CLI via connectors/browser-automation, reuses the scripts, templates and schemas in .claude/workspaces/seo/data-led-pr-campaign/, extracts only the completed reply, and saves or renders the deliverable. The skill drafts no copy: ChatGPT authors every deliverable inside the ChatGPT UI, and the manual angle-review pick is read from selected-angle.md before any research submission.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash
 output-type: artifact

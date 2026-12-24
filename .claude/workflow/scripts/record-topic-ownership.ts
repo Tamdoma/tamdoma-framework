@@ -5,7 +5,7 @@
  *
  * Builds a throwaway consumer from the committed revision, stages the
  * network's config, planted observations and providers.json in it, and runs
- * one prompt-only 'claude -p' session (claude-opus-5-5/medium, capped at
+ * one prompt-only 'claude -p' session (claude-opus-5-6/medium, capped at
  * --max-budget-usd 4, no permission skip) that follows the subroutine. After a
  * completed session the appended observations, the judgments, the transcript
  * and meta.json land under three-theme-network/recording/, then the real pool
@@ -240,7 +240,7 @@ async function record(): Promise<void> {
     const launch: SkillLaunch = {
       consumer: consumer.root,
       prompt: sessionPrompt(consumer.root, networkId),
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       effort: 'medium',
       skipPermissions: false,
       allowedTools: ['Read', 'Write', 'Bash', 'WebSearch', 'WebFetch'],

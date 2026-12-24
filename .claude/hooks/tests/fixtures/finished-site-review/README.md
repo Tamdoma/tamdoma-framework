@@ -88,7 +88,7 @@ shared trees into it with --delete (stale consumer copies must not survive a
 fixture reshape), pre-accepts consumer trust via acceptConsumerTrust, strips
 ANTHROPIC_API_KEY, CLAUDE_PROJECT_DIR, TAMDOMA_TEST_SPEC_ROOT and
 CLAUDE_CODE_EFFORT_LEVEL for the session, and launches with
-skipPermissions: false, model claude-sonnet-5-5, effort medium,
+skipPermissions: false, model claude-sonnet-5-6, effort medium,
 --allowedTools Skill. Each case stages its producer tree under a
 case-suffixed lane dir (.temp/proof-34b/site-review-<case>; the carry case
 restores into site-review-unacceptable so the render key's design-input

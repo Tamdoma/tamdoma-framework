@@ -8,7 +8,7 @@ description: |
   Rejects selected satellite-network sites with explicit halt reasons or freezes the whole network at the human gate. On a 0.3.0 ledger, or a 0.4.0 ledger with no update cycle, site-level rejection writes per-site halt_reason, marks each site halted, and resolves the checkpoint gate with approve so accepted sites continue; whole-network rejection resolves the gate with stop. On a 0.4.0 ledger with an update cycle, rejection records the gate intent first, discards still-open named sites through admin-satellite-discard, halts named sites outside the cycle, resolves the gate with stop only, and prints a one-line JSON receipt. Regenerates STATUS.html and never clears stopped checkpoint gates without the operator typing RESUME.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash
 output-type: log

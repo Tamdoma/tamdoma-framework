@@ -8,7 +8,7 @@ description: |
   never shipped under .claude/skills/. Writes role-record.json and replies
   one word.
 context: fork
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 allowed-tools: [Read, Write]
 argument-hint: "[brief-path] [role-record-path]"

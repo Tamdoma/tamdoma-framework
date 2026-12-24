@@ -37,9 +37,9 @@ function flagValue(argv: string[], flag: string): string | undefined {
   return at < 0 ? undefined : argv[at + 1];
 }
 
-function expectLaunchArgv(argv: string[]): void {
+function expectLaunchArgv(argv: string[], model: string): void {
   expect(argv.slice(0, 2)).toEqual(['claude', '-p']);
-  expect(flagValue(argv, '--model')).toBe('claude-opus-5-5');
+  expect(flagValue(argv, '--model')).toBe(model);
   expect(flagValue(argv, '--effort')).toBe('medium');
   expect(flagValue(argv, '--max-budget-usd')).toBe('4');
   const tools = argv.slice(argv.indexOf('--allowedTools') + 1);
@@ -51,7 +51,7 @@ function expectLaunchArgv(argv: string[]): void {
 test('criterion 5: the committed recording receipt holds the built argv, the session subtype and cost, and the absence check', () => {
   expect(fs.existsSync(receiptPath), 'the recording receipt exists').toBe(true);
   const receipt: Receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as Receipt;
-  expectLaunchArgv(receipt.argv);
+  expectLaunchArgv(receipt.argv, 'claude-opus-5-5');
   expect(typeof receipt.subtype).toBe('string');
   expect(receipt.subtype.length).toBeGreaterThan(0);
   expect(typeof receipt.total_cost_usd === 'number' || receipt.total_cost_usd === 'unknown').toBe(true);
@@ -147,7 +147,7 @@ test('criterion 5: a budget-stopped session leaves a receipt with the built argv
   expect(fs.existsSync(path.join(evidence, 'consumer'))).toBe(false);
   expect(JSON.parse(fs.readFileSync(path.join(root, '.claude.json'), 'utf8'))).toEqual({ projects: { '/unrelated': { hasTrustDialogAccepted: true } } });
   const receipt: Receipt = JSON.parse(fs.readFileSync(path.join(evidence, 'receipt.json'), 'utf8')) as Receipt;
-  expectLaunchArgv(receipt.argv);
+  expectLaunchArgv(receipt.argv, 'claude-opus-5-6');
   expect(receipt.outcome).toBe('cap-stop');
   expect(receipt.subtype).toBe('error_max_budget_usd');
   expect(receipt.total_cost_usd).toBe(4.12);

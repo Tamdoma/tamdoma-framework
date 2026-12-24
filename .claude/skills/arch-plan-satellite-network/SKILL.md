@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Initializes and plans a satellite network end to end with deterministic Bun scripts. The init route validates the network config, creates the ledger through createNetworkLedger with newLedgerHeader, and writes 00-network/persona-seeds.json. The plan route assigns each site a client-link placement (footer, rank, or home) per anchor-allocation.md, loops every affected site through the persona, sitemap, schema, link, and image-slot producers, writes artifacts to temp files renamed into place, and appends one network-plan phase_log entry per run.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Bash
 output-type: artifact

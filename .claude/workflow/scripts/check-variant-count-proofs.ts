@@ -48,7 +48,6 @@ const CONSUMER = path.join(path.dirname(CONSUMER_ROOT), 'consumer-variant-count'
 const CLAWBACK_DIR = path.join(CONSUMER, '.claude', 'hook-captures');
 const STAGING_REL = '.temp/variant-count-proofs';
 const RECORDING_REL = '.claude/workflow/scripts/recordings/variant-count-proofs';
-const TESTABLE_MODEL = 'claude-sonnet-5-5';
 const CASES = ['one-design', 'mini-blueprint', 'targeted', 'conflict'] as const;
 
 const USAGE = [
@@ -375,7 +374,7 @@ function assertEvidence(caseDir: string, caseName: string): void {
     const prepLog = fs.readFileSync(path.join(caseDir, 'prep-log.md'), 'utf8');
     if (!prepLog.includes(conflict.requirement)) throw new Error('conflict: prep log does not name ' + conflict.requirement);
     const models = evidence.child_models;
-    if (!Array.isArray(models) || models.length === 0 || models.some((m) => m !== TESTABLE_MODEL)) {
+    if (!Array.isArray(models) || models.length === 0 || models.some((m) => m !== evidence.model)) {
       throw new Error(caseName + ': child model drift: ' + JSON.stringify(models));
     }
     return;
@@ -395,7 +394,7 @@ function assertEvidence(caseDir: string, caseName: string): void {
     throw new Error(caseName + ': coverage report not recorded');
   }
   const models = evidence.child_models;
-  if (!Array.isArray(models) || models.length === 0 || models.some((m) => m !== TESTABLE_MODEL)) {
+  if (!Array.isArray(models) || models.length === 0 || models.some((m) => m !== evidence.model)) {
     throw new Error(caseName + ': child model drift: ' + JSON.stringify(models));
   }
 }

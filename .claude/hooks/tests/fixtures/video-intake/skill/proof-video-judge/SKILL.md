@@ -8,7 +8,7 @@ description: |
   judgment-record.json. Temporary fixture skill: materialized into the
   proof consumer lane only, never shipped under .claude/skills/.
 context: fork
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 allowed-tools: [Read, Bash, Write]
 argument-hint: "[source-path] [output-path] [verdict-path] [judgment-record-path]"

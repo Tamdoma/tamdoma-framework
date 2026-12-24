@@ -89,7 +89,7 @@ const RECORDING_DIR = path.join(RECORDINGS_ROOT, CASE);
 const CAPTURE_COMMAND =
   "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts --case " + CASE;
 
-const LAUNCH = { model: "claude-sonnet-5-5", effort: "medium", skipPermissions: false } as const;
+const LAUNCH = { model: "claude-sonnet-5-6", effort: "medium", skipPermissions: false } as const;
 const STRIPPED_ENV = [
   "ANTHROPIC_API_KEY",
   "CLAUDE_CODE_SUBAGENT_MODEL",

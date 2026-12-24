@@ -74,7 +74,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 const PROOF_REL = '.temp/unit-outcome-proof';
 const EVIDENCE_REL = PROOF_REL + '/evidence';
 const FIXTURE_ROOT_REL = '.claude/hooks/tests/fixtures/unit-outcome';
-const LAUNCH_PIN = { model: 'claude-sonnet-5-5', effort: 'low' };
+const LAUNCH_PIN = { model: 'claude-sonnet-5-6', effort: 'low' };
 const FIXTURE_NETWORK_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network';
 const POOL_CAPACITY = 5; // batch-slot-pool.json group capacity (both groups)
 const STATE_MD = ['---', 'workspace: seo', '---', ''].join('\n');
@@ -379,7 +379,7 @@ export const KINDS: KindSpec[] = [
     kind: 'satellite-update',
     worker: 'write-satellite-batch',
     slot: 'meta-batch-slot-6',
-    pin: { model: 'claude-sonnet-5-5', effort: 'high' },
+    pin: { model: 'claude-sonnet-5-6', effort: 'high' },
     phase: 'content-writing',
     logDirRel: '/.spec/writing/logs/write-satellite-batch',
     blueprint: 'satellite-network-v2',
@@ -390,7 +390,7 @@ export const KINDS: KindSpec[] = [
     kind: 'rendered-review',
     worker: 'test-rendered-satellite-batch',
     slot: 'meta-batch-slot-1',
-    pin: { model: 'claude-opus-5-5', effort: 'medium' },
+    pin: { model: 'claude-opus-5-6', effort: 'medium' },
     phase: 'network-rendered-review',
     logDirRel: '/.spec/testing/logs/test-rendered-satellite-batch',
     blueprint: 'satellite-network-v2',

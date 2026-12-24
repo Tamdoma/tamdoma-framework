@@ -10,7 +10,7 @@
  * after the build's clean-tree check). The consumer is emptied in each
  * stage's finally once its session work ends. One real 'claude -p' session
  * per recorded stage runs through launchSkillSession (skipPermissions:
- * false, parent model claude-sonnet-5-5, effort medium).
+ * false, parent model claude-sonnet-5-6, effort medium).
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 2
@@ -45,7 +45,7 @@ const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consum
 const FAMILY_REL = '.claude/hooks/tests/fixtures/composition-spine/family';
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
 const SPINE_TMP = '.temp/proof-34b/spine';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 // Throws (never exits) so the stage's consumer.dispose in finally runs on

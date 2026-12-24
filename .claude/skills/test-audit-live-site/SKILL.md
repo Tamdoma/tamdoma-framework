@@ -8,7 +8,7 @@ description: |
   under an approval_required checkpoint; pull charges the approved serp and
   business-info tasks inside per-command spend caps; analysis writes
   evidence.json, the model's fix-list.json, and a checked fix-list.md.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

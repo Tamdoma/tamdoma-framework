@@ -67,7 +67,7 @@ const EMPTY_BUSINESS: string = path.join(FIXTURE_ROOT, 'empty-business');
 const CASES = ['build', 'reuse', 'refresh', 'empty'] as const;
 type CaseName = (typeof CASES)[number];
 
-const CASE_PIN = 'opus-5-5-medium';
+const CASE_PIN = 'opus-5-6-medium';
 const PROJECT: Record<CaseName, string> = {
   build: 'hollow-brook',
   reuse: 'hollow-brook',
@@ -75,8 +75,8 @@ const PROJECT: Record<CaseName, string> = {
   empty: 'quillmere',
 };
 
-const PARENT = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
-const ALLOWED_MODELS: readonly string[] = ['claude-sonnet-5-5', 'claude-opus-5-5'];
+const PARENT = { model: 'claude-sonnet-5-6', effort: 'high' } as const;
+const ALLOWED_MODELS: readonly string[] = ['claude-sonnet-5-6', 'claude-opus-5-6'];
 const STRIPPED_ENV: readonly string[] = [
   'CLAUDE_CODE_SUBAGENT_MODEL',
   'CLAUDE_CODE_SUBAGENT_MODEL_FORCE',

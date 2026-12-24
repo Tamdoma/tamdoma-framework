@@ -4,9 +4,9 @@
  *
  * Reads the run receipt and the child transcript named by --child (must equal
  * receipt.child_transcript_path). Passes only when the receipt argv shows a
- * contrasting session (--model not claude-opus-5-5, --effort not medium), the
+ * contrasting session (--model not claude-opus-5-6, --effort not medium), the
  * child transcript belongs to the receipt's session and agent, and every
- * assistant entry carries effort with message.model claude-opus-5-5 and
+ * assistant entry carries effort with message.model claude-opus-5-6 and
  * effort medium (transcript and tier checks delegated to lib/session-trace).
  *
  * Usage: bun .claude/workflow/scripts/check-slot-scratch-run.ts --receipt <path> --child <path> [--artifact <path>]
@@ -20,7 +20,7 @@ import { checkChildTier, type SkillDispatchRecord, type TranscriptEntry } from '
 
 export type { TranscriptEntry };
 
-const EXPECTED_MODEL = 'claude-opus-5-5';
+const EXPECTED_MODEL = 'claude-opus-5-6';
 const EXPECTED_EFFORT = 'medium';
 const SLOT = 'meta-batch-slot-1';
 const ARTIFACT_NAME = 'slot-scratch-run.json';

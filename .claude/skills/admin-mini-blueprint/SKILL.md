@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Plans one mini-blueprint walk from the operator's typed request. Reads the request as literal positional text, classifies it, decomposes multi-phase work into a YAML phase plan with skill owners, verification checkpoints, and parallel scheduling hints, then writes the plan file under .spec/user/mini-blueprint/ or the active workspace's user/mini-blueprint/ folder. Replies Plan: <path> for the orchestrator's approval-gated walk; never dispatches a separate planner and never writes handoff JSON.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 tools: Read, Write, Glob, Grep
 workspace: admin

@@ -3,7 +3,7 @@
  * Finished-site-review recording driver (brief-4 D9, site-review-rerecord-by-unit).
  *
  * Records one real 'claude -p' session through launchSkillSession
- * (skipPermissions: false, parent model claude-sonnet-5-5, effort medium,
+ * (skipPermissions: false, parent model claude-sonnet-5-6, effort medium,
  * --allowedTools Skill) dispatching Skill: test-verify over the committed
  * built-site fixture selected by SITE_REVIEW_CASE (acceptable, unacceptable
  * or carry; default unacceptable). The consumer at
@@ -89,7 +89,7 @@ const REC_REL = '.claude/hooks/tests/fixtures/finished-site-review/recordings/re
 // staged tree from being deleted mid-flight.
 const LANE_REL = '.temp/proof-34b/' + CASE_LANE[CASE];
 const LANE_ABS = path.join(CONSUMER, LANE_REL);
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 // Seed expectations per case: one entry per (judgment, route) the fixture

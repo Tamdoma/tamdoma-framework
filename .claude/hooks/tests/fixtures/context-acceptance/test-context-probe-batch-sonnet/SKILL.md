@@ -4,7 +4,7 @@ description: Context-acceptance batch probe pinned to the sonnet slot group; ren
 context: fork
 agent: general-purpose
 background: true
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

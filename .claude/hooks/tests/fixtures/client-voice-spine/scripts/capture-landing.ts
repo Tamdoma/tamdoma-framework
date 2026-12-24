@@ -108,15 +108,15 @@ type CaseName = (typeof CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
 const CASE_PIN: Record<CaseName, string> = {
-  research: 'opus-5-5-medium',
-  'execution-missing': 'sonnet-5-5-high',
-  wireframe: 'sonnet-5-5-high',
-  happy: 'opus-5-5-medium',
-  stop: 'sonnet-5-5-high',
-  neutral: 'sonnet-5-5-high',
-  'no-voc': 'sonnet-5-5-high',
-  'no-voc-approved': 'sonnet-5-5-high',
-  verify: 'opus-5-5-medium',
+  research: 'opus-5-6-medium',
+  'execution-missing': 'sonnet-5-6-high',
+  wireframe: 'sonnet-5-6-high',
+  happy: 'opus-5-6-medium',
+  stop: 'sonnet-5-6-high',
+  neutral: 'sonnet-5-6-high',
+  'no-voc': 'sonnet-5-6-high',
+  'no-voc-approved': 'sonnet-5-6-high',
+  verify: 'opus-5-6-medium',
 };
 
 // Cases that consume an earlier case's recording name it in meta.json.

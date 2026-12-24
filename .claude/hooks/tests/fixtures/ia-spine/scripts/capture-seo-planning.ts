@@ -21,7 +21,7 @@
  * the output as the recorded step check-seo-plan. A nonzero exit fails the capture.
  *
  * The consumer archives committed HEAD, so the worktree must be clean. The parent session runs
- * claude-opus-5-5 at effort medium (as capture-wireframes.ts); the child runs the skill's pin.
+ * claude-opus-5-6 at effort medium (as capture-wireframes.ts); the child runs the skill's pin.
  *
  * Usage:
  *   capture-seo-planning.ts --case buffalo|national|ecommerce
@@ -82,7 +82,7 @@ const CHECK = '.claude/skills/test-audit-technical-seo/scripts/check-seo-plan.ts
 const OUTPUT_FILES: readonly string[] = ['meta-mapping.md', 'schema-recommendations.md'];
 const WF_INPUTS: string = path.join(FIXTURE, 'wireframes', 'buffalo', 'inputs');
 // As capture-wireframes.ts: the parent runs Opus at medium.
-const PARENT: Pin = { model: 'claude-opus-5-5', effort: 'medium' };
+const PARENT: Pin = { model: 'claude-opus-5-6', effort: 'medium' };
 
 const CASES: Record<CaseName, CaseInputs> = {
   buffalo: {

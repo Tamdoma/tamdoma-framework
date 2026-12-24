@@ -6,7 +6,7 @@ description: |
   Renders one self-contained HTML status report per satellite-network at STATUS.html for direct browser open. Reads ledger plus per-site purchase, deploy, audit, drip and rendered-review artifacts, then composes network header, site table, per-site cards with a per-site review block, maintenance suggestions, and risk-register summary against the shipped data/status.css stylesheet. Atomic write, content-hash no-op, no scripts, no external resources.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

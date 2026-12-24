@@ -4,7 +4,7 @@ description: Context-acceptance batch probe. Batch worker pinned to the opus slo
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

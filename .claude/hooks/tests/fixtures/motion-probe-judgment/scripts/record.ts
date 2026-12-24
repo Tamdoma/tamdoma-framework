@@ -41,7 +41,7 @@ const SKILL_NAME = 'proof-motion-judge';
 // Consumer-root lane dir, NOT .temp: concurrent proof lanes wipe foreign
 // .temp/* subdirs mid-run; a root-level sibling survives them.
 const LANE_REL = 'motion-judge.lane';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 interface Case { name: 'acceptable' | 'unacceptable'; page: string; map: string; verdict: 'acceptable' | 'unacceptable' }

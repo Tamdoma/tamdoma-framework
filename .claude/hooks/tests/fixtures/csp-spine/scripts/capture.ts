@@ -7,7 +7,7 @@
  * run (createAcceptanceConsumer; deleted when the run ends) so the run's
  * skill docs match this lane, then runs one real 'claude -p' session for
  * stage 1 through launchSkillSession (skipPermissions: false, parent model
- * claude-sonnet-5-5, effort medium).
+ * claude-sonnet-5-6, effort medium).
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/csp-spine/scripts/capture.ts --stage 1
@@ -36,7 +36,7 @@ const CONSUMER = path.join(ROOT, '.temp', 'proof-34b', 'consumer-csp-spine');
 const INPUTS_REL = '.claude/hooks/tests/fixtures/csp-spine/inputs';
 const REC_REL = '.claude/hooks/tests/fixtures/csp-spine/recordings';
 const SPINE_TMP = '.temp/proof-34b/csp-spine';
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
 function fail(msg: string): never {
