@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Claude Code accepts both 5.6 IDs as a forked skill's model pin
+    command: 'claude -p "Run the pin-probe skill with the Skill tool and report its reply." --model claude-haiku-5-5 --effort low --allowedTools Skill --max-budget-usd 0.5 --output-format json'
+    identity: the operator's logged-in Claude Code account on this machine
+    target: a throwaway project skill with model claude-opus-5-6, then claude-sonnet-5-6
+    version: Claude Code 2.1.358
+    date: '2026-12-24'
+    result: 'both exit 0 with reply PIN-OK; modelUsage lists the pinned ID'
+    cleanup: 'none, scratch folder only'
+    limits: 'shows the pin is accepted, not output quality'
+    record: issues/chart/claude-56-pins/forks/scope.md

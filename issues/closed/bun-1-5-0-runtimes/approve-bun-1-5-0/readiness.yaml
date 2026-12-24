@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: every frozen renderer reproduces its recorded output on Bun 1.5.0
+    command: 'bun .claude/skills/dev-render-satellite/test/record-expectations.ts'
+    identity: none, local
+    target: scratch clone at 4445285885, whose renderers equal main's
+    version: Bun 1.5.0, control Bun 1.4.5
+    date: '2026-12-24'
+    result: 'exit 0, 57 pass, 0 fail on both versions; 52 runtimes.json files gained 1.5.0'
+    cleanup: 'none, scratch folder only'
+    limits: 'covers the fixture sites'
+    record: issues/chart/bun-1-5-0-runtimes/forks/settled.md

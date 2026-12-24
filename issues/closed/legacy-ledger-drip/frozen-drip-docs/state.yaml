@@ -1,0 +1,72 @@
+slug: frozen-drip-docs
+phase: merged
+created: 2026-12-21T18:02:21.956Z
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#1090"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+worktree: /home/ivan/.akrogon/worktrees/framework/frozen-drip-docs
+env_names:
+  - GOOGLE_OAUTH_REFRESH_TOKEN
+  - GOOGLE_OAUTH_CLIENT_ID
+  - GOOGLE_OAUTH_CLIENT_SECRET
+  - DATAFORSEO_LOGIN
+  - DATAFORSEO_PASSWORD
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4vv
+  B:
+    session: infra
+    address: t71t
+prompted:
+  B:
+    turn: 11
+    address: t71t
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-21T18:07:37.349Z
+batch:
+  attempt: ee64abb7-3733-4ffc-9cc9-f619d602f0c8
+  started: 2026-12-24T17:28:04.281Z
+  pressure_start:
+    cpu: 7763521502
+    memory: 31460420
+    io: 534589760
+    boot_id: 488851b3-e73a-4a8a-8aeb-e59b6f906ad1
+  recorded: true
+  built_on: 1da656e337aed9cda69667174146639e11b2b91b
+  holder:
+    base: 6c2704d3f8c9ff0850cad0b84ddb9109bb4debc7
+    head: c8786fd83d0be214f19b1329141c0485e40402f2
+  top: 020d1838a87b7a89cf8a5567c95a6d04d641d265
+  tested_top: 020d1838a87b7a89cf8a5567c95a6d04d641d265
+  tested_main: 1da656e337aed9cda69667174146639e11b2b91b
+  candidate: 020d1838a87b7a89cf8a5567c95a6d04d641d265
+  applied: true
+broadcast:
+  kind: issue
+  name: legacy-ledger-drip
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/legacy-ledger-drip
+  pushed: 020d1838a87b7a89cf8a5567c95a6d04d641d265
+  sources:
+    - "Tamdoma/tamdoma-framework#1090"
+direct: true
+frozen: {}

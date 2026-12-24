@@ -52,6 +52,12 @@ Checked: 2026-12-21T17:56Z framework@6c2704d3f8c9ff0850cad0b84ddb9109bb4debc7
 ## Direct attempt
 
 - slug: frozen-drip-docs (worktree /home/ivan/.akrogon/worktrees/framework/frozen-drip-docs, owner issues/open/legacy-ledger-drip/), reviewer B t71t, leaf review: slots/merged/leaf-review-1.md (5 findings, all fixed)
-- landed SHA: not landed. B ready at c8786fd83d (one fix round, review-B.md); land run 5a13bd94 exited red on main's check-site-design tests; door judged main red (same 21 titles red on origin/main 6c2704d3f8) and moved the leaf to failed 2026-12-21; filed #1091
+- landed SHA: 020d1838a87b7a89cf8a5567c95a6d04d641d265 (operator restarted the leaf 2026-12-24). Before that: B ready at c8786fd83d (one fix round, review-B.md); land run 5a13bd94 exited red on main's check-site-design tests; door judged main red (same 21 titles red on origin/main 6c2704d3f8) and moved the leaf to failed 2026-12-21; filed #1091
 - trigger: none
-- wait: main red #1091. When main is green, the leaf returns to merge unchanged (akrogon phase frozen-drip-docs merge --slot A while HEAD is c8786fd83d)
+- ended wait, cleared 2026-12-24T17:31:22Z by e9ecb91bad: main red #1091. When main is green, the leaf returns to merge unchanged (akrogon phase frozen-drip-docs merge --slot A while HEAD is c8786fd83d)
+
+## Left open
+
+- none
+
+Closed 2026-12-24
