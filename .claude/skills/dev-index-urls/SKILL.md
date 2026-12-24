@@ -4,7 +4,7 @@ version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
   Quotes and submits URL lists to Prime Indexer or Monkey Indexer for SEO indexing. One flow for both providers: a free quote (new pages, already-paid pages, duplicates dropped, cost, balance, chosen indexer, and for Prime the project name each batch will create) stops for approval, then a paid send spends only the approved quote against one record per site or network. The Bun runner owns credentials, the sitemap and CSV page sources, batching, pacing, and one parseable JSON result.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

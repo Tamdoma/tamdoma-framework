@@ -5,7 +5,7 @@ aliases:
 version: "0.1.0"
 _schema_version: "3.0.1"
 description: Produces one network-level drip proposal for satellite-network sites. Invoked with `--network-id`, it loads the engine-derived proposal context, the resolved cadence config, the ledger, personas, sitemap pages intersected with the weave manifest, and the network's citation URLs, judges the five suggestion classes plus dilutor fit for appended pages, and atomic-writes `<controlRoot>/drip-proposal.json` bound to the run's `config_hash` and `ledger_updated_at`. It refuses to overwrite a proposal while an update cycle is open, never runs the cadence engine, and never touches per-site artifacts, the audit log, or the ledger.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 tools: Read, Write, Bash
 output-type: artifact

@@ -72,7 +72,7 @@ function workerSkillMd(name: string, effort: string): string {
     'context: fork',
     'agent: general-purpose',
     'background: true',
-    'model: claude-opus-5-5',
+    'model: claude-opus-5-6',
     'effort: ' + effort,
     'allowed-tools: [Read, Write]',
     'argument-hint: "[handoff-json-path]"',

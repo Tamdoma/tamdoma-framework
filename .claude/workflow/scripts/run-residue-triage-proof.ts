@@ -7,7 +7,7 @@
  * fixture skill, seeds one
  * fixture step (two worker leftovers plus one checker complaint), and
  * dispatches the reporter through launchSkillSession with
- * skipPermissions: false at the skill's own Sonnet 5.5 pin.
+ * skipPermissions: false at the skill's own Sonnet 5.6 pin.
  *
  * The reporter reads the orchestrator triage instructions and writes
  * triage-report.md; the driver checks the triage property (every problem
@@ -53,7 +53,7 @@ const PROOF_REL = '.temp/residue-triage-proof';
 const EVIDENCE_REL = PROOF_REL + '/evidence';
 const FIXTURE_ROOT_REL = '.claude/hooks/tests/fixtures/residue-triage-proof';
 const SKILL = 'test-triage-reporter';
-const PIN = { model: 'claude-sonnet-5-5', effort: 'high' };
+const PIN = { model: 'claude-sonnet-5-6', effort: 'high' };
 const KIND = 'triage';
 const STATE_MD = ['---', 'workspace: proof', '---', ''].join('\n');
 const UNPROVEN = ['unit-triage-cta', 'build'];
@@ -233,7 +233,7 @@ const USAGE = [
   'Live driver for the residue triage proof (criterion 9): rebuilds the',
   'trusted consumer at ' + CONSUMER_ROOT + ' from the committed HEAD, seeds',
   'one fixture step (two worker leftovers plus one checker complaint),',
-  'dispatches ' + SKILL + ' at its own Sonnet 5.5 pin, checks the triage',
+  'dispatches ' + SKILL + ' at its own Sonnet 5.6 pin, checks the triage',
   'property, and writes evidence to <consumer>/' + EVIDENCE_REL + '/triage/',
   'plus the committed fixtures under ' + FIXTURE_ROOT_REL + '/triage/.',
   '',

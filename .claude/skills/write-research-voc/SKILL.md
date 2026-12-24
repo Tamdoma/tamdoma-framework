@@ -3,7 +3,7 @@ name: write-research-voc
 description: Researches voice-of-customer quotes for a client business before any copy is written. Gathers verbatim customer words from client reviews, competitor reviews, forums and communities, Q&A and People-Also-Ask, and market listings, tags each quote client, competitor, or market, and sorts it into pains, desired outcomes, tried before, triggers, and objections. Saves the checked quotes with their scope snapshot to the business folder as voc/research.md, reusing a current file and refreshing a stale one. On the local route it also saves outside facts about each place the business serves to facts/local.md.
 version: "0.1.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash, WebSearch, WebFetch
 output-type: artifact

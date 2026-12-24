@@ -4,7 +4,7 @@ description: Forked batch writer for arch-create-wireframe. Writes one topic car
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

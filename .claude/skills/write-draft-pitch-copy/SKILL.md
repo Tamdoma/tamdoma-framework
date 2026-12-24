@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Drafts client pitch presentation copy from the approved outline, the source manifest and the pitching agency's business folder. It writes reader-facing section copy and TTS-friendly narration in the agency's voice.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 output-type: artifact
 workspace: writing

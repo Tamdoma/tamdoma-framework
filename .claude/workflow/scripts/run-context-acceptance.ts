@@ -55,8 +55,8 @@ const EVIDENCE_BASE = (): string => {
 const PROBE_SKILL = 'test-context-probe';
 const BATCH_WORKER = 'test-context-probe-batch';
 const SLOT_SKILL = 'meta-batch-slot-1';
-const PROBE_PIN = { model: 'claude-sonnet-5-5', effort: 'low' };
-const SLOT_PIN = { model: 'claude-opus-5-5', effort: 'medium' };
+const PROBE_PIN = { model: 'claude-sonnet-5-6', effort: 'low' };
+const SLOT_PIN = { model: 'claude-opus-5-6', effort: 'medium' };
 const PAD_ABS = path.join(CONSUMER, '.claude', 'skills', PROBE_SKILL, 'subroutines', 'scratch', 'pad.md');
 const INJECTOR_REL = '.claude/skills/_shared/scripts/inject-context.ts';
 const SETTINGS_LOCAL = path.join(CONSUMER, '.claude', 'settings.local.json');
@@ -1026,20 +1026,20 @@ function prepareHandCase(name: CaseName): { skill: string | null; args: string; 
   switch (name) {
     case 'heaviest-route': {
       const pre = prepareHeaviestRoute();
-      return { skill: 'dev-build-astro', args: String(pre.handoff), pin: { model: 'claude-sonnet-5-5', effort: 'medium' }, prompt: null, pre };
+      return { skill: 'dev-build-astro', args: String(pre.handoff), pin: { model: 'claude-sonnet-5-6', effort: 'medium' }, prompt: null, pre };
     }
     case 'batch-slot': {
       const pre = prepareBatchSlot();
-      return { skill: 'meta-batch-slot-1', args: String(pre.handoff), pin: { model: 'claude-opus-5-5', effort: 'medium' }, prompt: null, pre };
+      return { skill: 'meta-batch-slot-1', args: String(pre.handoff), pin: { model: 'claude-opus-5-6', effort: 'medium' }, prompt: null, pre };
     }
     case 'combined': {
       const route = prepareHeaviestRoute();
       const slot = prepareBatchSlot();
-      return { skill: null, args: '', pin: { model: 'claude-sonnet-5-5', effort: 'medium' }, prompt: combinedPrompt(), pre: { route, slot } };
+      return { skill: null, args: '', pin: { model: 'claude-sonnet-5-6', effort: 'medium' }, prompt: combinedPrompt(), pre: { route, slot } };
     }
     case 'new-site': {
       const pre = prepareFreshSite();
-      return { skill: 'dev-build-astro', args: String(pre.handoff), pin: { model: 'claude-sonnet-5-5', effort: 'medium' }, prompt: null, pre };
+      return { skill: 'dev-build-astro', args: String(pre.handoff), pin: { model: 'claude-sonnet-5-6', effort: 'medium' }, prompt: null, pre };
     }
     default:
       throw new Error('prepareHandCase: not a hand case ' + name);

@@ -4,7 +4,7 @@ description: Forked batch writer for test-audit-technical-seo. Generates meta ta
 context: fork
 agent: general-purpose
 background: true
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 allowed-tools: [Read, Write, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"

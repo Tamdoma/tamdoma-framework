@@ -4,7 +4,7 @@ version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
   Writes landing page copy for one campaign offer in the client's own voice, using customers' sourced words and facts from business records.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

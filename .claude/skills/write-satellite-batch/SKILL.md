@@ -4,7 +4,7 @@ description: Forked batch writer for write-satellite-content. Handles every unit
 context: fork
 agent: general-purpose
 background: true
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

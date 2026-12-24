@@ -4,7 +4,7 @@ description: Pooled batch slot 8 of 11 (sonnet group). Renders the worker named 
 context: fork
 agent: general-purpose
 background: true
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 allowed-tools: [Read, Write, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"

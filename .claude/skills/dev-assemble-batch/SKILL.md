@@ -4,7 +4,7 @@ description: Forked batch writer for dev-build-astro. Assembles every page named
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 allowed-tools: [Read, Write, Bash, WebSearch, WebFetch]
 argument-hint: "[handoff-json-path]"

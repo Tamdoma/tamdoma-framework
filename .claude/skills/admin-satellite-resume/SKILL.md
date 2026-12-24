@@ -8,7 +8,7 @@ description: |
   Resumes halted satellite-network work. Requires current_state halted and re-enters the halted phase. Regenerates STATUS.html and never deletes failed evidence.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash
 output-type: log

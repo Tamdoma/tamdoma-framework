@@ -28,8 +28,8 @@ import { assistantUsage } from '../../../workflow/scripts/lib/session-trace';
 // $/M-token rates; models outside the table contribute 0 and warn on stderr
 // rather than recording a wrong price.
 const PRICE_PER_MTOKEN: Record<string, { input: number; output: number }> = {
-	'claude-opus-5-5': { input: 15, output: 75 },
-	'claude-sonnet-5-5': { input: 3, output: 15 },
+	'claude-opus-5-6': { input: 4, output: 20 },
+	'claude-sonnet-5-6': { input: 2, output: 10 },
 };
 
 function usage(): never {

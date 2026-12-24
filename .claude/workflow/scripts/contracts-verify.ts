@@ -419,7 +419,7 @@ function collectVerificationGateFindings(root: string): string[] {
 
 export type Effort = 'low' | 'medium' | 'high';
 
-export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5' | 'claude-fable-5-2';
+export type ExpectedModel = 'claude-opus-5-6' | 'claude-sonnet-5-6' | 'claude-haiku-5-5' | 'claude-fable-5-2';
 
 export type AssignmentBasis =
   | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
@@ -429,38 +429,40 @@ export type AssignmentBasis =
 
 export type ExpectedAssignment = { model: ExpectedModel; effort: Effort; basis: AssignmentBasis };
 
-export const EXPECTED_MODEL: ExpectedModel = 'claude-opus-5-5';
+export const EXPECTED_MODEL: ExpectedModel = 'claude-opus-5-6';
 export const DEFAULT_EFFORT: Effort = 'medium';
 
+// Each basis chose the row's tier and effort. The operator moved every Opus 5.5
+// and Sonnet 5.5 row to 5.6 at the same effort on 2026-12-24.
 export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
-  'admin-mini-blueprint': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'arch-create-ia': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'arch-create-wireframe': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'test-audit-journey-strategy': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'test-audit-technical-seo': { model: 'claude-opus-5-5', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
-  'write-content': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'write-draft-landing-copy': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'write-draft-pitch-copy': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'write-network-link-plan': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'test-audit-deliverable': { model: 'claude-sonnet-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/test-audit-deliverable.md' } },
-  'write-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
-  'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
-  'meta-batch-slot-6': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
-  'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
-  'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
-  'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
-  'dev-extract-batch': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/dev-extract-batch.md' } },
-  'admin-satellite-help': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'arch-define-entity': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
-  'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-5', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
-  'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
+  'admin-mini-blueprint': { model: 'claude-opus-5-6', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'arch-create-ia': { model: 'claude-opus-5-6', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'arch-create-wireframe': { model: 'claude-opus-5-6', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'test-audit-journey-strategy': { model: 'claude-opus-5-6', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'test-audit-technical-seo': { model: 'claude-opus-5-6', effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'write-content': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-draft-landing-copy': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-draft-pitch-copy': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-network-link-plan': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-content': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'test-meta-tag-batch': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'test-audit-deliverable': { model: 'claude-sonnet-5-6', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/test-audit-deliverable.md' } },
+  'write-batch': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'write-satellite-batch': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'S1-A/E1' } },
+  'meta-batch-slot-10': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-6': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-7': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-8': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'meta-batch-slot-9': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'operator-2026-09-29', decision: 'X2-A/E1' } },
+  'dev-extract-batch': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/dev-extract-batch.md' } },
+  'admin-satellite-help': { model: 'claude-opus-5-6', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'arch-define-entity': { model: 'claude-opus-5-6', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'arch-differentiate-satellite-anatomy': { model: 'claude-opus-5-6', effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
+  'arch-create-analytics-config': { model: 'claude-sonnet-5-6', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
   'arch-extract-competition-data': { model: 'claude-haiku-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/skills/arch-extract-competition-data/pin-record.md' } },
-  'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
-  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } },
+  'write-research-voc': { model: 'claude-opus-5-6', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
+  'write-review-copy': { model: 'claude-opus-5-6', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } },
   'design-create-design-system': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } },
   'design-variant-batch': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } },
   'meta-batch-slot-11': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } }
@@ -478,25 +480,25 @@ export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
 };
 
 export const OPERATOR_2026_09_29: Readonly<Record<string, { model: ExpectedModel; effort: Effort }>> = {
-  'write-content': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-draft-landing-copy': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-draft-pitch-copy': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-network-link-plan': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'test-meta-tag-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'write-satellite-batch': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'meta-batch-slot-10': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'meta-batch-slot-6': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'meta-batch-slot-7': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'meta-batch-slot-8': { model: 'claude-sonnet-5-5', effort: 'high' },
-  'meta-batch-slot-9': { model: 'claude-sonnet-5-5', effort: 'high' }
+  'write-content': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-draft-landing-copy': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-draft-pitch-copy': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-network-link-plan': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-satellite-content': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-satellite-publish-cadence': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'test-meta-tag-batch': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-batch': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'write-satellite-batch': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'meta-batch-slot-10': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'meta-batch-slot-6': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'meta-batch-slot-7': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'meta-batch-slot-8': { model: 'claude-sonnet-5-6', effort: 'high' },
+  'meta-batch-slot-9': { model: 'claude-sonnet-5-6', effort: 'high' }
 };
 
 export const OPERATOR_2026_10_07: Readonly<Record<string, { model: ExpectedModel; effort: Effort }>> = {
-  'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium' },
-  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium' }
+  'write-research-voc': { model: 'claude-opus-5-6', effort: 'medium' },
+  'write-review-copy': { model: 'claude-opus-5-6', effort: 'medium' }
 };
 
 export function isSlotSkillName(name: string): boolean {
@@ -535,7 +537,7 @@ function readSlotPoolGroups(root: string): SlotPoolGroup[] | null {
 
 // One pair per refusal (the finding suffix names the case):
 // - missing-model / model-mismatch: prevents a skill running on the session's
-//   model or a tier the oracle does not assign. Accepts claude-sonnet-5-5 where
+//   model or a tier the oracle does not assign. Accepts claude-sonnet-5-6 where
 //   the oracle names it for that skill.
 // - missing-effort / effort-mismatch (forked skills): prevents a fork running at
 //   session effort or at a tier other than its decided one. Accepts an inline

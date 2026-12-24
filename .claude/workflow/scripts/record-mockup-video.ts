@@ -108,9 +108,9 @@ const SEEDED_PHOTOS_REL = MEDIA_REL + '/photos';
 
 const FFMPEG = createRequire(import.meta.url)('ffmpeg-static') as string;
 
-// Sonnet 5.5 medium pins the 'claude -p' parent launch only. Each dispatched
+// Sonnet 5.6 medium pins the 'claude -p' parent launch only. Each dispatched
 // child skill carries its own declared tier pin (see skillPin below).
-const LAUNCH_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' } as const;
+const LAUNCH_PIN = { model: 'claude-sonnet-5-6', effort: 'medium' } as const;
 
 const CHAR_NL = '\n';
 
@@ -1314,7 +1314,7 @@ async function main(): Promise<void> {
       '- captured: ' + new Date().toISOString(),
       '- source revision: ' + revision,
       '- parent model pin (claude -p launcher): ' + LAUNCH_PIN.model + ' (effort ' + LAUNCH_PIN.effort + ')',
-      '- child tier: each dispatched skill\'s declared SKILL.md frontmatter model/effort (claude-opus-5-5/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay',
+      '- child tier: each dispatched skill\'s declared SKILL.md frontmatter model/effort (claude-opus-5-6/medium for design-create-mockup and design-variant-batch), verified by checkChildTier at capture and replay',
       '- capture command: bun .claude/workflow/scripts/record-mockup-video.ts',
       '- claude: ' + claudeVersion(),
       '- fixture media: bg-loop.mp4 + intro-clip.mp4 + silent-tour.mp4 encoded by ffmpeg-static (' + FFMPEG + '); intro-clip carries a 440Hz sine audio track and a companion English .vtt, silent-tour is audio-free and declares a text_alternative',

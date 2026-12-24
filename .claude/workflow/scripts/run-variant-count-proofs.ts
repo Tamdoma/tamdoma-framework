@@ -50,7 +50,7 @@ const LEAF_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encodi
 // (proof 35a) precedes the first record.
 const CONSUMER = path.join(path.dirname(CONSUMER_ROOT), 'consumer-variant-count');
 const EVIDENCE_DEFAULT = path.join(LEAF_ROOT, '.temp', 'variant-count-proofs', 'evidence');
-const PROOF_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
+const PROOF_PIN = { model: 'claude-sonnet-5-6', effort: 'medium' };
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS'];
 const BLUEPRINT = 'local-business-website';
 const phaseIndex = (name: string): number => parseBlueprintPhases('website/' + BLUEPRINT)!.findIndex((phase) => phase?.name === name);

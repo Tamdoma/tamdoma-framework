@@ -3,7 +3,7 @@ name: arch-discover-providers
 description: Builds the frozen provider dossier plus frozen pools and citations for a satellite network in one session. Providers gather local providers per review_or_comparison target city with Google rating, review count, website, and source-cited facts; pools and citations gather sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. build-providers.ts ranks each geography by evidence order, halting `CLIENT_NOT_RANKABLE` when the client has no value under the criterion; build-pools.ts checks and freezes validated pools plus citations or halts. Writes provider-observations.json, pool-observations.json, providers.json, pools/, citations.json, about-titles-research.json, pools/about-titles.json, topic-ownership-judgments.json, pools/topic-ownership.json, dilutor-eligibility.json, captures/, and topic-facts.json under 00-network.
 version: "0.1.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash, WebSearch
 output-type: artifact

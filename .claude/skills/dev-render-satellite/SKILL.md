@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Deterministic satellite-network site renderer. Renders site-design packages with upstream persona, sitemap, schema, content markdown and link plan into a static dist per site (zero-JS at renderer 1.17.3+), then runs the per-site audit. Rebuilds already-built sites through their frozen renderer. Records site-render and network-build ledger receipts.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

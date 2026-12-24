@@ -61,7 +61,7 @@ const LOG_DIR_REL = WS_REL + '/logs/design';
 const BATCH_SKILL = 'design-compose-batch';
 const WRITER_PREP_SKILL = 'write-content';
 const WRITER_BATCH_SKILL = 'write-batch';
-const LAUNCH_PIN = { model: 'claude-sonnet-5-5', effort: 'medium' };
+const LAUNCH_PIN = { model: 'claude-sonnet-5-6', effort: 'medium' };
 
 // Writer paths: content lands at <scratch>/content (the dir the planner's
 // content_path input points at), specs and assignments under the workspace

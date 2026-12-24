@@ -6,7 +6,7 @@ description: |
   Republishes a live satellite-network site by opening an update-cycle entry for it so the deploy lane can run again. Requires current_state live and --confirm; calls scripts/republish.ts, which refuses non-live sites and frozen 0.3.0 ledgers (SATELLITE_REPUBLISH_REFUSED), adds an open cycle entry carrying the site's deployed snapshot baseline (REPUBLISH_BASELINE_MISSING, REPUBLISH_BASELINE_MISMATCH, REPUBLISH_CYCLE_BUSY on the refusals), and appends a republish phase-log entry. The site stays live. Repeatable `--refresh <slug> --angle <text>` pairs append one pending refresh idea per pair, bound to the page's current body hash, to the opened or already-open entry. Regenerates STATUS.html.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Bash
 output-type: log

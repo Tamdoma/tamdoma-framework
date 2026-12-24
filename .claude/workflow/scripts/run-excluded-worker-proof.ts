@@ -6,7 +6,7 @@
  * lane's committed HEAD via createAcceptanceConsumer (DirtyWorktreeError on a
  * dirty lane) and empties it at run end, launches one real `claude -p` parent through
  * launchSkillSession (skipPermissions: false with an explicit Task,TaskStop
- * allowlist, Sonnet 5.5) that forks a real background Task worker writing on
+ * allowlist, Sonnet 5.6) that forks a real background Task worker writing on
  * a timer with an in-flight background Bash tripwire, opens the worker's
  * dispatch through the real admission function and binds its real receipt
  * ids, records a real selection mid-run, shows the stop CLI awaiting the
@@ -39,8 +39,8 @@ import { createAcceptanceConsumer } from './lib/context-acceptance-consumer';
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const CONSUMER = path.join(ROOT, '.temp', 'proof-34b', 'excluded-worker-stop');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'outcome-spine', 'stage-7');
-const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'low', skipPermissions: false, allowedTools: ['Task', 'TaskStop'] } as const;
-const WORKER_PIN = { model: 'claude-sonnet-5-5', effort: 'low' } as const;
+const LAUNCH = { model: 'claude-sonnet-5-6', effort: 'low', skipPermissions: false, allowedTools: ['Task', 'TaskStop'] } as const;
+const WORKER_PIN = { model: 'claude-sonnet-5-6', effort: 'low' } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const WS = 'site';
 const MOCKUPS_REL = '.spec/workspaces/' + WS + '/deliverables/design/mockups/demo';
@@ -315,7 +315,7 @@ async function main(): Promise<void> {
       WORKER_PIN
     );
     if (!tier.pass) fail('worker tier check failed: ' + tier.failure);
-    mark('worker_tier sonnet-5-5/low');
+    mark('worker_tier sonnet-5-6/low');
     const workerText = fs.readFileSync(workerTranscript, 'utf8');
     for (const needle of ['tick.log', 'sleep 60', 'until test -f']) {
       if (!workerText.includes(needle)) fail('worker transcript missing ' + needle);

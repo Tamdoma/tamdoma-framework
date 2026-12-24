@@ -4,7 +4,7 @@ description: |
   Generates one persona.json artifact for a client satellite property: brand archetype, temperament, tone of voice, writing instructions, structured voice seed, and an editorial identity drawn from the local pool. For partner_business sites, pass business_name_override from operator entity_intake.display_name / legal name so the display name is never invented when the operator already supplied identity. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: low
 tools: Read, Write, Bash
 output-type: artifact

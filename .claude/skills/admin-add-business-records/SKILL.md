@@ -7,7 +7,7 @@ description: |
   Dispatchable in any phase where skill dispatch is admitted: not user phases, not under a
   checkpoint stop. Declared record files arrive via outputs.business_paths and writes are
   create-only. Records under facts/ are checked with check-business-facts.ts after the write.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: log
