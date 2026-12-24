@@ -17,7 +17,7 @@ One real `arch-create-ia` national-brand session over a synthetic national B2B b
 2. Delete `.claude/hooks/tests/url-rule.test.ts` and this folder from the consumer so the session cannot read the expectations.
 3. Seed `.spec` from `.claude/workflow/.spec-template`, `.spec/config.md` and both state files in direct mode with `workspace: website`, `info.md` and the handoff at `/.spec/workspaces/website/orchestrator/handoffs/url-rule-national.json`.
 4. Free checks: `bun .claude/hooks/scripts/validate-handoff.ts arch-create-ia <handoff>` prints `VALID`; `inject-context.ts arch-create-ia <handoff> --page 1..3` exit 0 and the pages carry `## URL Rule`.
-5. Launch `claude -p --output-format json --model claude-opus-5-5 --effort medium "Invoke the Skill tool with skill \"arch-create-ia\" and args \"/.spec/workspaces/website/orchestrator/handoffs/url-rule-national.json\". Then stop." --allowedTools Skill` from the consumer root (paid; needs operator approval), with the variables in `../keyword-intent/meta.json` `env_unset` unset so the skill's own model pin holds. Copy the outputs here and write `meta.json`.
+5. Launch (the committed run used `claude-opus-5-5`; its receipt is in `meta.json`) `claude -p --output-format json --model claude-opus-5-6 --effort medium "Invoke the Skill tool with skill \"arch-create-ia\" and args \"/.spec/workspaces/website/orchestrator/handoffs/url-rule-national.json\". Then stop." --allowedTools Skill` from the consumer root (paid; needs operator approval), with the variables in `../keyword-intent/meta.json` `env_unset` unset so the skill's own model pin holds. Copy the outputs here and write `meta.json`.
 
 ## Re-record trigger
 

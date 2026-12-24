@@ -20,8 +20,8 @@ committed HEAD by `createReplayConsumer`
 consumer names the `seo` workspace so `deliverable_dir` covers the run dir.
 Sessions are launched by `launchSkillSession`
 (`.claude/workflow/scripts/lib/session-trace.ts`) with
-`skipPermissions: false`, parent model `claude-sonnet-5-5`, effort
-`medium`, `--allowedTools Skill`; children run at the skill's frontmatter
+`skipPermissions: false`, parent model `claude-sonnet-5-6`
+(the committed runs used `claude-sonnet-5-5`), effort `medium`, `--allowedTools Skill`; children run at the skill's frontmatter
 pin.
 
 ## Stages
