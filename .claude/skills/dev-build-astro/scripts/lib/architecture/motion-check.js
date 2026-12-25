@@ -107,7 +107,7 @@ function checkMotionMount(projectPath, componentLibraryPath) {
       .map(tag => ({
         src: tag.getAttribute('src'),
         inline: tag.hasAttribute('is:inline'),
-        isModule: tag.getAttribute('type')?.toLowerCase() === 'module',
+        kind: tag.getAttribute('type')?.toLowerCase() === 'module' ? 'module' : 'classic',
         timed: ['defer', 'async'].filter(attr => tag.hasAttribute(attr))
       }));
     const toMountedSrc = file => '/scripts/variant/' + file.replace(/^scripts\//, '');
@@ -144,6 +144,17 @@ function checkMotionMount(projectPath, componentLibraryPath) {
       }
     }
 
+    const checkTag = (tag, kind) => {
+      const report = detail => violations.push({ file: 'src/layouts/BaseLayout.astro', line: 1, detail });
+      if (!tag.inline) report('Variant script ' + tag.src + ' is mounted without is:inline');
+      if (tag.kind !== kind) {
+        report('Variant script ' + tag.src + ' must be ' + kind + ' but is mounted as ' + tag.kind);
+      }
+      if (kind === 'classic' && tag.timed.length > 0) {
+        report('Classic variant script ' + tag.src + ' must not carry ' + tag.timed.join('/'));
+      }
+    };
+
     if (manifestScripts.length > 0) {
       const expectedSrcs = manifestScripts.map(script => toMountedSrc(script.file));
       const sources = scriptSrcs.map(entry => entry.src);
@@ -157,31 +168,7 @@ function checkMotionMount(projectPath, componentLibraryPath) {
       for (const script of manifestScripts) {
         const mountedPath = toMountedSrc(script.file);
         const tag = variantTags.find(entry => entry.src === mountedPath);
-        if (!tag) continue;
-        if (script.kind === 'module' && !tag.isModule) {
-          violations.push({
-            file: 'src/layouts/BaseLayout.astro',
-            line: 1,
-            detail: 'Variant script ' + script.file + ' is kind "module" but its <script> tag lacks type="module"'
-          });
-        }
-        if (!tag.inline) {
-          violations.push({
-            file: 'src/layouts/BaseLayout.astro',
-            line: 1,
-            detail: 'Variant script ' + script.file + ' is mounted without is:inline; Astro would rewrite the tag'
-          });
-        }
-        if (script.kind === 'classic') {
-          const timed = tag.timed;
-          if (timed.length > 0) {
-            violations.push({
-              file: 'src/layouts/BaseLayout.astro',
-              line: 1,
-              detail: 'Classic variant script ' + script.file + ' must not carry ' + timed.join('/') + '; it must run at its mounted moment'
-            });
-          }
-        }
+        if (tag) checkTag(tag, script.kind);
       }
       for (const dep of (manifest.dependencies || [])) {
         const consumers = manifestScripts.filter(script => dep.before.includes(script.file));
@@ -196,22 +183,7 @@ function checkMotionMount(projectPath, componentLibraryPath) {
           });
           continue;
         }
-        const tag = scriptSrcs[index];
-        if (!tag.inline) {
-          violations.push({
-            file: 'src/layouts/BaseLayout.astro',
-            line: 1,
-            detail: 'Variant dependency ' + dep.url + ' is mounted without is:inline; Astro would rewrite the tag'
-          });
-        }
-        const timed = tag.timed;
-        if (timed.length > 0) {
-          violations.push({
-            file: 'src/layouts/BaseLayout.astro',
-            line: 1,
-            detail: 'Variant dependency ' + dep.url + ' must not carry ' + timed.join('/') + '; it must run before the script that needs it'
-          });
-        }
+        checkTag(scriptSrcs[index], 'classic');
       }
     }
     for (const entry of variantTags) {
@@ -222,25 +194,7 @@ function checkMotionMount(projectPath, componentLibraryPath) {
           detail: 'Mounted variant script ' + entry.src + ' must point to a file at /scripts/variant/<file> under public/'
         });
       }
-      if (!manifestScripts.length) {
-        if (!entry.inline) {
-          violations.push({
-            file: 'src/layouts/BaseLayout.astro',
-            line: 1,
-            detail: 'Variant script ' + entry.src + ' is mounted without is:inline; Astro would rewrite the tag'
-          });
-        }
-        if (!entry.isModule) {
-          const timed = entry.timed;
-          if (timed.length > 0) {
-            violations.push({
-              file: 'src/layouts/BaseLayout.astro',
-              line: 1,
-              detail: 'Classic variant script ' + entry.src + ' must not carry ' + timed.join('/') + '; it must run at its mounted moment'
-            });
-          }
-        }
-      }
+      if (!manifestScripts.length) checkTag(entry, entry.kind);
     }
   }
 
