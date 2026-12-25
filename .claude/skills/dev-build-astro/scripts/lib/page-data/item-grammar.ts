@@ -152,8 +152,8 @@ export function officeItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramma
         continue;
       }
       const row = { label: match[2].trim(), value: match[4].trim() };
-      const field = OFFICE_LABELS[row.label.toLowerCase().replace(/\s+/g, '-')] ?? 'other';
-      if (item[field] !== undefined) {
+      const field = OFFICE_LABELS[row.label.toLowerCase().replace(/\s+/g, '-')];
+      if (field === undefined || item[field] !== undefined) {
         ctx.report({ code: 'ORPHAN_CONTENT', line: child.line, detail: ctx.prop });
         continue;
       }
