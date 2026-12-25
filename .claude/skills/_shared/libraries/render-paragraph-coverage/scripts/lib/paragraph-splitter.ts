@@ -86,6 +86,7 @@ export function extractParagraphsFromLines(lines: BodyLine[], file: string): Wri
 
     if (isTableRow(trimmed)) {
       flush();
+      flushQuote();
       const row: BodyLine = { text: trimmed, line: line.line };
       if (pendingRow !== undefined) {
         const firstRow = pendingRow;
