@@ -183,7 +183,7 @@ const lastItemHeadId = (units: WriterUnit[], all: WriterUnit[]): string | undefi
   return best?.id;
 };
 
-const itemChildren = (unit: WriterUnit, all: WriterUnit[], excludeTrailingParagraphs = false): WriterUnit[] => {
+const itemChildren = (unit: WriterUnit, all: WriterUnit[], outroRole?: SectionRole): WriterUnit[] => {
   const start = all.findIndex((candidate) => candidate.id === unit.id);
   if (start === -1) return [];
   const out: WriterUnit[] = [];
@@ -193,11 +193,13 @@ const itemChildren = (unit: WriterUnit, all: WriterUnit[], excludeTrailingParagr
     if (next.kind === 'table-row-part') continue;
     out.push(next);
   }
-  if (excludeTrailingParagraphs && out.length > 1) {
-    let trailing = 0;
-    while (trailing < out.length && out[out.length - 1 - trailing]?.kind === 'paragraph') trailing += 1;
-    const drop = Math.min(trailing, out.length - 1);
-    if (drop > 0) out.length -= drop;
+  if (outroRole !== undefined) {
+    while (out.length > 1) {
+      const last = out[out.length - 1];
+      if (last.kind !== 'paragraph') break;
+      if (outroRole === 'office-directory' && (last.lines ?? [last.text]).some(isOfficeRow)) break;
+      out.pop();
+    }
   }
   return out;
 };
@@ -342,7 +344,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     if (unit.kind === 'heading') {
       flushListRun();
       sawHeadingItem = true;
-      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId);
+      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined);
       const item = spec?.kind === 'rows' && (spec.item_fields ?? []).includes('name')
         ? officeItem(unit, kids, gctx)
         : headingItem(unit, kids, gctx);
@@ -353,7 +355,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       flushListRun();
       sawHeadingItem = true;
       sawBareLine = false;
-      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId);
+      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined);
       pushItem(headingItem({ ...unit, text: unit.text.replace(BOLD_STRIP, '') }, kids, gctx), unit);
       continue;
     }
@@ -738,7 +740,7 @@ export function deriveBoundEntry(
   const claimCollection = (prop: BoundProp, units: WriterUnit[], absorb = true): WriterUnit[] => {
     const lastHeadId = lastItemHeadId(units, all);
     const childrenOfHead = (unit: WriterUnit): WriterUnit[] =>
-      itemChildren(unit, all, outroBound && unit.id === lastHeadId);
+      itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined);
     if (absorb) {
       for (const unit of units) {
         if (!isItemHead(unit)) continue;
@@ -963,7 +965,7 @@ export function deriveBoundEntry(
     for (const unit of free) {
       extra.push(unit);
       if (unit.kind !== 'heading' && unit.kind !== 'group-label') continue;
-      for (const child of itemChildren(unit, all, outroBound && unit.id === lastHeadId)) {
+      for (const child of itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined)) {
         if (claimedIds.has(child.id)) continue;
         extra.push(child);
         absorbedIds.add(child.id);
