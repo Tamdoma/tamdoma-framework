@@ -450,6 +450,7 @@ interface ClaimOutcome {
   linkTextClaims: Map<string, Set<string>>;
   linkHrefClaims: Map<string, Set<string>>;
   disputedUnitIds: string[];
+  unclaimedUnits: WriterUnit[];
 }
 
 // One bound section -> {values, claims}. Claims track the units each prop
@@ -1069,6 +1070,7 @@ export function deriveBoundEntry(
   }
   return {
     values: orderedValues, claims, linkTextClaims, linkHrefClaims,
+    unclaimedUnits: orderedCandidates.filter((unit) => !claimedIds.has(unit.id) && !disputed.has(unit.id)),
     disputedUnitIds: [...disputed.values()].sort(bySourceLine).map((unit) => unit.id),
   };
 }
