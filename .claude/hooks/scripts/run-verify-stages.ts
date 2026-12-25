@@ -135,10 +135,14 @@ function stageResultToken(outcome: StageOutcome, trappedSignal: NodeJS.Signals |
   return `exit_code=${outcome.status}`;
 }
 
+function failureLine(name: string, status: number | null): string {
+  return `${name} | Exited with code ${status ?? 1}`;
+}
+
 function reportSkipped(stages: Stage[], startIndex: number, failedName: string): void {
   for (const stage of stages.slice(startIndex)) {
     console.log(`verify-stage ${stage.name} not_run`);
-    console.log(`${stage.name} | Exited with code 1`);
+    console.log(failureLine(stage.name, 1));
     console.log(`[verify-stages] ${stage.name} did not run: ${failedName} failed`);
   }
 }
@@ -194,8 +198,9 @@ async function runStageLanes(plan: LanePlan, tap?: (line: string) => void): Prom
       runningChildren.delete(run.child);
       outcomes.set(lane, outcome);
       if (outcome.status !== 0) {
-        const laneLine = `${lane} | Exited with code ${outcome.status ?? 1}`;
-        console.log(laneLine);
+        const laneLine = failureLine(lane, outcome.status);
+        // A separate stream keeps an earlier failing title from hiding an interrupted script.
+        console.log(trappedSignal || outcome.signal ? `verify-stages | ${laneLine}` : laneLine);
         if (tap !== undefined) tap(laneLine);
       }
       return outcome;
@@ -235,6 +240,7 @@ function summarizeStageOutcomes(plan: LanePlan, outcomes: Map<string, StageOutco
     const outcome = outcomes.get(lane);
     if (!outcome) {
       console.log(`verify-lane ${lane} not_run`);
+      console.log(failureLine(lane, 1));
       continue;
     }
     console.log(`verify-lane ${lane} ${stageResultToken(outcome, trappedSignal)}`);
