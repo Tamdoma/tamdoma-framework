@@ -189,7 +189,7 @@ const itemChildren = (unit: WriterUnit, all: WriterUnit[], excludeTrailingParagr
   const out: WriterUnit[] = [];
   for (let i = start + 1; i < all.length; i += 1) {
     const next = all[i];
-    if (next === undefined || next.kind === 'heading' || next.kind === 'group-label') break;
+    if (next === undefined || next.source_ref !== unit.source_ref || next.kind === 'heading' || next.kind === 'group-label') break;
     if (next.kind === 'table-row-part') continue;
     out.push(next);
   }
@@ -217,38 +217,18 @@ function groupStructures(candidates: WriterUnit[], all: WriterUnit[]): GroupStru
   const out: GroupStructure[] = [];
   const indexOf = new Map(all.map((unit, index) => [unit.id, index]));
   for (const unit of candidates) {
-    if (unit.kind === 'group-label') {
-      const start = indexOf.get(unit.id);
-      if (start === undefined) continue;
-      const children: WriterUnit[] = [];
-      for (let i = start + 1; i < all.length; i += 1) {
-        const next = all[i];
-        if (next === undefined || next.kind !== 'list-line') break;
-        children.push(next);
-      }
-      const hasLinkedChild = children.some((child) => ANY_LINK_UNIT.test(child.text));
-      if (children.length > 0 && hasLinkedChild && children.every((child) => !isOfficeRow(child.text))) {
-        out.push({ label: unit, children });
-      }
-      continue;
+    if (!isItemHead(unit)) continue;
+    const start = indexOf.get(unit.id);
+    if (start === undefined) continue;
+    const children: WriterUnit[] = [];
+    for (let i = start + 1; i < all.length; i += 1) {
+      const next = all[i];
+      if (next === undefined || next.source_ref !== unit.source_ref || next.kind !== 'list-line') break;
+      children.push(next);
     }
-    if (unit.kind === 'heading' && (unit.level ?? 3) === 3) {
-      const start = indexOf.get(unit.id);
-      if (start === undefined) continue;
-      const children: WriterUnit[] = [];
-      for (let i = start + 1; i < all.length; i += 1) {
-        const next = all[i];
-        if (next === undefined || next.kind !== 'list-line') break;
-        children.push(next);
-      }
-      // Group structures are labels over LINK lists; an H3 over text items
-      // is item grammar, not a group. The office-directory form — an H3
-      // over "Label: value" lines whose values may hold links (Phone:) —
-      // is office rows, never a group.
-      const hasLinkedChild = children.some((child) => ANY_LINK_UNIT.test(child.text));
-      if (children.length > 0 && hasLinkedChild && children.every((child) => !isOfficeRow(child.text))) {
-        out.push({ label: unit, children });
-      }
+    // Linked office rows belong to the office card, not a link group.
+    if (children.some((child) => ANY_LINK_UNIT.test(child.text)) && children.every((child) => !isOfficeRow(child.text))) {
+      out.push({ label: unit, children });
     }
   }
   return out;
