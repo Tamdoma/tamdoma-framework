@@ -209,7 +209,7 @@ export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramm
   const headingText = unit.text.trim();
   const single = children.length === 1 ? children[0] : undefined;
   const singleLink = single === undefined ? null : loneLinkParts(single.text);
-  const content = (singleLink !== null ? `[${singleLink.label}](${singleLink.href})` : joinWriterUnits(children)).trim();
+  const content = singleLink !== null ? `[${singleLink.label}](${singleLink.href})` : joinWriterUnits(children);
   if (role === 'faq') {
     const item: Record<string, unknown> = { question: headingText };
     if (content !== '') item.answer = content;

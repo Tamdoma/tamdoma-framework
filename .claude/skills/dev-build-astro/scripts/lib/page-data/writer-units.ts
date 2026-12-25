@@ -172,7 +172,8 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
   const takenHeadingIds = new Set<string>();
 
   for (const { raw, number } of lines) {
-    const trimmed = raw.trim().replace(INLINE_APPROVED, '');
+    const source = raw.replace(INLINE_APPROVED, '');
+    const trimmed = source.trim();
     if (trimmed === '') {
       flushAll();
       continue;
@@ -194,7 +195,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'heading',
         level,
         text,
-        sourceLines: [trimmed],
+        sourceLines: [source],
         line: number,
       });
       // A heading deeper than the open one becomes the new innermost
@@ -222,7 +223,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'list-line',
         text: list[2].trim(),
         ordered,
-        sourceLines: [trimmed],
+        sourceLines: [source],
         line: number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
       });
@@ -231,18 +232,18 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
     if (TABLE_LINE.test(trimmed) || TABLE_SEPARATOR.test(trimmed)) {
       flushParagraph();
       flushQuote();
-      table.push({ raw: trimmed, number });
+      table.push({ raw: source, number });
       continue;
     }
     if (QUOTE_LINE.test(trimmed)) {
       flushParagraph();
       flushTable();
-      quote.push({ raw: trimmed, number });
+      quote.push({ raw: source, number });
       continue;
     }
     flushQuote();
     flushTable();
-    paragraph.push({ raw: trimmed, number });
+    paragraph.push({ raw: source, number });
   }
   flushAll();
   return units;
