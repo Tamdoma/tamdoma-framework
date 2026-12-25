@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+const { parse } = require('node-html-parser');
+const { splitFrontmatter } = require('./scan-helpers.js');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { componentMapCandidateDirs } = require('../component-map.js');
 
@@ -105,10 +107,15 @@ function checkMotionMount(projectPath, componentLibraryPath) {
 
   if (hasVariantCode) {
     const layoutContent = fs.existsSync(baseLayoutPath) ? fs.readFileSync(baseLayoutPath, 'utf-8') : '';
-    const scriptSrcs = [...layoutContent.matchAll(/<script\b[^>]*?\bsrc=["']([^"']+)["'][^>]*>/g)]
-      .map(match => ({ src: match[1], tag: match[0] }));
+    const { body } = splitFrontmatter(layoutContent);
+    const scriptSrcs = parse(body.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')).querySelectorAll('script[src]')
+      .map(tag => ({
+        src: tag.getAttribute('src'),
+        inline: tag.hasAttribute('is:inline'),
+        isModule: tag.getAttribute('type')?.toLowerCase() === 'module',
+        timed: ['defer', 'async'].filter(attr => tag.hasAttribute(attr))
+      }));
     const toMountedSrc = file => '/scripts/variant/' + file.replace(/^scripts\//, '');
-    const timingAttr = tag => [/\bdefer\b/, /\basync\b/].filter(re => re.test(tag)).map(re => re.source.replace(/\\b/g, ''));
 
     if (fs.existsSync(appCssPath) && (manifestStyles.length > 0 || fs.existsSync(variantCssPath))) {
       const appCss = fs.readFileSync(appCssPath, 'utf-8');
@@ -173,14 +180,14 @@ function checkMotionMount(projectPath, componentLibraryPath) {
         }
         const tag = scriptSrcs.find(entry => entry.src === mountedPath);
         if (!tag) continue;
-        if (script.kind === 'module' && !/\btype=["']module["']/.test(tag.tag)) {
+        if (script.kind === 'module' && !tag.isModule) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
             line: 1,
             detail: 'Variant script ' + script.file + ' is kind "module" but its <script> tag lacks type="module"'
           });
         }
-        if (!/\bis:inline\b/.test(tag.tag)) {
+        if (!tag.inline) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
             line: 1,
@@ -188,7 +195,7 @@ function checkMotionMount(projectPath, componentLibraryPath) {
           });
         }
         if (script.kind === 'classic') {
-          const timed = timingAttr(tag.tag);
+          const timed = tag.timed;
           if (timed.length > 0) {
             violations.push({
               file: 'src/layouts/BaseLayout.astro',
@@ -201,14 +208,14 @@ function checkMotionMount(projectPath, componentLibraryPath) {
       for (const dep of (manifest.dependencies || [])) {
         const tag = scriptSrcs.find(entry => entry.src === dep.url);
         if (!tag) continue;
-        if (!/\bis:inline\b/.test(tag.tag)) {
+        if (!tag.inline) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
             line: 1,
             detail: 'Variant dependency ' + dep.url + ' is mounted without is:inline; Astro would rewrite the tag'
           });
         }
-        const timed = timingAttr(tag.tag);
+        const timed = tag.timed;
         if (timed.length > 0) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
@@ -229,15 +236,15 @@ function checkMotionMount(projectPath, componentLibraryPath) {
             detail: 'Mounted variant script ' + entry.src + ' has no file at public/scripts/variant/' + relFile
           });
         }
-        if (!/\bis:inline\b/.test(entry.tag)) {
+        if (!entry.inline) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
             line: 1,
             detail: 'Variant script ' + entry.src + ' is mounted without is:inline; Astro would rewrite the tag'
           });
         }
-        if (!/\btype=["']module["']/.test(entry.tag)) {
-          const timed = timingAttr(entry.tag);
+        if (!entry.isModule) {
+          const timed = entry.timed;
           if (timed.length > 0) {
             violations.push({
               file: 'src/layouts/BaseLayout.astro',
