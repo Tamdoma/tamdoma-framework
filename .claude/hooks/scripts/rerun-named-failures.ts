@@ -19,7 +19,7 @@ interface BunTestScript {
 }
 
 const ROOT_SCRIPT = 'framework:verify';
-const TEST_FILE = /\.test\.(ts|tsx|mts|js|mjs)$/;
+const TEST_FILE = /\.(?:test|spec)\.(ts|tsx|mts|js|mjs)$/;
 
 function readNames(): string[] {
   const file = process.env.AKROGON_RERUN_NAMES;
@@ -65,7 +65,8 @@ function bunTestScript(name: string, command: string): BunTestScript[] {
 
 function covers(script: BunTestScript, file: string): boolean {
   const under = (base: string): boolean => file === base || file.startsWith(`${base}/`);
-  return script.paths.some(under) && !script.ignored.some(under);
+  const ignored = (pattern: string): boolean => under(pattern) || new Bun.Glob(pattern).match(file);
+  return script.paths.some(under) && !script.ignored.some(ignored);
 }
 
 function trackedTestFiles(): string[] {
