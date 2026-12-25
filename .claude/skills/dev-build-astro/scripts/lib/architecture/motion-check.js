@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
+const { componentMapCandidateDirs } = require('../component-map.js');
 
 // Check 23: Motion mount contract (BLOCKING)
 function checkMotionMount(projectPath, componentLibraryPath) {
@@ -87,8 +88,9 @@ function checkMotionMount(projectPath, componentLibraryPath) {
 
   const variantCssPath = path.join(projectPath, 'src', 'styles', 'variant.css');
   const variantScriptsDir = path.join(projectPath, 'public', 'scripts', 'variant');
-  const manifestPath = componentLibraryPath
-    ? path.join(componentLibraryPath, '_variant-code', 'manifest.json')
+  const [libraryDir] = componentMapCandidateDirs(componentLibraryPath);
+  const manifestPath = libraryDir
+    ? path.join(libraryDir, '_variant-code', 'manifest.json')
     : null;
   const manifest = manifestPath && fs.existsSync(manifestPath)
     ? JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
