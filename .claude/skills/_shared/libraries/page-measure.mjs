@@ -1657,6 +1657,29 @@ async function openViewport(browser, target, width, height, url) {
   await navigateTab(browser, target, url);
 }
 
+// CSS pseudo-elements have no getBoundingClientRect. Match their layout boxes
+// to the host's document.querySelectorAll('*') index, excluding shadow trees.
+export async function readPseudoElementRects(browser, target) {
+  const { documents, strings } = await cdpBrowserSession(browser.port, target, 'DOMSnapshot.captureSnapshot', { computedStyles: [] });
+  const { nodes, layout } = documents[0];
+  const pseudo = new Map(nodes.pseudoType.index.map((node, i) => [node, strings[nodes.pseudoType.value[i]]]));
+  const shadow = new Set(nodes.shadowRootType.index);
+  const elements = new Map();
+  nodes.nodeType.forEach((type, node) => {
+    if (type === 1 && !pseudo.has(node) && !shadow.has(node)) elements.set(node, elements.size);
+  });
+  const boxes = new Map();
+  layout.nodeIndex.forEach((node, i) => {
+    const kind = pseudo.get(node);
+    if (kind !== 'before' && kind !== 'after') return;
+    const host = elements.get(nodes.parentIndex[node]);
+    if (host === undefined) return;
+    const [left, top, width, height] = layout.bounds[i];
+    boxes.set(host + '::' + kind, { left, top, width, height, right: left + width, bottom: top + height });
+  });
+  return boxes;
+}
+
 export async function evalOnPage(browser, target, expr) {
   const out = await bcOk(browser.runtimeDir, ['eval', target, expr]);
   return JSON.parse(out);

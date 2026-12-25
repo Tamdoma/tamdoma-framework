@@ -5,6 +5,7 @@ import {
   launchIsolatedBrowser,
   navigateTab,
   openBlankTab,
+  readPseudoElementRects,
   setViewport,
   type IsolatedBrowser,
 } from '../../../page-measure.mjs';
@@ -127,13 +128,17 @@ async function readPageBackgrounds(
       await setViewport(browser, target, width, 800);
       if (width === WIDTHS[0]) await navigateTab(browser, target, origin + encodeURI(request.page.route));
       const raw = await evalOnPage(browser, target, backgroundsExpression(request)) as RawSection[];
+      const needsBoxes = raw.some((section) => section.backgrounds.some((entry) => entry.pseudoKey !== null));
+      const boxes = needsBoxes ? await readPseudoElementRects(browser, target) : new Map<string, Rect>();
       for (const section of raw) {
         measurements.push({
           componentId: section.componentId,
           videos: section.videos,
-          backgrounds: section.backgrounds.map(({ url, ...background }) => ({
-            ...background, src: srcForUrl(url, origin),
-          })),
+          backgrounds: section.backgrounds.flatMap(({ url, pseudoKey, ...background }) => {
+            const rect = pseudoKey === null ? background.rect : boxes.get(pseudoKey);
+            if (!rect || rect.width <= 0 || rect.height <= 0) return [];
+            return [{ ...background, rect, src: srcForUrl(url, origin) }];
+          }),
         });
       }
     }
@@ -150,6 +155,7 @@ function srcForUrl(url: string, origin: string): string {
 }
 
 interface RawBackground {
+  pseudoKey: string | null;
   url: string;
   rect: Rect;
   backgroundSize: string;
@@ -202,6 +208,7 @@ function backgroundsExpression({ sections, posterIndexes }: PageSectionRequest):
       const r = el.getBoundingClientRect();
       return { left: r.left + window.scrollX, top: r.top + window.scrollY, right: r.right + window.scrollX, bottom: r.bottom + window.scrollY, width: r.width, height: r.height };
     };
+    const elementIndexes = new Map([...document.querySelectorAll('*')].map((el, index) => [el, index]));
     const targets = new Map();
     for (const request of requests) {
       const named = document.querySelectorAll('[data-section="' + CSS.escape(request.sectionName) + '"]');
@@ -226,12 +233,13 @@ function backgroundsExpression({ sections, posterIndexes }: PageSectionRequest):
       const elements = [section, ...section.querySelectorAll('*')];
       for (const el of elements) {
         const rect = rectOf(el);
-        if (!(rect.width > 0 && rect.height > 0)) continue;
         if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         for (const pseudo of [null, '::before', '::after']) {
           if (pseudo !== null && !(el instanceof HTMLElement)) continue;
           const cs = getComputedStyle(el, pseudo);
-          if (pseudo !== null && (cs.content === 'none' || cs.content === 'normal')) continue;
+          if (pseudo !== null && (cs.content === 'none' || cs.content === 'normal' ||
+              cs.display === 'none' || cs.visibility !== 'visible' || cs.opacity === '0')) continue;
+          const pseudoKey = pseudo === null ? null : elementIndexes.get(el) + pseudo;
           const image = cs.backgroundImage;
           if (!image.includes('url(')) continue;
           const sizes = layers(cs.backgroundSize);
@@ -240,7 +248,7 @@ function backgroundsExpression({ sections, posterIndexes }: PageSectionRequest):
             if (!match || !match[1] || /^data:/i.test(match[1])) continue;
             const url = match[1].replace(/\\(["\\])/g, '$1');
             const natural = await naturalSize(url);
-            backgrounds.push({ url, rect, backgroundSize: sizes[index % sizes.length], naturalWidth: natural.width, naturalHeight: natural.height });
+            backgrounds.push({ url, rect, pseudoKey, backgroundSize: sizes[index % sizes.length], naturalWidth: natural.width, naturalHeight: natural.height });
           }
         }
       }
