@@ -18,5 +18,6 @@ The allowlist is the only way to permit external URLs or data URI prefixes.
 Stand-in matching:
 - `placeholder.svg` always classifies as `STAND_IN_SRC` after local file existence is proven.
 - `placeholder`, `stock`, and `generic` match only as filename or path-segment tokens.
-- `<video>` `poster`/`src`/`source` bindings resolve the same way as `media_kind: 'video'`; a missing `poster` binding is `EMPTY`.
+- `<video>` `poster`/`src`/`source` bindings resolve the same way as `media_kind: 'video'`; a missing `poster` binding is `EMPTY`. A video's file is its `src`, else its `data-src`.
+- CSS `background-image` photos read in the browser second look (pages with an `EMPTY` slot or poster finding, at 1440 and 360 px) resolve the same way: local existence, allowlist, and stand-in rules. A `data:` background never fills a slot and an SVG background fills one only when the approved list names it; both are left out before resolution. A CSS photo that clears a missing poster must exist, takes no approved-list check, and must cover the video box painted at least as wide or as tall as the video.
 - Local provenance exceptions can exempt token matches, but do not change external allowlist behavior.

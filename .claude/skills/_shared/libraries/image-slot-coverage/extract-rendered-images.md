@@ -9,4 +9,4 @@ The extractor:
 - captures `src`, `alt`, `data-component`, and `data-slot`
 - captures non-`img` elements with `data-slot="image"` for the v1 markup fallback
 
-The extractor does not inspect `<picture>`, `<source>`, CSS background images, or SVG image nodes in v1.
+The extractor does not inspect `<picture>`, `<source>`, or SVG image nodes. CSS background images are read separately, in the browser, by the runner's second look for pages with a missing-picture finding (see INDEX.md).

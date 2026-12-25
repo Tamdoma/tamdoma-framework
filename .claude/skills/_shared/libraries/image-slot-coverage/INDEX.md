@@ -22,8 +22,9 @@ Exit codes:
 2. Resolve `dist_path`: explicit verifier or producer handoff field first, existing `dist/` under the project second, project build fallback third.
 3. Discover image-bearing slots in source-precedence order.
 4. Enumerate every rendered `.html` page under `dist_path`.
-5. Parse every literal `<img>` and `<video>` with `node-html-parser`; `<video>` emits one entry per `poster`, `src`, and `source` binding as `media_kind: 'video'` (a missing poster binding is `EMPTY`).
+5. Parse every literal `<img>` and `<video>` with `node-html-parser`; `<video>` emits one entry per `poster`, `src`, and `source` binding as `media_kind: 'video'` (a missing poster binding is `EMPTY`). A video's file is its `src`, else its `data-src`.
 6. Resolve each `src` against the built output.
+6a. When a page still has a missing-picture finding (an `EMPTY` slot, or an `EMPTY` video poster), open that page once in the shared browser at 1440 and 360 px and read the CSS `background-image` photos that show in the slot's section (`[data-section="<name>"]`, the component id without `comp-section-`/`comp-block-`/`comp-`, or `[data-component="<id>"]`), pseudo-elements included. Hidden elements and elements with no size do not count. An eligible background in the section fills the slot through the same file-existence and approved-source checks as an `<img>`; a `data:` background never fills a slot, and an SVG background fills one only when the approved list names it. A CSS background also clears a video's missing poster when it sits on a shown element covering the whole video box and is painted at least as wide or as tall as the video (painted size from `background-size` and the file's natural size); the file must exist, but no approved-list check applies to a poster. A page with no missing-picture finding never starts a browser. When a needed browser cannot start, the check stops with that browser error: it neither passes nor reports `EMPTY`.
 7. Record local stand-in sources such as `placeholder.svg` and boundary-token stand-ins as `STAND_IN_SRC` review findings after file existence is proven.
 8. When approved image authority is present, compare slot-bearing local sources against the approved set.
 9. Classify every expected slot, markup fallback slot, and unmatched rendered image.
@@ -44,7 +45,7 @@ The first source that declares a route/component/slot identity wins. Later sourc
 |---|---|---|
 | `RESOLVED` | A local `src` resolves to a file under the built output. | PASS |
 | `KNOWN_EXTERNAL` | The `src` matches a typed known-external allowlist entry. | PASS |
-| `EMPTY` | An expected image-bearing slot has no rendered `<img>` or an empty `src`. | FAIL |
+| `EMPTY` | An expected image-bearing slot has no rendered `<img>`, no showing CSS background in its section, or an empty `src`. | FAIL |
 | `BROKEN_SRC` | A rendered `src` is unsafe, external and unallowlisted, outside `dist_path`, or missing on disk. | FAIL |
 | `STAND_IN_SRC` | A present local image resolves to a known stand-in source. | PASS (review finding, recorded in `classifications`/citations) |
 | `UNAPPROVED_SRC` | A slot-bearing local image resolves but is absent from the approved-source set while approved authority is present. | FAIL |
@@ -69,7 +70,7 @@ Approved image provenance means the rendered local image source can trace to an 
 { "src": "/assets/hero.abc123.jpg" }
 ```
 
-When this list is non-empty, the report emits `approved_authority: "present"` and expected slots plus rendered `data-slot="image"` fallback slots must resolve to one of those sources unless `inputs.local_provenance_exceptions` contains the same normalized local source. When the list is empty, the report emits `approved_authority: "absent"` and `UNAPPROVED_SRC` cannot fire. `known_external_allowlist` remains only for external sources.
+When this list is non-empty, the report emits `approved_authority: "present"` and expected slots plus rendered `data-slot="image"` fallback slots must resolve to one of those sources unless `inputs.local_provenance_exceptions` contains the same normalized local source. A CSS background that fills a slot takes the same check. When the list is empty, the report emits `approved_authority: "absent"` and `UNAPPROVED_SRC` cannot fire. `known_external_allowlist` remains only for external sources. An SVG CSS background fills a slot only when this list names it; a `data:` CSS background never does.
 
 ## Src Resolution
 
@@ -91,9 +92,8 @@ Website and landing-page blueprints wire this verifier into `development-render-
 
 ## V1 Limits
 
-- Literal `<img src>` only.
-- No `<picture>` or `<source>` parsing.
-- No CSS `background-image` parsing.
+- Literal `<img src>`, plus CSS `background-image` read in a browser only for pages with a missing-picture finding, at 1440 and 360 px, in the slot's section.
+- No `<picture>` parsing and no `image-set()` backgrounds.
 - No `<svg><image>` parsing.
 - No dimensions, optimization, format, or perceptual checks.
 - No design-system class-signature inference.

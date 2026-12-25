@@ -12,7 +12,7 @@ function handoffPath(args: string[]): string {
 }
 
 try {
-  const report = runCoverage(handoffPath(Bun.argv.slice(2)));
+  const report = await runCoverage(handoffPath(Bun.argv.slice(2)));
   console.log(report.verdict);
   for (const citation of report.citations) console.log(`- ${citation}`);
   process.exit(report.verdict === 'PASS' ? 0 : 1);
