@@ -11,7 +11,7 @@ const LEAK_PATTERNS = [
   { name: 'heading-leak', pattern: /^[^\S\n]*#{1,4}\s+\S/gm },
   { name: 'inline-code-leak', pattern: /`[^`]+`/g },
   { name: 'image-leak', pattern: /!\[[^\]]*\]\([^)]+\)/g },
-  { name: 'table-leak', pattern: /^(?:[^\S\n]*\|[^\S\n]*|[^\S\n]*):?-+:?[^\S\n]*(?:(?:\|[^\S\n]*:?-+:?[^\S\n]*)+(?:\|[^\S\n]*)?|\|[^\S\n]*)$/gm },
+  { name: 'table-leak', pattern: /^[^\S\n]*(?:\|[^\S\n]*)?(?::?-+:?[^\S\n]*\|[^\S\n]*)+(?:(?::?-+:?|::)[^\S\n]*)?$/gm },
   { name: 'blockquote-leak', pattern: /> ["“]/g },
   { name: 'html-comment-leak', pattern: /<!-{2,}|-{2,}>|<![—–]/g }
 ];
