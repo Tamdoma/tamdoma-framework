@@ -155,7 +155,11 @@ function main(): number {
   let failed = 0;
   for (const argv of runs) {
     process.stdout.write(`rerun: bun ${argv.join(' ')}\n`);
-    const result = spawnSync('bun', argv, { stdio: 'inherit' });
+    // Whole scripts include skipped stages. Keep the runner's job limit and K1 protections.
+    const command = argv[0] === 'run' && argv.length === 2
+      ? [`${import.meta.dir}/run-verify-stages.ts`, '--', 'bun', ...argv]
+      : argv;
+    const result = spawnSync('bun', command, { stdio: 'inherit' });
     if (result.status !== 0) failed += 1;
   }
   return failed === 0 ? 0 : 1;
