@@ -316,12 +316,15 @@ async function hiddenContent(page: Page): Promise<string[]> {
       } else loose.push(el);
     }
     for (const el of loose) if (hidden(el, null)) bad.push(nameOf(el));
-    // Each panel is judged right after focus on its trigger (aria-controls =
-    // panel id), the way a keyboard user opens it. A panel with no matching
-    // trigger is judged without focusing.
     for (const [panel, els] of byPanel) {
       const trigger = panel.id ? document.querySelector('[aria-controls="' + CSS.escape(panel.id) + '"]') : null;
-      if (trigger) (trigger as HTMLElement).focus();
+      if (trigger) {
+        (trigger as HTMLElement).focus();
+        // Read the open state without waiting for timers with JavaScript off.
+        for (const animation of panel.getAnimations({ subtree: true })) {
+          if (animation instanceof CSSTransition) animation.finish();
+        }
+      }
       for (const el of els) if (hidden(el, panel)) bad.push(nameOf(el));
     }
     return bad;
