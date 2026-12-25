@@ -4,11 +4,11 @@
 // measurement; a script picks the looked-at pages (per page file with 2+
 // routes and per (page file, composition template) pair the smallest member
 // set showing every (section, declared state) pair in structure_signature,
-// every custom and status page, every member whose first_screen.actions
-// bounds leave the 360 viewport), and only those capture fully at 360 and
-// 1440 as full-page
-// scrolled tiles <slug>-<w>-tile-NN.png plus a measured JSON that adds
-// storefront evidence, action_inventory and section_surfaces in the
+// every custom and status page, every member whose unclipped
+// first_screen.actions bounds leave the 360 viewport), and only those
+// capture fully at 360 and 1440 as full-page scrolled tiles
+// <slug>-<w>-tile-NN.png plus a measured JSON that adds storefront
+// evidence, action_inventory and section_surfaces in the
 // screenshot visit's scroll-0 evidence (single-visit). Looping
 // document-timeline animations are held at SITE_REVIEW_ANIM_HOLD_MS before
 // each screenshot; same-origin URLs record origin-relative.
@@ -788,13 +788,16 @@ const minimalCover = (
 };
 
 // first_screen.actions bounds outside the light viewport (D3): left below 0
-// or right above the recorded viewport width.
+// or right above the recorded viewport width. An action its own style clips
+// away to nothing (clipped_away, e.g. a hidden skip link) never counts;
+// a stored measurement without the mark reads as not clipped.
 const actionOutOfBounds = (light: LightMeasurement): boolean => {
   const fs = light.first_screen;
   if (fs === null || typeof fs !== "object" || !Array.isArray(fs.actions)) return false;
   const vw = typeof fs.vw === "number" ? fs.vw : 360;
   return fs.actions.some(
     (action: LightAction) =>
+      action.clipped_away !== true &&
       action.bounds !== null &&
       typeof action.bounds === "object" &&
       (action.bounds.left < 0 || action.bounds.right > vw),
@@ -1099,8 +1102,9 @@ const preferredRoutes = (
 
 // The selection engine: minimal cover per (file, template) unit under
 // family-coverage, every custom (non-parameterized file) page, every status
-// (unit_id null) page, and every unit member whose first_screen.actions
-// bounds leave the light viewport. A missing page map selects all.
+// (unit_id null) page, and every unit member whose unclipped
+// first_screen.actions bounds leave the light viewport. A missing page
+// map selects all.
 const selectRoutes = (args: {
   infos: RouteInfo[];
   entries: PageMapEntry[] | null;

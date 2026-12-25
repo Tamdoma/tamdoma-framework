@@ -2,11 +2,11 @@
 // Callers: launchIsolatedBrowser() once per run, then capturePage() or
 // measurePage() per served URL per width, then closeBrowser().
 // openCaseBrowser()/closeCaseBrowser() give each case an isolated CDP
-// browser context on one shared launch (shared-test-browser). Each capture
-// op settles finite document-timeline animations and pending fonts after
-// its triggering action, so screenshots and layout reads see the page at
-// rest (capture-settle). The probe
-// contract: callers serving HTML must pass probeTransform to serveStatic;
+// browser context on one shared launch (shared-test-browser). Page tiles,
+// scrolled shots and anchor shots wait for fonts, then two animation frames
+// for scroll-triggered reveals to start, then finish running finite
+// document-timeline animations (capture-settle).
+// Probe contract: callers serving HTML must pass probeTransform to serveStatic;
 // callers serving final bytes pass null and probe fields come back empty.
 // Accepted page ops ride one `blepsis serve` NDJSON session per runtime dir
 // (session-transport); ops serve refuses (the launch pin, bare stop,
@@ -101,6 +101,43 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
     return 'static'; };
   const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
     .replace(/\\s+/g, ' ').trim().slice(0, 120);
+  // The element's own style clips it away to nothing: clip-path inset()
+  // whose opposite sides take the whole pre-transform size (offsetWidth /
+  // offsetHeight, never the scaled rect), or a clip rect with no area on
+  // an absolute or fixed element (clip counts nowhere else).
+  const clippedAway = (el) => {
+    const cs = getComputedStyle(el);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const inset = /^inset\\((.*)\\)/.exec(cs.clipPath);
+    if (inset && w > 0 && h > 0) {
+      // Let CSS expand the four sides without splitting spaces inside calc().
+      const sides = document.createElement('div').style;
+      sides.inset = inset[1].split(' round ')[0];
+      const cut = (value, basis) => {
+        if (value.endsWith('%')) return parseFloat(value) / 100 * basis;
+        if (/^calc\\([^()]+\\)$/.test(value)) {
+          const [px, percent] = CSSNumericValue.parse(value).toSum('px', 'percent').values;
+          return px.value + percent.value / 100 * basis;
+        }
+        return parseFloat(value);
+      };
+      if (cut(sides.left, w) + cut(sides.right, w) >= w || cut(sides.top, h) + cut(sides.bottom, h) >= h) return true;
+    }
+    if ((cs.position === 'absolute' || cs.position === 'fixed') && cs.clip && cs.clip !== 'auto') {
+      const m = /^rect\\(([^)]+)\\)/.exec(cs.clip.trim());
+      if (m) {
+        const byComma = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+        const flat = byComma.length === 1 ? byComma[0].split(/\\s+/).filter(Boolean) : byComma;
+        if (flat.length === 4) {
+          const side = (v, basis, fallback) => v === 'auto' ? fallback : v.endsWith('%') ? parseFloat(v) / 100 * basis : parseFloat(v);
+          const top = side(flat[0], h, 0), right = side(flat[1], w, w);
+          const bottom = side(flat[2], h, h), left = side(flat[3], w, 0);
+          if (right <= left || bottom <= top) return true;
+        }
+      }
+    }
+    return false;
+  };
   const actions = [];
   for (const el of document.querySelectorAll('a[href], button')) {
     const r = el.getBoundingClientRect();
@@ -110,7 +147,7 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
       try { const u = new URL(el.href); return u.host === location.host ? u.pathname : el.href; }
       catch { return el.getAttribute('href'); } })() : null;
     actions.push({ tag: el.tagName.toLowerCase(), label: label(el),
-      href,
+      href, clipped_away: clippedAway(el),
       bounds: docRect(el), positioning: positioningOf(el) });
   }
   const sdPrices = new Set();
@@ -155,10 +192,8 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
 
 // review-capture-by-unit animation hold: pause every looping (infinite
 // end-time) document-timeline animation at one stated time so two captures
-// of the same page render equal frames. Same admission filter
-// JS_SETTLE_BODY uses minus the finite check, so pause() never throws on the
-// admitted set. currentTime sets the held frame; finite animations still
-// finish through settle.
+// of the same page render equal frames. Finite animations finish through
+// settle before this hold.
 const EXPR_HOLD_ANIMS = (ms) => `(async () => {
   for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
@@ -172,21 +207,26 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
   fonts: [...document.fonts].map(f => ({ family: f.family, status: f.status, weight: f.weight, style: f.style })),
 }))`;
 
-// capture-settle: one settle pass after a triggering action. Fonts first,
-// then each still-running animation whose effect ends finitely on the
-// document timeline at a non-zero rate is finished in place. Paused, looping
-// (infinite end time), scroll-driven (non-document timeline) and zero-rate
-// animations keep their current frame; finish() throws on exactly the
-// states this filter admits, so a rejection surfaces as the op's own eval
-// error.
-const JS_SETTLE_BODY = `await document.fonts.ready;
-  for (const a of document.getAnimations()) {
+// Finish only running, finite document-timeline animations at a nonzero
+// playback rate. Paused, looping, scroll-driven and zero-rate animations
+// keep their current frame.
+const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
       && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();
   }`;
 
+const JS_SETTLE_BODY = `await document.fonts.ready;
+  ${JS_FINISH_ANIMATIONS}`;
+
 const EXPR_SETTLE = `(async () => {
   ${JS_SETTLE_BODY}
+  return JSON.stringify(null);
+})()`;
+
+const EXPR_SETTLE_CAPTURE = `(async () => {
+  await document.fonts.ready;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  ${JS_FINISH_ANIMATIONS}
   return JSON.stringify(null);
 })()`;
 
@@ -1622,8 +1662,7 @@ export async function evalOnPage(browser, target, expr) {
   return JSON.parse(out);
 }
 
-// capture-settle: the one settle pass every capture op runs after its
-// triggering action and before its screenshot and layout reads.
+// Layout reads settle existing animations without waiting for reveal frames.
 function settlePage(browser, target) {
   return evalOnPage(browser, target, EXPR_SETTLE);
 }
@@ -1682,7 +1721,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
     // first settle; every screenshot and layout read after it sees the page
     // at rest.
     const motionObserved = await evalOnPage(browser, target, EXPR_MOTION);
-    await settlePage(browser, target);
+    await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
     if (pngPath && holdMs > 0) await hold();
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     if (evidence && evidence.afterScreenshot) {
@@ -1695,7 +1734,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
       let lastScroll = 0;
       for (let i = 1; i <= 50; i += 1) {
         await evalVoid(browser, target, `window.scrollTo({ top: ${i * 800}, behavior: "instant" })`);
-        await settlePage(browser, target);
+        await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
         if (holdMs > 0) await hold();
         const scrollY = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.scrollY))');
         if (!(scrollY > lastScroll)) break;
@@ -1940,7 +1979,7 @@ export async function captureScrolled(browser, url, width, height, pngPath) {
     // scroll-behavior where the blepsis scroll op honoured it, so the state
     // read below sees the destination on smooth pages too.
     await evalVoid(browser, target, 'window.scrollBy({ top: Math.round(window.innerHeight * 1.5), behavior: "instant" })');
-    await settlePage(browser, target);
+    await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_SCROLLED_STATE);
   } finally {
@@ -1971,7 +2010,7 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
     await evalVoid(browser, target, '(() => { document.documentElement.style.setProperty("scroll-behavior", "auto", "important"); document.body?.style.setProperty("scroll-behavior", "auto", "important"); })()');
     const visibleId = await evalOnPage(browser, target, EXPR_FIRST_VISIBLE_H2_ID);
     await navigateTab(browser, target, url + '#' + (visibleId ?? anchorId));
-    await settlePage(browser, target);
+    await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
