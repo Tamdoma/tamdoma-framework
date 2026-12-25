@@ -10,11 +10,12 @@ export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], r
     const sections = backgroundsByPage?.get(renderedPage.page.route) ?? [];
     const usedImageIndexes = new Set<number>();
     const pageSlots = slots.filter((slot) => slot.page_route === renderedPage.page.route);
-    const slotFindings = pageSlots.map((slot) => classifyExpectedSlot(context, slot, renderedPage.images, usedImageIndexes));
+    const brokenImgSlots = new Set<ImageCoverageFinding>();
+    const slotFindings = pageSlots.map((slot) => classifyExpectedSlot(context, slot, renderedPage.images, usedImageIndexes, brokenImgSlots));
     const markupSlots = pageSlots.length === 0
       ? renderedPage.markup_slots.map((slot) => classifyMarkupSlot(context, slot))
       : [];
-    const filledSlots = fillCssSlots(context, [...slotFindings, ...markupSlots], pageSlots, sections, renderedPage.page.file_path);
+    const filledSlots = fillCssSlots(context, [...slotFindings, ...markupSlots], pageSlots, sections, renderedPage.page.file_path, brokenImgSlots);
     const unmatchedImages = renderedPage.images
       .filter((image) => !usedImageIndexes.has(image.index))
       .flatMap((image) => classifyRenderedMedia(context, image, sections));
@@ -42,14 +43,16 @@ export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], r
   });
 }
 
-function classifyExpectedSlot(context: CoverageContext, slot: ImageSlot, images: RenderedImage[], usedImageIndexes: Set<number>): ImageCoverageFinding {
+function classifyExpectedSlot(context: CoverageContext, slot: ImageSlot, images: RenderedImage[], usedImageIndexes: Set<number>, brokenImgSlots: Set<ImageCoverageFinding>): ImageCoverageFinding {
   const image = matchingImage(slot, images, usedImageIndexes);
   if (image === undefined) {
     return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, '', 'EMPTY', 'Render an img for this required image slot.', slot.source, 'image');
   }
   usedImageIndexes.add(image.index);
   const resolution = applyApprovedSourceTrace(context, resolveSrc(image.src, image.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, image.media_kind));
-  return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, image.src, resolution.classification, resolution.remediation_hint, slot.source, image.media_kind);
+  const result = finding(slot.page_route, slot.component_or_section_id, slot.slot_id, image.src, resolution.classification, resolution.remediation_hint, slot.source, image.media_kind);
+  if (result.classification === 'EMPTY') brokenImgSlots.add(result);
+  return result;
 }
 
 function classifyMarkupSlot(context: CoverageContext, markupSlot: RenderedMarkupSlot): ImageCoverageFinding {
@@ -58,12 +61,13 @@ function classifyMarkupSlot(context: CoverageContext, markupSlot: RenderedMarkup
   return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, markupSlot.src, resolution.classification, resolution.remediation_hint, slot.source, markupSlot.media_kind);
 }
 
-function fillCssSlots(context: CoverageContext, findings: ImageCoverageFinding[], slots: ImageSlot[], sections: SectionBackgrounds[], pageFile: string): ImageCoverageFinding[] {
+function fillCssSlots(context: CoverageContext, findings: ImageCoverageFinding[], slots: ImageSlot[], sections: SectionBackgrounds[], pageFile: string, brokenImgSlots: Set<ImageCoverageFinding>): ImageCoverageFinding[] {
   const sources = findings.map(() => new Set<string>());
   for (const section of sections) {
     const available = section.backgrounds.filter(({ src }) => !isSvgSrc(src) || isApproved(context, src));
+    // A slot whose img has no src stays EMPTY: a CSS photo must not hide the broken img.
     const remaining = new Set(findings.flatMap((entry, index) =>
-      entry.classification === 'EMPTY' && entry.component_or_section_id === section.componentId ? [index] : []));
+      entry.classification === 'EMPTY' && !brokenImgSlots.has(entry) && entry.component_or_section_id === section.componentId ? [index] : []));
     // Reserve exact matches before an earlier slot takes a later slot's only photo.
     for (const index of remaining) {
       const expected = slots[index]?.expected_src;
