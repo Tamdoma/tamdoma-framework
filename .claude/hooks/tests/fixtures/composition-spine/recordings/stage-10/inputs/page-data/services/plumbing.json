@@ -9,12 +9,12 @@
       "component": "comp-section-content",
       "items": [
         {
-          "heading": "Repairs",
-          "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers.\n\n| Service | Price |\n| --- | --- |\n| Leak tracing | $50 |\n| Pipe replacement | $120 |"
-        },
-        {
           "heading": "Residential Plumbing",
           "content": "Spine Plumbing Co handles repairs and installs for Harrison homes.\n\n| Drain | 2 inch |\n| --- | --- |\n| Vent | Through roof |"
+        },
+        {
+          "heading": "Repairs",
+          "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers.\n\n| Service | Price |\n| --- | --- |\n| Leak tracing | $50 |\n| Pipe replacement | $120 |"
         }
       ]
     },
