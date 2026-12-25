@@ -3,7 +3,8 @@
 // measurePage() per served URL per width, then closeBrowser().
 // openCaseBrowser()/closeCaseBrowser() give each case an isolated CDP
 // browser context on one shared launch (shared-test-browser). Each capture
-// op settles finite document-timeline animations and pending fonts after
+// op lets two animation frames run (so scroll-triggered reveals start),
+// then settles finite document-timeline animations and pending fonts after
 // its triggering action, so screenshots and layout reads see the page at
 // rest (capture-settle). The probe
 // contract: callers serving HTML must pass probeTransform to serveStatic;
@@ -101,6 +102,42 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
     return 'static'; };
   const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
     .replace(/\\s+/g, ' ').trim().slice(0, 120);
+  // The element's own style clips it away to nothing: clip-path inset()
+  // whose opposite sides take the whole pre-transform size (offsetWidth /
+  // offsetHeight, never the scaled rect), or a clip rect with no area on
+  // an absolute or fixed element (clip counts nowhere else).
+  const clippedAway = (el) => {
+    const cs = getComputedStyle(el);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const inset = /^inset\\(([^)]+)\\)/.exec((cs.clipPath || '').trim());
+    if (inset && w > 0 && h > 0) {
+      const raw = inset[1].trim().split(/\\s+/).filter(Boolean);
+      const roundAt = raw.indexOf('round');
+      const parts = roundAt >= 0 ? raw.slice(0, roundAt) : raw;
+      if (parts.length >= 1 && parts.length <= 4) {
+        const cut = (v, basis) => v.endsWith('%') ? parseFloat(v) / 100 * basis : parseFloat(v);
+        const top = parts[0];
+        const right = parts.length > 1 ? parts[1] : parts[0];
+        const bottom = parts.length > 2 ? parts[2] : parts[0];
+        const left = parts.length > 3 ? parts[3] : right;
+        if (cut(left, w) + cut(right, w) >= w || cut(top, h) + cut(bottom, h) >= h) return true;
+      }
+    }
+    if ((cs.position === 'absolute' || cs.position === 'fixed') && cs.clip && cs.clip !== 'auto') {
+      const m = /^rect\\(([^)]+)\\)/.exec(cs.clip.trim());
+      if (m) {
+        const byComma = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+        const flat = byComma.length === 1 ? byComma[0].split(/\\s+/).filter(Boolean) : byComma;
+        if (flat.length === 4) {
+          const side = (v, basis, fallback) => v === 'auto' ? fallback : v.endsWith('%') ? parseFloat(v) / 100 * basis : parseFloat(v);
+          const top = side(flat[0], h, 0), right = side(flat[1], w, w);
+          const bottom = side(flat[2], h, h), left = side(flat[3], w, 0);
+          if (right <= left || bottom <= top) return true;
+        }
+      }
+    }
+    return false;
+  };
   const actions = [];
   for (const el of document.querySelectorAll('a[href], button')) {
     const r = el.getBoundingClientRect();
@@ -110,7 +147,7 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
       try { const u = new URL(el.href); return u.host === location.host ? u.pathname : el.href; }
       catch { return el.getAttribute('href'); } })() : null;
     actions.push({ tag: el.tagName.toLowerCase(), label: label(el),
-      href,
+      href, clipped_away: clippedAway(el),
       bounds: docRect(el), positioning: positioningOf(el) });
   }
   const sdPrices = new Set();
@@ -173,13 +210,15 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
 }))`;
 
 // capture-settle: one settle pass after a triggering action. Fonts first,
-// then each still-running animation whose effect ends finitely on the
-// document timeline at a non-zero rate is finished in place. Paused, looping
-// (infinite end time), scroll-driven (non-document timeline) and zero-rate
-// animations keep their current frame; finish() throws on exactly the
-// states this filter admits, so a rejection surfaces as the op's own eval
-// error.
+// then two animation frames, so a scroll-triggered reveal that has not
+// begun yet starts, then each still-running animation whose effect ends
+// finitely on the document timeline at a non-zero rate is finished in
+// place. Paused, looping (infinite end time), scroll-driven (non-document
+// timeline) and zero-rate animations keep their current frame; finish()
+// throws on exactly the states this filter admits, so a rejection surfaces
+// as the op's own eval error.
 const JS_SETTLE_BODY = `await document.fonts.ready;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
       && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();

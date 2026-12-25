@@ -69,6 +69,7 @@ export interface LightAction {
   tag: string;
   label: string;
   href: string | null;
+  clipped_away: boolean;
   bounds: LightActionBounds;
   positioning: string;
 }
