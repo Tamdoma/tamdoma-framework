@@ -3,7 +3,7 @@ const path = require('path');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 
 // Check 23: Motion mount contract (BLOCKING)
-function checkMotionMount(projectPath) {
+function checkMotionMount(projectPath, componentLibraryPath) {
   const violations = [];
   const baseLayoutPath = path.join(projectPath, 'src', 'layouts', 'BaseLayout.astro');
   const appCssPath = path.join(projectPath, 'src', 'styles', 'app.css');
@@ -86,9 +86,11 @@ function checkMotionMount(projectPath) {
   }
 
   const variantCssPath = path.join(projectPath, 'src', 'styles', 'variant.css');
-  const variantScriptsDir = path.join(projectPath, 'src', 'scripts', 'variant');
-  const manifestPath = path.join(projectPath, '_variant-code', 'manifest.json');
-  const manifest = fs.existsSync(manifestPath)
+  const variantScriptsDir = path.join(projectPath, 'public', 'scripts', 'variant');
+  const manifestPath = componentLibraryPath
+    ? path.join(componentLibraryPath, '_variant-code', 'manifest.json')
+    : null;
+  const manifest = manifestPath && fs.existsSync(manifestPath)
     ? JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
     : null;
   const manifestStyles = manifest ? (manifest.styles || []) : [];
@@ -103,7 +105,8 @@ function checkMotionMount(projectPath) {
     const layoutContent = fs.existsSync(baseLayoutPath) ? fs.readFileSync(baseLayoutPath, 'utf-8') : '';
     const scriptSrcs = [...layoutContent.matchAll(/<script\b[^>]*?\bsrc=["']([^"']+)["'][^>]*>/g)]
       .map(match => ({ src: match[1], tag: match[0] }));
-    const normalizeSrc = src => src.replace(/^\.{1,2}\//, '');
+    const toMountedSrc = file => '/scripts/variant/' + file.replace(/^scripts\//, '');
+    const timingAttr = tag => [/\bdefer\b/, /\basync\b/].filter(re => re.test(tag)).map(re => re.source.replace(/\\b/g, ''));
 
     if (fs.existsSync(appCssPath) && (manifestStyles.length > 0 || fs.existsSync(variantCssPath))) {
       const appCss = fs.readFileSync(appCssPath, 'utf-8');
@@ -131,7 +134,7 @@ function checkMotionMount(projectPath) {
     for (const file of variantScriptFiles) {
       if (!mountedVariantSrcs.includes(file)) {
         violations.push({
-          file: 'src/scripts/variant/' + file,
+          file: 'public/scripts/variant/' + file,
           line: 1,
           detail: 'Variant script exists but is not mounted by a <script> tag in BaseLayout.astro'
         });
@@ -144,11 +147,11 @@ function checkMotionMount(projectPath) {
         for (const dep of (manifest.dependencies || []).filter(d => (d.before || []).includes(script.file))) {
           expectedSrcs.push(dep.url);
         }
-        expectedSrcs.push(script.file.replace(/^scripts\//, 'scripts/variant/'));
+        expectedSrcs.push(toMountedSrc(script.file));
       }
       const actualSrcs = scriptSrcs
-        .map(entry => normalizeSrc(entry.src))
-        .filter(src => expectedSrcs.includes(src) || src.startsWith('scripts/variant/'));
+        .map(entry => entry.src)
+        .filter(src => expectedSrcs.includes(src) || src.includes('scripts/variant/'));
       if (JSON.stringify(actualSrcs) !== JSON.stringify(expectedSrcs)) {
         violations.push({
           file: 'src/layouts/BaseLayout.astro',
@@ -157,14 +160,89 @@ function checkMotionMount(projectPath) {
         });
       }
       for (const script of manifestScripts) {
-        const mountedPath = script.file.replace(/^scripts\//, 'scripts/variant/');
-        const tag = scriptSrcs.find(entry => normalizeSrc(entry.src) === mountedPath);
-        if (tag && script.kind === 'module' && !/\btype=["']module["']/.test(tag.tag)) {
+        const mountedPath = toMountedSrc(script.file);
+        const relFile = script.file.replace(/^scripts\//, '');
+        if (!fs.existsSync(path.join(variantScriptsDir, relFile))) {
+          violations.push({
+            file: 'public/scripts/variant/' + relFile,
+            line: 1,
+            detail: 'Manifest variant script ' + script.file + ' has no file at public/scripts/variant/' + relFile
+          });
+        }
+        const tag = scriptSrcs.find(entry => entry.src === mountedPath);
+        if (!tag) continue;
+        if (script.kind === 'module' && !/\btype=["']module["']/.test(tag.tag)) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
             line: 1,
             detail: 'Variant script ' + script.file + ' is kind "module" but its <script> tag lacks type="module"'
           });
+        }
+        if (!/\bis:inline\b/.test(tag.tag)) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Variant script ' + script.file + ' is mounted without is:inline; Astro would rewrite the tag'
+          });
+        }
+        if (script.kind === 'classic') {
+          const timed = timingAttr(tag.tag);
+          if (timed.length > 0) {
+            violations.push({
+              file: 'src/layouts/BaseLayout.astro',
+              line: 1,
+              detail: 'Classic variant script ' + script.file + ' must not carry ' + timed.join('/') + '; it must run at its mounted moment'
+            });
+          }
+        }
+      }
+      for (const dep of (manifest.dependencies || [])) {
+        const tag = scriptSrcs.find(entry => entry.src === dep.url);
+        if (!tag) continue;
+        if (!/\bis:inline\b/.test(tag.tag)) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Variant dependency ' + dep.url + ' is mounted without is:inline; Astro would rewrite the tag'
+          });
+        }
+        const timed = timingAttr(tag.tag);
+        if (timed.length > 0) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Variant dependency ' + dep.url + ' must not carry ' + timed.join('/') + '; it must run before the script that needs it'
+          });
+        }
+      }
+    } else {
+      for (const entry of scriptSrcs) {
+        const match = entry.src.match(/scripts\/variant\/(.+)$/);
+        if (!match) continue;
+        const relFile = match[1];
+        if (!fs.existsSync(path.join(variantScriptsDir, relFile))) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Mounted variant script ' + entry.src + ' has no file at public/scripts/variant/' + relFile
+          });
+        }
+        if (!/\bis:inline\b/.test(entry.tag)) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Variant script ' + entry.src + ' is mounted without is:inline; Astro would rewrite the tag'
+          });
+        }
+        if (!/\btype=["']module["']/.test(entry.tag)) {
+          const timed = timingAttr(entry.tag);
+          if (timed.length > 0) {
+            violations.push({
+              file: 'src/layouts/BaseLayout.astro',
+              line: 1,
+              detail: 'Classic variant script ' + entry.src + ' must not carry ' + timed.join('/') + '; it must run at its mounted moment'
+            });
+          }
         }
       }
     }

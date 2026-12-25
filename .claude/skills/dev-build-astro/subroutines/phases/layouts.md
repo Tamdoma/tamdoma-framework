@@ -16,6 +16,9 @@ inputs:
   - key: offer_slug
     type: string
     description: "Bound offer slug (join mode)."
+  - key: chosen_variant_path
+    type: path
+    description: "Approved mockup page; its head/body placement decides where each carried script mounts. Absent on routes with no approved page."
 outputs:
   - key: layout_files
     type: array
@@ -38,6 +41,7 @@ Invoke on the page-assembly-prep route after phases/plugin-dependency-setup and 
 |-------|------|----------|-------------|
 | `output_path` | path | Yes | Project output directory under the active workspace artifact root |
 | `offer_slug` | string | No | Bound offer slug (join mode) |
+| `chosen_variant_path` | path | No | Approved mockup page; read it to place each carried script in the head or the body as that page does. Absent on routes with no approved page |
 
 ## Process
 
@@ -87,4 +91,4 @@ When generating `Header.astro` for website blueprint flows with `src/data/shared
 When creating `BaseLayout.astro`, consume the per-source font preload data produced by the Phase 5 font-setup sub-step. Add the recorded `?url` imports to the layout frontmatter and the `<link rel="preload">` tags to `<head>`. For `provider-embed` entries and `google` entries on the `<link>` fallback path, add the recorded stylesheet `<link>` (plus preconnect tags for the Google origins) instead.
 
 6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `DOMContentLoaded` init, `pageshow`-persisted re-run, and `pagehide` teardown.
-7. When the component library carries variant scripts, copy `_variant-code/scripts/` to `src/scripts/variant/` and mount them from `src/layouts/BaseLayout.astro` in manifest order with each script's `kind` kept, dependencies before the scripts that use them, `init` on load and `pageshow` restore, and `cleanup` on `pagehide` -- see `../../libraries/motion-mount-guide.md` Variant Mount. An empty manifest generates no variant files.
+7. When the component library carries variant scripts, copy `_variant-code/scripts/` to `public/scripts/variant/` and mount them from `src/layouts/BaseLayout.astro` as `<script is:inline src="/scripts/variant/<file>">` in manifest order, with `type="module"` on modules only, no `defer` or `async` on classic scripts or dependencies, dependencies (same `is:inline` classic form) before the scripts that use them, and each tag in the head or the body as the approved page at `chosen_variant_path` places it, `init` on load and `pageshow` restore, and `cleanup` on `pagehide` -- see `../../libraries/motion-mount-guide.md` Variant Mount. An empty manifest generates no variant files.

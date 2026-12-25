@@ -1700,7 +1700,7 @@ function main() {
 
   // Check 23: Motion mount contract (BLOCKING)
   console.log('--- Check 23: Motion Mount Contract ---');
-  const motionMountCheck = checkMotionMount(projectPath);
+  const motionMountCheck = checkMotionMount(projectPath, componentLibraryPath);
   if (!motionMountCheck.ok) {
     console.log(`[FAIL] ${motionMountCheck.message}`);
     for (const v of motionMountCheck.files) {
