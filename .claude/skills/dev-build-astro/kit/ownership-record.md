@@ -1,6 +1,6 @@
 # Subroutine ownership record — component-build split
 
-Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Routes: `data-extraction-prep`, `offer-data-extraction-prep`, `component-build`, `data-extraction-finalize`, `page-assembly-prep`, `page-assembly-finalize`, `finalize/forms-declaration`, `default`. `same` means identical to the fresh owner. D&R logs live under `.spec/workspaces/website/logs/development/dev-build-astro/`.
+Owner = the blueprint phase whose dev-build-astro route runs the subroutine. Routes: `data-extraction-prep`, `offer-data-extraction-prep`, `component-build`, `data-extraction-finalize`, `page-assembly-prep`, `page-assembly-finalize`, `finalize/forms-declaration`, `build-verify`, `default`. `same` means identical to the fresh owner. D&R logs live under `.spec/workspaces/website/logs/development/dev-build-astro/`.
 
 | id | fresh owner | resumed owner | offer-scoped owner | evidence |
 |---|---|---|---|---|

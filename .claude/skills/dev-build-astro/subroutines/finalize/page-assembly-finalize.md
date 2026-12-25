@@ -17,19 +17,19 @@ inputs:
       description: "Astro project root"
     - key: project_path
       type: path
-      description: "Path to the built Astro project root; bound by the post-build gates and dist_root resolution"
+      description: "Path to the Astro project root"
     - key: component_library_path
       type: path
-      description: "Path to design component library HTML; bound by the composition-coverage and architecture-compliance gates"
+      description: "Path to design component library HTML"
     - key: composition_maps_path
       type: path
-      description: "Path to composition maps directory; bound by the composition-coverage, architecture-compliance and nav-closure gates"
+      description: "Path to composition maps directory"
     - key: analytics_config_path
       type: path
-      description: "Path to analytics-config.yaml; bound by the consent-lifecycle, analytics-id-presence and script-execution gates"
+      description: "Path to analytics-config.yaml"
     - key: schema_recommendations_path
       type: path
-      description: "Path to schema-recommendations artifact; bound by the schema-conformance gate"
+      description: "Path to schema-recommendations artifact"
   optional:
     - key: offer_slug
       type: string
