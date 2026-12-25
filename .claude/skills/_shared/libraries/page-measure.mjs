@@ -2,12 +2,11 @@
 // Callers: launchIsolatedBrowser() once per run, then capturePage() or
 // measurePage() per served URL per width, then closeBrowser().
 // openCaseBrowser()/closeCaseBrowser() give each case an isolated CDP
-// browser context on one shared launch (shared-test-browser). Each capture
-// op lets two animation frames run (so scroll-triggered reveals start),
-// then settles finite document-timeline animations and pending fonts after
-// its triggering action, so screenshots and layout reads see the page at
-// rest (capture-settle). The probe
-// contract: callers serving HTML must pass probeTransform to serveStatic;
+// browser context on one shared launch (shared-test-browser). Page tiles,
+// scrolled shots and anchor shots wait for fonts, then two animation frames
+// for scroll-triggered reveals to start, then finish running finite
+// document-timeline animations (capture-settle).
+// Probe contract: callers serving HTML must pass probeTransform to serveStatic;
 // callers serving final bytes pass null and probe fields come back empty.
 // Accepted page ops ride one `blepsis serve` NDJSON session per runtime dir
 // (session-transport); ops serve refuses (the launch pin, bare stop,
@@ -193,10 +192,8 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
 
 // review-capture-by-unit animation hold: pause every looping (infinite
 // end-time) document-timeline animation at one stated time so two captures
-// of the same page render equal frames. Same admission filter
-// JS_SETTLE_BODY uses minus the finite check, so pause() never throws on the
-// admitted set. currentTime sets the held frame; finite animations still
-// finish through settle.
+// of the same page render equal frames. Finite animations finish through
+// settle before this hold.
 const EXPR_HOLD_ANIMS = (ms) => `(async () => {
   for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
@@ -210,14 +207,9 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
   fonts: [...document.fonts].map(f => ({ family: f.family, status: f.status, weight: f.weight, style: f.style })),
 }))`;
 
-// capture-settle: one settle pass after a triggering action. Fonts first,
-// then two animation frames, so a scroll-triggered reveal that has not
-// begun yet starts, then each still-running animation whose effect ends
-// finitely on the document timeline at a non-zero rate is finished in
-// place. Paused, looping (infinite end time), scroll-driven (non-document
-// timeline) and zero-rate animations keep their current frame; finish()
-// throws on exactly the states this filter admits, so a rejection surfaces
-// as the op's own eval error.
+// Finish only running, finite document-timeline animations at a nonzero
+// playback rate. Paused, looping, scroll-driven and zero-rate animations
+// keep their current frame.
 const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
       && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();
@@ -1670,8 +1662,7 @@ export async function evalOnPage(browser, target, expr) {
   return JSON.parse(out);
 }
 
-// capture-settle: the one settle pass every capture op runs after its
-// triggering action and before its screenshot and layout reads.
+// Layout reads settle existing animations without waiting for reveal frames.
 function settlePage(browser, target) {
   return evalOnPage(browser, target, EXPR_SETTLE);
 }
