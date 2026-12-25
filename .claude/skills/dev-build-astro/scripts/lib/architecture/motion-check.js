@@ -151,16 +151,9 @@ function checkMotionMount(projectPath, componentLibraryPath) {
     }
 
     if (manifestScripts.length > 0) {
-      const expectedSrcs = [];
-      for (const script of manifestScripts) {
-        for (const dep of (manifest.dependencies || []).filter(d => (d.before || []).includes(script.file))) {
-          expectedSrcs.push(dep.url);
-        }
-        expectedSrcs.push(toMountedSrc(script.file));
-      }
-      const actualSrcs = scriptSrcs
-        .map(entry => entry.src)
-        .filter(src => expectedSrcs.includes(src) || src.includes('scripts/variant/'));
+      const expectedSrcs = manifestScripts.map(script => toMountedSrc(script.file));
+      const sources = scriptSrcs.map(entry => entry.src);
+      const actualSrcs = sources.filter(src => src.includes('scripts/variant/'));
       if (JSON.stringify(actualSrcs) !== JSON.stringify(expectedSrcs)) {
         violations.push({
           file: 'src/layouts/BaseLayout.astro',
@@ -206,8 +199,19 @@ function checkMotionMount(projectPath, componentLibraryPath) {
         }
       }
       for (const dep of (manifest.dependencies || [])) {
-        const tag = scriptSrcs.find(entry => entry.src === dep.url);
-        if (!tag) continue;
+        const consumers = manifestScripts.filter(script => dep.before.includes(script.file));
+        if (!consumers.length) continue;
+        const index = sources.indexOf(dep.url);
+        if (index < 0 || index !== sources.lastIndexOf(dep.url) ||
+            consumers.some(script => index >= sources.indexOf(toMountedSrc(script.file)))) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Variant dependency ' + dep.url + ' must load once before ' + dep.before.join(', ')
+          });
+          continue;
+        }
+        const tag = scriptSrcs[index];
         if (!tag.inline) {
           violations.push({
             file: 'src/layouts/BaseLayout.astro',
