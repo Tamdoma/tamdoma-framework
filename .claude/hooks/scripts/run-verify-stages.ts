@@ -353,6 +353,7 @@ async function runStages(): Promise<number> {
       runningChildren.add(run.child);
       outcome = await run.outcome;
       runningChildren.delete(run.child);
+      if (outcome.status !== 0) console.log(failureLine(stage.name, outcome.status));
     } else {
       outcome = await runStageLanes(plan, tap);
     }
