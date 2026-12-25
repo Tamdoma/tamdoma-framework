@@ -109,19 +109,20 @@ export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
   const clippedAway = (el) => {
     const cs = getComputedStyle(el);
     const w = el.offsetWidth, h = el.offsetHeight;
-    const inset = /^inset\\(([^)]+)\\)/.exec((cs.clipPath || '').trim());
+    const inset = /^inset\\((.*)\\)/.exec(cs.clipPath);
     if (inset && w > 0 && h > 0) {
-      const raw = inset[1].trim().split(/\\s+/).filter(Boolean);
-      const roundAt = raw.indexOf('round');
-      const parts = roundAt >= 0 ? raw.slice(0, roundAt) : raw;
-      if (parts.length >= 1 && parts.length <= 4) {
-        const cut = (v, basis) => v.endsWith('%') ? parseFloat(v) / 100 * basis : parseFloat(v);
-        const top = parts[0];
-        const right = parts.length > 1 ? parts[1] : parts[0];
-        const bottom = parts.length > 2 ? parts[2] : parts[0];
-        const left = parts.length > 3 ? parts[3] : right;
-        if (cut(left, w) + cut(right, w) >= w || cut(top, h) + cut(bottom, h) >= h) return true;
-      }
+      // Let CSS expand the four sides without splitting spaces inside calc().
+      const sides = document.createElement('div').style;
+      sides.inset = inset[1].split(' round ')[0];
+      const cut = (value, basis) => {
+        if (value.endsWith('%')) return parseFloat(value) / 100 * basis;
+        if (/^calc\\([^()]+\\)$/.test(value)) {
+          const [px, percent] = CSSNumericValue.parse(value).toSum('px', 'percent').values;
+          return px.value + percent.value / 100 * basis;
+        }
+        return parseFloat(value);
+      };
+      if (cut(sides.left, w) + cut(sides.right, w) >= w || cut(sides.top, h) + cut(sides.bottom, h) >= h) return true;
     }
     if ((cs.position === 'absolute' || cs.position === 'fixed') && cs.clip && cs.clip !== 'auto') {
       const m = /^rect\\(([^)]+)\\)/.exec(cs.clip.trim());
