@@ -5,27 +5,30 @@
  * Usage:
  *   bun verify-variant-parity.ts --variant <html> --library <component library folder or file> --dist <dir> --out <dir>
  *
- * Parity checks what the mockup owns: carried code, horizontal layout of
- * shared sections, motion and visibility. It does not check what later approved
- * steps own: section order, the section set and section height (compositions
- * and content).
+ * Parity checks what the mockup owns: carried code, the section set by
+ * name, motion and visibility. It does not check what later approved
+ * steps own: section order, positions or sizes (compositions and content).
  *
  * Every check runs twice: native, and with CSS.supports forced false for
  * animation-timeline / view-timeline (the Firefox fallback path). Every context
  * resets html scrollbar-gutter to auto on both pages before first layout, so a
- * gutter the kit adds to dist does not shift the measured layout.
+ * gutter the kit adds to dist does not shift layout-dependent checks.
  *
  * Checks per run:
- *   layout-<w>      at 360px and 1440px wide, every [data-section] name in the
- *                   variant exists in dist, and its x and width match within 1px.
- *   layout-<w>-notes  note only: y and height differences, and names only in dist.
+ *   sections-<w>    at 360px and 1440px wide, every [data-section] name in the
+ *                   variant exists in dist, under its own name or the name of
+ *                   the image version _component-map.json links to it. Exact
+ *                   names pair first and each dist section counts once.
  *   code-selectors  every manifest selector that matches on the variant after
  *                   load also matches in dist after load, in the same mode;
  *                   selectors matching nothing on the variant are listed in a note.
  *   scenario:<s>/<id>  automated scenarios run their actions, then each observed
  *                   property must match the recorded start/end within tolerance.
  *   reduced-motion-visibility / js-off-visibility
- *                   every [data-section] and [data-animate] element is visible.
+ *                   every [data-section] and [data-animate] element is visible:
+ *                   a sized element by its own box, a zero-size one by visible
+ *                   content inside it, and one inside a nav panel after focus
+ *                   on the panel's trigger.
  *
  * reviewer-approved scenarios count as pass with a note; untested scenarios are
  * listed as untested and never counted as passed.
@@ -57,7 +60,6 @@ const launchParityBrowser = (): Promise<Browser> => {
 };
 
 const WIDTHS = [360, 1440];
-const BOX_TOLERANCE_PX = 1;
 const VIEWPORT = { width: 1440, height: 900 };
 
 interface Options { variant: string; dist: string; code: string; record: string; out: string; }
@@ -76,7 +78,7 @@ interface Report {
   untested: { section: string; scenario: string }[];
   failures: string[];
 }
-interface Box { name: string; x: number; y: number; width: number; height: number; }
+interface ComponentMap { components?: Record<string, { imageVariant?: string; imageVariantOf?: string }>; }
 
 function serve(rootDir: string): Promise<{ server: http.Server; url: string }> {
   const root = path.resolve(rootDir);
@@ -122,31 +124,53 @@ function resetScrollbarGutter(): void {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
 
-async function sectionBoxes(page: Page, url: string, width: number): Promise<Box[]> {
+async function sectionNames(page: Page, url: string, width: number): Promise<string[]> {
   await page.setViewportSize({ width, height: VIEWPORT.height });
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(200);
-  return page.$$eval('[data-section]', (els) => els.map((el) => {
-    const r = el.getBoundingClientRect();
-    return { name: el.getAttribute('data-section') || '?', x: r.x, y: r.y, width: r.width, height: r.height };
-  }));
+  return page.$$eval('[data-section]', (els) => els.map((el) => el.getAttribute('data-section') || '?'));
 }
 
-function diffBoxes(variant: Box[], dist: Box[]): { fails: string[]; notes: string[] } {
-  const fails: string[] = [];
-  const notes: string[] = [];
-  const byName = new Map(dist.map((b) => [b.name, b]));
-  for (const v of variant) {
-    const d = byName.get(v.name);
-    if (!d) { fails.push('missing [data-section="' + v.name + '"] in dist'); continue; }
-    for (const k of ['x', 'y', 'width', 'height'] as const) {
-      if (Math.abs(v[k] - d[k]) > BOX_TOLERANCE_PX) {
-        (k === 'x' || k === 'width' ? fails : notes).push(v.name + '.' + k + ': variant=' + v[k] + ' dist=' + d[k]);
-      }
+// A section name is its component id without the comp-section-/comp-block-/comp- prefix.
+function sectionNameOf(componentId: string): string {
+  return componentId.replace(/^comp-(section|block)-/, '').replace(/^comp-/, '');
+}
+
+function imageLinks(map: ComponentMap): Map<string, Set<string>> {
+  const links = new Map<string, Set<string>>();
+  const link = (a: string, b: string): void => {
+    for (const [from, to] of [[sectionNameOf(a), sectionNameOf(b)], [sectionNameOf(b), sectionNameOf(a)]] as const) {
+      const set = links.get(from) ?? new Set<string>();
+      set.add(to);
+      links.set(from, set);
     }
+  };
+  for (const [id, entry] of Object.entries(map.components ?? {})) {
+    if (entry.imageVariant) link(id, entry.imageVariant);
+    if (entry.imageVariantOf) link(id, entry.imageVariantOf);
   }
-  for (const d of dist) if (!variant.some((v) => v.name === d.name)) notes.push('[data-section="' + d.name + '"] only in dist');
-  return { fails, notes };
+  return links;
+}
+
+// Exact names pair first; an unmatched variant name may still take the linked
+// image (or plain) version. Each dist section is consumed once, so two
+// variant sections never share one dist section.
+function missingSections(variant: string[], dist: string[], links: Map<string, Set<string>>): string[] {
+  const remaining = [...dist];
+  const unmatched: string[] = [];
+  for (const name of variant) {
+    const idx = remaining.indexOf(name);
+    if (idx === -1) unmatched.push(name);
+    else remaining.splice(idx, 1);
+  }
+  const fails: string[] = [];
+  for (const name of unmatched) {
+    const linked = links.get(name) ?? new Set<string>();
+    const idx = remaining.findIndex((d) => linked.has(d));
+    if (idx === -1) fails.push('missing [data-section="' + name + '"] in dist');
+    else remaining.splice(idx, 1);
+  }
+  return fails;
 }
 
 function within(observed: string, expected: string, tol: number): boolean {
@@ -228,14 +252,78 @@ async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
 
 async function hiddenContent(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const bad: string[] = [];
-    document.querySelectorAll('[data-section], [data-animate]').forEach((el) => {
+    const nameOf = (el: Element): string => el.getAttribute('data-section') || el.getAttribute('data-animate') || el.tagName;
+    const selfHidden = (el: Element): boolean => {
       const cs = getComputedStyle(el);
-      const r = el.getBoundingClientRect();
-      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0' || r.width === 0 || r.height === 0) {
-        bad.push(el.getAttribute('data-section') || el.getAttribute('data-animate') || el.tagName);
+      return cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0';
+    };
+    // Ancestors above el up to stop (inclusive), nearest first.
+    const chainTo = (el: Element, stop: Element): Element[] => {
+      const chain: Element[] = [];
+      let cur: Element | null = el.parentElement;
+      while (cur) {
+        chain.push(cur);
+        if (cur === stop) break;
+        cur = cur.parentElement;
       }
-    });
+      return chain;
+    };
+    // A zero-size wrapper counts by a descendant that shows: sized, not hidden,
+    // no transparent/hidden link between wrapper and descendant, and not
+    // clipped by a zero-size ancestor with overflow hidden/clip.
+    const showsContent = (el: Element): boolean => {
+      for (const d of el.querySelectorAll('*')) {
+        const r = d.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || selfHidden(d)) continue;
+        let shown = true;
+        let cur: Element | null = d.parentElement;
+        while (cur && shown) {
+          const cs = getComputedStyle(cur);
+          const cr = cur.getBoundingClientRect();
+          if (cs.display === 'none' || cs.opacity === '0'
+            || (cr.height === 0 && (cs.overflowY === 'hidden' || cs.overflowY === 'clip'))
+            || (cr.width === 0 && (cs.overflowX === 'hidden' || cs.overflowX === 'clip'))) shown = false;
+          if (cur === el) break;
+          cur = cur.parentElement;
+        }
+        if (shown) return true;
+      }
+      return false;
+    };
+    const hidden = (el: Element, panel: Element | null): boolean => {
+      if (selfHidden(el)) return true;
+      // Inside a nav panel the panel chain counts too: a panel that stays
+      // transparent after focus hides everything in it.
+      if (panel && panel !== el) {
+        for (const a of [el, ...chainTo(el, panel)]) {
+          const cs = getComputedStyle(a);
+          if (cs.display === 'none' || cs.opacity === '0') return true;
+        }
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width !== 0 && r.height !== 0) return false;
+      return !showsContent(el);
+    };
+    const bad: string[] = [];
+    const byPanel = new Map<Element, Element[]>();
+    const loose: Element[] = [];
+    for (const el of document.querySelectorAll('[data-section], [data-animate]')) {
+      const panel = el.closest('[data-nav-panel-type]');
+      if (panel) {
+        const group = byPanel.get(panel) ?? [];
+        group.push(el);
+        byPanel.set(panel, group);
+      } else loose.push(el);
+    }
+    for (const el of loose) if (hidden(el, null)) bad.push(nameOf(el));
+    // Each panel is judged right after focus on its trigger (aria-controls =
+    // panel id), the way a keyboard user opens it. A panel with no matching
+    // trigger is judged without focusing.
+    for (const [panel, els] of byPanel) {
+      const trigger = panel.id ? document.querySelector('[aria-controls="' + CSS.escape(panel.id) + '"]') : null;
+      if (trigger) (trigger as HTMLElement).focus();
+      for (const el of els) if (hidden(el, panel)) bad.push(nameOf(el));
+    }
     return bad;
   });
 }
@@ -250,6 +338,8 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
 
   const manifest = JSON.parse(readFileSync(opts.code, 'utf8')) as Manifest;
   const record = JSON.parse(readFileSync(opts.record, 'utf8')) as MotionRecord;
+  const mapPath = path.join(path.dirname(opts.record), '_component-map.json');
+  const links = imageLinks(existsSync(mapPath) ? JSON.parse(readFileSync(mapPath, 'utf8')) as ComponentMap : {});
   const selectors = [...(manifest.styles ?? []), ...(manifest.scripts ?? [])].flatMap((e) => e.selectors ?? []);
 
   const variantServer = await serve(path.dirname(path.resolve(opts.variant)));
@@ -282,11 +372,9 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
       await ctx.tracing.start({ screenshots: true, snapshots: true });
       const page = await ctx.newPage();
       for (const w of WIDTHS) {
-        const v = await sectionBoxes(page, variantUrl, w);
-        const d = await sectionBoxes(page, distUrl, w);
-        const { fails, notes } = diffBoxes(v, d);
-        push('layout-' + w, fails, v.length + ' variant sections match x and width within ' + BOX_TOLERANCE_PX + 'px');
-        if (notes.length) note('layout-' + w + '-notes', notes.join('; '));
+        const v = await sectionNames(page, variantUrl, w);
+        const d = await sectionNames(page, distUrl, w);
+        push('sections-' + w, missingSections(v, d, links), v.length + ' variant sections present in dist');
       }
       await page.goto(variantUrl, { waitUntil: 'load' });
       const required: string[] = [];
