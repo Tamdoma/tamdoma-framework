@@ -51,17 +51,17 @@ Cross-reference:
 2. Consume `.render-coverage-report.json` plus post-wiring data files as the primary slot inventory when present.
 3. Fall back to `_component-map.json` `requiresImage: true`, satellite `image-manifest.json`, then rendered `data-slot="image"` markup.
 4. Enumerate every rendered HTML page and resolve every literal `<img src>` against the build output or typed known-external allowlist. `<video>` `poster`/`src`/`source` bindings are covered the same way as `media_kind: 'video'`; a missing `poster` binding is `EMPTY`. A video's file is its `src`, else its `data-src`.
-4a. When a page still has a missing-picture finding (an `EMPTY` slot or an `EMPTY` video poster), the runner opens that page once in the shared browser at 1440 and 360 px and reads the CSS `background-image` photos showing in the slot's section, pseudo-elements included. An eligible background there fills the slot through the same file and approved-source checks as an `<img>`: a `data:` background never fills one, and an SVG background only when the approved list names it. A CSS background clears a missing poster only when a shown element covering the whole video box paints it at least as wide or as tall as the video, and the file exists. A page with no missing-picture finding starts no browser; a needed browser that cannot start stops the check with that error instead of a pass or an `EMPTY` report.
+4a. When a page still has a missing-picture finding (an `EMPTY` slot or an `EMPTY` video poster), the runner opens that page once in the shared browser at 1440 and 360 px and reads the CSS `background-image` photos showing in the slot's section, pseudo-elements included. An eligible background there fills the slot through the same file and approved-source checks as an `<img>`: a `data:` background never fills one, and an SVG background only when the approved list names it. A CSS background clears a missing poster only when a shown element covering the video box paints it at least as wide or as tall as the video and the file resolves like a `poster` attribute; no approved-list check applies to a poster. A page with no missing-picture finding starts no browser; a needed browser that cannot start stops the check with that error instead of a pass or an `EMPTY` report.
 5. Record present local stand-ins as `STAND_IN_SRC` review findings; they do not fail the run.
 6. When approved image authority is present, fail slot-bearing local images that are not approved or locally excepted.
 
 PASS threshold:
-- PASS only when every image-bearing slot resolves to `RESOLVED` or `KNOWN_EXTERNAL`, and every approved-authority slot traces to an approved or locally excepted source. `STAND_IN_SRC` stand-ins appear as review citations without blocking PASS.
+- PASS only when every image-bearing slot resolves to `RESOLVED` or `KNOWN_EXTERNAL`, and every approved-authority slot traces to an approved or locally excepted source. The approved trace applies to slot fillers, CSS backgrounds included, but not to a CSS poster; a local provenance exception does not rescue an SVG CSS background, which counts only when the approved list names it. `STAND_IN_SRC` stand-ins appear as review citations without blocking PASS.
 
 FAIL threshold:
 - FAIL with per-page citations for `EMPTY`, `BROKEN_SRC`, `UNAPPROVED_SRC`, or `IMAGE_COVERAGE_NO_DIST`.
 
-coverage_basis: scope=census; surface=every rendered HTML page, every literal img src, and CSS backgrounds read in a browser for pages with a missing-picture finding; renditions=built HTML plus image files
+coverage_basis: scope=census; surface=every rendered HTML page, every literal img src, every video binding (file is src else data-src; poster included), and CSS backgrounds read in a browser for pages with a missing-picture finding; renditions=built HTML plus image files
 
 Repairs mapping (route `development-render-verify`):
 

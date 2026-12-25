@@ -8,5 +8,6 @@ The extractor:
 - parses every literal `<img>` including self-closing `<img/>` and `<noscript>` images
 - captures `src`, `alt`, `data-component`, and `data-slot`
 - captures non-`img` elements with `data-slot="image"` for the v1 markup fallback
+- captures every literal `<video>` (including in `<noscript>`) `poster`, `src`/`data-src`, and `<source>` bindings
 
-The extractor does not inspect `<picture>`, `<source>`, or SVG image nodes. CSS background images are read separately, in the browser, by the runner's second look for pages with a missing-picture finding (see INDEX.md).
+The extractor does not inspect `<picture>` or SVG image nodes. CSS background images are read separately, in the browser, by the runner's second look for pages with a missing-picture finding (see INDEX.md).

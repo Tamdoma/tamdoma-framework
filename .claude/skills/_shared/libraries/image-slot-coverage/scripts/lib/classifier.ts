@@ -33,9 +33,15 @@ export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], r
 
 function classifyExpectedSlot(context: CoverageContext, slot: ImageSlot, images: RenderedImage[], usedImageIndexes: Set<number>, sections: SectionBackgrounds[], pageFile: string): ImageCoverageFinding {
   const image = matchingImage(slot, images, usedImageIndexes);
-  if (image === undefined) {
-    return cssSlotFinding(context, slot, sections, pageFile)
-      ?? finding(slot.page_route, slot.component_or_section_id, slot.slot_id, '', 'EMPTY', 'Render an img for this required image slot.', slot.source, 'image');
+  if (image === undefined || image.src.trim().length === 0) {
+    const css = cssSlotFinding(context, slot, sections, pageFile);
+    if (css !== undefined) {
+      if (image !== undefined) usedImageIndexes.add(image.index);
+      return css;
+    }
+    if (image === undefined) {
+      return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, '', 'EMPTY', 'Render an img for this required image slot.', slot.source, 'image');
+    }
   }
   usedImageIndexes.add(image.index);
   const resolution = applyApprovedSourceTrace(context, resolveSrc(image.src, image.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, image.media_kind));
@@ -76,6 +82,10 @@ function isEligibleBackground(context: CoverageContext, background: CssBackgroun
   return true;
 }
 
+function isEligiblePosterBackground(background: CssBackground): boolean {
+  return !/^data:/i.test(background.src);
+}
+
 function isSvgSrc(src: string): boolean {
   return /\.svg$/i.test(src.split(/[?#]/)[0] ?? '');
 }
@@ -113,7 +123,7 @@ function cssPosterFinding(context: CoverageContext, media: RenderedImage, sectio
     const video = section.videos.find((entry) => entry.componentId === media.component_id && entry.slotId === media.slot_id);
     if (video === undefined || !(video.rect.width > 0 && video.rect.height > 0)) continue;
     const candidate = section.backgrounds
-      .filter((background) => isEligibleBackground(context, background))
+      .filter((background) => isEligiblePosterBackground(background))
       .find((background) => covers(background.rect, video.rect) && isPaintedLargeEnough(background, video.rect.width, video.rect.height));
     if (candidate === undefined) continue;
     const resolution = resolveSrc(candidate.src, media.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, 'video', 'poster');
