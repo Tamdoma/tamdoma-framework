@@ -181,16 +181,12 @@ interface RawSection {
 
 function backgroundsExpression(sections: PageSectionRequest['sections']): string {
   const requests = JSON.stringify(sections);
-  return `(async () => {
+  return String.raw`(async () => {
     const requests = ${requests};
     const results = [];
-    const urlsIn = (value) => {
-      const out = [];
-      const pattern = /url\\(\\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\\)/g;
-      let match;
-      while ((match = pattern.exec(value)) !== null) out.push((match[1] ?? match[2] ?? match[3] ?? '').trim());
-      return out;
-    };
+    const urlsIn = (value) => [...value.matchAll(/url\("((?:\\.|[^"\\])*)"\)/g)]
+      .map((match) => match[1].replace(/\\(["\\])/g, '$1'))
+      .filter((url) => !/^data:/i.test(url));
     const naturalCache = new Map();
     const naturalSize = async (url) => {
       if (naturalCache.has(url)) return naturalCache.get(url);
@@ -233,7 +229,7 @@ function backgroundsExpression(sections: PageSectionRequest['sections']): string
               if (!rawUrl) continue;
               let url = rawUrl;
               try { url = new URL(rawUrl, location.href).href; } catch (error) { url = rawUrl; }
-              const natural = rawUrl.startsWith('data:') ? { width: 0, height: 0 } : await naturalSize(url);
+              const natural = await naturalSize(url);
               backgrounds.push({ url, rect, backgroundSize: cs.backgroundSize, naturalWidth: natural.width, naturalHeight: natural.height });
             }
           }
