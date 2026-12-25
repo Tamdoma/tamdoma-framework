@@ -4,7 +4,12 @@ import type { SentenceReport, SentenceStatus, WriterSentence } from '../../../mo
 // the upstream sentence-level matcher and report shapes.
 type ParagraphReport = SentenceReport;
 type ParagraphStatus = SentenceStatus;
-type WriterParagraph = WriterSentence;
+
+// A markdown table data row (render census only): matched as one unit by
+// its own rule, never by the sentence matcher's floor or label-value pair.
+interface WriterParagraph extends WriterSentence {
+  tableRow?: boolean;
+}
 
 export type CoverageStatus = 'pass' | 'fail';
 export type HaltCode = 'MISSING_INPUT' | 'MISSING_DIST' | 'MISSING_PAGE_MAP' | 'PAIRING_UNMATCHED_FILE' | 'PAIRING_AMBIGUOUS_ROUTE' | 'MANIFEST_SHAPE_MISMATCH';

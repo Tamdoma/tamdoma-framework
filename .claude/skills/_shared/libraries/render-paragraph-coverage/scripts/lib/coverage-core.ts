@@ -17,7 +17,7 @@ export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport
 
   const corpora = new Map(pages.map((page) => {
     const corpus = extractMockupCorpus(page.file_path);
-    return [page.file_path, { corpus, corpusWords: wordStream(corpus.normalized_text) }] as const;
+    return [page.file_path, { corpus, corpusWords: pageWordStream(corpus.normalized_text) }] as const;
   }));
   const reports: RouteReport[] = dataFiles.map((dataFile) => {
     const page = pairs.get(dataFile) as (typeof pages)[number];
@@ -55,15 +55,50 @@ export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport
   return report;
 }
 
-function matchParagraph(paragraph: WriterParagraph, corpus: MockupCorpus, corpusWords: string): MatchVerdict {
+function matchParagraph(paragraph: WriterParagraph, corpus: MockupCorpus, corpusWords: PageWordStream): MatchVerdict {
+  if (paragraph.tableRow === true) return matchTableRow(paragraph, corpus, corpusWords);
   const verdict = matchSentence(paragraph, corpus);
   if (verdict.status !== 'MISSING') return verdict;
   const words = wordStream(paragraph.normalized);
   const wordCount = paragraph.normalized.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
   const letterCount = words.replace(/[^\p{L}\p{N}]/gu, '').length;
-  return wordCount >= 2 && letterCount >= MIN_PROSE_CHARS && corpusWords.includes(words)
+  return wordCount >= 2 && letterCount >= MIN_PROSE_CHARS && corpusWords.words.includes(words)
     ? { status: 'MATCHED', matched_file: corpus.file }
     : verdict;
+}
+
+interface PageWordStream {
+  words: string;
+  numberInteriors: ReadonlySet<number>;
+}
+
+// Punctuation can join digits (5:30), but whitespace separates numbers.
+// Unicode regex matches and indexOf both report UTF-16 offsets.
+function pageWordStream(text: string): PageWordStream {
+  let words = '';
+  const numberInteriors = new Set<number>();
+  for (const token of text.split(/\s+/)) {
+    const part = wordStream(token);
+    for (const match of part.matchAll(/(?<=[\p{N}.,])[\p{N}.,]/gu)) {
+      numberInteriors.add(words.length + match.index);
+    }
+    words += part;
+  }
+  return { words, numberInteriors };
+}
+
+function matchTableRow(paragraph: WriterParagraph, corpus: MockupCorpus, page: PageWordStream): MatchVerdict {
+  const rowWords = wordStream(paragraph.normalized);
+  if (!/[\p{L}\p{N}]/u.test(rowWords)) return matchSentence(paragraph, corpus);
+  let from = 0;
+  for (;;) {
+    const at = page.words.indexOf(rowWords, from);
+    if (at === -1) return { status: 'MISSING' };
+    if (!page.numberInteriors.has(at) && !page.numberInteriors.has(at + rowWords.length)) {
+      return { status: 'MATCHED', matched_file: corpus.file };
+    }
+    from = at + 1;
+  }
 }
 
 // Markup splits one data line across elements and redraws its punctuation

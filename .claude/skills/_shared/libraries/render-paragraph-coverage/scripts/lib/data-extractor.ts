@@ -9,7 +9,7 @@ import {
 import { extractHtmlText } from '../../../mockup-paragraph-coverage/scripts/lib/mockup-extractor';
 import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
 import { resolveRepoPathField } from '../../../repo-paths';
-import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
+import { extractParagraphsFromLines, isTableRow, isTableSeparatorRow, type BodyLine } from './paragraph-splitter';
 import { resolveDataFileClaims } from './route-pairing';
 import { RenderCoverageHalt, type DataFile, type SkippedFile, type WriterParagraph } from './types';
 
@@ -370,8 +370,7 @@ function buildParagraphs(file: string, state: WalkState): WriterParagraph[] {
   for (const typed of state.copyValues) {
     const parts = stripHtmlComments(typed).replace(/\r\n/g, '\n').split(/\n\s*\n/);
     parts.forEach((part, index) => {
-      const paragraph = toTypedParagraph(part, file, lineOffset + index + 1);
-      if (paragraph !== null) paragraphs.push(paragraph);
+      paragraphs.push(...toTypedParagraphs(part, file, lineOffset + index + 1));
     });
     lineOffset += parts.length;
   }
@@ -385,21 +384,79 @@ function isContentReference(record: Record<string, unknown>, content: string): b
   return typeof sibling === 'object' && sibling !== null;
 }
 
-function toTypedParagraph(value: string, file: string, line: number): WriterParagraph | null {
-  // A typed value may keep a markdown heading or ordered-list marker at its
-  // head (worker-kept H3, "1. Step"); the renderer strips the marker or shows
-  // the number as its own element, so the census strips it line-wise too.
-  const raw = stripInlineMarkdown(stripHtmlComments(value))
+// A typed value may keep a markdown heading or ordered-list marker at its
+// head (worker-kept H3, "1. Step"); the renderer strips the marker or shows
+// the number as its own element, so the census strips it line-wise too.
+// Table rows follow the prose splitter's header rule: the first row of a
+// block is a header only when a separator sits directly under it, and every
+// other row is its own marked unit, with surrounding lines as their own blocks.
+function toTypedParagraphs(value: string, file: string, line: number): WriterParagraph[] {
+  const rawLines = stripInlineMarkdown(stripHtmlComments(value))
     .replace(/\r\n/g, '\n')
     .split('\n')
-    .map((lineText) => lineText.replace(/^#{1,6}\s+/, '').replace(/^\d+[.)]\s+/, ''))
-    .join(' ')
-    .trim();
-  if (raw.length === 0) return null;
-  return toTypedResult(extractHtmlText(raw), file, line);
+    .map((lineText) => lineText.replace(/^#{1,6}\s+/, '').replace(/^\d+[.)]\s+/, ''));
+  const paragraphs: WriterParagraph[] = [];
+  let textLines: string[] = [];
+  let textLine = line;
+  let pendingRow: { text: string; line: number } | undefined;
+  let inTableBody = false;
+
+  function flushText(): void {
+    const blockLines = textLines;
+    textLines = [];
+    const raw = blockLines.join(' ').trim();
+    if (raw.length === 0) return;
+    const paragraph = toTypedResult(extractHtmlText(raw), file, textLine);
+    if (paragraph !== null) paragraphs.push(paragraph);
+  }
+
+  function emitRow(row: { text: string; line: number }): void {
+    const paragraph = toTypedResult(extractHtmlText(row.text), file, row.line, true);
+    if (paragraph !== null) paragraphs.push(paragraph);
+  }
+
+  function flushPendingRow(): void {
+    if (pendingRow === undefined) return;
+    emitRow(pendingRow);
+    pendingRow = undefined;
+  }
+
+  function endTable(): void {
+    flushPendingRow();
+    inTableBody = false;
+  }
+
+  rawLines.forEach((rawLine, index) => {
+    const trimmed = rawLine.trim();
+    if (isTableRow(trimmed)) {
+      flushText();
+      const row = { text: trimmed, line: line + index };
+      if (pendingRow !== undefined) {
+        const firstRow = pendingRow;
+        pendingRow = undefined;
+        inTableBody = true;
+        if (isTableSeparatorRow(trimmed)) return;
+        emitRow(firstRow);
+        emitRow(row);
+        return;
+      }
+      if (inTableBody) {
+        emitRow(row);
+        return;
+      }
+      pendingRow = row;
+      return;
+    }
+    endTable();
+    if (textLines.length === 0) textLine = line + index;
+    textLines.push(rawLine);
+  });
+  endTable();
+  flushText();
+  return paragraphs;
 }
 
-function toTypedResult(text: string, file: string, line: number): WriterParagraph | null {
+function toTypedResult(text: string, file: string, line: number, tableRow = false): WriterParagraph | null {
   const normalized = normalizeText(text);
   if (normalized.length === 0) return null;
   return {
@@ -409,6 +466,7 @@ function toTypedResult(text: string, file: string, line: number): WriterParagrap
     text,
     normalized,
     typed: true,
+    ...(tableRow ? { tableRow: true } : {}),
   };
 }
 
