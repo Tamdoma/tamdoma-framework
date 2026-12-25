@@ -184,9 +184,21 @@ function backgroundsExpression(sections: PageSectionRequest['sections']): string
   return String.raw`(async () => {
     const requests = ${requests};
     const results = [];
-    const urlsIn = (value) => [...value.matchAll(/url\("((?:\\.|[^"\\])*)"\)/g)]
-      .map((match) => match[1].replace(/\\(["\\])/g, '$1'))
-      .filter((url) => !/^data:/i.test(url));
+    const layers = (value) => {
+      const out = [];
+      let depth = 0;
+      let start = 0;
+      for (const token of value.matchAll(/"(?:\\.|[^"\\])*"|[(),]/g)) {
+        if (token[0] === '(') depth++;
+        if (token[0] === ')') depth--;
+        if (token[0] === ',' && depth === 0) {
+          out.push(value.slice(start, token.index).trim());
+          start = token.index + 1;
+        }
+      }
+      out.push(value.slice(start).trim());
+      return out;
+    };
     const naturalCache = new Map();
     const naturalSize = async (url) => {
       if (naturalCache.has(url)) return naturalCache.get(url);
@@ -224,13 +236,14 @@ function backgroundsExpression(sections: PageSectionRequest['sections']): string
             const cs = getComputedStyle(el, pseudo);
             if (pseudo !== null && (cs.content === 'none' || cs.content === 'normal')) continue;
             const image = cs.backgroundImage;
-            if (!image || image === 'none' || image.indexOf('image-set(') !== -1) continue;
-            for (const rawUrl of urlsIn(image)) {
-              if (!rawUrl) continue;
-              let url = rawUrl;
-              try { url = new URL(rawUrl, location.href).href; } catch (error) { url = rawUrl; }
+            if (!image.includes('url(')) continue;
+            const sizes = layers(cs.backgroundSize);
+            for (const [index, layer] of layers(image).entries()) {
+              const match = /^url\("((?:\\.|[^"\\])*)"\)$/.exec(layer);
+              if (!match || !match[1] || /^data:/i.test(match[1])) continue;
+              const url = match[1].replace(/\\(["\\])/g, '$1');
               const natural = await naturalSize(url);
-              backgrounds.push({ url, rect, backgroundSize: cs.backgroundSize, naturalWidth: natural.width, naturalHeight: natural.height });
+              backgrounds.push({ url, rect, backgroundSize: sizes[index % sizes.length], naturalWidth: natural.width, naturalHeight: natural.height });
             }
           }
         }
