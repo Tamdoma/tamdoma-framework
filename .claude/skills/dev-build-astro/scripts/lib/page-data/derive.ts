@@ -744,7 +744,7 @@ export function deriveBoundEntry(
     for (const unit of units) {
       owned.push(unit);
       if (!isItemHead(unit)) continue;
-      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined)
+      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? role : undefined)
         .filter((child) => !claimedIds.has(child.id) && !disputed.has(child.id));
       children.set(unit.id, kids);
       for (const child of kids) absorbedIds.add(child.id);
