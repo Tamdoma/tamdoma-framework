@@ -10,23 +10,11 @@
       "items": [
         {
           "heading": "Clog Diagnosis",
-          "content": "Camera inspection finds the blockage before any cutting or jetting."
+          "content": "Camera inspection finds the blockage before any cutting or jetting.\n\n| Service | Price |\n| --- | --- |\n| Camera inspection | $80 |\n| Hydro-jetting | $150 |"
         },
         {
           "heading": "Clearing Slow Drains",
-          "content": "Hydro-jetting and auger service for kitchens, baths and main lines."
-        },
-        {
-          "title": "Method",
-          "content": "Hydro-jet"
-        },
-        {
-          "title": "Camera inspection",
-          "content": "$80"
-        },
-        {
-          "title": "Hydro-jetting",
-          "content": "$150"
+          "content": "Hydro-jetting and auger service for kitchens, baths and main lines.\n\n| Line | 4 inch |\n| --- | --- |\n| Method | Hydro-jet |"
         }
       ]
     },
@@ -53,7 +41,7 @@
       "sectionId": "cta",
       "parseStatus": "structured",
       "component": "comp-section-cta",
-      "body": "Same-week drain cleaning slots open every weekday in Harrison.",
+      "body": "### Schedule Drain Cleaning\n\nSame-week drain cleaning slots open every weekday in Harrison.",
       "ctaText": "Clear my drain",
       "ctaHref": "/contact/",
       "heading": "Ready When You Are"

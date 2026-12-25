@@ -390,7 +390,20 @@ describe('buffalo snapshot: write mode', () => {
             const body = page.get(source);
             if (body === undefined) continue;
             const processSteps = (section.shape as string | undefined) === 'process-steps';
-            for (const { text, heading } of textLines(body, processSteps)) {
+            const oracleLines = textLines(body, processSteps);
+            // Two reviews can truly share one identical line: both keep it.
+            // Occurrences tell the reviews apart; a text line must land in
+            // exactly one leaf per writer occurrence, never more.
+            const occurrences = new Map<string, number>();
+            for (const { text: t } of oracleLines) {
+              const l = officeRow ? t.replace(/^[^:]+:\s*/, '') : t;
+              occurrences.set(l, (occurrences.get(l) ?? 0) + 1);
+            }
+            const textSequence = oracleLines
+              .filter((o) => !o.heading)
+              .map((o) => (officeRow ? o.text.replace(/^[^:]+:\s*/, '') : o.text));
+            const seenOccurrences = new Map<string, number>();
+            for (const { text, heading } of oracleLines) {
               const line = officeRow ? text.replace(/^[^:]+:\s*/, '') : text;
               const count = leaves.filter((leaf) => containsNorm(leaf, line)).length;
               if (heading) {
@@ -399,9 +412,30 @@ describe('buffalo snapshot: write mode', () => {
                 expect(count).toBeGreaterThanOrEqual(1);
               } else {
                 // a text line lands verbatim in exactly one non-heading prop
-                // leaf and never inside a heading prop
+                // leaf per writer occurrence and never inside a heading prop
                 expect(headingLeaves.filter((leaf) => containsNorm(leaf, line)).length).toBe(0);
-                expect(textLeaves.filter((leaf) => containsNorm(leaf, line)).length).toBe(1);
+                const cand = textLeaves.filter((leaf) => containsNorm(leaf, line));
+                const occ = occurrences.get(line) ?? 1;
+                if (cand.length === occ) {
+                  expect(cand.length).toBe(occ);
+                } else {
+                  // A phrase can occur inside a sibling review's longer line.
+                  // Tell the reviews apart by this occurrence's following
+                  // text line (its own attribution/next line): exactly one
+                  // containing leaf holds both.
+                  let remaining = (seenOccurrences.get(line) ?? 0) + 1;
+                  let pos = -1;
+                  for (let k = 0; k < textSequence.length; k++) {
+                    if (textSequence[k] !== line) continue;
+                    remaining -= 1;
+                    if (remaining === 0) { pos = k; break; }
+                  }
+                  const neighbour = textSequence[pos + 1] ?? textSequence[pos - 1];
+                  const narrowed = neighbour === undefined ? cand : cand.filter((leaf) => containsNorm(leaf, neighbour));
+                  expect(cand.length).toBeGreaterThanOrEqual(occ);
+                  expect(narrowed.length).toBe(1);
+                }
+                seenOccurrences.set(line, (seenOccurrences.get(line) ?? 0) + 1);
               }
             }
           }

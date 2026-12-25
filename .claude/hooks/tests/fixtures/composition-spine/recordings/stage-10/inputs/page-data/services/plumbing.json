@@ -10,23 +10,11 @@
       "items": [
         {
           "heading": "Repairs",
-          "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers."
+          "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers.\n\n| Service | Price |\n| --- | --- |\n| Leak tracing | $50 |\n| Pipe replacement | $120 |"
         },
         {
           "heading": "Residential Plumbing",
-          "content": "Spine Plumbing Co handles repairs and installs for Harrison homes."
-        },
-        {
-          "title": "Vent",
-          "content": "Through roof"
-        },
-        {
-          "title": "Leak tracing",
-          "content": "$50"
-        },
-        {
-          "title": "Pipe replacement",
-          "content": "$120"
+          "content": "Spine Plumbing Co handles repairs and installs for Harrison homes.\n\n| Drain | 2 inch |\n| --- | --- |\n| Vent | Through roof |"
         }
       ]
     },
@@ -60,7 +48,7 @@
         },
         {
           "heading": "Licensed Crew",
-          "content": "Every visit by a licensed plumber."
+          "content": "Every visit by a licensed plumber.\n\n![Licensed crew at work](/public/crew.png)\n*Crew from the Harrison shop on a licensed call*"
         },
         {
           "heading": "Same-Week Visits",
@@ -68,17 +56,15 @@
         },
         {
           "heading": "Our Service Promise",
-          "content": "Every visit ends with a pressure check and a written parts list."
-        },
-        "![Licensed crew at work](/public/crew.png)\n*Crew from the Harrison shop on a licensed call*",
-        "![Replaced water heater](/public/heater.png)\n*New 50-gallon heater in a Harrison basement*"
+          "content": "Every visit ends with a pressure check and a written parts list.\n\n![Replaced water heater](/public/heater.png)\n*New 50-gallon heater in a Harrison basement*"
+        }
       ]
     },
     "cta": {
       "sectionId": "cta",
       "parseStatus": "structured",
       "component": "comp-section-cta",
-      "body": "Call today for same-week plumbing appointments in Harrison.",
+      "body": "### Schedule Plumbing Service\n\nCall today for same-week plumbing appointments in Harrison.",
       "ctaText": "Book a plumber",
       "ctaHref": "/contact/",
       "heading": "Ready When You Are"

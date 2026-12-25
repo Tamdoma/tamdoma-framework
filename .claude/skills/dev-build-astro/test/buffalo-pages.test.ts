@@ -238,9 +238,13 @@ describe('custom pages: write mode', () => {
         for (const writerSource of source) {
           const body = pageSections.get(writerSource);
           if (body === undefined) continue;
+          // office-directory splits `Label: value` rows into named item
+          // fields; the oracle line for a row is its value alone.
+          const officeRow = (section.shape as string | undefined) === 'office-directory';
           for (const raw of body) {
-            const u = unitLine(raw);
-            if (u === null) continue;
+            const u0 = unitLine(raw);
+            if (u0 === null) continue;
+            const u = officeRow ? u0.replace(/^[^:]+:\s*/, '') : u0;
             const hit = leaves.filter((leaf) => containsNorm(leaf, u)).length;
             expect(hit, `${page}/${writerSource} line "${u.slice(0, 60)}" lands in ${cid}`).toBeGreaterThanOrEqual(1);
           }

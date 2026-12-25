@@ -12,7 +12,6 @@ derived:
   - east-aurora
   - eden
   - gasport-ny
-  - getzville
   - getzville-ny
   - government-buildings
   - grand-island
@@ -38,7 +37,6 @@ derived:
   - tonawanda
   - warehouses-distribution
   - west-seneca
-  - wheatfield
   - wheatfield-ny
   - williamsville
 misfits:
@@ -52,14 +50,6 @@ misfits:
     section: services-grid
   - member: lancaster
     code: GROUP_WITHOUT_PROP
-    file_line: 'location-pages/lancaster.md:27'
-    section: services-grid
-  - member: lancaster
-    code: LINK_LED_BODY
-    file_line: 'location-pages/lancaster.md:27'
-    section: services-grid
-  - member: lancaster
-    code: ITEM_NOT_NORMALIZED
     file_line: 'location-pages/lancaster.md:27'
     section: services-grid
   - member: wasps
@@ -82,6 +72,22 @@ misfits:
     code: ITEM_NOT_NORMALIZED
     file_line: 'location-pages/youngstown.md:32'
     section: services-grid
+  - member: youngstown
+    code: ORPHAN_CONTENT
+    file_line: 'location-pages/youngstown.md:86'
+    section: location-details
+  - member: gasport
+    code: ORPHAN_CONTENT
+    file_line: 'location-pages/gasport.md:85'
+    section: location-details
+  - member: getzville
+    code: ORPHAN_CONTENT
+    file_line: 'location-pages/getzville.md:98'
+    section: location-details
+  - member: wheatfield
+    code: ORPHAN_CONTENT
+    file_line: 'location-pages/wheatfield.md:103'
+    section: location-details
 custom:
   derived:
   - about-us
