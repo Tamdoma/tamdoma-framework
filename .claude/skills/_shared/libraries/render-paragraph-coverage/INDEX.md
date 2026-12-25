@@ -20,7 +20,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 4. Classify data leaves using the section vocabulary's `field_roles`, composition bindings and secondary-page prose keys (see Copy Projection). Collect copy-role `content` as prose and other copy leaves as typed payloads. Keep unclassified paths as findings.
 5. Strip HTML comments. For prose, strip inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split into paragraphs, then run each paragraph through `extractHtmlText` (the rendered side's parse/text/decode path exported from the mockup extractor) and normalize; paragraphs empty after conversion drop. For typed values, split at blank lines, then strip markdown, run each part through `extractHtmlText` and normalize. Match each typed part atomically, except table rows, which follow the row rule in step 8 (see Table Rows).
 6. Pair each data file to one built route (see Pairing).
-7. PASS only when every extracted paragraph at or above the prose floor, every table row at any length, and every typed payload appears in its paired route's normalized HTML text or matches by its rule in step 8, and no field is unclassified.
+7. PASS only when every paragraph left after the prose floor applies matches its paired route and no field is unclassified. Typed payloads and table rows containing a letter or digit have no minimum length.
 8. Table rows never take the fallback below: see Table Rows. After a miss on any other paragraph, compare word streams for values with at least two whitespace-separated tokens containing a letter or digit and at least 12 letters and digits (`MIN_PROSE_CHARS`). In both normalized texts, keep letters, digits, and any `.` or `,` flanked by digits. The value's stream must appear contiguously in its paired route's stream. This handles punctuation redrawn as markup and text split across elements, while keeping `25,5` distinct from `255`. The mockup gate does not take this fallback.
 
 ## Copy Projection
@@ -35,9 +35,9 @@ Copy strings and finite numbers outside the `content` prose path become typed pa
 
 ## Table Rows
 
-In prose and in typed values, the first row of a table block is a header only when the row directly under it is a separator: only pipes, dashes, colons and blanks, with at least one dash. The header and that separator are not checked. Every other pipe row is a data row — a table without a separator has no header — and is checked as its own unit at any length. In a typed value, table rows split their blank-line part into one unit per row, with surrounding lines as their own blocks.
+In prose and typed values, the first row of a table block is a header only when the row directly under it contains only pipes, dashes, colons and blanks, with at least one dash. The check omits that header and separator. Every other pipe row is a separate data row. Text before and after the table forms separate blocks.
 
-A data row is shown when its letters and digits follow each other on the page, in `wordStream` order, with only punctuation between them, and its first and last number are whole: a neighbouring number character belongs to the same number unless whitespace sits between them, so `$5` does not match inside `$50`, `5.50` or `5:30`, and a label shown with another row's price does not match. A row split across elements or drawn with other punctuation still matches. A row holding no letter or digit takes the ordinary sentence path.
+A row containing a letter or digit is checked at any length. Its `wordStream` must occur in order without intervening words or digits, even when elements split the row or redraw its punctuation. Neither end may fall inside a number. Whitespace separates numbers, including the line breaks between block elements. Punctuation alone leaves digits joined, so `$5` cannot match inside `$50`, `5.50` or `5:30`. A row with no letters or digits follows the ordinary sentence rules for its field.
 
 ## Pairing
 
@@ -63,4 +63,4 @@ Each route's `unclassified` array names its data field paths. The report-level a
 
 ## Prose Floor
 
-`MIN_PROSE_CHARS = 12`, shared with the mockup gate. Non-row paragraphs below that normalized length are reported as `SKIPPED:BELOW_MIN_PROSE_CHARS`. Table rows are matched at any length (see Table Rows).
+The mockup and render checks share `MIN_PROSE_CHARS = 12`. The render check reports shorter normalized prose as `SKIPPED:BELOW_MIN_PROSE_CHARS` unless it is a table row containing a letter or digit. Typed values never use this floor.
