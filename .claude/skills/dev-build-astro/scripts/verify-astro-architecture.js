@@ -415,9 +415,9 @@ function runMotionMountSelfTest() {
     rebased_urls: [],
   };
   const variantScriptTags = [
-    '<script src="../scripts/variant/nav.js"></script>',
-    '<script src="https://cdn.example.com/lib.js"></script>',
-    '<script type="module" src="../scripts/variant/gallery.js"></script>',
+    '<script is:inline src="/scripts/variant/nav.js"></script>',
+    '<script is:inline src="https://cdn.example.com/lib.js"></script>',
+    '<script is:inline type="module" src="/scripts/variant/gallery.js"></script>',
   ].join('\n');
   const mpaScript = [
     '<script>',
@@ -456,25 +456,48 @@ function runMotionMountSelfTest() {
       fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'variant.css'), variantCss);
     }
     if (variant && variant.scripts) {
-      const scriptsDir = path.join(projectPath, 'src', 'scripts', 'variant');
+      const scriptsDir = path.join(projectPath, 'public', 'scripts', 'variant');
       fs.mkdirSync(scriptsDir, { recursive: true });
       for (const file of variant.scripts) {
         fs.writeFileSync(path.join(scriptsDir, file), '// ' + file + '\n');
       }
     }
+    const libraryPath = projectPath + '-library';
     if (variant && variant.manifest) {
-      const manifestDir = path.join(projectPath, '_variant-code');
+      const manifestDir = path.join(libraryPath, '_variant-code');
       fs.mkdirSync(manifestDir, { recursive: true });
       fs.writeFileSync(path.join(manifestDir, 'manifest.json'), JSON.stringify(variant.manifest, null, 2));
     }
-    return projectPath;
+    return { projectPath, libraryPath };
   }
   const passLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
   const routerLayout = '---\nimport { ViewTransitions } from \'astro:transitions\';\n---\n<html><head><ViewTransitions /></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
   const helperLayout = '---\nimport { fade } from \'astro:transitions\';\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
   const bothMountsLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n' + variantScriptTags + '\n</body></html>\n';
-  const scriptsOnlyLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script src="../scripts/variant/nav.js"></script>\n</body></html>\n';
-  const orderLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script type="module" src="../scripts/variant/gallery.js"></script>\n<script src="../scripts/variant/nav.js"></script>\n<script src="https://cdn.example.com/lib.js"></script>\n</body></html>\n';
+  const scriptsOnlyLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script is:inline src="/scripts/variant/nav.js"></script>\n</body></html>\n';
+  const orderLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script is:inline type="module" src="/scripts/variant/gallery.js"></script>\n<script is:inline src="/scripts/variant/nav.js"></script>\n<script is:inline src="https://cdn.example.com/lib.js"></script>\n</body></html>\n';
+  const layoutWith = (tags) => '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n' + tags + '\n</body></html>\n';
+  const missingDepLayout = layoutWith([
+    '<script is:inline src="/scripts/variant/nav.js"></script>',
+    '<script is:inline type="module" src="/scripts/variant/gallery.js"></script>',
+  ].join('\n'));
+  const missingScriptLayout = layoutWith([
+    '<script is:inline src="/scripts/variant/nav.js"></script>',
+    '<script is:inline src="https://cdn.example.com/lib.js"></script>',
+  ].join('\n'));
+  const noInlineLayout = layoutWith([
+    '<script src="/scripts/variant/nav.js"></script>',
+    '<script src="https://cdn.example.com/lib.js"></script>',
+    '<script type="module" src="/scripts/variant/gallery.js"></script>',
+  ].join('\n'));
+  const depNoInlineLayout = layoutWith([
+    '<script is:inline src="/scripts/variant/nav.js"></script>',
+    '<script src="https://cdn.example.com/lib.js"></script>',
+    '<script is:inline type="module" src="/scripts/variant/gallery.js"></script>',
+  ].join('\n'));
+  const deferLayout = layoutWith(variantScriptTags.replace('src="/scripts/variant/nav.js"', 'defer src="/scripts/variant/nav.js"'));
+  const asyncLayout = layoutWith(variantScriptTags.replace('src="/scripts/variant/nav.js"', 'async src="/scripts/variant/nav.js"'));
+  const moduleNoTypeLayout = layoutWith(variantScriptTags.replace(' type="module"', ''));
   const scriptsOnlyManifest = {
     schema: 'variant-code-v1',
     variant: 'variant.html',
@@ -523,12 +546,61 @@ function runMotionMountSelfTest() {
       scripts: ['nav.js', 'gallery.js'],
       manifest: variantManifest,
     }, false],
+    ['missing-dependency', missingDepLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['missing-script-tag', missingScriptLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['missing-mounted-file', bothMountsLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js'],
+      manifest: variantManifest,
+    }, false],
+    ['missing-is-inline', noInlineLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['dependency-missing-is-inline', depNoInlineLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['classic-defer', deferLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['classic-async', asyncLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
+    ['module-missing-type', moduleNoTypeLayout, {
+      appCss: variantAppCss,
+      variantCss: true,
+      scripts: ['nav.js', 'gallery.js'],
+      manifest: variantManifest,
+    }, false],
   ];
   const seedBreak = new Set((process.env.MOTION_MOUNT_SEED_BREAK || '').split(',').filter(Boolean));
   let failures = 0;
   for (const [name, layout, variant, expectedOk, detailPatterns] of cases) {
     const expected = seedBreak.has(name) ? !expectedOk : expectedOk;
-    const result = checkMotionMount(writeProject(name, layout, variant));
+    const fixture = writeProject(name, layout, variant);
+    const result = checkMotionMount(fixture.projectPath, fixture.libraryPath);
     if (result.ok !== expected) {
       console.error('[FAIL] motion mount ' + name + ' fixture: ' + result.message);
       failures += 1;
