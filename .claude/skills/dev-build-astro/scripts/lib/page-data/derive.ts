@@ -170,7 +170,7 @@ const isLowHeading = (unit: WriterUnit): boolean =>
   unit.kind === 'heading' && (unit.level ?? 3) <= 2;
 
 const isItemHead = (unit: WriterUnit): boolean =>
-  unit.kind === 'group-label' || (unit.kind === 'heading' && (unit.level ?? 3) === 3);
+  unit.kind === 'group-label' || unit.kind === 'heading';
 
 const lastItemHeadId = (units: WriterUnit[], all: WriterUnit[]): string | undefined => {
   let best: WriterUnit | undefined;
@@ -219,7 +219,7 @@ function groupStructures(candidates: WriterUnit[], all: WriterUnit[]): GroupStru
   const out: GroupStructure[] = [];
   const indexOf = new Map(all.map((unit, index) => [unit.id, index]));
   for (const unit of candidates) {
-    if (!isItemHead(unit)) continue;
+    if (!isItemHead(unit) || (unit.level ?? 3) !== 3) continue;
     const start = indexOf.get(unit.id);
     if (start === undefined) continue;
     const children: WriterUnit[] = [];
@@ -241,7 +241,7 @@ function groupStructures(candidates: WriterUnit[], all: WriterUnit[]): GroupStru
 // paragraphs; group children belong to groups when it is bound.
 function itemUnits(
   candidates: WriterUnit[],
-  all: WriterUnit[],
+  claimedIds: Set<string>,
   specKind: string,
   groupsBound: boolean,
   groups: GroupStructure[]
@@ -254,7 +254,8 @@ function itemUnits(
       case 'table-row': return specKind !== 'prose-units';
       case 'table-header': return specKind !== 'prose-units';
       case 'quote': return specKind === 'collection' || specKind === 'prose-units';
-      case 'heading': return (unit.level ?? 3) === 3;
+      case 'heading': return (unit.level ?? 3) === 3
+        || (specKind === 'prose-units' && isLowHeading(unit) && !claimedIds.has(unit.id));
       case 'group-label': return true;
       case 'paragraph': return specKind === 'rows' && isRowRun(unit.lines ?? [unit.text]);
       default: return false;
@@ -262,8 +263,7 @@ function itemUnits(
   });
 }
 
-function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext, spec: CollectionSpec | undefined, prop: string, groups: GroupStructure[], consume: (unit: WriterUnit) => void, absorbedIds?: Set<string>, outroBound = false): Item[] {
-  const lastHeadId = lastItemHeadId(units, all);
+function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext, spec: CollectionSpec | undefined, prop: string, groups: GroupStructure[], consume: (unit: WriterUnit) => void, absorbedIds: Set<string>, children: Map<string, WriterUnit[]>): Item[] {
   const gctx: GrammarContext = {
     role: ctx.role,
     prop,
@@ -302,7 +302,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     pendingListRun = [];
   };
   for (const unit of units) {
-    if (quoteConsumed.has(unit.id) || absorbedIds?.has(unit.id)) continue;
+    if (quoteConsumed.has(unit.id) || absorbedIds.has(unit.id)) continue;
     if (unit.kind === 'list-line') {
       sawBareLine = sawBareLine || !sawHeadingItem;
       pendingListRun.push(unit);
@@ -344,7 +344,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     if (unit.kind === 'heading') {
       flushListRun();
       sawHeadingItem = true;
-      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined);
+      const kids = children.get(unit.id) ?? [];
       const item = spec?.kind === 'rows' && (spec.item_fields ?? []).includes('name')
         ? officeItem(unit, kids, gctx)
         : headingItem(unit, kids, gctx);
@@ -355,7 +355,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       flushListRun();
       sawHeadingItem = true;
       sawBareLine = false;
-      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined);
+      const kids = children.get(unit.id) ?? [];
       pushItem(headingItem({ ...unit, text: unit.text.replace(BOLD_STRIP, '') }, kids, gctx), unit);
       continue;
     }
@@ -737,29 +737,20 @@ export function deriveBoundEntry(
   const collectionClaimed: WriterUnit[] = [];
   const absorbedIds = new Set<string>();
   const outroBound = bound.some((prop) => prop.name === 'outro' && !prop.excluded && prop.refs.length > 0);
-  const claimCollection = (prop: BoundProp, units: WriterUnit[], absorb = true): WriterUnit[] => {
+  const children = new Map<string, WriterUnit[]>();
+  const claimItems = (prop: BoundProp, units: WriterUnit[]): WriterUnit[] => {
     const lastHeadId = lastItemHeadId(units, all);
-    const childrenOfHead = (unit: WriterUnit): WriterUnit[] =>
-      itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined);
-    if (absorb) {
-      for (const unit of units) {
-        if (!isItemHead(unit)) continue;
-        for (const child of childrenOfHead(unit)) absorbedIds.add(child.id);
-      }
+    const owned: WriterUnit[] = [];
+    for (const unit of units) {
+      owned.push(unit);
+      if (!isItemHead(unit)) continue;
+      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined)
+        .filter((child) => !claimedIds.has(child.id) && !disputed.has(child.id));
+      children.set(unit.id, kids);
+      for (const child of kids) absorbedIds.add(child.id);
+      owned.push(...kids);
     }
-    const claimed = mark(prop.name, units);
-    collectionClaimed.push(...claimed);
-    if (absorb) {
-      for (const unit of units) {
-        if (!isItemHead(unit)) continue;
-        for (const child of childrenOfHead(unit)) {
-          if (claimedIds.has(child.id)) continue;
-          claimedIds.add(child.id);
-          claims.set(prop.name, [...(claims.get(prop.name) ?? []), child]);
-        }
-      }
-    }
-    return claimed;
+    return mark(prop.name, owned);
   };
   for (const prop of bound) {
     if (prop.excluded || prop.refs.length === 0) continue;
@@ -770,17 +761,18 @@ export function deriveBoundEntry(
     if (spec.kind === 'groups') {
       const groups = groupStructures(candidates, all);
       const claimUnits = groups.flatMap((group) => [group.label, ...group.children]);
-      claimCollection(prop, claimUnits, false);
+      collectionClaimed.push(...mark(prop.name, claimUnits));
       const produced = produceGroups(groups, all, ctx, spec);
       if (produced.length > 0) values[prop.name] = produced;
       continue;
     }
-    const wanted = itemUnits(candidates, all, spec.kind, groupsBound, allGroupStructures);
-    claimCollection(prop, wanted);
-    const produced = produceItems(wanted.filter((unit) => claimedIds.has(unit.id)), all, ctx, spec, prop.name, allGroupStructures, (unit) => {
+    const wanted = itemUnits(candidates, claimedIds, spec.kind, groupsBound, allGroupStructures);
+    const claimed = claimItems(prop, wanted);
+    collectionClaimed.push(...claimed);
+    const produced = produceItems(claimed, all, ctx, spec, prop.name, allGroupStructures, (unit) => {
       claimedIds.add(unit.id);
       claims.set(prop.name, [...(claims.get(prop.name) ?? []), unit]);
-    }, absorbedIds, outroBound);
+    }, absorbedIds, children);
     if (produced.length > 0) values[prop.name] = produced;
     continue;
   }
@@ -961,26 +953,14 @@ export function deriveBoundEntry(
           || (role === 'list-items' && isOfficeRow(unit.text))))
         && (spec.required ?? []).length === 0));
     if (free.length === 0) continue;
-    const extra: WriterUnit[] = [];
-    const lastHeadId = lastItemHeadId(free, all);
-    for (const unit of free) {
-      extra.push(unit);
-      if (unit.kind !== 'heading' && unit.kind !== 'group-label') continue;
-      for (const child of itemChildren(unit, all, outroBound && unit.id === lastHeadId ? ctx.role : undefined)) {
-        if (claimedIds.has(child.id)) continue;
-        extra.push(child);
-        absorbedIds.add(child.id);
-      }
-    }
-    const claimed = mark(prop.name, extra);
-    collectionClaimed.push(...claimed);
+    const claimed = claimItems(prop, free);
     const existing = values[prop.name];
     const produced = produceItems(
-      claimed.filter((unit) => unit.kind !== 'table-row-part'),
+      claimed,
       all, ctx, spec, prop.name, allGroupStructures,
       (unit) => { claimedIds.add(unit.id); },
       absorbedIds,
-      outroBound
+      children
     );
     if (Array.isArray(existing)) {
       existing.push(...produced);
