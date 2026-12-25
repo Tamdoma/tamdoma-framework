@@ -20,9 +20,12 @@ export function extractParagraphsFromLines(lines: BodyLine[], file: string): Wri
   let buffer: BodyLine[] = [];
   let quoteBuffer: BodyLine[] = [];
   let activeFence: FenceMarker | undefined;
-  let inTable = false;
+  // The first row of a table block stays pending until the next row shows
+  // whether it is a header: only a separator directly under it makes it one.
+  let pendingRow: BodyLine | undefined;
+  let inTableBody = false;
 
-  function emitBlock(blockLines: BodyLine[]): void {
+  function emitBlock(blockLines: BodyLine[], tableRow = false): void {
     const text = blockLines.map((line) => line.text).join(' ').trim();
     if (text.length === 0) return;
     paragraphs.push({
@@ -31,7 +34,19 @@ export function extractParagraphsFromLines(lines: BodyLine[], file: string): Wri
       line: blockLines[0].line,
       text,
       normalized: normalizeText(text),
+      ...(tableRow ? { tableRow: true } : {}),
     });
+  }
+
+  function flushPendingRow(): void {
+    if (pendingRow === undefined) return;
+    emitBlock([pendingRow], true);
+    pendingRow = undefined;
+  }
+
+  function endTable(): void {
+    flushPendingRow();
+    inTableBody = false;
   }
 
   function flush(): void {
@@ -45,6 +60,7 @@ export function extractParagraphsFromLines(lines: BodyLine[], file: string): Wri
   }
 
   function flushAll(): void {
+    flushPendingRow();
     flush();
     flushQuote();
   }
@@ -54,7 +70,7 @@ export function extractParagraphsFromLines(lines: BodyLine[], file: string): Wri
     const fence = readFenceMarker(trimmed);
     if (fence !== undefined && (activeFence === undefined || closesFence(activeFence, fence))) {
       flushAll();
-      inTable = false;
+      inTableBody = false;
       activeFence = activeFence === undefined ? fence : undefined;
       continue;
     }
@@ -64,21 +80,30 @@ export function extractParagraphsFromLines(lines: BodyLine[], file: string): Wri
 
     if (trimmed.length === 0) {
       flushAll();
-      inTable = false;
+      inTableBody = false;
       continue;
     }
 
     if (isTableRow(trimmed)) {
       flush();
-      if (!inTable) {
-        inTable = true;
+      const row: BodyLine = { text: trimmed, line: line.line };
+      if (pendingRow !== undefined) {
+        const firstRow = pendingRow;
+        pendingRow = undefined;
+        inTableBody = true;
+        if (isTableSeparatorRow(trimmed)) continue;
+        emitBlock([firstRow], true);
+        emitBlock([row], true);
         continue;
       }
-      if (isTableSeparatorRow(trimmed)) continue;
-      emitBlock([{ text: trimmed, line: line.line }]);
+      if (inTableBody) {
+        emitBlock([row], true);
+        continue;
+      }
+      pendingRow = row;
       continue;
     }
-    inTable = false;
+    endTable();
 
     if (trimmed.startsWith('>')) {
       flush();
@@ -124,12 +149,14 @@ function isCommentLine(line: string): boolean {
   return /^<!--.*-->$/.test(line);
 }
 
-function isTableRow(line: string): boolean {
+export function isTableRow(line: string): boolean {
   return line.startsWith('|');
 }
 
-function isTableSeparatorRow(line: string): boolean {
-  return /^\|[\s:|-]*$/.test(line);
+// A separator holds only pipes, dashes, colons and blanks, and at least one
+// dash: without the dash a row like `| |` is data, not a separator.
+export function isTableSeparatorRow(line: string): boolean {
+  return line.includes('-') && /^\|[\s:|-]*$/.test(line);
 }
 
 function readFenceMarker(line: string): FenceMarker | undefined {

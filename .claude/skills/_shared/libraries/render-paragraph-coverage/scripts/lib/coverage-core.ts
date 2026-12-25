@@ -56,6 +56,7 @@ export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport
 }
 
 function matchParagraph(paragraph: WriterParagraph, corpus: MockupCorpus, corpusWords: string): MatchVerdict {
+  if (paragraph.tableRow === true) return matchTableRow(paragraph, corpus);
   const verdict = matchSentence(paragraph, corpus);
   if (verdict.status !== 'MISSING') return verdict;
   const words = wordStream(paragraph.normalized);
@@ -64,6 +65,68 @@ function matchParagraph(paragraph: WriterParagraph, corpus: MockupCorpus, corpus
   return wordCount >= 2 && letterCount >= MIN_PROSE_CHARS && corpusWords.includes(words)
     ? { status: 'MATCHED', matched_file: corpus.file }
     : verdict;
+}
+
+// A table row is one unit: its letters and digits must follow each other
+// on the page in `wordStream` order, with only punctuation between them,
+// so a label and a price swapped between rows never match. Its first and
+// last number must be whole on the page: a neighbouring number character
+// counts as part of that number unless whitespace (the page text's element
+// boundary) sits between them, so `$5` never matches inside `$50`, `5.50`
+// or `5:30`. No minimum length applies. A row with no letter or digit
+// keeps the sentence matcher's path.
+function matchTableRow(paragraph: WriterParagraph, corpus: MockupCorpus): MatchVerdict {
+  const rowWords = wordStream(paragraph.normalized);
+  if (!/[\p{L}\p{N}]/u.test(rowWords)) return matchSentence(paragraph, corpus);
+  const { words: pageWords, spacedBefore } = rowWordsStream(corpus.normalized_text);
+  const startsNumber = isRowNumberChar(rowWords.charAt(0));
+  const endsNumber = isRowNumberChar(rowWords.charAt(rowWords.length - 1));
+  let from = 0;
+  for (;;) {
+    const at = pageWords.indexOf(rowWords, from);
+    if (at === -1) return { status: 'MISSING' };
+    const end = at + rowWords.length;
+    const startWhole =
+      !startsNumber || at === 0 || !isRowNumberChar(pageWords.charAt(at - 1)) || spacedBefore[at] === true;
+    const endWhole =
+      !endsNumber ||
+      end >= pageWords.length ||
+      !isRowNumberChar(pageWords.charAt(end)) ||
+      spacedBefore[end] === true;
+    if (startWhole && endWhole) return { status: 'MATCHED', matched_file: corpus.file };
+    from = at + 1;
+  }
+}
+
+function isRowNumberChar(char: string): boolean {
+  return /[\p{N},.]/u.test(char);
+}
+
+// The `wordStream` character class over the page text, keeping one flag per
+// kept character: whether whitespace sits between it and the previous kept
+// character. Punctuation alone never sets the flag, so digits joined by
+// `:` or `-` stay one number while a block boundary separates numbers.
+function rowWordsStream(text: string): { words: string; spacedBefore: boolean[] } {
+  const chars = [...text];
+  const kept: string[] = [];
+  const spacedBefore: boolean[] = [];
+  let spaced = false;
+  chars.forEach((char, index) => {
+    const flankedMark =
+      (char === '.' || char === ',') &&
+      index > 0 &&
+      /\d/.test(chars[index - 1] as string) &&
+      index + 1 < chars.length &&
+      /\d/.test(chars[index + 1] as string);
+    if (/[\p{L}\p{N}]/u.test(char) || flankedMark) {
+      kept.push(char);
+      spacedBefore.push(spaced);
+      spaced = false;
+      return;
+    }
+    if (/\s/u.test(char)) spaced = true;
+  });
+  return { words: kept.join(''), spacedBefore };
 }
 
 // Markup splits one data line across elements and redraws its punctuation
