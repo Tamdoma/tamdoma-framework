@@ -10,6 +10,7 @@
 
 import * as fs from 'fs';
 import { spawnSync } from 'child_process';
+import { isTestFileName } from './verify-lanes';
 
 interface BunTestScript {
   name: string;
@@ -95,7 +96,9 @@ function ownersForTitle(title: string, candidates: BunTestScript[], files: strin
     }
   }
   if (owners.length === 0) throw new Error(`no framework:verify bun test script holds a file naming: ${title}`);
-  return owners;
+  // Walk specs can mention an ordinary suite in their assertions.
+  const tests = owners.filter(({ file }) => isTestFileName(file));
+  return tests.length > 0 ? tests : owners;
 }
 
 function scriptsForTitle(title: string, candidates: BunTestScript[], files: string[]): string[] {
