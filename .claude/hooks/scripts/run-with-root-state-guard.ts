@@ -90,6 +90,7 @@ if (violations.length > 0) {
   console.error(
     `[root-state-guard] ${violations.join('\n')}${childFact}`
   );
+  console.error('root-state-guard | Exited with code 1');
   process.exit(1);
 }
 

@@ -140,6 +140,7 @@ if (after !== null) {
 
 if (violations.length > 0) {
   console.error(`[checkout-guard] ${violations.join('\n')}; ${failure ?? 'child exited successfully'}`);
+  console.error('checkout-guard | Exited with code 1');
   process.exit(1);
 }
 

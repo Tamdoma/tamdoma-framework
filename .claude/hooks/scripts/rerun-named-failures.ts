@@ -10,6 +10,7 @@
 
 import * as fs from 'fs';
 import { spawnSync } from 'child_process';
+import { isTestFileName } from './verify-lanes';
 
 interface BunTestScript {
   name: string;
@@ -19,7 +20,7 @@ interface BunTestScript {
 }
 
 const ROOT_SCRIPT = 'framework:verify';
-const TEST_FILE = /\.test\.(ts|tsx|mts|js|mjs)$/;
+const TEST_FILE = /\.(?:test|spec)\.(ts|tsx|mts|js|mjs)$/;
 
 function readNames(): string[] {
   const file = process.env.AKROGON_RERUN_NAMES;
@@ -65,7 +66,8 @@ function bunTestScript(name: string, command: string): BunTestScript[] {
 
 function covers(script: BunTestScript, file: string): boolean {
   const under = (base: string): boolean => file === base || file.startsWith(`${base}/`);
-  return script.paths.some(under) && !script.ignored.some(under);
+  const ignored = (pattern: string): boolean => under(pattern) || new Bun.Glob(pattern).match(file);
+  return script.paths.some(under) && !script.ignored.some(ignored);
 }
 
 function trackedTestFiles(): string[] {
@@ -94,7 +96,9 @@ function ownersForTitle(title: string, candidates: BunTestScript[], files: strin
     }
   }
   if (owners.length === 0) throw new Error(`no framework:verify bun test script holds a file naming: ${title}`);
-  return owners;
+  // Walk specs can mention an ordinary suite in their assertions.
+  const tests = owners.filter(({ file }) => isTestFileName(file));
+  return tests.length > 0 ? tests : owners;
 }
 
 function scriptsForTitle(title: string, candidates: BunTestScript[], files: string[]): string[] {
@@ -151,7 +155,11 @@ function main(): number {
   let failed = 0;
   for (const argv of runs) {
     process.stdout.write(`rerun: bun ${argv.join(' ')}\n`);
-    const result = spawnSync('bun', argv, { stdio: 'inherit' });
+    // Whole scripts include skipped stages. Keep the runner's job limit and K1 protections.
+    const command = argv[0] === 'run' && argv.length === 2
+      ? [`${import.meta.dir}/run-verify-stages.ts`, '--', 'bun', ...argv]
+      : argv;
+    const result = spawnSync('bun', command, { stdio: 'inherit' });
     if (result.status !== 0) failed += 1;
   }
   return failed === 0 ? 0 : 1;

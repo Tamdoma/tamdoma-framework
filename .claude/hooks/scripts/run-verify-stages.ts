@@ -52,14 +52,17 @@ function parseLaneLimit(value: string | undefined): number {
 }
 
 // A stage whose argv is `bun run <script>` and whose script body is one
-// lane list expands to per-lane children. Anything else stays a single
-// child.
+// lane list expands to per-lane children. A stage that is one plain script
+// becomes a stage of one lane, so it gets the same prefixed output and red
+// lane line. Anything else stays a single child.
 function lanePlanFor(stage: Stage): LanePlan | null {
   if (stage.argv[0] !== 'bun' || stage.argv[1] !== 'run' || stage.argv.length !== 3) return null;
   const scripts = readManifestScripts(process.cwd());
   const body = scripts[stage.argv[2]];
   if (typeof body !== 'string') return null;
-  return parseLaneList(body);
+  const laneList = parseLaneList(body);
+  if (laneList !== null) return laneList;
+  return { mode: 'sequential', continueOnError: false, lanes: [stage.argv[2]] };
 }
 
 function readManifestScripts(cwd: string): Record<string, string> {
@@ -132,9 +135,14 @@ function stageResultToken(outcome: StageOutcome, trappedSignal: NodeJS.Signals |
   return `exit_code=${outcome.status}`;
 }
 
+function failureLine(name: string, status: number | null): string {
+  return `${name} | Exited with code ${status ?? 1}`;
+}
+
 function reportSkipped(stages: Stage[], startIndex: number, failedName: string): void {
   for (const stage of stages.slice(startIndex)) {
     console.log(`verify-stage ${stage.name} not_run`);
+    console.log(failureLine(stage.name, 1));
     console.log(`[verify-stages] ${stage.name} did not run: ${failedName} failed`);
   }
 }
@@ -189,8 +197,11 @@ async function runStageLanes(plan: LanePlan, tap?: (line: string) => void): Prom
     pending.push(run.outcome.then((outcome) => {
       runningChildren.delete(run.child);
       outcomes.set(lane, outcome);
-      if (tap !== undefined && outcome.status !== 0) {
-        tap(`${lane} | Exited with code ${outcome.status ?? 1}`);
+      if (outcome.status !== 0) {
+        const laneLine = failureLine(lane, outcome.status);
+        // A separate stream keeps an earlier failing title from hiding an interrupted script.
+        console.log(trappedSignal || outcome.signal ? `verify-stages | ${laneLine}` : laneLine);
+        if (tap !== undefined) tap(laneLine);
       }
       return outcome;
     }));
@@ -229,6 +240,7 @@ function summarizeStageOutcomes(plan: LanePlan, outcomes: Map<string, StageOutco
     const outcome = outcomes.get(lane);
     if (!outcome) {
       console.log(`verify-lane ${lane} not_run`);
+      console.log(failureLine(lane, 1));
       continue;
     }
     console.log(`verify-lane ${lane} ${stageResultToken(outcome, trappedSignal)}`);
@@ -320,6 +332,7 @@ async function runStages(): Promise<number> {
   const stageNames = stages.map((stage) => stage.name);
   const gateActive = stageNames.includes('framework:verify:cheap') && stageNames.includes('framework:verify:core');
   let gateDecision: GateDecision | null = null;
+  let firstRedStatus: number | null = null;
   for (let index = 0; index < stages.length; index++) {
     if (trappedSignal) {
       return reRaiseTrappedSignal();
@@ -340,6 +353,7 @@ async function runStages(): Promise<number> {
       runningChildren.add(run.child);
       outcome = await run.outcome;
       runningChildren.delete(run.child);
+      if (outcome.status !== 0) console.log(failureLine(stage.name, outcome.status));
     } else {
       outcome = await runStageLanes(plan, tap);
     }
@@ -356,11 +370,10 @@ async function runStages(): Promise<number> {
       return reRaiseTrappedSignal();
     }
     if (outcome.error || outcome.status !== 0) {
-      reportSkipped(stages, index + 1, stage.name);
-      return outcome.status ?? 1;
+      if (firstRedStatus === null) firstRedStatus = outcome.status ?? 1;
     }
   }
-  return 0;
+  return firstRedStatus ?? 0;
 }
 
 process.exit(await runStages());
