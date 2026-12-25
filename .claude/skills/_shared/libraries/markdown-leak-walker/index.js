@@ -8,10 +8,10 @@ const LEAK_PATTERNS = [
   { name: 'bold-leak', pattern: /\*\*[^\s*]|[^\s*]\*\*/g },
   { name: 'italic-leak', pattern: /(?<!\*)\*[^\s*](?:[^*]*?[^\s*])?\*(?!\*)/g },
   { name: 'markdown-link-leak', pattern: /\[[^\]]+\]\(\/[^)]+\)/g },
-  { name: 'heading-leak', pattern: /^\s*#{1,4}\s+\S/gm },
+  { name: 'heading-leak', pattern: /^[^\S\n]*#{1,4}\s+\S/gm },
   { name: 'inline-code-leak', pattern: /`[^`]+`/g },
   { name: 'image-leak', pattern: /!\[[^\]]*\]\([^)]+\)/g },
-  { name: 'table-leak', pattern: /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm },
+  { name: 'table-leak', pattern: /^(?:[^\S\n]*\|[^\S\n]*|[^\S\n]*):?-+:?[^\S\n]*(?:(?:\|[^\S\n]*:?-+:?[^\S\n]*)+(?:\|[^\S\n]*)?|\|[^\S\n]*)$/gm },
   { name: 'blockquote-leak', pattern: /> ["“]/g },
   { name: 'html-comment-leak', pattern: /<!-{2,}|-{2,}>|<![—–]/g }
 ];
