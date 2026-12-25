@@ -204,6 +204,8 @@ const localBusinessSchema = {
 
 ```astro
 ---
+import { md } from '../utils/markdown';
+
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -212,7 +214,7 @@ const faqSchema = {
     name: faq.question,
     acceptedAnswer: {
       '@type': 'Answer',
-      text: faq.answer,
+      text: md(faq.answer),
     },
   })),
 };

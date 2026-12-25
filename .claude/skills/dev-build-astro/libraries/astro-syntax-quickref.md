@@ -354,14 +354,14 @@ Browsers fire `pageshow` and `pagehide` at `window` only; `DOMContentLoaded` sta
 | Prop contains | Rendering | Example |
 |---|---|---|
 | Plain label/title/headline | `{prop}` | `<h2>{title}</h2>` |
-| Inline markdown (bold, links, no paragraphs) | `set:html={mdInline(prop)}` | `<p set:html={mdInline(body)} />` |
+| Inline markdown (bold, links, no paragraphs) | `set:html={mdInline(prop)}` | `<p set:html={mdInline(paragraph)} />` |
 | Block markdown (paragraphs, lists, tables) | `set:html={md(prop)}` | `<div set:html={md(body)}></div>` |
 
 **Rules:**
 1. Never use `{prop}` for body, text, description, answer, content, or paragraphs props — these may contain markdown
 2. Never use `md()` inside a `<p>` tag — `md()` outputs `<p>` tags, creating invalid `<p><p>` nesting
 3. `md()` = block rendering (wraps in `<p>`, supports lists/tables). Use inside `<div>`
-4. `mdInline()` = inline rendering (no wrapping `<p>`). Use inside `<p>` or `<span>`
+4. Reserve `mdInline()` for inline copy. Render writer bodies, item content and FAQ answers with `md()` on both template and custom pages.
 5. Labels, headlines, button text, link text → `{prop}` (never contain markdown)
 
 **Import:** `import { md, mdInline } from '../utils/markdown';`

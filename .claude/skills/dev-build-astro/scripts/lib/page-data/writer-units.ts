@@ -7,6 +7,7 @@
  * Units other than headings carry ids that start with @, which no heading
  * slug can hold.
  */
+import MarkdownIt from 'markdown-it';
 import n1Source from '../composition/n1-source.js';
 
 const { slugifyN1Heading } = n1Source as {
@@ -32,6 +33,7 @@ export interface WriterUnit {
   level?: number;
   text: string;
   lines?: string[];
+  sourceLines?: string[];
   cells?: string[];
   ordered?: boolean;
   line: number;
@@ -56,7 +58,7 @@ const INLINE_APPROVED = /<!-- (?:approved: [^\n]*?|\/approved) -->/g;
 const HEADING = /^(#{1,6})\s+(.+?)\s*$/;
 const LIST_LINE = /^(\d+[.)]|[-*+])\s+(.*)$/;
 const TABLE_LINE = /^\|.*\|$/;
-const TABLE_SEPARATOR = /^\|[\s:|-]*-{3,}[\s:|-]*(\|[\s:|-]*-{3,}[\s:|-]*)*\|?$/;
+const markdown = new MarkdownIt();
 const QUOTE_LINE = /^>\s?(.*)$/;
 const GROUP_LABEL_TEXT = /^\*\*[^*]+\*\*$/;
 
@@ -69,13 +71,22 @@ interface PendingLine {
 }
 
 // One section body -> units. Paragraph units merge contiguous plain lines;
-// contiguous quote lines merge into one quote unit; contiguous table lines
-// form one table (first row dropped as the header when a separator follows).
-function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
+// contiguous quote lines merge into one quote unit; Markdown tables use the same
+// source ranges as the renderer, including tables without outer pipes.
+function unitize(sourceId: string, input: PendingLine[]): WriterUnit[] {
+  const lines = input.map(({ raw, number }) => ({ raw: raw.replace(INLINE_APPROVED, ''), number }));
   const units: WriterUnit[] = [];
   let paragraph: PendingLine[] = [];
   let quote: PendingLine[] = [];
-  let table: PendingLine[] = [];
+  const tableRanges = new Map<number, number>();
+  const sourceText = lines.map(({ raw }) => raw).join('\n');
+  if (sourceText.includes('|')) {
+    for (const token of markdown.parse(sourceText, {})) {
+      if (token.type === 'table_open' && token.level === 0 && token.map !== null) {
+        tableRanges.set(token.map[0], token.map[1]);
+      }
+    }
+  }
   const headingStack: { level: number; id: string }[] = [];
   const containerId = (): string | null =>
     headingStack.length === 0 ? null : headingStack[headingStack.length - 1].id;
@@ -93,6 +104,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       kind: groupLabel ? 'group-label' : 'paragraph',
       text: texts.join('\n'),
       lines: texts,
+      sourceLines: paragraph.map((l) => l.raw),
       line: first.number,
       ...(containerId() !== null ? { container: containerId()! } : {}),
     });
@@ -109,16 +121,51 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       kind: 'quote',
       text: texts.join('\n'),
       lines: texts,
+      sourceLines: quote.map((l) => l.raw),
       line: first.number,
       ...(containerId() !== null ? { container: containerId()! } : {}),
     });
     quote = [];
   };
-  const flushTable = (): void => {
-    if (table.length === 0) return;
-    let rows = table;
-    if (rows.length >= 2 && TABLE_SEPARATOR.test(rows[1].raw.trim())) {
-      const header = rows[0];
+  const pushTableRow = (row: PendingLine): void => {
+    const id = sourceId + '#@u-' + row.number;
+    const cells = tableCells(row.raw.trim());
+    units.push({
+      id,
+      source_ref: sourceId,
+      localId: '@u-' + row.number,
+      kind: 'table-row',
+      text: cells.join(' '),
+      cells,
+      sourceLines: [row.raw],
+      line: row.number,
+      ...(containerId() !== null ? { container: containerId()! } : {}),
+    });
+    cells.forEach((cell, index) => {
+      units.push({
+        id: id + '#c-' + index,
+        source_ref: sourceId,
+        localId: '@u-' + row.number + '-c-' + index,
+        kind: 'table-row-part',
+        text: cell,
+        line: row.number,
+        container: id,
+      });
+    });
+  };
+  const flushAll = (): void => {
+    flushParagraph();
+    flushQuote();
+  };
+  const takenHeadingIds = new Set<string>();
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const { raw: source, number } = lines[index];
+    const tableEnd = tableRanges.get(index);
+    if (tableEnd !== undefined) {
+      flushAll();
+      const header = lines[index];
+      const separator = lines[index + 1];
       const headerCells = tableCells(header.raw.trim());
       units.push({
         id: sourceId + '#@u-' + header.number,
@@ -127,46 +174,15 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'table-header',
         text: headerCells.join(' '),
         cells: headerCells,
+        sourceLines: [header.raw, separator.raw],
         line: header.number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
       });
-      rows = rows.slice(2);
+      for (const row of lines.slice(index + 2, tableEnd)) pushTableRow(row);
+      index = tableEnd - 1;
+      continue;
     }
-    for (const row of rows) {
-      const id = sourceId + '#@u-' + row.number;
-      const cells = tableCells(row.raw.trim());
-      units.push({
-        id,
-        source_ref: sourceId,
-        localId: '@u-' + row.number,
-        kind: 'table-row',
-        text: cells.join(' '),
-        cells,
-        line: row.number,
-        ...(containerId() !== null ? { container: containerId()! } : {}),
-      });
-      cells.forEach((cell, index) => {
-        units.push({
-          id: id + '#c-' + index,
-          source_ref: sourceId,
-          localId: '@u-' + row.number + '-c-' + index,
-          kind: 'table-row-part',
-          text: cell,
-          line: row.number,
-          container: id,
-        });
-      });
-    }
-    table = [];
-  };
-  const flushAll = (): void => {
-    flushParagraph();
-    flushQuote();
-    flushTable();
-  };
-
-  for (const { raw, number } of lines) {
-    const trimmed = raw.trim().replace(INLINE_APPROVED, '');
+    const trimmed = source.trim();
     if (trimmed === '') {
       flushAll();
       continue;
@@ -177,7 +193,9 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       const level = heading[1].length;
       const text = heading[2].trim();
       const slug = slugifyN1Heading(text);
-      const id = sourceId + '#' + slug;
+      let id = sourceId + '#' + slug;
+      for (let n = 2; takenHeadingIds.has(id); n += 1) id = sourceId + '#' + slug + '-' + n;
+      takenHeadingIds.add(id);
       units.push({
         id,
         source_ref: sourceId,
@@ -186,6 +204,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'heading',
         level,
         text,
+        sourceLines: [source],
         line: number,
       });
       // A heading deeper than the open one becomes the new innermost
@@ -212,29 +231,44 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'list-line',
         text: list[2].trim(),
         ordered,
+        sourceLines: [source],
         line: number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
       });
       continue;
     }
-    if (TABLE_LINE.test(trimmed) || TABLE_SEPARATOR.test(trimmed)) {
+    if (TABLE_LINE.test(trimmed)) {
       flushParagraph();
       flushQuote();
-      table.push({ raw: trimmed, number });
+      pushTableRow(lines[index]);
       continue;
     }
     if (QUOTE_LINE.test(trimmed)) {
       flushParagraph();
-      flushTable();
-      quote.push({ raw: trimmed, number });
+      quote.push({ raw: source, number });
       continue;
     }
     flushQuote();
-    flushTable();
-    paragraph.push({ raw: trimmed, number });
+    paragraph.push({ raw: source, number });
   }
   flushAll();
   return units;
+}
+
+export function joinWriterUnits(units: WriterUnit[]): string {
+  let out = '';
+  let prevEnd = -1;
+  let prevSource = '';
+  for (const unit of units) {
+    const sourceLines = unit.sourceLines ?? unit.lines ?? [unit.text];
+    const text = sourceLines.join('\n');
+    if (text === '') continue;
+    const adjacent = out !== '' && unit.source_ref === prevSource && unit.line === prevEnd + 1;
+    out += (out === '' ? '' : adjacent ? '\n' : '\n\n') + text;
+    prevEnd = unit.line + sourceLines.length - 1;
+    prevSource = unit.source_ref;
+  }
+  return out;
 }
 
 /**
