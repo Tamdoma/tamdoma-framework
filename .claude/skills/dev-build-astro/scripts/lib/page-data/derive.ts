@@ -271,6 +271,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
   };
   const items: Item[] = [];
   const pushItem = (item: Item, unit: WriterUnit): void => {
+    checkItemFields(item, spec, gctx, unit);
     noteItem(ctx, item, unit);
     items.push(item);
   };
@@ -293,7 +294,6 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     } else {
       for (const unit of pendingListRun) {
         const item = lineItem(unit.text, gctx, unit, false);
-        checkItemFields(item, spec, gctx, unit);
         pushItem(item, unit);
       }
     }
@@ -322,7 +322,6 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       }
       const item = tableRowItem(unit, gctx);
       if (item !== null) {
-        checkItemFields(item, spec, gctx, unit);
         pushItem(item, unit);
       }
       continue;
@@ -347,7 +346,6 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       const item = spec?.kind === 'rows' && (spec.item_fields ?? []).includes('name')
         ? officeItem(unit, kids, gctx)
         : headingItem(unit, kids, gctx);
-      checkItemFields(item, spec, gctx, unit);
       pushItem(item, unit);
       continue;
     }
@@ -370,7 +368,6 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
         }
       } else if (lines.length === 1) {
         const item = lineItem(lines[0], gctx, unit, false);
-        checkItemFields(item, spec, gctx, unit);
         pushItem(item, unit);
       } else {
         pushItem(lines.join('\n'), unit);
