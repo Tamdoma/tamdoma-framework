@@ -1674,8 +1674,11 @@ export async function readPseudoElementRects(browser, target) {
     if (kind !== 'before' && kind !== 'after') return;
     const host = elements.get(nodes.parentIndex[node]);
     if (host === undefined) return;
+    // The generated box precedes its text runs, which share the same node.
+    const key = host + '::' + kind;
+    if (boxes.has(key)) return;
     const [left, top, width, height] = layout.bounds[i];
-    boxes.set(host + '::' + kind, { left, top, width, height, right: left + width, bottom: top + height });
+    boxes.set(key, { left, top, width, height, right: left + width, bottom: top + height });
   });
   return boxes;
 }
