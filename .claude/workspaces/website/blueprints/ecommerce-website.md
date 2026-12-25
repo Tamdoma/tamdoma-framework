@@ -532,6 +532,7 @@ New projects enter at `project-init` (index 0). A returning operator may re-ente
 │  │  • Skill: dev-assemble-batch (scope: page-assembly)               │  │
 │  │  • Page assembly prep→batch→finalize via dev-build-astro          │  │
 │  │  • Parallelizable                                                 │  │
+│  │  • Then declare forms, build and verify the rendered site         │  │
 │  │  • automated continuation                                        │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -1167,7 +1168,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Checkpoint:** No
 - **Purpose:** Build actual website from component library + composition maps
 
-**Sub-phase YAML names:** `development-data-extraction-prep` → `development-data-extraction` (zero-unit manifest close) ∥ `development-component-build` → `development-data-extraction-finalize` → `development-foundation-verify` → `development-page-assembly-prep` → `development-page-assembly` (dev-assemble-batch) → `development-page-assembly-finalize` → `development-render-verify`.
+**Sub-phase YAML names:** `development-data-extraction-prep` → `development-data-extraction` (zero-unit manifest close) ∥ `development-component-build` → `development-data-extraction-finalize` → `development-foundation-verify` → `development-page-assembly-prep` → `development-page-assembly` (dev-assemble-batch) → `development-page-assembly-finalize` → `development-forms-declaration` → `development-build-verify` → `development-render-verify`.
 
 **Input:**
 - Component library from Phase 4f (authoritative for individual component internals)
@@ -1194,16 +1195,16 @@ All skill phases still receive deterministic deliverable verification in the hoo
  │                  │
  ├──────────────────┘
  ▼ (barrier)
-5.3 Page assembly
+5.3 Assemble source pages
  │
  ▼
-5.4 Polish/verification
+5.4 Declare forms, build and verify the rendered site
 ```
 
 5.1b runs `prep/shared-data-prepass` before `prep/derive-page-data`. Follow the [website cohort close](../../../workflow/orchestrator/parallel.md#forkjoin-with-parallel-with) after component build. Inside `development-data-extraction-finalize`, `phases/site-media-publish` runs the media publisher (`site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`.
 
 **Output:**
-- Built website in project folder
+- Website built by `development-build-verify` in the project folder
 - Change log
 
 **Developer implements:**

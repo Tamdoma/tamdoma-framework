@@ -160,8 +160,8 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--design-system <design_system_path>]
 ```
 
-Pass `--analytics` and `--forms` only for the files that exist, on both the
-`page-assembly-finalize` and `build-verify` routes; notes are discovered as
+Pass `--analytics` and `--forms` only for the files that exist, on the
+`build-verify` route; notes are discovered as
 in the setup contract. Pass `--meta-mapping` whenever `meta_mapping_path` is
 bound and `--page-plan` whenever `page_plan_path` is bound. Pass `--bundle-root`/
 `--map-path`/`--design-system` only when the matching input is bound. The
