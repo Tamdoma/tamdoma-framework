@@ -421,7 +421,7 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts --check --writer-
 
 Run it from the repository root and pass each path relative to that root, so `/.spec/...` becomes `.spec/...`. It derives every page the way the build does and writes nothing. An image slot with no photo yet passes, since the next phase fills it.
 
-Exit 1 -> **HALT** listing every printed line. `ORPHAN_CONTENT` names written copy no prop takes. Bind it. On a template an H3 goes to a list prop such as `items`. `SCALAR_CLAIM_TIE` names scalar props competing for the same writer lines (or link-pair halves resolving to different links). Split the competing refs so each line has one owner; never settle a tie by prop order.
+Exit 1 -> **HALT** listing every printed line. `ORPHAN_CONTENT` names written copy no prop takes, by file and line. Bind it. A text field holds the writer's Markdown lines whole: paragraphs, lists, tables with header and separator, quotes and H3 headings, in writer order, on template and custom pages alike. A label field (`ctaText`, `submitLabel`, `formTitle`) never takes a list, table, quote or heading; such a line with no other field is named here. `SCALAR_CLAIM_TIE` names scalar props competing for the same writer lines (or link-pair halves resolving to different links). Split the competing refs so each line has one owner; never settle a tie by prop order.
 
 ## Output
 

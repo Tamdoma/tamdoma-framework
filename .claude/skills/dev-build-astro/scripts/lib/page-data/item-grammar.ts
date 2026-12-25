@@ -7,7 +7,7 @@
  */
 import { normalizeItem, type Item } from '../../../kit/section-content.ts';
 import type { CollectionSpec } from '../../../../_shared/schemas/section-shape-contract';
-import type { WriterUnit } from './writer-units.ts';
+import { joinWriterUnits, type WriterUnit } from './writer-units.ts';
 
 export { normalizeItem };
 export type { Item };
@@ -153,6 +153,10 @@ export function officeItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramma
       }
       const row = { label: match[2].trim(), value: match[4].trim() };
       const field = OFFICE_LABELS[row.label.toLowerCase().replace(/\s+/g, '-')] ?? 'other';
+      if (item[field] !== undefined) {
+        ctx.report({ code: 'ORPHAN_CONTENT', line: child.line, detail: ctx.prop });
+        continue;
+      }
       if (field === 'phone') {
         const phone = loneLinkParts(row.value) ?? linkLeadParts(row.value);
         if (phone !== null) {
@@ -203,8 +207,9 @@ const stripOrdinalText = (text: string): string => text.replace(ORDINAL, '');
 export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: GrammarContext): Item {
   const role = ctx.role;
   const headingText = unit.text.trim();
-  const childTexts = children.flatMap((child) => child.lines ?? [child.text]);
-  const content = childTexts.join('\n').trim();
+  const single = children.length === 1 ? children[0] : undefined;
+  const singleLink = single === undefined ? null : loneLinkParts(single.text);
+  const content = (singleLink !== null ? `[${singleLink.label}](${singleLink.href})` : joinWriterUnits(children)).trim();
   if (role === 'faq') {
     const item: Record<string, unknown> = { question: headingText };
     if (content !== '') item.answer = content;

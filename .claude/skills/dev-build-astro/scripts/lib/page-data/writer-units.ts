@@ -32,6 +32,7 @@ export interface WriterUnit {
   level?: number;
   text: string;
   lines?: string[];
+  sourceLines?: string[];
   cells?: string[];
   ordered?: boolean;
   line: number;
@@ -93,6 +94,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       kind: groupLabel ? 'group-label' : 'paragraph',
       text: texts.join('\n'),
       lines: texts,
+      sourceLines: paragraph.map((l) => l.raw),
       line: first.number,
       ...(containerId() !== null ? { container: containerId()! } : {}),
     });
@@ -109,6 +111,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       kind: 'quote',
       text: texts.join('\n'),
       lines: texts,
+      sourceLines: quote.map((l) => l.raw),
       line: first.number,
       ...(containerId() !== null ? { container: containerId()! } : {}),
     });
@@ -127,6 +130,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'table-header',
         text: headerCells.join(' '),
         cells: headerCells,
+        sourceLines: [header.raw, (rows[1] as PendingLine).raw],
         line: header.number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
       });
@@ -142,6 +146,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'table-row',
         text: cells.join(' '),
         cells,
+        sourceLines: [row.raw],
         line: row.number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
       });
@@ -164,6 +169,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
     flushQuote();
     flushTable();
   };
+  const takenHeadingIds = new Set<string>();
 
   for (const { raw, number } of lines) {
     const trimmed = raw.trim().replace(INLINE_APPROVED, '');
@@ -177,7 +183,9 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
       const level = heading[1].length;
       const text = heading[2].trim();
       const slug = slugifyN1Heading(text);
-      const id = sourceId + '#' + slug;
+      let id = sourceId + '#' + slug;
+      for (let n = 2; takenHeadingIds.has(id); n += 1) id = sourceId + '#' + slug + '-' + n;
+      takenHeadingIds.add(id);
       units.push({
         id,
         source_ref: sourceId,
@@ -186,6 +194,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'heading',
         level,
         text,
+        sourceLines: [trimmed],
         line: number,
       });
       // A heading deeper than the open one becomes the new innermost
@@ -204,6 +213,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
     if (list !== null) {
       flushParagraph();
       flushQuote();
+      flushTable();
       const ordered = /^\d/.test(list[1]);
       units.push({
         id: sourceId + '#@u-' + number,
@@ -212,6 +222,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         kind: 'list-line',
         text: list[2].trim(),
         ordered,
+        sourceLines: [trimmed],
         line: number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
       });
@@ -235,6 +246,22 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
   }
   flushAll();
   return units;
+}
+
+export function joinWriterUnits(units: WriterUnit[]): string {
+  let out = '';
+  let prevEnd = -1;
+  let prevSource = '';
+  for (const unit of units) {
+    const sourceLines = unit.sourceLines ?? unit.lines ?? [unit.text];
+    const text = sourceLines.join('\n');
+    if (text === '') continue;
+    const adjacent = out !== '' && unit.source_ref === prevSource && unit.line === prevEnd + 1;
+    out += (out === '' ? '' : adjacent ? '\n' : '\n\n') + text;
+    prevEnd = unit.line + sourceLines.length - 1;
+    prevSource = unit.source_ref;
+  }
+  return out;
 }
 
 /**

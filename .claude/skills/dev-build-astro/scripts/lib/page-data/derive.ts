@@ -29,7 +29,7 @@ import {
   type Item,
 } from './item-grammar.ts';
 import { PROJECTION_BUILDERS, type PlanRouteEntry } from './projections.ts';
-import type { WriterSection, WriterUnit } from './writer-units.ts';
+import { joinWriterUnits, type WriterSection, type WriterUnit } from './writer-units.ts';
 
 const { parseRef, resolveRefTargets, propBinding, bindingPropsOf, valueBlank, blankShownCovered } =
   bindingResolution as {
@@ -120,7 +120,9 @@ const TEXT_PROP_KINDS = new Set(['lead', 'prose', 'quote']);
 const LINK_PAIR = /^(.*)Text$/;
 
 function report(ctx: DeriveContext, code: string, unit: WriterUnit | undefined, detail?: string): void {
-  const key = ctx.cid + '|' + code;
+  const key = code === 'ORPHAN_CONTENT'
+    ? ctx.cid + '|' + code + '|' + (unit?.id ?? String(unit?.line ?? 1))
+    : ctx.cid + '|' + code;
   if (ctx.reported.has(key)) return;
   ctx.reported.add(key);
   ctx.misfits.push({
@@ -167,26 +169,35 @@ const isHeadingUnit = (unit: WriterUnit): boolean => unit.kind === 'heading';
 const isLowHeading = (unit: WriterUnit): boolean =>
   unit.kind === 'heading' && (unit.level ?? 3) <= 2;
 
-const childrenOf = (unit: WriterUnit, all: WriterUnit[]): WriterUnit[] =>
-  all.filter((candidate) => candidate.container === unit.id);
+const isItemHead = (unit: WriterUnit): boolean =>
+  unit.kind === 'group-label' || (unit.kind === 'heading' && (unit.level ?? 3) === 3);
 
-const itemChildren = (unit: WriterUnit, all: WriterUnit[]): WriterUnit[] => {
+const lastItemHeadId = (units: WriterUnit[], all: WriterUnit[]): string | undefined => {
+  let best: WriterUnit | undefined;
+  let bestIndex = -1;
+  for (const unit of units) {
+    if (!isItemHead(unit)) continue;
+    const index = all.findIndex((candidate) => candidate.id === unit.id);
+    if (index > bestIndex) { best = unit; bestIndex = index; }
+  }
+  return best?.id;
+};
+
+const itemChildren = (unit: WriterUnit, all: WriterUnit[], excludeTrailingParagraphs = false): WriterUnit[] => {
   const start = all.findIndex((candidate) => candidate.id === unit.id);
   if (start === -1) return [];
   const out: WriterUnit[] = [];
-  let runKind: string | null = null;
-  let lastEnd = -1;
   for (let i = start + 1; i < all.length; i += 1) {
     const next = all[i];
-    if (next === undefined || next.kind === 'heading') break;
+    if (next === undefined || next.kind === 'heading' || next.kind === 'group-label') break;
     if (next.kind === 'table-row-part') continue;
-    // A blank line between siblings ends the item body; the heading->first
-    // child gap is normal markdown and does not.
-    if (out.length > 0 && next.line > lastEnd + 1) break;
-    if (runKind === null) runKind = next.kind;
-    else if (next.kind !== runKind) break;
     out.push(next);
-    lastEnd = next.line + (next.lines?.length ?? 1) - 1;
+  }
+  if (excludeTrailingParagraphs && out.length > 1) {
+    let trailing = 0;
+    while (trailing < out.length && out[out.length - 1 - trailing]?.kind === 'paragraph') trailing += 1;
+    const drop = Math.min(trailing, out.length - 1);
+    if (drop > 0) out.length -= drop;
   }
   return out;
 };
@@ -215,7 +226,10 @@ function groupStructures(candidates: WriterUnit[], all: WriterUnit[]): GroupStru
         if (next === undefined || next.kind !== 'list-line') break;
         children.push(next);
       }
-      if (children.length > 0) out.push({ label: unit, children });
+      const hasLinkedChild = children.some((child) => ANY_LINK_UNIT.test(child.text));
+      if (children.length > 0 && hasLinkedChild && children.every((child) => !isOfficeRow(child.text))) {
+        out.push({ label: unit, children });
+      }
       continue;
     }
     if (unit.kind === 'heading' && (unit.level ?? 3) === 3) {
@@ -266,7 +280,8 @@ function itemUnits(
   });
 }
 
-function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext, spec: CollectionSpec | undefined, prop: string, groups: GroupStructure[], consume: (unit: WriterUnit) => void, absorbedIds?: Set<string>): Item[] {
+function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext, spec: CollectionSpec | undefined, prop: string, groups: GroupStructure[], consume: (unit: WriterUnit) => void, absorbedIds?: Set<string>, outroBound = false): Item[] {
+  const lastHeadId = lastItemHeadId(units, all);
   const gctx: GrammarContext = {
     role: ctx.role,
     prop,
@@ -346,7 +361,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     if (unit.kind === 'heading') {
       flushListRun();
       sawHeadingItem = true;
-      const kids = itemChildren(unit, all);
+      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId);
       const item = spec?.kind === 'rows' && (spec.item_fields ?? []).includes('name')
         ? officeItem(unit, kids, gctx)
         : headingItem(unit, kids, gctx);
@@ -358,7 +373,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       flushListRun();
       sawHeadingItem = true;
       sawBareLine = false;
-      const kids = itemChildren(unit, all);
+      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId);
       pushItem(headingItem({ ...unit, text: unit.text.replace(BOLD_STRIP, '') }, kids, gctx), unit);
       continue;
     }
@@ -739,16 +754,27 @@ export function deriveBoundEntry(
   // Phase 4: collection kinds claim item units.
   const collectionClaimed: WriterUnit[] = [];
   const absorbedIds = new Set<string>();
-  const claimCollection = (prop: BoundProp, units: WriterUnit[]): WriterUnit[] => {
+  const outroBound = bound.some((prop) => prop.name === 'outro' && !prop.excluded && prop.refs.length > 0);
+  const claimCollection = (prop: BoundProp, units: WriterUnit[], absorb = true): WriterUnit[] => {
+    const lastHeadId = lastItemHeadId(units, all);
+    const childrenOfHead = (unit: WriterUnit): WriterUnit[] =>
+      itemChildren(unit, all, outroBound && unit.id === lastHeadId);
+    if (absorb) {
+      for (const unit of units) {
+        if (!isItemHead(unit)) continue;
+        for (const child of childrenOfHead(unit)) absorbedIds.add(child.id);
+      }
+    }
     const claimed = mark(prop.name, units);
     collectionClaimed.push(...claimed);
-    for (const unit of claimed) {
-      if (unit.kind !== 'heading' && unit.kind !== 'group-label') continue;
-      for (const child of itemChildren(unit, all)) {
-        if (claimedIds.has(child.id)) continue;
-        claimedIds.add(child.id);
-        absorbedIds.add(child.id);
-        claims.set(prop.name, [...(claims.get(prop.name) ?? []), child]);
+    if (absorb) {
+      for (const unit of units) {
+        if (!isItemHead(unit)) continue;
+        for (const child of childrenOfHead(unit)) {
+          if (claimedIds.has(child.id)) continue;
+          claimedIds.add(child.id);
+          claims.set(prop.name, [...(claims.get(prop.name) ?? []), child]);
+        }
       }
     }
     return claimed;
@@ -762,19 +788,17 @@ export function deriveBoundEntry(
     if (spec.kind === 'groups') {
       const groups = groupStructures(candidates, all);
       const claimUnits = groups.flatMap((group) => [group.label, ...group.children]);
-      claimCollection(prop, claimUnits);
+      claimCollection(prop, claimUnits, false);
       const produced = produceGroups(groups, all, ctx, spec);
       if (produced.length > 0) values[prop.name] = produced;
       continue;
     }
     const wanted = itemUnits(candidates, all, spec.kind, groupsBound, allGroupStructures);
-    const claimed = claimCollection(prop, wanted);
-    const itemUnitsClaimed = claimed.filter((unit) => childrenOf(unit, all).every((child) => !wanted.includes(child)) || true);
-    void itemUnitsClaimed;
+    claimCollection(prop, wanted);
     const produced = produceItems(wanted.filter((unit) => claimedIds.has(unit.id)), all, ctx, spec, prop.name, allGroupStructures, (unit) => {
       claimedIds.add(unit.id);
       claims.set(prop.name, [...(claims.get(prop.name) ?? []), unit]);
-    }, absorbedIds);
+    }, absorbedIds, outroBound);
     if (produced.length > 0) values[prop.name] = produced;
     continue;
   }
@@ -808,33 +832,17 @@ export function deriveBoundEntry(
   const orderedCandidates = [...new Set(bound.flatMap((prop) => candidatesOf.get(prop.name)?.units ?? []))]
     .sort((a, b) => a.line - b.line);
   orderedCandidates.forEach((unit, index) => { positionOf.set(unit, index); });
-  // A writer line that restates a heading already claimed is part of that
-  // heading's copy, not a second leaf: fold those units into the heading
-  // prop's claim so scalar props never write duplicate text.
   const normalizeCopy = (value: string): string =>
     value.replace(/\]\([^)]*\)/g, ']').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const headingUnits: WriterUnit[] = bound
-    .filter((prop) => prop.spec === 'heading' && !prop.excluded)
-    .flatMap((prop) => claims.get(prop.name) ?? []);
-  const headingText = headingUnits.map((unit) => normalizeCopy(unit.text)).filter((text) => text !== '');
-  const foldsIntoHeading = (unit: WriterUnit): boolean =>
-    headingText.length > 0 && headingText.some((text) => (' ' + normalizeCopy(unit.text) + ' ').includes(' ' + text + ' '));
-  for (const prop of bound) {
-    if (prop.spec !== 'heading' || prop.excluded) continue;
-    for (const unit of candidatesOf.get(prop.name)?.units ?? []) {
-      if (claimedIds.has(unit.id) || unit.kind !== 'heading' || !foldsIntoHeading(unit)) continue;
-      claimedIds.add(unit.id);
-      claims.set(prop.name, [...(claims.get(prop.name) ?? []), unit]);
-      values[prop.name] = String(values[prop.name] ?? '') + '\n\n' + unit.text;
-    }
-  }
   const itemPositions = collectionClaimed.map((unit) => positionOf.get(unit)).filter((pos): pos is number => pos !== undefined);
   const firstItem = itemPositions.length === 0 ? -1 : Math.min(...itemPositions);
   const lastItem = itemPositions.length === 0 ? -1 : Math.max(...itemPositions);
-  const claimableText = (unit: WriterUnit): boolean =>
-    unit.kind === 'paragraph' || unit.kind === 'list-line' || unit.kind === 'table-row' || unit.kind === 'quote' || unit.kind === 'group-label'
-    // An unclaimed subheading can be part of custom prose, as in about-story.
-    || (ctx.pageKind === 'custom' && unit.kind === 'heading' && (unit.level ?? 3) >= 3);
+  const LABEL_FIELDS = new Set(['ctaText', 'submitLabel', 'formTitle']);
+  const claimableText = (propName: string, unit: WriterUnit): boolean => {
+    if (LABEL_FIELDS.has(propName)) return unit.kind === 'paragraph';
+    return unit.kind === 'paragraph' || unit.kind === 'list-line' || unit.kind === 'table-row' || unit.kind === 'table-header' || unit.kind === 'quote' || unit.kind === 'group-label'
+      || (unit.kind === 'heading' && (unit.level ?? 3) >= 3);
+  };
 
   // Allocation is binding-order free (rules 1, 3, 4, 5): explicit fragment
   // owners take their units, a hero *Text label takes the third line of an
@@ -846,7 +854,7 @@ export function deriveBoundEntry(
   const freeOf = new Map<string, WriterUnit[]>();
   for (const prop of scalarProps) {
     freeOf.set(prop.name, (candidatesOf.get(prop.name)?.units ?? [])
-      .filter((unit) => !claimedIds.has(unit.id) && !disputed.has(unit.id) && claimableText(unit)));
+      .filter((unit) => !claimedIds.has(unit.id) && !disputed.has(unit.id) && claimableText(prop.name, unit)));
   }
   const assignments = new Map<string, WriterUnit[]>();
   const allocatedIds = new Set<string>();
@@ -948,7 +956,7 @@ export function deriveBoundEntry(
     const assigned = assignments.get(prop.name) ?? [];
     const claimed = assigned.length === 0 ? [] : mark(prop.name, assigned);
     if (claimed.length === 0) continue;
-    const text = claimed.map((unit) => unit.text).join('\n\n');
+    const text = joinWriterUnits(claimed);
     values[prop.name] = isScalarLinks(prop.spec) && claimed.length === 1
       ? (loneLink((claimed[0] as WriterUnit).text)?.href ?? text)
       : text;
@@ -960,16 +968,20 @@ export function deriveBoundEntry(
   for (const prop of bound) {
     if (prop.excluded || prop.refs.length === 0) continue;
     const spec = collectionSpec(prop.spec);
-    if (spec === undefined || prop.name === 'cta') continue;
+    if (spec === undefined || prop.name === 'cta' || spec.kind === 'groups') continue;
     const candidates = candidatesOf.get(prop.name)?.units ?? [];
     const free = candidates.filter((unit) =>
-      !claimedIds.has(unit.id) && !disputed.has(unit.id) && unit.kind !== 'table-row-part' && !(loneLinkUnit(unit)));
+      !claimedIds.has(unit.id) && !disputed.has(unit.id) && unit.kind !== 'table-row-part' && !(loneLinkUnit(unit))
+      && !(unit.container !== undefined && claimedIds.has(unit.container)
+        && !(unit.kind === 'paragraph' && isRowRun(unit.lines ?? [unit.text]))
+        && (spec.required ?? []).length === 0));
     if (free.length === 0) continue;
     const extra: WriterUnit[] = [];
+    const lastHeadId = lastItemHeadId(free, all);
     for (const unit of free) {
       extra.push(unit);
       if (unit.kind !== 'heading' && unit.kind !== 'group-label') continue;
-      for (const child of itemChildren(unit, all)) {
+      for (const child of itemChildren(unit, all, outroBound && unit.id === lastHeadId)) {
         if (claimedIds.has(child.id)) continue;
         extra.push(child);
         absorbedIds.add(child.id);
@@ -982,7 +994,8 @@ export function deriveBoundEntry(
       claimed.filter((unit) => unit.kind !== 'table-row-part'),
       all, ctx, spec, prop.name, allGroupStructures,
       (unit) => { claimedIds.add(unit.id); },
-      absorbedIds
+      absorbedIds,
+      outroBound
     );
     if (Array.isArray(existing)) {
       existing.push(...produced);
@@ -991,129 +1004,6 @@ export function deriveBoundEntry(
     }
   }
 
-  // Leaf parity contract: every claimed writer line must be visible inside
-  // exactly one prop leaf (the test counts normalized containment over each
-  // prop's leaves). A leaf is a scalar string or one item record. Lines that
-  // land in two leaves merge those leaves; lines landing in none fold into
-  // the leaf of a claimed heading they echo, else into a neighbor's leaf.
-  type LeafRef =
-    | { kind: 'scalar'; prop: string }
-    | { kind: 'elem'; prop: string; index: number }
-    | { kind: 'record'; prop: string; record: Record<string, unknown>; foldField: string };
-  const foldFields = ['content', 'description', 'body', 'intro', 'lead', 'text', 'value', 'question', 'answer'];
-  const LEAF_NON_COPY = new Set([
-    'href', 'phoneHref', 'src', 'alt', 'slot', 'width', 'height', 'candidates',
-    'treatment', 'source', 'media_path', 'thumbnail', 'ordered',
-    'sectionId', 'component', 'parseStatus', 'pageType', 'variant', 'shape',
-  ]);
-  const recordCopyScalars = (node: unknown, out: string[]): string[] => {
-    if (typeof node === 'string') { out.push(node); return out; }
-    if (Array.isArray(node)) { for (const v of node) recordCopyScalars(v, out); return out; }
-    if (node !== null && typeof node === 'object') {
-      for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
-        if (LEAF_NON_COPY.has(key)) continue;
-        recordCopyScalars(value, out);
-      }
-    }
-    return out;
-  };
-  const leafParts = (leaf: LeafRef): string[] => {
-    if (leaf.kind === 'scalar') {
-      const value = values[leaf.prop];
-      return typeof value === 'string' && value !== '' ? value.split('\n\n') : [];
-    }
-    if (leaf.kind === 'elem') {
-      const arr = values[leaf.prop];
-      const value = Array.isArray(arr) ? arr[leaf.index] : undefined;
-      return typeof value === 'string' && value !== '' ? [value] : [];
-    }
-    return recordCopyScalars(leaf.record, []).flatMap((v) => v.split('\n\n'));
-  };
-  const leafText = (leaf: LeafRef): string => leafParts(leaf).join(' ');
-  const leafContains = (leaf: LeafRef, norm: string): boolean =>
-    (' ' + normalizeCopy(leafText(leaf)) + ' ').includes(' ' + norm + ' ');
-  const leafFoldField = (rec: Record<string, unknown>): string => {
-    for (const field of foldFields) if (typeof rec[field] === 'string') return field;
-    return 'content';
-  };
-  const leavesOf = (): LeafRef[] => {
-    const out: LeafRef[] = [];
-    for (const [key, value] of Object.entries(values)) {
-      if (typeof value === 'string' && value !== '') out.push({ kind: 'scalar', prop: key });
-      else if (Array.isArray(value)) {
-        for (const record of value) {
-          if (record !== null && typeof record === 'object' && !Array.isArray(record)) {
-            out.push({ kind: 'record', prop: key, record: record as Record<string, unknown>, foldField: '' });
-          } else if (typeof record === 'string' && record !== '') {
-            out.push({ kind: 'elem', prop: key, index: value.indexOf(record) });
-          }
-        }
-      }
-    }
-    for (const leaf of out) {
-      if (leaf.kind === 'record') leaf.foldField = leafFoldField(leaf.record);
-    }
-    return out;
-  };
-  const appendToLeaf = (leaf: LeafRef, text: string): void => {
-    if (text === '') return;
-    if (leaf.kind === 'elem') {
-      const arr = values[leaf.prop];
-      if (Array.isArray(arr) && typeof arr[leaf.index] === 'string') arr[leaf.index] = arr[leaf.index] + '\n\n' + text;
-      return;
-    }
-    if (leaf.kind === 'scalar') {
-      const value = values[leaf.prop];
-      values[leaf.prop] = (typeof value === 'string' && value !== '' ? value + '\n\n' : '') + text;
-    } else {
-      const rec = leaf.record;
-      rec[leaf.foldField] = (typeof rec[leaf.foldField] === 'string' && rec[leaf.foldField] !== '' ? String(rec[leaf.foldField]) + '\n\n' : '') + text;
-    }
-  };
-  const removeLeafText = (leaf: LeafRef, norm: string): void => {
-    if (leaf.kind === 'elem') {
-      const arr = values[leaf.prop];
-      if (Array.isArray(arr) && (' ' + normalizeCopy(String(arr[leaf.index] ?? '')) + ' ').includes(' ' + norm + ' ')) {
-        arr.splice(leaf.index, 1);
-        if (arr.length === 0) delete values[leaf.prop];
-      }
-      return;
-    }
-    if (leaf.kind === 'scalar') {
-      const value = values[leaf.prop];
-      if (typeof value !== 'string') return;
-      const parts = value.split('\n\n').filter((part) => !(' ' + normalizeCopy(part) + ' ').includes(' ' + norm + ' '));
-      if (parts.length === 0) delete values[leaf.prop]; else values[leaf.prop] = parts.join('\n\n');
-      return;
-    }
-    for (const field of Object.keys(leaf.record)) {
-      const v = leaf.record[field];
-      if (typeof v !== 'string') continue;
-      const parts = v.split('\n\n').filter((part) => !(' ' + normalizeCopy(part) + ' ').includes(' ' + norm + ' '));
-      if (parts.length !== v.split('\n\n').length) {
-        if (parts.length === 0) delete leaf.record[field]; else leaf.record[field] = parts.join('\n\n');
-      }
-    }
-  };
-  const claimOf = (unit: WriterUnit): string | undefined => {
-    for (const [prop, units] of claims) if (units.some((u) => u.id === unit.id)) return prop;
-    return undefined;
-  };
-  const moveClaim = (unit: WriterUnit, to: string): void => {
-    const from = claimOf(unit);
-    if (from === to) return;
-    if (from !== undefined) claims.set(from, (claims.get(from) ?? []).filter((u) => u.id !== unit.id));
-    claims.set(to, [...(claims.get(to) ?? []), unit]);
-  };
-  // One entry per writer line the test would count: multi-line units
-  // (paragraphs, quotes) contribute each source line separately.
-  interface ClaimedLine { unit: WriterUnit; text: string; id: string; line: number; kind: WriterUnit['kind'] }
-  const claimedLine: ClaimedLine[] = [...claims.entries()]
-    .flatMap(([, units]) => units)
-    .flatMap((unit) => (unit.lines ?? [unit.text])
-      .map((text, index) => ({ unit, text, id: unit.id + '#' + index, line: unit.line + index, kind: unit.kind }))
-      .filter((line) => line.text.trim() !== ''));
-  const normLine = (line: ClaimedLine): string => normalizeCopy(line.text);
   // Distinct assigned lines with equal text must not be folded by leaf order.
   const byCopy = new Map<string, { fields: Set<string>; units: WriterUnit[] }>();
   for (const prop of scalarProps) {
@@ -1130,114 +1020,6 @@ export function deriveBoundEntry(
   for (const { fields, units } of byCopy.values()) {
     if (fields.size > 1) recordTie([...fields], units);
   }
-  // `Label: value` child lines split into named fields (office rows): the
-  // label word lands nowhere, so a raw-line miss retries on the value part.
-  const LABEL_VALUE = /^(\*\*)?([^:*\n]{1,60}?):(\*\*)?\s+(.+)$/;
-  const coverageOf = (leaves: LeafRef[]): Map<string, LeafRef[]> => {
-    const map = new Map<string, LeafRef[]>();
-    for (const line of claimedLine) {
-      const norm = normLine(line);
-      if (norm === '') { map.set(line.id, []); continue; }
-      let hit = leaves.filter((leaf) => leafContains(leaf, norm));
-      if (hit.length === 0) {
-        const label = LABEL_VALUE.exec(line.text.trim());
-        if (label !== null) {
-          const valueNorm = normalizeCopy(label[4].trim());
-          if (valueNorm !== '') hit = leaves.filter((leaf) => leafContains(leaf, valueNorm));
-        }
-      }
-      map.set(line.id, hit);
-    }
-    return map;
-  };
-  const isHeadingLike = (unit: WriterUnit): boolean => unit.kind === 'heading' || unit.kind === 'group-label';
-  for (let guard = 0; guard < 60; guard++) {
-    let changed = false;
-    const leaves = leavesOf();
-    const coverage = coverageOf(leaves);
-    // Duplicated content is a claimed line covered by 2+ leaves, or a leaf
-    // part fully echoed inside a different leaf. The leaf covering the most
-    // claimed lines keeps the text; the others lose the duplicated parts.
-    // Only text-producing units dedupe: heading-, group-label- and
-    // table-derived lines write STRUCTURED fields (title/question/name/
-    // cells), and their text echoing inside a sibling leaf is coincidence,
-    // not duplication — deleting it drops a claimed writer unit.
-    const dupLines: ClaimedLine[] = claimedLine.filter((u) => {
-      if (u.kind !== 'paragraph' && u.kind !== 'list-line' && u.kind !== 'quote') return false;
-      if (disputed.has(u.unit.id)) return false;
-      // A link unit claimed by both halves of its own pair is one unit:
-      // label and href leaves both stand (rule 6 as clarified).
-      if (linkTextClaims.has(u.unit.id) && linkHrefClaims.has(u.unit.id)) return false;
-      return (coverage.get(u.id) ?? []).length > 1;
-    });
-    if (dupLines.length > 0) {
-      const line = dupLines[0];
-      const norm = normLine(line);
-      const covered = coverage.get(line.id) ?? [];
-      const keep = covered.reduce((best, leaf) =>
-        claimedLine.filter((u) => coverage.get(u.id)?.includes(leaf)).length >
-        claimedLine.filter((u) => coverage.get(u.id)?.includes(best)).length ? leaf : best, covered[0]);
-      for (const leaf of covered) {
-        if (leaf === keep) continue;
-        removeLeafText(leaf, norm);
-        if (leaf.kind === 'record' && leafParts(leaf).length === 0) {
-          const arr = values[leaf.prop];
-          if (Array.isArray(arr)) {
-            arr.splice(arr.indexOf(leaf.record), 1);
-            if (arr.length === 0) delete values[leaf.prop];
-          }
-        }
-      }
-      changed = true;
-      continue;
-    }
-    // 2. Echo fold: a leafless line containing a claimed heading line folds
-    //    into the heading's leaf.
-    const leafless = claimedLine.filter((u) => {
-      if (u.kind === 'heading' || u.kind === 'group-label' || u.kind === 'table-header' || u.kind === 'table-row-part') return false;
-      return (coverage.get(u.id) ?? []).length === 0;
-    });
-    const foldTarget = (line: ClaimedLine): LeafRef | undefined => {
-      const norm = normLine(line);
-      const echoes = claimedLine.filter((u) =>
-        isHeadingLike(u.unit) && u.unit.id !== line.unit.id && normLine(u) !== '' &&
-        (' ' + norm + ' ').includes(' ' + normLine(u) + ' '));
-      for (const heading of echoes) {
-        const leaf = (coverage.get(heading.id) ?? [])[0];
-        if (leaf !== undefined) return leaf;
-      }
-      return undefined;
-    };
-    const echo = leafless.find((line) => foldTarget(line) !== undefined);
-    if (echo !== undefined) {
-      const target = foldTarget(echo);
-      if (target !== undefined) {
-        appendToLeaf(target, echo.text);
-        moveClaim(echo.unit, target.prop);
-        changed = true;
-        continue;
-      }
-    }
-    // 3. Neighbor fold: remaining leafless lines append to the nearest
-    //    claimed neighbor's leaf.
-    if (leafless.length > 0) {
-      const line = leafless[0];
-      const byLine = [...claimedLine].sort((a, b) => a.line - b.line);
-      const idx = byLine.findIndex((u) => u.id === line.id);
-      const candidates = [...byLine.slice(0, idx).reverse(), ...byLine.slice(idx + 1)];
-      const neighborLeaf = candidates.map((u) => (coverage.get(u.id) ?? [])[0]).find((leaf) => leaf !== undefined);
-      if (neighborLeaf !== undefined) {
-        appendToLeaf(neighborLeaf, line.text);
-        moveClaim(line.unit, neighborLeaf.prop);
-        changed = true;
-        continue;
-      }
-      changed = true; // no leaf exists yet; keep unit claimed (orphan reports elsewhere)
-      break;
-    }
-    if (!changed) break;
-  }
-
   // D5 stability gate: every item the derivation wrote must read back
   // identical under normalizeItem; an unstable item reports
   // ITEM_NOT_NORMALIZED at the writer unit that produced it.
