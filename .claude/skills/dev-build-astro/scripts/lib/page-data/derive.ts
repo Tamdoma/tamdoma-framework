@@ -908,9 +908,9 @@ export function deriveBoundEntry(
   const pool = poolAll.filter((unit) => !allocatedIds.has(unit.id));
   const segments = segmentOf(pool);
   const markWindow = (prop: BoundProp): WriterUnit[] => {
-    const mine = new Set((freeOf.get(prop.name) ?? []).map((unit) => unit.id));
     const seg = segments.pre.length > 0 ? segments.pre : firstItem === -1 ? pool : segments.mid.length > 0 ? segments.mid : pool;
-    return seg.filter((unit) => mine.has(unit.id));
+    const eligible = new Set(seg);
+    return (freeOf.get(prop.name) ?? []).filter((unit) => eligible.has(unit));
   };
   const marks = remaining.filter((prop) => PRE_HEADLINE.has(prop.name));
   allocate(marks, (prop) => {
