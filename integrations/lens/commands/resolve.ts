@@ -6,13 +6,13 @@ import { LensClosureProofError, authorizeClosure, closureEvidence } from '../clo
 import type { IntegrationCommand, IntegrationContext } from '../../_internal/types';
 import { reportServedSurface } from '../served-surface';
 import { getLensProjectId, lensProjectRoute, lensProvisioningRequestJson } from '../shared';
-import { loadClosureProofInput, loadObservedContent, optionalContentRoot, repoRootFromArgs, requireDeliverableRoot } from './closure-proof-input';
+import { loadClosureProofInput, loadObservedContent, optionalContentRoot, repoRootFromArgs, requireDeliverableRoot, resolveHandoffPath } from './closure-proof-input';
 
 async function readAnnotationsSnapshot(
   snapshotArgument: string,
   annotationId: string
 ): Promise<{ comment: string; targetType: string; target: Record<string, unknown> }> {
-  const snapshotPath = path.resolve(snapshotArgument);
+  const snapshotPath = path.resolve(resolveHandoffPath(snapshotArgument));
   let text: string;
   try {
     text = await fs.readFile(snapshotPath, 'utf8');

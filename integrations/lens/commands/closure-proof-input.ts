@@ -17,6 +17,13 @@ import {
   parseAppliedAnnotationsManifest,
   unreadableFile
 } from '../closure-proof';
+import { REPO_ROOT_MARKERS, resolveRepoPathField } from '../../../.claude/skills/_shared/libraries/repo-paths';
+
+/** Expand repository markers like `/.spec`. Upload needs other paths intact so the filesystem follows symlinks before `..`. */
+export function resolveHandoffPath(value: string): string {
+  const [prefix, folder = ''] = value.split('/', 2);
+  return prefix === '' && REPO_ROOT_MARKERS.has(folder) ? resolveRepoPathField(value) : value;
+}
 
 interface ClosureProofInputContext {
   commandName: 'Resolve' | 'Verify-closures';
@@ -44,7 +51,7 @@ export async function loadClosureProofInput(
       remediation
     });
   }
-  const appliedAnnotationsPath = path.resolve(manifestArgument);
+  const appliedAnnotationsPath = path.resolve(resolveHandoffPath(manifestArgument));
   let manifestText: string;
   try {
     manifestText = await fs.readFile(appliedAnnotationsPath, 'utf8');
@@ -96,13 +103,13 @@ export function requireDeliverableRoot(
       remediation: REMEDIATION_BY_COMMAND[context.commandName]
     });
   }
-  return path.resolve(deliverableArgument);
+  return path.resolve(resolveHandoffPath(deliverableArgument));
 }
 
 /** `--content-dir` names the writer folder refine received as `content_path`; absent means a single-root closure. */
 export function optionalContentRoot(args: Record<string, string | boolean>): string | null {
   const contentArgument = typeof args['content-dir'] === 'string' ? args['content-dir'].trim() : '';
-  return contentArgument ? path.resolve(contentArgument) : null;
+  return contentArgument ? path.resolve(resolveHandoffPath(contentArgument)) : null;
 }
 
 /**
