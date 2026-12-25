@@ -71,9 +71,9 @@ function chosenBackground(context: CoverageContext, sections: SectionBackgrounds
 }
 
 function eligibleBackgrounds(context: CoverageContext, sections: SectionBackgrounds[], componentId: string): CssBackground[] {
-  const section = sections.find((entry) => entry.componentId === componentId);
-  if (section === undefined) return [];
-  return section.backgrounds.filter((background) => isEligibleBackground(context, background));
+  return sections.filter((section) => section.componentId === componentId)
+    .flatMap((section) => section.backgrounds)
+    .filter((background) => isEligibleBackground(context, background));
 }
 
 function isEligibleBackground(context: CoverageContext, background: CssBackground): boolean {

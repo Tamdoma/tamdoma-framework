@@ -120,7 +120,7 @@ async function readPageBackgrounds(
   origin: string,
   request: PageSectionRequest,
 ): Promise<SectionBackgrounds[]> {
-  const merged = new Map<string, SectionBackgrounds>();
+  const measurements: SectionBackgrounds[] = [];
   const target = await openBlankTab(browser);
   try {
     for (const width of WIDTHS) {
@@ -128,35 +128,19 @@ async function readPageBackgrounds(
       if (width === WIDTHS[0]) await navigateTab(browser, target, origin + encodeURI(request.page.route));
       const raw = await evalOnPage(browser, target, backgroundsExpression(request.sections)) as RawSection[];
       for (const section of raw) {
-        const existing = merged.get(section.componentId) ?? { componentId: section.componentId, backgrounds: [], videos: [] };
-        for (const background of section.backgrounds) {
-          const candidate: CssBackground = {
-            src: srcForUrl(background.url, origin),
-            rect: background.rect,
-            backgroundSize: background.backgroundSize,
-            naturalWidth: background.naturalWidth,
-            naturalHeight: background.naturalHeight,
-          };
-          const key = `${candidate.src}|${candidate.rect.left},${candidate.rect.top},${candidate.rect.width},${candidate.rect.height}|${candidate.backgroundSize}`;
-          if (!existing.backgrounds.some((entry) => backgroundKey(entry) === key)) existing.backgrounds.push(candidate);
-        }
-        for (const video of section.videos) {
-          const key = `${video.componentId}|${video.slotId}|${video.rect.left},${video.rect.top},${video.rect.width},${video.rect.height}`;
-          if (!existing.videos.some((entry) => `${entry.componentId}|${entry.slotId}|${entry.rect.left},${entry.rect.top},${entry.rect.width},${entry.rect.height}` === key)) {
-            existing.videos.push(video);
-          }
-        }
-        merged.set(section.componentId, existing);
+        measurements.push({
+          componentId: section.componentId,
+          videos: section.videos,
+          backgrounds: section.backgrounds.map(({ url, ...background }) => ({
+            ...background, src: srcForUrl(url, origin),
+          })),
+        });
       }
     }
-    return [...merged.values()];
+    return measurements;
   } finally {
     await closePage(browser, target);
   }
-}
-
-function backgroundKey(background: CssBackground): string {
-  return `${background.src}|${background.rect.left},${background.rect.top},${background.rect.width},${background.rect.height}|${background.backgroundSize}`;
 }
 
 function srcForUrl(url: string, origin: string): string {
