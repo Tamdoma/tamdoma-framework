@@ -268,25 +268,21 @@ async function hiddenContent(page: Page): Promise<string[]> {
       }
       return chain;
     };
-    // A zero-size wrapper counts by a descendant that shows: sized, not hidden,
-    // no transparent/hidden link between wrapper and descendant, and not
-    // clipped by a zero-size ancestor with overflow hidden/clip.
+    const hiddenByAncestor = (el: Element): boolean => {
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        const cs = getComputedStyle(parent);
+        if (cs.display === 'contents') continue;
+        if (cs.opacity === '0') return true;
+        const r = parent.getBoundingClientRect();
+        if ((r.height === 0 && cs.overflowY !== 'visible') ||
+            (r.width === 0 && cs.overflowX !== 'visible')) return true;
+      }
+      return false;
+    };
     const showsContent = (el: Element): boolean => {
       for (const d of el.querySelectorAll('*')) {
         const r = d.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || selfHidden(d)) continue;
-        let shown = true;
-        let cur: Element | null = d.parentElement;
-        while (cur && shown) {
-          const cs = getComputedStyle(cur);
-          const cr = cur.getBoundingClientRect();
-          if (cs.display === 'none' || cs.opacity === '0'
-            || (cr.height === 0 && (cs.overflowY === 'hidden' || cs.overflowY === 'clip'))
-            || (cr.width === 0 && (cs.overflowX === 'hidden' || cs.overflowX === 'clip'))) shown = false;
-          if (cur === el) break;
-          cur = cur.parentElement;
-        }
-        if (shown) return true;
+        if (r.width && r.height && !selfHidden(d) && !hiddenByAncestor(d)) return true;
       }
       return false;
     };
