@@ -67,15 +67,15 @@ function readExpected(path: string): ExpectedFixture {
   return JSON.parse(readFileSync(join(path, 'expected.json'), 'utf8')) as ExpectedFixture;
 }
 
-function runFixture(path: string): FixtureResult {
+async function runFixture(path: string): Promise<FixtureResult> {
   try {
-    return runFixtureBody(path);
+    return await runFixtureBody(path);
   } catch (error) {
     return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
   }
 }
 
-function runFixtureBody(path: string): FixtureResult {
+async function runFixtureBody(path: string): Promise<FixtureResult> {
   const fixture = readFixture(path);
   const expected = readExpected(path);
   const tempPath = mkdtempSync(join(tmpdir(), 'image-slot-coverage-'));
@@ -142,14 +142,14 @@ function runFixtureBody(path: string): FixtureResult {
   let report: ImageCoverageReport | undefined;
   let thrown: ImageCoverageError | undefined;
   try {
-    report = runCoverage(testVerifyHandoffPath);
+    report = await runCoverage(testVerifyHandoffPath);
   } catch (error) {
     if (error instanceof ImageCoverageError) thrown = error;
     else throw error;
   }
   if (expected.runTwice === true && report !== undefined) {
     const firstReport = readFileSync(reportPath, 'utf8');
-    const secondReport = runCoverage(testVerifyHandoffPath);
+    const secondReport = await runCoverage(testVerifyHandoffPath);
     const secondReportFile = readFileSync(reportPath, 'utf8');
     if (JSON.stringify(report) !== JSON.stringify(secondReport) || firstReport !== secondReportFile) {
       return { name: path, status: 'fail', message: 'runTwice report output drifted' };
@@ -169,16 +169,16 @@ function runFixtureBody(path: string): FixtureResult {
   }
 }
 
-function runCanonicalHandoffFixture(): FixtureResult {
+async function runCanonicalHandoffFixture(): Promise<FixtureResult> {
   const name = 'canonical /.spec handoff';
   try {
-    return runCanonicalHandoffFixtureBody(name);
+    return await runCanonicalHandoffFixtureBody(name);
   } catch (error) {
     return { name, status: 'fail', message: error instanceof Error ? error.message : String(error) };
   }
 }
 
-function runCanonicalHandoffFixtureBody(name: string): FixtureResult {
+async function runCanonicalHandoffFixtureBody(name: string): Promise<FixtureResult> {
   const fixturePath = join(fixtureRoot, 'all-resolved-pass');
   const fixture = readFixture(fixturePath);
   const expected = readExpected(fixturePath);
@@ -224,7 +224,7 @@ function runCanonicalHandoffFixtureBody(name: string): FixtureResult {
       log_path: logPath,
       component_map_path: join(projectPath, '_component-map.json'),
     });
-    const report = runCoverage(canonicalHandoffPath);
+    const report = await runCoverage(canonicalHandoffPath);
     const reportPath = `${logPath}.image-coverage.json`;
     const mismatch = expectedMismatch(report, undefined, expected);
     const message = [
@@ -349,7 +349,9 @@ function writeText(path: string, value: string): void {
   writeFileSync(path, value, 'utf8');
 }
 
-const results = [...fixtureDirectories(fixtureRoot).map(runFixture), runCanonicalHandoffFixture()];
+const results: FixtureResult[] = [];
+for (const path of fixtureDirectories(fixtureRoot)) results.push(await runFixture(path));
+results.push(await runCanonicalHandoffFixture());
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}${result.message.length === 0 ? '' : ` - ${result.message}`}`);
 if (failed.length > 0) throw new Error(`image slot coverage fixture failures: ${failed.map((result) => result.name).join(', ')}`);

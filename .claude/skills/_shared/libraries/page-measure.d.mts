@@ -126,6 +126,8 @@ export function navigateTab(browser: IsolatedBrowser | CaseBrowser, target: stri
 export function openPage(browser: IsolatedBrowser | CaseBrowser, url: string): Promise<string>;
 export function closePage(browser: IsolatedBrowser | CaseBrowser, target: string): Promise<void>;
 export function setViewport(browser: IsolatedBrowser | CaseBrowser, target: string, width: number, height?: number): Promise<void>;
+export const JS_FINISH_ANIMATIONS: string;
+export function readPseudoElementRects(browser: IsolatedBrowser, target: string): Promise<Map<string, { left: number; top: number; width: number; height: number; right: number; bottom: number }>>;
 export function evalOnPage(browser: IsolatedBrowser | CaseBrowser, target: string, expr: string): Promise<unknown>;
 export function measurePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, evidence?: MeasureEvidence): Promise<MeasuredPage>;
 export function capturePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, pngPath: string, evidence?: MeasureEvidence): Promise<MeasuredPage>;

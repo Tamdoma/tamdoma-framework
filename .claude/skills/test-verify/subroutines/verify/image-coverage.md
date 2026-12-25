@@ -50,17 +50,18 @@ Cross-reference:
 1. Run `.claude/skills/_shared/libraries/image-slot-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>`.
 2. Consume `.render-coverage-report.json` plus post-wiring data files as the primary slot inventory when present.
 3. Fall back to `_component-map.json` `requiresImage: true`, satellite `image-manifest.json`, then rendered `data-slot="image"` markup.
-4. Enumerate every rendered HTML page and resolve every literal `<img src>` against the build output or typed known-external allowlist. `<video>` `poster`/`src`/`source` bindings are covered the same way as `media_kind: 'video'`; a missing `poster` binding is `EMPTY`.
+4. Enumerate every rendered HTML page and resolve every literal `<img src>` against the build output or typed known-external allowlist. `<video>` `poster`/`src`/`source` bindings are covered the same way as `media_kind: 'video'`; a missing `poster` binding is `EMPTY`. A video's file is its `src`, else its `data-src`.
+4a. Open each page with an `EMPTY` slot or poster once in the shared browser. At 1440 and 360 px, read visible CSS background layers in the relevant section, including pseudo-elements. Skip `data:` backgrounds. Check every other file and apply approval to each slot filler, including responsive variants. An SVG can fill a slot only if the approved list names it. Assign separate photos to separate slots. A photo can also supply a poster if its box covers that specific video and its layer paints at least as wide or as tall at the same width. Posters need no approval. Without a missing picture the browser stays closed. A startup error stops the check.
 5. Record present local stand-ins as `STAND_IN_SRC` review findings; they do not fail the run.
 6. When approved image authority is present, fail slot-bearing local images that are not approved or locally excepted.
 
 PASS threshold:
-- PASS only when every image-bearing slot resolves to `RESOLVED` or `KNOWN_EXTERNAL`, and every approved-authority slot traces to an approved or locally excepted source. `STAND_IN_SRC` stand-ins appear as review citations without blocking PASS.
+- PASS requires no failing classification. `STAND_IN_SRC` is a review citation. A local provenance exception cannot make an unlisted SVG eligible for a slot.
 
 FAIL threshold:
 - FAIL with per-page citations for `EMPTY`, `BROKEN_SRC`, `UNAPPROVED_SRC`, or `IMAGE_COVERAGE_NO_DIST`.
 
-coverage_basis: scope=census; surface=every rendered HTML page and every literal img src; renditions=built HTML plus image files
+coverage_basis: scope=census; surface=every rendered HTML page, every literal img src, every video binding (file is src else data-src; poster included), and CSS backgrounds read in a browser for pages with a missing-picture finding; renditions=built HTML plus image files
 
 Repairs mapping (route `development-render-verify`):
 

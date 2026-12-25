@@ -46,7 +46,8 @@ function renderedImage(page: HtmlPage, node: HTMLElement): Omit<RenderedImage, '
 }
 
 function renderedVideo(page: HtmlPage, node: HTMLElement): Array<Omit<RenderedImage, 'index'>> {
-  const src = attribute(node, 'src').trim();
+  const srcAttribute = attribute(node, 'src').trim();
+  const src = srcAttribute.length > 0 ? srcAttribute : attribute(node, 'data-src').trim();
   const sources = node.querySelectorAll('source').map((source) => attribute(source, 'src').trim());
   const bindings: Array<{ binding: VideoBinding; src: string }> = [
     { binding: 'poster', src: attribute(node, 'poster').trim() },

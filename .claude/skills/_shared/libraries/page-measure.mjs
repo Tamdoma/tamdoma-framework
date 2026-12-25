@@ -210,7 +210,7 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
 // Finish only running, finite document-timeline animations at a nonzero
 // playback rate. Paused, looping, scroll-driven and zero-rate animations
 // keep their current frame.
-const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
+export const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
       && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();
   }`;
@@ -1655,6 +1655,32 @@ export async function setViewport(browser, target, width, height = 800) {
 async function openViewport(browser, target, width, height, url) {
   await setViewport(browser, target, width, height);
   await navigateTab(browser, target, url);
+}
+
+// CSS pseudo-elements have no getBoundingClientRect. Match their layout boxes
+// to the host's document.querySelectorAll('*') index, excluding shadow trees.
+export async function readPseudoElementRects(browser, target) {
+  const { documents, strings } = await cdpBrowserSession(browser.port, target, 'DOMSnapshot.captureSnapshot', { computedStyles: [] });
+  const { nodes, layout } = documents[0];
+  const pseudo = new Map(nodes.pseudoType.index.map((node, i) => [node, strings[nodes.pseudoType.value[i]]]));
+  const shadow = new Set(nodes.shadowRootType.index);
+  const elements = new Map();
+  nodes.nodeType.forEach((type, node) => {
+    if (type === 1 && !pseudo.has(node) && !shadow.has(node)) elements.set(node, elements.size);
+  });
+  const boxes = new Map();
+  layout.nodeIndex.forEach((node, i) => {
+    const kind = pseudo.get(node);
+    if (kind !== 'before' && kind !== 'after') return;
+    const host = elements.get(nodes.parentIndex[node]);
+    if (host === undefined) return;
+    // The generated box precedes its text runs, which share the same node.
+    const key = host + '::' + kind;
+    if (boxes.has(key)) return;
+    const [left, top, width, height] = layout.bounds[i];
+    boxes.set(key, { left, top, width, height, right: left + width, bottom: top + height });
+  });
+  return boxes;
 }
 
 export async function evalOnPage(browser, target, expr) {
