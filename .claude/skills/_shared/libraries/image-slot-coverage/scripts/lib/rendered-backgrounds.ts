@@ -125,7 +125,7 @@ async function readPageBackgrounds(
   try {
     for (const width of WIDTHS) {
       await setViewport(browser, target, width, 800);
-      await navigateTab(browser, target, origin + encodeURI(request.page.route));
+      if (width === WIDTHS[0]) await navigateTab(browser, target, origin + encodeURI(request.page.route));
       const raw = await evalOnPage(browser, target, backgroundsExpression(request.sections)) as RawSection[];
       for (const section of raw) {
         const existing = merged.get(section.componentId) ?? { componentId: section.componentId, backgrounds: [], videos: [] };
