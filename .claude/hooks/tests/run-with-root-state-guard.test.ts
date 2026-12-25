@@ -342,7 +342,7 @@ test('destructive child fails both guarded public package entry points', () => {
       expect(result.stderr, `${publicScript} guard diagnostic`).toContain('was absent and was materialized');
       if (publicScript === 'framework:verify') {
         expect(result.stderr, `${publicScript} should report the red stage child`).toContain('child exited with code 3');
-        expect(result.stdout, `${publicScript} should not run core after red cheap`).toContain('verify-stage framework:verify:core not_run');
+        expect(result.stdout, `${publicScript} should run core after red cheap`).toMatch(/verify-stage framework:verify:core wall_time=\S+s exit_code=0/);
       }
       expect(fs.existsSync(sentinelPath), `${publicScript} guard should remain detection-only`).toBe(true);
     }
@@ -421,6 +421,11 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 test('a stage child killed alone prints its signal line and exits non-zero', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-stages-child-kill-'));
   try {
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({ scripts: { 'second': 'exit 0' } }),
+      'utf8'
+    );
     const result = await new Promise<StageRunResult>((resolve, reject) => {
       const child: ChildProcess = spawn(
         'bun',
@@ -436,7 +441,7 @@ test('a stage child killed alone prints its signal line and exits non-zero', asy
     });
 
     expect(result.output, 'stage line should name the child signal').toMatch(/verify-stage \S+ wall_time=\S+s signal=SIGTERM/);
-    expect(result.output, 'skipped stage should report not_run').toContain('verify-stage second not_run');
+    expect(result.output, 'next stage should still run after a child killed alone').toMatch(/verify-stage second wall_time=\S+s exit_code=0/);
     expect(result.signal === null && result.status !== 0, 'wrapper should exit non-zero without re-raising').toBe(true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

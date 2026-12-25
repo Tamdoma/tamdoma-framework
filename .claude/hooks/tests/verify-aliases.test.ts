@@ -69,7 +69,7 @@ test('sequential no-exit-on-error run names every failing step and exits non-zer
   expect(output, 'run output should name bad-four').toContain('bad-four');
 });
 
-test('a red cheap stage stops the staged verify run before core starts', () => {
+test('a red cheap stage does not stop the staged verify run before core starts', () => {
   const root = fixtureRoot('verify-stages-cheap-red-', {
     'cheap': 'bun run --sequential --no-exit-on-error cheap-ok cheap-bad-a cheap-bad-b',
     'core': 'bun run --sequential --no-exit-on-error core-ran',
@@ -87,9 +87,8 @@ test('a red cheap stage stops the staged verify run before core starts', () => {
   expect(output, 'run output should name cheap-bad-a').toContain('cheap-bad-a');
   expect(output, 'run output should name cheap-bad-b').toContain('cheap-bad-b');
   expect(output, 'cheap stage line should report exit code').toMatch(/verify-stage cheap wall_time=\S+s exit_code=1/);
-  expect(output, 'core stage line should report not_run').toContain('verify-stage core not_run');
-  expect(output, 'output should state core did not run').toContain('core did not run: cheap failed');
-  expect(fs.existsSync(path.join(root, 'core-ran.txt')), 'core script should not have run').toBe(false);
+  expect(output, 'core stage line should report success').toMatch(/verify-stage core wall_time=\S+s exit_code=0/);
+  expect(fs.existsSync(path.join(root, 'core-ran.txt')), 'core script should have run after red cheap').toBe(true);
 });
 
 test('a green cheap stage plus one red core lane runs every core lane and exits non-zero', () => {
