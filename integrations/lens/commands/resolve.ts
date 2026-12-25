@@ -1,18 +1,17 @@
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import { annotationFingerprint } from '../../../shared/annotation-fingerprint';
 import type { AuthorizedClosureProof } from '../closure-proof';
 import { LensClosureProofError, authorizeClosure, closureEvidence } from '../closure-proof';
 import type { IntegrationCommand, IntegrationContext } from '../../_internal/types';
 import { reportServedSurface } from '../served-surface';
 import { getLensProjectId, lensProjectRoute, lensProvisioningRequestJson } from '../shared';
-import { loadClosureProofInput, loadObservedContent, optionalContentRoot, repoRootFromArgs, requireDeliverableRoot } from './closure-proof-input';
+import { loadClosureProofInput, loadObservedContent, optionalContentRoot, repoRootFromArgs, requireDeliverableRoot, resolveHandoffPath } from './closure-proof-input';
 
 async function readAnnotationsSnapshot(
   snapshotArgument: string,
   annotationId: string
 ): Promise<{ comment: string; targetType: string; target: Record<string, unknown> }> {
-  const snapshotPath = path.resolve(snapshotArgument);
+  const snapshotPath = resolveHandoffPath(snapshotArgument);
   let text: string;
   try {
     text = await fs.readFile(snapshotPath, 'utf8');

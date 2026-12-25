@@ -16,6 +16,7 @@ import {
 import type { LensMockupFile } from '../shared';
 import { LENS_MOCKUP_CONTENT_TYPES, LENS_MOCKUP_MAX_FILE_BYTES } from '../mockup-types';
 import { checkMockupSupport, fetchLensSchema, formatSupportGaps } from '../mockup-support';
+import { resolveHandoffPath } from './closure-proof-input';
 
 interface PreparedUpload {
   dir: string;
@@ -102,7 +103,7 @@ export const prepareUpload: IntegrationCommandPreparer = async (ctx) => {
   }
 
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
-  const files = await enumerateLocalMockupFiles(dir);
+  const files = await enumerateLocalMockupFiles(resolveHandoffPath(dir));
   if (files.length === 0) {
     throw new Error(
       `Upload refuses to mirror the empty folder "${dir}": mirroring an empty local set would wipe the remote mockup set`
