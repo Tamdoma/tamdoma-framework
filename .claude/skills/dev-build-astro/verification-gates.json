@@ -6,8 +6,7 @@
       "id": "default-404",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-404.js",
@@ -24,8 +23,7 @@
       "id": "composition-coverage",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-composition-coverage.js",
@@ -45,8 +43,7 @@
       "id": "thin-state",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-thin-state.js",
@@ -68,8 +65,7 @@
       "id": "data-granularity",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-astro-data-granularity.js",
@@ -89,8 +85,7 @@
       ],
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
@@ -111,8 +106,7 @@
       "id": "markdown-leak-dist",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
@@ -129,8 +123,7 @@
       "id": "h1-meta-content",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-h1-meta-content.js",
@@ -147,8 +140,7 @@
       "id": "motion-coverage",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-motion-coverage.js",
@@ -163,8 +155,7 @@
       "id": "sitemap-shape",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-sitemap.js",
@@ -181,8 +172,7 @@
       "id": "page-map",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-page-map.js",
@@ -199,8 +189,7 @@
       "id": "archetype-intent",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-archetype-intent.js",
@@ -219,8 +208,7 @@
       "id": "nav-closure",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-nav-closure.js",
@@ -241,8 +229,7 @@
       "id": "href-gate",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-href-gate.js",
@@ -259,8 +246,7 @@
       "id": "consent-lifecycle",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-consent-lifecycle.js",
@@ -279,8 +265,7 @@
       "id": "analytics-id-presence",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-analytics-id.js",
@@ -339,8 +324,7 @@
       "id": "schema-conformance",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-schema-conformance.js",
@@ -359,8 +343,7 @@
       "id": "script-execution",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-script-execution.js",
@@ -379,8 +362,7 @@
       "id": "first-paint",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-first-paint.js",
@@ -397,8 +379,7 @@
       "id": "lighthouse-floor",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-lighthouse-floor.js",
@@ -417,8 +398,7 @@
       "id": "metadata-boundary",
       "routes": [
         "default",
-        "build-verify",
-        "page-assembly-finalize"
+        "build-verify"
       ],
       "blocking": true,
       "script": "scripts/verify-metadata-boundary.js",

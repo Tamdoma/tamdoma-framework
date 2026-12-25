@@ -275,12 +275,12 @@ mounted by a page's layout and keep one of each on reruns.
 
 ### Step 9: Confirm Schema Conformance Verification Scope
 
-Schema conformance on built route output is verified after finalize: when
-`schema_recommendations_path` is bound, the `schema-conformance` blocking
-gate in `phases/post-build-gate` runs `verify-schema-conformance.js` on
-`dist_root` once `phases/build-verify` publishes it. On this route the
-build runs after finalize, so finalize never invokes the verifier and never
-consumes `dist_root`.
+Schema conformance on built route output is verified later, on the
+build-verify route: when `schema_recommendations_path` is bound, the
+`schema-conformance` blocking gate in `phases/post-build-gate` runs
+`verify-schema-conformance.js` on `dist_root` once `phases/build-verify`
+publishes it. This route builds nothing and runs no post-build gate, so
+finalize never invokes the verifier and never consumes `dist_root`.
 
 Finalize's schema role ends at source artifacts: it writes and verifies
 `src/pages/**`, shared manifests, and the records above, and it never authors

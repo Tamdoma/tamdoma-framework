@@ -298,8 +298,6 @@ routes:
     - prep/compute-batch-assignments
   page-assembly-finalize:
     - finalize/page-assembly-finalize
-    - phases/build-verify
-    - phases/post-build-gate
   finalize/forms-declaration:
     - finalize/forms-declaration
   apply-change:
@@ -356,7 +354,7 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. Ends itself when `container.type` is not `gtm` or when `offer_slug` is bound and the site already has `src/data/analytics.public.json`. | The local plan needs the analytics/gtm route entry. | ordered-only |
 | `finalize/completion-check` | Verify all content extraction batch units completed or failed before single-writer integrations run. | The local plan needs the finalize/completion-check phase. | yes |
 | `finalize/coverage` | Verify content coverage across all extracted pages and apply the per-page-type hero field gate, then return. | The local plan needs the finalize/coverage phase. | yes |
-| `finalize/forms-declaration` | Single-writer declaration of forms.yaml by `scripts/declare-forms.ts` from form-keys.yaml and the provision receipt. | Page-assembly finalize has built the site. | yes |
+| `finalize/forms-declaration` | Single-writer declaration of forms.yaml by `scripts/declare-forms.ts` from form-keys.yaml and the provision receipt. | Page-assembly finalize has completed. | yes |
 | `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page and generates status pages once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes |
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes |
 | `phases/build-mockup` | Build a routerless review dist, rewrite root-absolute references for prefix serving, and verify the transformed output. | A static Astro mockup will be published beneath a path prefix. | yes |
@@ -471,7 +469,7 @@ The finalize step runs once after every `dev-assemble-batch` worker run has fini
 
 ## Final Verification
 
-Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, and both page-assembly-finalize and build-verify carry phases/post-build-gate after phases/build-verify. The framework migration also requires `bun run skills:scan --json` and `bun run hooks:typecheck` from the framework repository.
+Before completing, run the gates named by the resolved route — the component-build route carries phases/fidelity-gate, page-assembly-prep carries phases/pre-page-gate, and build-verify carries phases/post-build-gate after phases/build-verify. The page-assembly-finalize route builds nothing and runs no built-site gates. The framework migration also requires `bun run skills:scan --json` and `bun run hooks:typecheck` from the framework repository.
 
 When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.
 

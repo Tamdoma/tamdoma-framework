@@ -36,7 +36,7 @@ Writes the shared `forms.yaml` in a single-writer context. This subroutine owns 
 
 ## When to Use
 
-Invoke after `finalize/page-assembly-finalize` has built the site. `prep/forms-provision` published the form key map this step reads.
+Invoke after `finalize/page-assembly-finalize` completes, before the build-verify route builds the site. `prep/forms-provision` published the form key map this step reads.
 
 ## Input
 

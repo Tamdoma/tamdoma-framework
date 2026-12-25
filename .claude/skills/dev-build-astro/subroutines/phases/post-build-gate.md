@@ -64,7 +64,7 @@ Run the Gate 3 post-execution verification (BLOCKING) and record the verificatio
 
 ## When to Use
 
-Invoke on the page-assembly-finalize route after phases/build-verify, before the skill reports completion.
+Invoke on the build-verify route after phases/build-verify, before the skill reports completion.
 
 ## Input
 
