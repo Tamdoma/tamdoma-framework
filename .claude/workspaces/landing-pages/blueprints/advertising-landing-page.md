@@ -331,6 +331,7 @@ DESIGN GROUP
                     |
                     v
              4c Development Page Assembly
+             Forms declaration → Build verification → Render verification
                     |
                     v
 Phase 5  Pre-Deploy Validation [checkpoint]
@@ -906,7 +907,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/campaigns/brief.md` (form intents and recipients for `prep/forms-provision`)
 
 **Output:**
-- Built Astro project in the target project folder
+- Assembled Astro source in the target project folder
 - `/.spec/workspaces/[workspace]/deliverables/development/[project]/variant-manifest.json`
 - `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml` (`prep/forms-provision`)
 - `/.spec/workspaces/[workspace]/logs/development/dev-build-astro/[YYYY-MM-DD]-landing-page-assembly.md`
@@ -927,7 +928,7 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 - **Purpose:** Validate the built landing package against its conversion, build, and integration contract before user deployment.
 
 **Input:**
-- Built Astro project from Phase 4c
+- Astro package built by `development-build-verify` after `development-forms-declaration` and checked by `development-render-verify`
 - `/.spec/workspaces/[workspace]/deliverables/development/[project]/variant-manifest.json`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
@@ -1078,7 +1079,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 | 3e | arch-create-analytics-config (`plan`) | artifact | `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/` |
 | 4a | dev-build-astro (`offer-data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch | log | structured data files + execution log |
 | 4b | dev-build-astro (`component-build`) | log | Astro components + execution log |
-| 4c | dev-build-astro (`page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch | log | built Astro package + variant manifest + execution log |
+| 4c | dev-build-astro (`page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch | log | assembled Astro source + variant manifest + execution log |
 | 5 | (internal) | system | pre-deploy validation report |
 | 6-prep | dev-cf-workers-deploy (`prep`) | artifact | deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (`bring_up`) | log | verified workers.dev URL |
@@ -1266,6 +1267,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 **Failure action:** retry
 
 ### Handoff 13: Phase 4c -> Phase 5
+After assembly, run `development-forms-declaration`, `development-build-verify` and `development-render-verify` in order before handing off the built package.
+
 **Context to pass:**
 - Built Astro package
 - Variant manifest

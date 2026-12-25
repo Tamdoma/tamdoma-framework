@@ -528,6 +528,7 @@ New projects enter at `project-init` (index 0). A returning operator may re-ente
 │  │  5c: PAGE ASSEMBLY                                         │  │
 │  │  • dev-assemble-batch (scope: page-assembly)               │  │
 │  │  • Page assembly prep/batch/finalize via dev-build-astro   │  │
+│  │  • Then declare forms, build and verify the rendered site  │  │
 │  │  • automated continuation                                  │  │
 │  └────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
@@ -1209,7 +1210,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Analytics config from Phase 4e
 
 **Output:**
-- Built website in project folder
+- Assembled Astro source in the project folder
 - Change log
 
 **Developer implements:**
@@ -1375,7 +1376,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 | 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 5a | dev-build-astro (data-extraction prep/execution/finalize) | log | Data directory, navigation artifacts |
 | 5b | dev-build-astro (component-build) | log | Astro component directory |
-| 5c | dev-build-astro (page-assembly-prep/finalize) + dev-assemble-batch | log | Built website |
+| 5c | dev-build-astro (page-assembly-prep/finalize) + dev-assemble-batch | log | Assembled Astro source |
 | 5d | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
 | 6-prep | dev-cf-workers-deploy (prep) | artifact | Deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
@@ -1639,6 +1640,8 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 **Failure action:** retry
 
 ### Phase 5c → Phase 5d (SEO Validation)
+After assembly, `development-forms-declaration` declares the forms, `development-build-verify` builds and checks the site, and `development-render-verify` reviews the rendered pages before SEO validation.
+
 **Context to pass:**
 - Built website URL or codebase path
 - Prior meta mapping from Phase 2c
