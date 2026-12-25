@@ -819,7 +819,7 @@ export function deriveBoundEntry(
   const lastItem = itemPositions.length === 0 ? -1 : Math.max(...itemPositions);
   const LABEL_FIELDS = new Set(['ctaText', 'submitLabel', 'formTitle']);
   const claimableText = (propName: string, unit: WriterUnit): boolean => {
-    if (LABEL_FIELDS.has(propName)) return unit.kind === 'paragraph';
+    if (LABEL_FIELDS.has(propName)) return unit.kind === 'paragraph' || unit.kind === 'group-label';
     return unit.kind === 'paragraph' || unit.kind === 'list-line' || unit.kind === 'table-row' || unit.kind === 'table-header' || unit.kind === 'quote' || unit.kind === 'group-label'
       || (unit.kind === 'heading' && (unit.level ?? 3) >= 3);
   };
@@ -936,7 +936,9 @@ export function deriveBoundEntry(
     const assigned = assignments.get(prop.name) ?? [];
     const claimed = assigned.length === 0 ? [] : mark(prop.name, assigned);
     if (claimed.length === 0) continue;
-    const text = joinWriterUnits(claimed);
+    const text = LABEL_FIELDS.has(prop.name)
+      ? claimed.map((unit) => unit.text.replace(BOLD_STRIP, '')).join('\n\n')
+      : joinWriterUnits(claimed);
     values[prop.name] = isScalarLinks(prop.spec) && claimed.length === 1
       ? (loneLink((claimed[0] as WriterUnit).text)?.href ?? text)
       : text;
