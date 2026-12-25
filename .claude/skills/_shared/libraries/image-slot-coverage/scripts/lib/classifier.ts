@@ -17,8 +17,18 @@ export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], r
     const filledSlots = fillCssSlots(context, [...slotFindings, ...markupSlots], pageSlots, sections, renderedPage.page.file_path);
     const unmatchedImages = renderedPage.images
       .filter((image) => !usedImageIndexes.has(image.index))
-      .map((image) => classifyRenderedMedia(context, image, sections));
-    const classifications = [...filledSlots, ...unmatchedImages].sort(sortFinding);
+      .flatMap((image) => classifyRenderedMedia(context, image, sections));
+    const classified = [...filledSlots, ...unmatchedImages];
+    const checked = new Set(classified.map((entry) => entry.observed_src));
+    for (const section of sections) {
+      for (const { src } of section.backgrounds) {
+        if (checked.has(src)) continue;
+        checked.add(src);
+        const resolution = resolveSrc(src, renderedPage.page.file_path, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions);
+        classified.push(finding(renderedPage.page.route, section.componentId ?? 'rendered-video', 'background', src, resolution.classification, resolution.remediation_hint, 'rendered-markup-data-slot', 'image'));
+      }
+    }
+    const classifications = classified.sort(sortFinding);
     const findings = classifications.filter((finding) => isFailClassification(finding.classification));
     return {
       route: renderedPage.page.route,
@@ -49,38 +59,31 @@ function classifyMarkupSlot(context: CoverageContext, markupSlot: RenderedMarkup
 }
 
 function fillCssSlots(context: CoverageContext, findings: ImageCoverageFinding[], slots: ImageSlot[], sections: SectionBackgrounds[], pageFile: string): ImageCoverageFinding[] {
-  const assigned = new Map<ImageCoverageFinding, string>();
+  const sources = findings.map(() => new Set<string>());
   for (const section of sections) {
-    const available = section.backgrounds.filter((background) => isEligibleBackground(context, background));
-    const missing = findings.filter((entry) => entry.classification === 'EMPTY' && entry.component_or_section_id === section.componentId && !assigned.has(entry));
+    const available = section.backgrounds.filter(({ src }) => !isSvgSrc(src) || isApproved(context, src));
+    const remaining = new Set(findings.flatMap((entry, index) =>
+      entry.classification === 'EMPTY' && entry.component_or_section_id === section.componentId ? [index] : []));
     // Reserve exact matches before an earlier slot takes a later slot's only photo.
-    for (const entry of missing) {
-      const expected = slots[findings.indexOf(entry)]?.expected_src;
+    for (const index of remaining) {
+      const expected = slots[index]?.expected_src;
       const match = available.findIndex((photo) => photo.src === expected);
-      if (match >= 0) assigned.set(entry, available.splice(match, 1)[0].src);
+      if (match < 0) continue;
+      sources[index].add(available.splice(match, 1)[0].src);
+      remaining.delete(index);
     }
-    for (const entry of missing) {
-      if (assigned.has(entry)) continue;
+    for (const index of remaining) {
       const photo = available.shift();
-      if (photo) assigned.set(entry, photo.src);
+      if (photo) sources[index].add(photo.src);
     }
   }
-  return findings.map((entry) => {
-    const src = assigned.get(entry);
-    if (src === undefined) return entry;
-    const resolution = applyApprovedSourceTrace(context, resolveSrc(src, pageFile, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, 'image'));
-    return finding(entry.page_route, entry.component_or_section_id, entry.slot_id, src, resolution.classification, resolution.remediation_hint, entry.source, 'image');
+  return findings.flatMap((entry, index) => {
+    if (sources[index].size === 0) return [entry];
+    return [...sources[index]].map((src) => {
+      const resolution = applyApprovedSourceTrace(context, resolveSrc(src, pageFile, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, 'image'));
+      return finding(entry.page_route, entry.component_or_section_id, entry.slot_id, src, resolution.classification, resolution.remediation_hint, entry.source, 'image');
+    });
   });
-}
-
-function isEligibleBackground(context: CoverageContext, background: CssBackground): boolean {
-  if (/^data:/i.test(background.src)) return false;
-  if (isSvgSrc(background.src) && !isApproved(context, background.src)) return false;
-  return true;
-}
-
-function isEligiblePosterBackground(background: CssBackground): boolean {
-  return !/^data:/i.test(background.src);
 }
 
 function isSvgSrc(src: string): boolean {
@@ -92,41 +95,28 @@ function isApproved(context: CoverageContext, src: string): boolean {
   return context.approved_image_sources.some((entry) => entry.normalized_src === normalized);
 }
 
-function classifyRenderedMedia(context: CoverageContext, media: RenderedImage, sections: SectionBackgrounds[]): ImageCoverageFinding {
+function classifyRenderedMedia(context: CoverageContext, media: RenderedImage, sections: SectionBackgrounds[]): ImageCoverageFinding[] {
   const fallbackComponent = media.media_kind === 'video' ? 'rendered-video' : 'rendered-img';
   const fallbackSlot = media.media_kind === 'video' ? `video-${media.index + 1}` : `img-${media.index + 1}`;
   const componentId = media.component_id.length === 0 ? fallbackComponent : media.component_id;
   const slotId = media.slot_id.length === 0 ? fallbackSlot : media.slot_id;
   if (media.media_kind === 'video' && media.binding === 'poster' && media.src.trim().length === 0) {
-    const css = cssPosterFinding(context, media, sections, componentId, slotId);
-    if (css !== undefined) return css;
+    const posters = new Set<string>();
+    for (const section of sections) {
+      const video = section.videos.find((entry) => entry.posterIndex === media.index);
+      if (!video || video.rect.width <= 0 || video.rect.height <= 0) continue;
+      const candidate = section.backgrounds.find((background) =>
+        covers(background.rect, video.rect) && isPaintedLargeEnough(background, video.rect.width, video.rect.height));
+      if (candidate) posters.add(candidate.src);
+    }
+    if (posters.size > 0) return [...posters].map((src) => mediaFinding(context, media, componentId, slotId, src));
   }
-  const resolution = resolveSrc(media.src, media.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, media.media_kind, media.binding);
-  return finding(
-    media.page_route,
-    componentId,
-    slotId,
-    media.src,
-    resolution.classification,
-    resolution.remediation_hint,
-    'rendered-markup-data-slot',
-    media.media_kind,
-    media.binding,
-  );
+  return [mediaFinding(context, media, componentId, slotId, media.src)];
 }
 
-function cssPosterFinding(context: CoverageContext, media: RenderedImage, sections: SectionBackgrounds[], componentId: string, slotId: string): ImageCoverageFinding | undefined {
-  for (const section of sections) {
-    const video = section.videos.find((entry) => entry.posterIndex === media.index);
-    if (video === undefined || !(video.rect.width > 0 && video.rect.height > 0)) continue;
-    const candidate = section.backgrounds
-      .filter((background) => isEligiblePosterBackground(background))
-      .find((background) => covers(background.rect, video.rect) && isPaintedLargeEnough(background, video.rect.width, video.rect.height));
-    if (candidate === undefined) continue;
-    const resolution = resolveSrc(candidate.src, media.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, 'video', 'poster');
-    return finding(media.page_route, componentId, slotId, candidate.src, resolution.classification, resolution.remediation_hint, 'rendered-markup-data-slot', 'video', 'poster');
-  }
-  return undefined;
+function mediaFinding(context: CoverageContext, media: RenderedImage, componentId: string, slotId: string, src: string): ImageCoverageFinding {
+  const resolution = resolveSrc(src, media.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions, media.media_kind, media.binding);
+  return finding(media.page_route, componentId, slotId, src, resolution.classification, resolution.remediation_hint, 'rendered-markup-data-slot', media.media_kind, media.binding);
 }
 
 function isPaintedLargeEnough(background: CssBackground, videoWidth: number, videoHeight: number): boolean {
