@@ -120,7 +120,7 @@ function classifyRenderedMedia(context: CoverageContext, media: RenderedImage, s
 
 function cssPosterFinding(context: CoverageContext, media: RenderedImage, sections: SectionBackgrounds[], componentId: string, slotId: string): ImageCoverageFinding | undefined {
   for (const section of sections) {
-    const video = section.videos.find((entry) => entry.componentId === media.component_id && entry.slotId === media.slot_id);
+    const video = section.videos.find((entry) => entry.posterIndex === media.index);
     if (video === undefined || !(video.rect.width > 0 && video.rect.height > 0)) continue;
     const candidate = section.backgrounds
       .filter((background) => isEligiblePosterBackground(background))

@@ -35,15 +35,16 @@ async function backgroundsForMissingPictures(
   const requests: PageSectionRequest[] = initial.flatMap((page) => {
     const renderedPage = renderedPages.find((entry) => entry.page.route === page.route);
     if (renderedPage === undefined) return [];
-    const componentIds = new Set<string>();
-    for (const finding of page.classifications) {
-      if (finding.classification !== 'EMPTY') continue;
-      if (finding.binding !== undefined && finding.binding !== 'poster') continue;
-      componentIds.add(finding.component_or_section_id);
-    }
-    if (componentIds.size === 0) return [];
+    const componentIds = new Set(page.findings
+      .filter((finding) => finding.classification === 'EMPTY' && finding.binding === undefined)
+      .map((finding) => finding.component_or_section_id));
+    const posterIndexes = renderedPage.images
+      .filter((media) => media.binding === 'poster')
+      .map((media) => media.src === '' ? media.index : null);
+    if (componentIds.size === 0 && !posterIndexes.some((index) => index !== null)) return [];
     return [{
       page: renderedPage.page,
+      posterIndexes,
       sections: [...componentIds].map((componentId) => ({
         componentId,
         sectionName: sectionNameForComponent(componentId),

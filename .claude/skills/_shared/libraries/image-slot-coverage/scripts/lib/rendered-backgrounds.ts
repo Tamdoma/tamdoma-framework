@@ -29,13 +29,12 @@ export interface CssBackground {
 }
 
 export interface RenderedVideoBox {
-  componentId: string;
-  slotId: string;
+  posterIndex: number;
   rect: Rect;
 }
 
 export interface SectionBackgrounds {
-  componentId: string;
+  componentId: string | null;
   backgrounds: CssBackground[];
   videos: RenderedVideoBox[];
 }
@@ -44,6 +43,7 @@ export type BackgroundsByPage = Map<string, SectionBackgrounds[]>;
 
 export interface PageSectionRequest {
   page: HtmlPage;
+  posterIndexes: Array<number | null>;
   sections: Array<{ componentId: string; sectionName: string }>;
 }
 
@@ -126,7 +126,7 @@ async function readPageBackgrounds(
     for (const width of WIDTHS) {
       await setViewport(browser, target, width, 800);
       if (width === WIDTHS[0]) await navigateTab(browser, target, origin + encodeURI(request.page.route));
-      const raw = await evalOnPage(browser, target, backgroundsExpression(request.sections)) as RawSection[];
+      const raw = await evalOnPage(browser, target, backgroundsExpression(request)) as RawSection[];
       for (const section of raw) {
         measurements.push({
           componentId: section.componentId,
@@ -158,15 +158,15 @@ interface RawBackground {
 }
 
 interface RawSection {
-  componentId: string;
+  componentId: string | null;
   backgrounds: RawBackground[];
   videos: RenderedVideoBox[];
 }
 
-function backgroundsExpression(sections: PageSectionRequest['sections']): string {
-  const requests = JSON.stringify(sections);
+function backgroundsExpression({ sections, posterIndexes }: PageSectionRequest): string {
   return String.raw`(async () => {
-    const requests = ${requests};
+    const requests = ${JSON.stringify(sections)};
+    const posterIndexes = ${JSON.stringify(posterIndexes)};
     const results = [];
     const layers = (value) => {
       const out = [];
@@ -202,40 +202,52 @@ function backgroundsExpression(sections: PageSectionRequest['sections']): string
       const r = el.getBoundingClientRect();
       return { left: r.left + window.scrollX, top: r.top + window.scrollY, right: r.right + window.scrollX, bottom: r.bottom + window.scrollY, width: r.width, height: r.height };
     };
+    const targets = new Map();
     for (const request of requests) {
-      const section = document.querySelector('[data-section="' + CSS.escape(request.sectionName) + '"]')
-        || document.querySelector('[data-component="' + CSS.escape(request.componentId) + '"]');
+      const named = document.querySelectorAll('[data-section="' + CSS.escape(request.sectionName) + '"]');
+      const matches = named.length ? named : document.querySelectorAll('[data-component="' + CSS.escape(request.componentId) + '"]');
+      for (const section of matches) {
+        if (!targets.has(section)) targets.set(section, { componentIds: [], posters: [] });
+        targets.get(section).componentIds.push(request.componentId);
+      }
+    }
+    const pageVideos = document.querySelectorAll('video');
+    for (const [ordinal, video] of pageVideos.entries()) {
+      const posterIndex = posterIndexes[ordinal];
+      if (posterIndex == null) continue;
+      const section = video.parentElement.closest('[data-section], section, [data-component]') || video.parentElement;
+      if (!targets.has(section)) targets.set(section, { componentIds: [], posters: [] });
+      targets.get(section).posters.push({ video, posterIndex });
+    }
+    for (const [section, { componentIds, posters }] of targets) {
       const backgrounds = [];
-      const videos = [];
-      if (section) {
-        section.scrollIntoView({ block: 'start' });
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const elements = [section, ...section.querySelectorAll('*')];
-        for (const el of elements) {
-          const rect = rectOf(el);
-          if (!(rect.width > 0 && rect.height > 0)) continue;
-          if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-          for (const pseudo of [null, '::before', '::after']) {
-            if (pseudo !== null && !(el instanceof HTMLElement)) continue;
-            const cs = getComputedStyle(el, pseudo);
-            if (pseudo !== null && (cs.content === 'none' || cs.content === 'normal')) continue;
-            const image = cs.backgroundImage;
-            if (!image.includes('url(')) continue;
-            const sizes = layers(cs.backgroundSize);
-            for (const [index, layer] of layers(image).entries()) {
-              const match = /^url\("((?:\\.|[^"\\])*)"\)$/.exec(layer);
-              if (!match || !match[1] || /^data:/i.test(match[1])) continue;
-              const url = match[1].replace(/\\(["\\])/g, '$1');
-              const natural = await naturalSize(url);
-              backgrounds.push({ url, rect, backgroundSize: sizes[index % sizes.length], naturalWidth: natural.width, naturalHeight: natural.height });
-            }
+      section.scrollIntoView({ block: 'start' });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const elements = [section, ...section.querySelectorAll('*')];
+      for (const el of elements) {
+        const rect = rectOf(el);
+        if (!(rect.width > 0 && rect.height > 0)) continue;
+        if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        for (const pseudo of [null, '::before', '::after']) {
+          if (pseudo !== null && !(el instanceof HTMLElement)) continue;
+          const cs = getComputedStyle(el, pseudo);
+          if (pseudo !== null && (cs.content === 'none' || cs.content === 'normal')) continue;
+          const image = cs.backgroundImage;
+          if (!image.includes('url(')) continue;
+          const sizes = layers(cs.backgroundSize);
+          for (const [index, layer] of layers(image).entries()) {
+            const match = /^url\("((?:\\.|[^"\\])*)"\)$/.exec(layer);
+            if (!match || !match[1] || /^data:/i.test(match[1])) continue;
+            const url = match[1].replace(/\\(["\\])/g, '$1');
+            const natural = await naturalSize(url);
+            backgrounds.push({ url, rect, backgroundSize: sizes[index % sizes.length], naturalWidth: natural.width, naturalHeight: natural.height });
           }
         }
-        for (const video of section.querySelectorAll('video')) {
-          videos.push({ componentId: video.getAttribute('data-component') || '', slotId: video.getAttribute('data-slot') || '', rect: rectOf(video) });
-        }
       }
-      results.push({ componentId: request.componentId, backgrounds, videos });
+      const videos = posters.map(({ video, posterIndex }) => ({ posterIndex, rect: rectOf(video) }));
+      for (const componentId of componentIds.length ? componentIds : [null]) {
+        results.push({ componentId, backgrounds, videos });
+      }
     }
     return JSON.stringify(results);
   })()`;
