@@ -257,17 +257,6 @@ async function hiddenContent(page: Page): Promise<string[]> {
       const cs = getComputedStyle(el);
       return cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0';
     };
-    // Ancestors above el up to stop (inclusive), nearest first.
-    const chainTo = (el: Element, stop: Element): Element[] => {
-      const chain: Element[] = [];
-      let cur: Element | null = el.parentElement;
-      while (cur) {
-        chain.push(cur);
-        if (cur === stop) break;
-        cur = cur.parentElement;
-      }
-      return chain;
-    };
     const hiddenByAncestor = (el: Element): boolean => {
       for (let parent = el.parentElement; parent; parent = parent.parentElement) {
         const cs = getComputedStyle(parent);
@@ -288,16 +277,8 @@ async function hiddenContent(page: Page): Promise<string[]> {
     };
     const hidden = (el: Element, panel: Element | null): boolean => {
       if (selfHidden(el)) return true;
-      // Inside a nav panel the panel chain counts too: a panel that stays
-      // transparent after focus hides everything in it.
-      if (panel && panel !== el) {
-        for (const a of [el, ...chainTo(el, panel)]) {
-          const cs = getComputedStyle(a);
-          if (cs.display === 'none' || cs.opacity === '0') return true;
-        }
-      }
       const r = el.getBoundingClientRect();
-      if (r.width !== 0 && r.height !== 0) return false;
+      if (r.width && r.height) return panel !== null && hiddenByAncestor(el);
       return !showsContent(el);
     };
     const bad: string[] = [];
