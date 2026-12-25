@@ -957,7 +957,8 @@ export function deriveBoundEntry(
     const free = candidates.filter((unit) =>
       !claimedIds.has(unit.id) && !disputed.has(unit.id) && unit.kind !== 'table-row-part' && !(loneLinkUnit(unit))
       && !(unit.container !== undefined && claimedIds.has(unit.container)
-        && !(unit.kind === 'paragraph' && isRowRun(unit.lines ?? [unit.text]))
+        && !(unit.kind === 'paragraph' && (isRowRun(unit.lines ?? [unit.text])
+          || (role === 'list-items' && isOfficeRow(unit.text))))
         && (spec.required ?? []).length === 0));
     if (free.length === 0) continue;
     const extra: WriterUnit[] = [];
