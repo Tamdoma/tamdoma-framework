@@ -183,7 +183,7 @@ const lastItemHeadId = (units: WriterUnit[], all: WriterUnit[]): string | undefi
   return best?.id;
 };
 
-const itemChildren = (unit: WriterUnit, all: WriterUnit[], outroRole?: SectionRole): WriterUnit[] => {
+const itemChildren = (unit: WriterUnit, all: WriterUnit[], outro?: { role: SectionRole; ids: Set<string> }): WriterUnit[] => {
   const start = all.findIndex((candidate) => candidate.id === unit.id);
   if (start === -1) return [];
   const out: WriterUnit[] = [];
@@ -193,11 +193,11 @@ const itemChildren = (unit: WriterUnit, all: WriterUnit[], outroRole?: SectionRo
     if (next.kind === 'table-row-part') continue;
     out.push(next);
   }
-  if (outroRole !== undefined) {
+  if (outro !== undefined) {
     while (out.length > 1) {
       const last = out[out.length - 1];
-      if (last.kind !== 'paragraph') break;
-      if (outroRole === 'office-directory' && (last.lines ?? [last.text]).some(isOfficeRow)) break;
+      if (last.kind !== 'paragraph' || !outro.ids.has(last.id)) break;
+      if (outro.role === 'office-directory' && (last.lines ?? [last.text]).some(isOfficeRow)) break;
       out.pop();
     }
   }
@@ -736,7 +736,8 @@ export function deriveBoundEntry(
   // Phase 4: collection kinds claim item units.
   const collectionClaimed: WriterUnit[] = [];
   const absorbedIds = new Set<string>();
-  const outroBound = bound.some((prop) => prop.name === 'outro' && !prop.excluded && prop.refs.length > 0);
+  // Only a paragraph `outro` reads can leave the last item for it.
+  const outro = { role, ids: new Set((candidatesOf.get('outro')?.units ?? []).map((unit) => unit.id)) };
   const children = new Map<string, WriterUnit[]>();
   const claimItems = (prop: BoundProp, units: WriterUnit[]): WriterUnit[] => {
     const lastHeadId = lastItemHeadId(units, all);
@@ -744,7 +745,7 @@ export function deriveBoundEntry(
     for (const unit of units) {
       owned.push(unit);
       if (!isItemHead(unit)) continue;
-      const kids = itemChildren(unit, all, outroBound && unit.id === lastHeadId ? role : undefined)
+      const kids = itemChildren(unit, all, unit.id === lastHeadId ? outro : undefined)
         .filter((child) => !claimedIds.has(child.id) && !disputed.has(child.id));
       children.set(unit.id, kids);
       for (const child of kids) absorbedIds.add(child.id);
