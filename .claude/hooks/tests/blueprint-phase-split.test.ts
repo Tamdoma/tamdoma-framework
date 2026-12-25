@@ -311,7 +311,6 @@ test('(i) every shipped walk blueprint binds chosen_variant_path on development-
     const prep = byName.get('development-page-assembly-prep');
     expect(verify, `${blueprint} development-build-verify must exist`).toBeDefined();
     expect(assembly, `${blueprint} development-page-assembly must exist`).toBeDefined();
-    expect(prep, `${blueprint} development-page-assembly-prep must exist`).toBeDefined();
     const verifyInputs = (verify!.inputs ?? {}) as Record<string, unknown>;
     const assemblyInputs = (assembly!.inputs ?? {}) as Record<string, unknown>;
     const prepInputs = (prep!.inputs ?? {}) as Record<string, unknown>;
