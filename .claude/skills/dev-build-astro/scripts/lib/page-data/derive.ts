@@ -316,9 +316,11 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     if (unit.kind === 'table-row') {
       flushListRun();
       sawBareLine = sawBareLine || !sawHeadingItem;
-      const item = spec?.kind === 'rows' && (spec.item_fields ?? []).includes('name')
-        ? null
-        : tableRowItem(unit, gctx);
+      if (spec?.kind === 'rows' && (spec.item_fields ?? []).includes('name')) {
+        report(ctx, 'ORPHAN_CONTENT', unit, prop);
+        continue;
+      }
+      const item = tableRowItem(unit, gctx);
       if (item !== null) {
         checkItemFields(item, spec, gctx, unit);
         pushItem(item, unit);
