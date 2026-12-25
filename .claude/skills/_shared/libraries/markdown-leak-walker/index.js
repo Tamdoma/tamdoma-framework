@@ -93,18 +93,45 @@ function stripBlockedBlocks(html, blockPredicate) {
   return out;
 }
 
-function decodeEntities(value) {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (_match, entity) => {
-    const lower = entity.toLowerCase();
-    if (lower === 'amp') return '&';
-    if (lower === 'quot') return '"';
-    if (lower === 'apos') return "'";
-    if (lower === 'lt') return '<';
-    if (lower === 'gt') return '>';
-    if (lower.startsWith('#x')) return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
-    if (lower.startsWith('#')) return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
-    return `&${entity};`;
-  });
+function decodeEntityReference(entity) {
+  const lower = entity.toLowerCase();
+  if (lower === 'amp') return '&';
+  if (lower === 'quot') return '"';
+  if (lower === 'apos') return "'";
+  if (lower === 'lt') return '<';
+  if (lower === 'gt') return '>';
+  if (lower.startsWith('#x')) return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
+  if (lower.startsWith('#')) return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
+  return `&${entity};`;
+}
+
+function decodeEntitiesWithMap(value) {
+  const breaks = [{ decoded: 0, raw: 0 }];
+  let text = '';
+  let lastIndex = 0;
+  let match;
+  const entityPattern = /&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi;
+  while ((match = entityPattern.exec(value))) {
+    text += value.slice(lastIndex, match.index);
+    breaks.push({ decoded: text.length, raw: match.index });
+    text += decodeEntityReference(match[1]);
+    breaks.push({ decoded: text.length, raw: match.index + match[0].length });
+    lastIndex = match.index + match[0].length;
+  }
+  text += value.slice(lastIndex);
+  return {
+    text,
+    rawIndexAt(decodedIndex) {
+      let lo = 0;
+      let hi = breaks.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (breaks[mid].decoded <= decodedIndex) lo = mid;
+        else hi = mid - 1;
+      }
+      return breaks[lo].raw + (decodedIndex - breaks[lo].decoded);
+    }
+  };
 }
 
 function lineColumn(source, index) {
@@ -126,7 +153,7 @@ function blankLiteralMarkers(decoded) {
   });
 }
 
-function collectPatternFindings(filePath, original, decoded, offset, attributeName) {
+function collectPatternFindings(filePath, original, decoded, offset, attributeName, rawStart, rawIndexAt) {
   const findings = [];
   const emphasisText = blankLiteralMarkers(decoded);
   for (const rule of LEAK_RULES) {
@@ -134,7 +161,8 @@ function collectPatternFindings(filePath, original, decoded, offset, attributeNa
     const target = (rule.name === 'bold-leak' || rule.name === 'italic-leak') ? emphasisText : decoded;
     let match;
     while ((match = rule.pattern.exec(target))) {
-      const location = lineColumn(original, offset + match.index);
+      const lineRule = rule.name === 'heading-leak' || rule.name === 'table-leak';
+      const location = lineColumn(original, lineRule ? rawStart + rawIndexAt(match.index) : offset + match.index);
       findings.push({
         file: filePath,
         line: location.line,
@@ -152,17 +180,15 @@ function scanTextSegments(filePath, html) {
   const tagPattern = /<[^>]*>/g;
   let cursor = 0;
   let match;
+  const scanSegment = (rawText, start) => {
+    const decodedInfo = decodeEntitiesWithMap(rawText);
+    findings.push(...collectPatternFindings(filePath, html, decodedInfo.text, start, null, start, decodedInfo.rawIndexAt));
+  };
   while ((match = tagPattern.exec(html))) {
-    if (match.index > cursor) {
-      const rawText = html.slice(cursor, match.index);
-      findings.push(...collectPatternFindings(filePath, html, decodeEntities(rawText), cursor, null));
-    }
+    if (match.index > cursor) scanSegment(html.slice(cursor, match.index), cursor);
     cursor = tagPattern.lastIndex;
   }
-  if (cursor < html.length) {
-    const rawText = html.slice(cursor);
-    findings.push(...collectPatternFindings(filePath, html, decodeEntities(rawText), cursor, null));
-  }
+  if (cursor < html.length) scanSegment(html.slice(cursor), cursor);
   return findings;
 }
 
@@ -176,12 +202,16 @@ function scanAttributes(filePath, html, attributes) {
       const attrPattern = new RegExp(`\\b${attr.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}\\s*=\\s*(['"])([\\s\\S]*?)\\1`, 'gi');
       let attrMatch;
       while ((attrMatch = attrPattern.exec(tag))) {
+        const decodedInfo = decodeEntitiesWithMap(attrMatch[2]);
+        const valueStart = tagMatch.index + attrMatch.index + attrMatch[0].length - attrMatch[2].length - 1;
         findings.push(...collectPatternFindings(
           filePath,
           html,
-          decodeEntities(attrMatch[2]),
+          decodedInfo.text,
           tagMatch.index + attrMatch.index,
-          attr
+          attr,
+          valueStart,
+          decodedInfo.rawIndexAt
         ));
       }
     }
