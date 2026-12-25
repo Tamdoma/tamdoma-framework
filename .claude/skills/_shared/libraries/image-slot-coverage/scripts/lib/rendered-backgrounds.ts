@@ -162,7 +162,7 @@ function backgroundKey(background: CssBackground): string {
 function srcForUrl(url: string, origin: string): string {
   if (!URL.canParse(url)) return url;
   const parsed = new URL(url);
-  return parsed.origin === origin ? `${parsed.pathname}${parsed.search}` : url;
+  return parsed.origin === origin ? `${decodeURIComponent(parsed.pathname)}${parsed.search}` : url;
 }
 
 interface RawBackground {
