@@ -19,7 +19,7 @@ import {
 } from '../closure-proof';
 import { REPO_ROOT_MARKERS, resolveRepoPathField } from '../../../.claude/skills/_shared/libraries/repo-paths';
 
-/** A handoff path starting with `/.spec/`, `/.claude/` or `/.temp/` names that folder in the repository; every other value keeps `path.resolve` meaning. */
+/** A handoff path whose first folder is `.spec`, `.claude` or `.temp` (written `/.spec/...` and similar) names that folder in the repository; every other value keeps `path.resolve` meaning. */
 export function resolveHandoffPath(value: string): string {
   const firstSegment = value.replace(/^\/+/, '').split('/')[0] ?? '';
   return value.startsWith('/') && !value.startsWith('//') && REPO_ROOT_MARKERS.has(firstSegment)
