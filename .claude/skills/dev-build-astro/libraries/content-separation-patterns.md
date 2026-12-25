@@ -377,7 +377,7 @@ Data fields that contain markdown or HTML require special handling:
 | Field pattern | Contains | Rendering |
 |---|---|---|
 | `title`, `label`, `name`, `buttonText` | Plain text | `{prop}` |
-| `body`, `description`, `text`, `content`, `answer` | Markdown (links, bold, lists) | `set:html={mdInline(prop)}` or `set:html={md(prop)}` |
+| `body`, `description`, `text`, `content`, `answer`, `intro`, `outro` | Markdown blocks, including headings, quotes, lists and tables | `<div set:html={md(prop)} />` |
 | `paragraphs[]` | Array of markdown strings | `.map(p => <p set:html={mdInline(p)} />)` |
 
 **Rule:** When adding a new field to a data file, decide at creation time whether it's plain text or markdown. Document this in the data file's TypeScript interface with a JSDoc comment:
