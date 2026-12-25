@@ -41,7 +41,7 @@ const BLUEPRINT: string = 'deferred-gates';
 const FIXTURE: string = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/deferred-gates-enable/project');
 const GATE_FILE: string = path.join(SOURCE_ROOT, SKILL_REL, 'verification-gates.json');
 const GATE_IDS: string[] = ['architecture-compliance', 'sitemap-shape', 'consent-lifecycle', 'schema-conformance'];
-const ROUTES: string[] = ['default', 'build-verify', 'page-assembly-finalize'];
+const ROUTES: string[] = ['default', 'build-verify'];
 
 const liveGates: Gate[] = (JSON.parse(fs.readFileSync(GATE_FILE, 'utf8')) as { gates: Gate[] }).gates;
 const liveFour: Gate[] = GATE_IDS.map((id: string): Gate => {

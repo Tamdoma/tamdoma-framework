@@ -127,7 +127,7 @@ afterAll((): void => {
   resetWorkspaceCache();
 });
 
-for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
+for (const route of ['default', 'build-verify']) {
   test('real gate list runs the full enabled set on direct ' + route, (): void => {
     runCompletion('direct-' + route, 'direct', route);
     const launched: string[] = runOrder();
@@ -135,6 +135,12 @@ for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
     expect(launched.filter((script: string): boolean => script === 'scripts/verify-thin-state.js')).toHaveLength(1);
   });
 }
+
+test('real gate list runs no gates on direct page-assembly-finalize', (): void => {
+  runCompletion('direct-page-assembly-finalize', 'direct', 'page-assembly-finalize');
+  expect(runOrder()).toEqual([]);
+  expect(enabledScripts('page-assembly-finalize')).toEqual([]);
+});
 
 for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
   test('form-declarations actually launches on ' + route, (): void => {
