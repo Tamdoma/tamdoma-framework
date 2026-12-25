@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { annotationFingerprint } from '../../../shared/annotation-fingerprint';
 import type { AuthorizedClosureProof } from '../closure-proof';
 import { LensClosureProofError, authorizeClosure, closureEvidence } from '../closure-proof';
@@ -11,7 +12,7 @@ async function readAnnotationsSnapshot(
   snapshotArgument: string,
   annotationId: string
 ): Promise<{ comment: string; targetType: string; target: Record<string, unknown> }> {
-  const snapshotPath = resolveHandoffPath(snapshotArgument);
+  const snapshotPath = path.resolve(resolveHandoffPath(snapshotArgument));
   let text: string;
   try {
     text = await fs.readFile(snapshotPath, 'utf8');

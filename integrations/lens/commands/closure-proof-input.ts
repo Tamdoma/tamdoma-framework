@@ -19,12 +19,10 @@ import {
 } from '../closure-proof';
 import { REPO_ROOT_MARKERS, resolveRepoPathField } from '../../../.claude/skills/_shared/libraries/repo-paths';
 
-/** A handoff path whose first folder is `.spec`, `.claude` or `.temp` (written `/.spec/...` and similar) names that folder in the repository; every other value keeps `path.resolve` meaning. */
+/** Expand repository markers like `/.spec`. Upload needs other paths intact so the filesystem follows symlinks before `..`. */
 export function resolveHandoffPath(value: string): string {
-  const firstSegment = value.replace(/^\/+/, '').split('/')[0] ?? '';
-  return value.startsWith('/') && !value.startsWith('//') && REPO_ROOT_MARKERS.has(firstSegment)
-    ? resolveRepoPathField(value)
-    : path.resolve(value);
+  const [prefix, folder = ''] = value.split('/', 2);
+  return prefix === '' && REPO_ROOT_MARKERS.has(folder) ? resolveRepoPathField(value) : value;
 }
 
 interface ClosureProofInputContext {
@@ -53,7 +51,7 @@ export async function loadClosureProofInput(
       remediation
     });
   }
-  const appliedAnnotationsPath = resolveHandoffPath(manifestArgument);
+  const appliedAnnotationsPath = path.resolve(resolveHandoffPath(manifestArgument));
   let manifestText: string;
   try {
     manifestText = await fs.readFile(appliedAnnotationsPath, 'utf8');
@@ -105,13 +103,13 @@ export function requireDeliverableRoot(
       remediation: REMEDIATION_BY_COMMAND[context.commandName]
     });
   }
-  return resolveHandoffPath(deliverableArgument);
+  return path.resolve(resolveHandoffPath(deliverableArgument));
 }
 
 /** `--content-dir` names the writer folder refine received as `content_path`; absent means a single-root closure. */
 export function optionalContentRoot(args: Record<string, string | boolean>): string | null {
   const contentArgument = typeof args['content-dir'] === 'string' ? args['content-dir'].trim() : '';
-  return contentArgument ? resolveHandoffPath(contentArgument) : null;
+  return contentArgument ? path.resolve(resolveHandoffPath(contentArgument)) : null;
 }
 
 /**
