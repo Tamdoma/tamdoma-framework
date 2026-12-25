@@ -25,7 +25,7 @@ inputs:
       description: "Path to HTML/Tailwind mockup file(s) to convert"
     - key: chosen_variant_path
       type: path
-      description: "Path to the client-chosen mockup variant HTML file; required on the build-verify route, where the parity gate compares the built dist against it"
+      description: "Path to the client-chosen mockup variant HTML file; required on the build-verify route, where the parity gate compares the built dist against it, and bound on page-assembly-prep so the layouts step places each carried script in the head or the body as that page does"
     - key: design_system_path
       type: path
       description: "Path to design system with tokens"
@@ -204,7 +204,7 @@ context_loading:
       phases/font-setup: { libraries: [libraries/csp-security-guide.md, libraries/performance-checklist.md, libraries/tailwind-integration.md] }
       phases/image-prop-wiring: { libraries: [libraries/content-separation-patterns.md, libraries/performance-checklist.md] }
       phases/islands: { libraries: [libraries/islands-patterns.md] }
-      phases/layouts: { libraries: [libraries/content-separation-patterns.md, libraries/mockup-to-components-guide.md, libraries/typed-nav-rendering.md] }
+      phases/layouts: { libraries: [libraries/content-separation-patterns.md, libraries/mockup-to-components-guide.md, libraries/typed-nav-rendering.md, libraries/motion-mount-guide.md] }
       phases/media-asset-integration: { libraries: [libraries/content-separation-patterns.md, libraries/performance-checklist.md] }
       phases/mockup-analysis: { libraries: [libraries/mockup-to-components-guide.md] }
       phases/page-assembly: { libraries: [libraries/content-collections-guide.md, libraries/content-separation-patterns.md, libraries/islands-patterns.md, libraries/mockup-to-components-guide.md, libraries/seo-structured-data.md, libraries/schema-graph-rendering.md, libraries/prohibitions.md, ../_shared/libraries/html-artifact-fidelity.md] }

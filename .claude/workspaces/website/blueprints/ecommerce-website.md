@@ -199,6 +199,7 @@ phases:
     checkpoint: false
     scope: page-assembly-prep
     inputs:
+      chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     route: page-assembly-prep
   - name: development-page-assembly

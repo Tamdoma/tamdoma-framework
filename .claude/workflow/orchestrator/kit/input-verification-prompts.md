@@ -224,7 +224,7 @@ Discovery hints for dev-build-astro:
 [ ] ia_path                 → Glob (confirm IA file)
 [ ] media_manifest_path     → Glob (if media_manifest_mode == require). Only 'require' needs a pre-existing manifest — authored by media/resolve-assets or provided manually.
 [ ] media_path              → Glob /.spec/shared/business/media/web/photos/ (the managed pool). If the directory exists and contains files, set media_path. If it is empty or absent, leave media_path unset — the media lane gracefully no-ops. Do NOT HALT on a missing/empty pool directory.
-[ ] chosen_variant_path     → Glob (page-assembly only; confirm final.html is the client-chosen variant HTML file)
+[ ] chosen_variant_path     → Glob (page-assembly-prep and build-verify use the same approved final.html as page-assembly)
 
 Once paths are resolved, the receiving reader checks the files.
 ```

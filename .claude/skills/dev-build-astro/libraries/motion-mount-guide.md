@@ -45,11 +45,11 @@ When the component library carries variant code (`_variant-code/manifest.json`, 
 
 - Concatenate `_variant-code/styles/` into `src/styles/variant.css` in manifest `styles[].order`.
 - Import it exactly once from `src/styles/app.css` inside `@layer components`: `@import "./variant.css" layer(components);`
-- Copy `_variant-code/scripts/` to `src/scripts/variant/` verbatim.
-- `BaseLayout.astro` loads each carried script in manifest `scripts[].order` with a `<script>` tag that keeps the entry's `kind` (`type="module"` for `module`, a plain tag for `classic`). Manifest `dependencies[]` load before every file in their `before` list.
+- Copy `_variant-code/scripts/` to `public/scripts/variant/` verbatim, so Astro ships each file at `/scripts/variant/<file>` on every page.
+- `BaseLayout.astro` loads each carried script in manifest `scripts[].order` with `<script is:inline src="/scripts/variant/<file>">`, keeping the entry's `kind` (`type="module"` for `module`, a plain tag for `classic`, never `defer` or `async` on a classic script). Place each tag where the approved page places it: a script from the mockup's head in `<head>`, the rest in `<body>`; the manifest has no placement field, so `chosen_variant_path` is the source. Manifest `dependencies[]` load the same way (`is:inline`, classic form) before every file in their `before` list.
 - Each script's `init` runs on `DOMContentLoaded` and on `pageshow` restore (`event.persisted`); its `cleanup` runs on `pagehide`, so persisted navigation never initialises twice.
 - An empty manifest (no styles, no scripts) generates no variant files and no mount.
-- The architecture check reads `_variant-code/manifest.json` from the project root; when it is absent, verification falls back to reference-only checks on the mounted files.
+- The architecture check reads `_variant-code/manifest.json` from the component library it is given (`--component-library-path`); nothing copies it into the project, and when no library path or manifest is given, verification falls back to reference-only checks on the mounted files.
 
 ## Vocabulary
 
