@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 
 // Shared verify-lane wiring surface. The cheap wiring check
-// (check-verify-wiring.ts), the test-growth census (check-test-census.ts)
-// and rerun-named-failures.ts all read lanes through this module so the
-// rules live once: lane scripts are one `bun test` invocation each over
+// (check-verify-wiring.ts) and the test-growth census
+// (check-test-census.ts) read lanes through this module so the rules
+// live once: lane scripts are one `bun test` invocation each over
 // `./` folder prefixes or `./` file paths, ignoring `**/*.spec.*`.
 
 import * as fs from 'fs';

@@ -10,8 +10,9 @@
 //      a ./ prefix, --pass-with-no-tests anywhere, a parallel lane missing
 //      the **\/*.spec.* ignore, a computed (non-./ ) root, a core member
 //      carrying --sequential, or a core script that is not one
-//      `bun run --parallel` list (the stage runner only expands that
-//      shape, so the lane limit would silently not reach core).
+//      `bun run --parallel` list (a core script of any other shape gets
+//      no per-lane expansion, so the lane limit would silently not reach
+//      core's lanes).
 // It runs no tests. Exit 0 means the tree is wired.
 
 import * as fs from 'fs';
