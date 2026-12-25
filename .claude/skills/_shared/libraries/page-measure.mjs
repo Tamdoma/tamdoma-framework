@@ -217,15 +217,23 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
 // timeline) and zero-rate animations keep their current frame; finish()
 // throws on exactly the states this filter admits, so a rejection surfaces
 // as the op's own eval error.
-const JS_SETTLE_BODY = `await document.fonts.ready;
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  for (const a of document.getAnimations()) {
+const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
       && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();
   }`;
 
+const JS_SETTLE_BODY = `await document.fonts.ready;
+  ${JS_FINISH_ANIMATIONS}`;
+
 const EXPR_SETTLE = `(async () => {
   ${JS_SETTLE_BODY}
+  return JSON.stringify(null);
+})()`;
+
+const EXPR_SETTLE_CAPTURE = `(async () => {
+  await document.fonts.ready;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  ${JS_FINISH_ANIMATIONS}
   return JSON.stringify(null);
 })()`;
 
@@ -1721,7 +1729,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
     // first settle; every screenshot and layout read after it sees the page
     // at rest.
     const motionObserved = await evalOnPage(browser, target, EXPR_MOTION);
-    await settlePage(browser, target);
+    await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
     if (pngPath && holdMs > 0) await hold();
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     if (evidence && evidence.afterScreenshot) {
@@ -1734,7 +1742,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
       let lastScroll = 0;
       for (let i = 1; i <= 50; i += 1) {
         await evalVoid(browser, target, `window.scrollTo({ top: ${i * 800}, behavior: "instant" })`);
-        await settlePage(browser, target);
+        await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
         if (holdMs > 0) await hold();
         const scrollY = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.scrollY))');
         if (!(scrollY > lastScroll)) break;
@@ -1979,7 +1987,7 @@ export async function captureScrolled(browser, url, width, height, pngPath) {
     // scroll-behavior where the blepsis scroll op honoured it, so the state
     // read below sees the destination on smooth pages too.
     await evalVoid(browser, target, 'window.scrollBy({ top: Math.round(window.innerHeight * 1.5), behavior: "instant" })');
-    await settlePage(browser, target);
+    await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_SCROLLED_STATE);
   } finally {
@@ -2010,7 +2018,7 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
     await evalVoid(browser, target, '(() => { document.documentElement.style.setProperty("scroll-behavior", "auto", "important"); document.body?.style.setProperty("scroll-behavior", "auto", "important"); })()');
     const visibleId = await evalOnPage(browser, target, EXPR_FIRST_VISIBLE_H2_ID);
     await navigateTab(browser, target, url + '#' + (visibleId ?? anchorId));
-    await settlePage(browser, target);
+    await evalOnPage(browser, target, EXPR_SETTLE_CAPTURE);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
