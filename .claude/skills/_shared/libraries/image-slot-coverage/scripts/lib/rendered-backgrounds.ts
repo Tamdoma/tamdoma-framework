@@ -2,6 +2,7 @@ import {
   closeBrowser,
   closePage,
   evalOnPage,
+  JS_FINISH_ANIMATIONS,
   launchIsolatedBrowser,
   navigateTab,
   openBlankTab,
@@ -226,10 +227,21 @@ function backgroundsExpression({ sections, posterIndexes }: PageSectionRequest):
       if (!targets.has(section)) targets.set(section, { componentIds: [], posters: [] });
       targets.get(section).posters.push({ video, posterIndex });
     }
+    const settle = async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      ${JS_FINISH_ANIMATIONS}
+    };
     for (const [section, { componentIds, posters }] of targets) {
       const backgrounds = [];
-      section.scrollIntoView({ block: 'start' });
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // Scroll through the section as a visitor does, so every reveal in it
+      // starts, then bring the reveals to their end.
+      const box = section.getBoundingClientRect();
+      for (let y = box.top + window.scrollY, end = y + box.height; y < end; y += window.innerHeight / 2) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        await settle();
+      }
+      section.scrollIntoView({ block: 'start', behavior: 'instant' });
+      await settle();
       const elements = [section, ...section.querySelectorAll('*')];
       for (const el of elements) {
         const rect = rectOf(el);

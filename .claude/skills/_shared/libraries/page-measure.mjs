@@ -210,7 +210,7 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
 // Finish only running, finite document-timeline animations at a nonzero
 // playback rate. Paused, looping, scroll-driven and zero-rate animations
 // keep their current frame.
-const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
+export const JS_FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
     if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
       && Number.isFinite(a.effect.getComputedTiming().endTime) && a.playbackRate !== 0) a.finish();
   }`;
