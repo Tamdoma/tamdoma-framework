@@ -9,7 +9,7 @@ Resolution order:
 5. Mark unresolved or missing files as `BROKEN_SRC`.
 6. Mark existing local stand-ins as `STAND_IN_SRC`, a PASS-level review finding recorded in `classifications`/citations, not a FAIL.
 
-CSS backgrounds from the browser second look are left out before this order when they are `data:`, or SVG backgrounds the approved list does not name (posters: `data:` only), so the allowlist cannot rescue them; a left-out slot background leaves the slot `EMPTY` rather than `BROKEN_SRC`.
+The browser reads visible background URL layers at 1440 and 360 px on pages with a missing picture. It skips `data:` backgrounds before resolution. It decodes local URL paths as the static server does and checks each distinct file, including responsive variants.
 
 Allowlist matching:
 - `{ "type": "host", "value": "cdn.example.com" }` matches parsed URL host exactly.
@@ -20,6 +20,6 @@ The allowlist is the only way to permit external URLs or data URI prefixes.
 Stand-in matching:
 - `placeholder.svg` always classifies as `STAND_IN_SRC` after local file existence is proven.
 - `placeholder`, `stock`, and `generic` match only as filename or path-segment tokens.
-- `<video>` `poster`/`src`/`source` bindings resolve the same way as `media_kind: 'video'`; a missing `poster` binding is `EMPTY`. A video's file is its `src`, else its `data-src`.
-- CSS `background-image` photos read in the browser second look (pages with an `EMPTY` slot or poster finding, at 1440 and 360 px) resolve the same way: local existence, allowlist, and stand-in rules. A `data:` background never fills a slot and an SVG background fills one only when the approved list names it; both are left out before resolution. A CSS photo that clears a missing poster must resolve like a `poster` attribute (exist locally or match the allowlist), takes no approved-list check (an SVG poster counts on cover and painted size alone), and must cover the video box painted at least as wide or as tall as the video.
 - Local provenance exceptions can exempt token matches, but do not change external allowlist behavior.
+
+A video uses `src`, else `data-src`, plus any `<source src>` bindings. A missing poster stays `EMPTY` unless a visible CSS layer covers that video's box and paints at least as wide or tall at the same viewport. A CSS poster, including an SVG, requires the same file or allowlist check as a poster attribute. Only slot fillers require approval. An SVG background can fill a slot only when the approved list names it.

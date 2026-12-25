@@ -24,11 +24,11 @@ Exit codes:
 4. Enumerate every rendered `.html` page under `dist_path`.
 5. Parse every literal `<img>` and `<video>` with `node-html-parser`; `<video>` emits one entry per `poster`, `src`, and `source` binding as `media_kind: 'video'` (a missing poster binding is `EMPTY`). A video's file is its `src`, else its `data-src`.
 6. Resolve each `src` against the built output.
-6a. When a page still has a missing-picture finding (an `EMPTY` slot, or an `EMPTY` video poster), open that page once in the shared browser at 1440 and 360 px and read the CSS `background-image` photos that show in the slot's section (`[data-section="<name>"]`, the component id without `comp-section-`/`comp-block-`/`comp-`, or `[data-component="<id>"]`), pseudo-elements included. Hidden elements and elements with no size do not count. The first eligible background in the section (preferring the slot's `expected_src` when shown) fills the slot through the same file-existence and approved-source checks as an `<img>`; a `data:` background never fills a slot, and an SVG background fills one only when the approved list names it. The first CSS background on a shown element covering the video box and painted at least as wide or as tall as the video (1px rounding tolerance; painted size from `background-size` and the file's natural size) also clears that video's missing poster, for a video found in the section by its `data-component`/`data-slot`; the file must resolve like a `poster` attribute (exist locally or match the allowlist), but no approved-list check applies to a poster and only `data:` backgrounds are left out for posters. A page with no missing-picture finding never starts a browser. When a needed browser cannot start, the check stops with that browser error: it neither passes nor reports `EMPTY`.
-7. Record local stand-in sources such as `placeholder.svg` and boundary-token stand-ins as `STAND_IN_SRC` review findings after file existence is proven.
-8. When approved image authority is present, compare slot-bearing local sources against the approved set.
-9. Classify every expected slot, markup fallback slot, and unmatched rendered image.
-10. Emit a stable JSON report with per-page citations and `approved_authority`.
+7. Open each page with an `EMPTY` image slot or poster once in the shared browser. Measure at 1440 px, then resize to 360 px. A browser startup error stops the check. Without such a finding the browser stays closed.
+8. For each missing slot, find `[data-section="<name>"]` using the component id without `comp-section-`, `comp-block-` or `comp-`, or use `[data-component="<id>"]`. Scroll the section into view and wait two frames. Read visible, nonzero background layers on the section, its descendants and their `::before` and `::after` boxes. Skip `data:`. Only a listed SVG may fill a slot. At each width reserve exact `expected_src` matches first, then assign remaining photos in document order, once per slot and photo.
+9. Check each video's own box in its enclosing section at each width. A shown background box must cover the video and its layer must paint at least the video's width or height (1 px tolerance). Use that layer's `background-size` and natural image size. A qualifying photo at either width can supply the poster and also fill a slot.
+10. Resolve every distinct CSS file found, including responsive variants. Check approval for each local slot filler, including CSS, when authority is present. Posters require resolution only. Record local stand-ins as review citations.
+11. Emit a stable JSON report with per-page citations and `approved_authority`.
 
 ## Source Precedence
 
@@ -45,10 +45,10 @@ The first source that declares a route/component/slot identity wins. Later sourc
 |---|---|---|
 | `RESOLVED` | A local `src` resolves to a file under the built output. | PASS |
 | `KNOWN_EXTERNAL` | The `src` matches a typed known-external allowlist entry. | PASS |
-| `EMPTY` | An expected or markup-fallback image-bearing slot has no rendered `<img>`, no eligible showing CSS background in its section, or an empty `src`; a video with neither a `poster` attribute nor a qualifying CSS poster is `EMPTY` on its poster binding. | FAIL |
+| `EMPTY` | A required or markup slot has neither a nonempty `<img src>` nor an eligible CSS photo. A video needs both a playback source and a poster (attribute or qualifying CSS photo). | FAIL |
 | `BROKEN_SRC` | A rendered `src` is unsafe, external and unallowlisted, outside `dist_path`, or missing on disk. | FAIL |
 | `STAND_IN_SRC` | A present local image resolves to a known stand-in source. | PASS (review finding, recorded in `classifications`/citations) |
-| `UNAPPROVED_SRC` | A slot-bearing local image resolves but is absent from the approved-source set while approved authority is present. CSS slot fillers take this check; CSS posters do not, and an SVG CSS background the approved list does not name is left out instead, leaving the slot `EMPTY`. | FAIL |
+| `UNAPPROVED_SRC` | A slot-bearing local image resolves but is absent from the approved-source set while approved authority is present. Approval applies to each CSS slot filler. An unlisted SVG cannot fill a slot. Posters are exempt from approval. | FAIL |
 | `IMAGE_COVERAGE_NO_DIST` | No explicit built output exists and no project build fallback is available. | FAIL |
 
 ## Known External Allowlist
@@ -74,7 +74,7 @@ When this list is non-empty, the report emits `approved_authority: "present"` an
 
 ## Src Resolution
 
-CSS backgrounds from the browser second look are pre-filtered before this order: `data:` backgrounds and SVG backgrounds the approved list does not name (posters: `data:` only) never reach resolution, so the allowlist cannot rescue them and a left-out slot background leaves the slot `EMPTY` rather than `BROKEN_SRC`.
+The browser skips `data:` backgrounds before resolution. It checks files for other URL layers even when they cannot fill a slot.
 
 Allowlist matching runs first. Without an allowlist match:
 - `data:`, `javascript:`, protocol-relative, and traversal forms are rejected.
@@ -97,8 +97,8 @@ Website and landing-page blueprints wire this verifier into `development-render-
 - Literal `<img src>` and `<video>` bindings (file is `src`, else `data-src`), plus CSS `background-image` read in a browser only for pages with a missing-picture finding, at 1440 and 360 px, in the slot's section.
 - No `<picture>` parsing and no `image-set()` backgrounds.
 - No `<svg><image>` parsing.
-- No dimensions, optimization, format, or perceptual checks.
+- Dimensions are used for visibility and poster coverage only. No optimization, format, or perceptual checks.
 - No design-system class-signature inference.
 - Markup fallback is limited to rendered elements carrying `data-slot="image"`.
 
-If no upstream source and no `data-slot="image"` markup declare a slot, the verifier passes with zero slots. That silent-PASS surface is intentional for v1; the upstream remediation is stricter `requiresImage` discipline in `design-create-components`.
+With zero declared slots the verifier still checks literal images, video sources and posters. Any failing classification blocks PASS.
